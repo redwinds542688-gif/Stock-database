@@ -1,0 +1,12 @@
+{
+  "name": "main_tables",
+  "branch": "main",
+  "cwd": "backtest/tools",
+  "cmds": [
+    "python3 mk_allsig.py | tail -1",
+    "for rs in 十 九 一2 六3 七3 八 二 五 四 七2 三2 一 三 七 六 六4 六5; do s=$(date +%s); python3 allsig.py $rs 2>&1 | grep -v '^⚠' | tail -1 | cut -c1-40; echo \"   $rs $(( $(date +%s)-s )) 秒\"; done",
+    "python3 alloc.py | tail -24"
+  ],
+  "outputs": ["table/*.json", "table/*.fp", "table/*.dfp", "table/RULES_FP", "table/CHANGED", "sim_allsig.py"],
+  "timeout_min": 90
+}
