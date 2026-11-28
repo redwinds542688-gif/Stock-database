@@ -69,6 +69,10 @@ def run_job(path):
     out = os.path.join(DESK, "jobs", name); os.makedirs(out, exist_ok=True)
     lp = os.path.join(out, "log.txt"); t0 = time.time(); br = J.get("branch") or "main"
     log("開始工作", fn, "分支", br)
+    try:   # 2026-11-28 使用者「能電腦跑就電腦跑 除非電腦沒開機就雲端跑」:先推「開始了」,雲端看工作檔放 15 分鐘還沒有這行 = 電腦沒開 → 雲端備援
+        with open(os.path.join(JOBS, "running.txt"), "w", encoding="utf-8") as f: f.write(f"{fn}|{tw():%F %T}|電腦開始跑\n")
+        git(SD, "add", "bt_jobs/running.txt", check=False); push_sd(f"電腦工作 開始:{name}")
+    except Exception as e: log("開始紀錄推不上去", e)
     with open(lp, "w", encoding="utf-8") as L:
         L.write(f"工作 {fn} 開始 {tw():%F %T}\n{json.dumps(J, ensure_ascii=False, indent=1)}\n\n"); L.flush()
         try:
@@ -110,6 +114,8 @@ def finish(path, J, st, why, lp, t0, name, sha=""):
     except Exception:
         try: shutil.move(path, os.path.join(DONE, fn))
         except Exception: pass
+    try: open(os.path.join(JOBS, "running.txt"), "w", encoding="utf-8").write(f"(閒置)上一個 {fn}|{tw():%F %T}|{st}\n")
+    except Exception: pass
     git(SD, "add", "-A", "bt_jobs", check=False)
     log(head); push_sd(f"電腦工作 {st}:{name}({mins:.0f} 分)")
     return st
