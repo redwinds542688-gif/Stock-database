@@ -1,0 +1,38 @@
+name: 每月封存舊資料到 Release
+
+# 2026-11-28 使用者「把舊資料移到 GitHub 的 Release 附件 … 這個也做」:儲存庫只留最近 3 個月的 1 分 K,更舊的整月打包成 Release「archive-年-月」附件,
+#   確認上傳(下載回來 sha256 一樣)才從儲存庫刪。電腦資料主庫 ~/data/github 永遠有全部。還原:python tools/archive_restore.py 年-月
+on:
+  schedule:
+    - cron: '17 19 1 * *'   # 每月 1 日 UTC 19:17 = 台北 2 日 03:17(避開盤中 / 收盤後排程)
+  workflow_dispatch:
+    inputs:
+      keep: { description: 保留最近幾個月, required: false, default: '3' }
+      dry_run: { description: 只列出要封存的(不上傳不刪)true / false, required: false, default: 'true' }
+
+permissions:
+  contents: write
+
+concurrency: { group: archive-monthly, cancel-in-progress: false }
+
+jobs:
+  archive:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - name: 封存
+        env:
+          GH_TOKEN: ${{ github.token }}
+          KEEP: ${{ inputs.keep || '3' }}
+          DRY: ${{ github.event_name == 'workflow_dispatch' && inputs.dry_run || 'false' }}
+        run: |
+          python3 tools/archive_monthly.py --keep "$KEEP" $([ "$DRY" = "true" ] && echo --dry-run)
+          git config user.name "github-actions[bot]"; git config user.email "github-actions[bot]@users.noreply.github.com"
+          git diff --cached --quiet && { echo "沒有要從儲存庫移除的"; exit 0; }
+          git commit -q -m "每月封存:舊 1 分 K 移到 Release(保留最近 $KEEP 個月)"
+          for i in 1 2 3 4 5; do
+            git push -q origin HEAD:main && { echo "推送成功"; exit 0; }
+            sleep $((i * 10)); git pull -q --rebase origin main || { git rebase --abort; exit 1; }
+          done
+          exit 1
