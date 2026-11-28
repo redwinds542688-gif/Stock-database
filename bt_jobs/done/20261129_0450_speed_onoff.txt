@@ -1,0 +1,21 @@
+完成 speed_onoff|2026-11-29 05:01:41|耗時 6.3 分|stock-logic study-1129-speed 90283903|結果:桌面 bt_out/jobs/speed_onoff/
+
+最後 150 行紀錄:
+工作 20261129_0450_speed_onoff.json 開始 2026-11-29 04:55:27
+{
+ "name": "speed_onoff",
+ "branch": "study-1129-speed",
+ "cwd": "backtest/tools",
+ "cmds": [
+  "bash ../studies/speed_1129/onoff.sh"
+ ],
+ "timeout_min": 60
+}
+
+stock-logic study-1129-speed 90283903
+
+$ bash ../studies/speed_1129/onoff.sh
+六5 加速關 74 秒 61898c5dff / 加速開 52 秒 61898c5dff → 相同
+十 加速關 129 秒 734ef63f6a / 加速開 112 秒 734ef63f6a → 相同
+(結束碼 0,370 秒)
+
