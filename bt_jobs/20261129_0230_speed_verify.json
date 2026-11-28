@@ -1,0 +1,7 @@
+{
+  "name": "speed_verify",
+  "branch": "study-1129-speed",
+  "cwd": "backtest/tools",
+  "cmds": ["bash ../studies/speed_1129/verify.sh"],
+  "timeout_min": 90
+}
