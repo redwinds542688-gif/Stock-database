@@ -3271,7 +3271,7 @@ def main():
                     if at == "17:05" and CFG.get("PREFETCH", "0" if FAMILY else "1") == "1":   # 2026-11-28 使用者「事先準備的資料 先抓下來」:加權元大 1 分 K、擴大範圍個股 1 分 K、日 K(prefetch.py)
                         try:
                             log("收工後預存資料(prefetch.py)")
-                            subprocess.run([sys.executable, str(HERE / "prefetch.py")], cwd=str(HERE), timeout=3 * 3600)
+                            subprocess.run([sys.executable, str(HERE / "prefetch.py")], cwd=str(HERE), timeout=6 * 3600)   # 2026-11-28 #37 全部上市櫃 1 分 K 一天 45~60 分 + 往回補 3 天 + 日 K
                         except Exception as e:
                             log("預存資料失敗", e)
         # 2026-11-02 20:33 使用者「你測電腦是否更新」:中繼一直開著(電腦沒關機)就永遠不會更新(只在啟動時檢查)→ 不在盤中時每 30 分鐘看 GitHub 的 VERSION,

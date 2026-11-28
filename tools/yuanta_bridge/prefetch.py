@@ -3,15 +3,15 @@
 元大 1 分 K 只給近 20 天(500017),過了就查不到;所以這支每天跑一次,把下面三樣存在電腦本機(之後要用再上傳 / 回測):
   ① 加權指數 IX0001 元大 1 分 K:今天 + 近 20 天還沒推過的 → 推 Worker ?ixbars=push(Hub ixy:日期)
      → ?twidx / ?ixbars 過去的日子也變元大版(判別式任務 #28 ②「來源一致」);taiex_1m.py 重跑那幾天就會存成元大版
-  ② 擴大範圍的個股 1 分 K(不只名單 / pool_full):上市櫃 4 碼股票、收盤 10~1000 元、當天成交 ≥ WIDE_MIN_LOTS 張(預設 1000)
+  ② 擴大範圍的個股 1 分 K(不只名單 / pool_full):全部上市櫃 4 碼股票(當天有成交;2026-11-28 #37 改,原本 10~1000 元、≥ 1000 張、最多 600 檔)
      → 本機 kline_yuanta_wide/<日期>.csv(欄位同 kline_yuanta:code,date,time,open,high,low,close,volume)。不推雲端(量大,先留在電腦)
-     每天抓今天,另外往回補還沒抓過的日子(每次最多 WIDE_BACK 天,預設 2),20 天內補齊
+     每天抓今天,另外往回補還缺的日子(每次最多 WIDE_BACK 天,預設 3);一天約 1,800 檔、45~60 分鐘
   ③ 日 K(元大,可查到 2024 年起):pool_full / 名單 / 擴大範圍的股票,每檔抓一次 2024-01-01 ~ 今天,之後每天只補新的
      → 本機 kline_daily_yuanta/<代號>.csv(date,open,high,low,close,volume)
   ④ 大盤每分鐘量(2026-11-28 使用者「為什麼不存在電腦這邊」):證交所每 5 秒委託成交統計 → 本機 kline_mktvol/<日期>.csv
      (格式同 Stock-database kline_index/MKTVOL;雲端 GitHub 排程也存一份,電腦這份是備份 + 雲端被證交所擋時補)。今天 + 近 40 天還沒存的
 用法(桌機,和中繼同一個資料夾;中繼收工後會自己叫,不用手動):python prefetch.py;一次補滿近 20 天:python prefetch.py --back 19(約 2~4 小時,收盤後 / 假日跑)
-bridge.env:PREFETCH=0 關掉;WIDE_MIN_LOTS、WIDE_BACK、WIDE_MAX(一天最多幾檔,預設 600)可調
+bridge.env:PREFETCH=0 關掉;WIDE_MIN_LOTS、WIDE_BACK、WIDE_MAX(一天最多幾檔,預設 3000)、WIDE_PXMIN / WIDE_PXMAX可調
 """
 import csv, datetime, json, sys, time, urllib.request
 from pathlib import Path
@@ -52,21 +52,22 @@ def fnum(x):
 
 def wide_list():
     """證交所 / 櫃買中心 openapi 今天收盤行情 → [(代號, 'twse'|'otc')],收盤 10~1000、成交 ≥ WIDE_MIN_LOTS 張,依成交量大到小"""
-    lots = float(yb.CFG.get("WIDE_MIN_LOTS", "1000") or 1000); out = []
+    lots = float(yb.CFG.get("WIDE_MIN_LOTS", "0") or 0); out = []   # 2026-11-28 #37 全部上市櫃(原本 ≥ 1000 張、10~1000 元、最多 600 檔)
+    pmin = float(yb.CFG.get("WIDE_PXMIN", "0") or 0); pmax = float(yb.CFG.get("WIDE_PXMAX", "100000") or 100000)
     try:
         for r in http_json("https://openapi.twse.com.tw/v1/exchangeReport/STOCK_DAY_ALL"):
             c = str(r.get("Code", "")); px = fnum(r.get("ClosingPrice")); v = fnum(r.get("TradeVolume"))   # 2026-11-28 「---」(沒成交)當 0,不要整批失敗
-            if len(c) == 4 and c.isdigit() and 10 <= px <= 1000 and v >= lots * 1000: out.append((v, c, "twse"))
+            if len(c) == 4 and c.isdigit() and pmin <= px <= pmax and px > 0 and v > 0 and v >= lots * 1000: out.append((v, c, "twse"))
     except Exception as e: yb.log("[預存] 證交所行情抓不到", repr(e)[:120])
     try:
         for r in http_json("https://www.tpex.org.tw/openapi/v1/tpex_mainboard_daily_close_quotes"):
             c = str(r.get("SecuritiesCompanyCode", "")); px = fnum(r.get("Close")); v = fnum(r.get("TradingShares"))
-            if len(c) == 4 and c.isdigit() and 10 <= px <= 1000 and v >= lots * 1000: out.append((v, c, "otc"))
+            if len(c) == 4 and c.isdigit() and pmin <= px <= pmax and px > 0 and v > 0 and v >= lots * 1000: out.append((v, c, "otc"))
     except Exception as e: yb.log("[預存] 櫃買行情抓不到", repr(e)[:120])
     out.sort(reverse=True); seen = set(); res = []
     for _, c, m in out:
         if c not in seen: seen.add(c); res.append((c, m))
-    return res[:int(yb.CFG.get("WIDE_MAX", "600") or 600)]
+    return res[:int(yb.CFG.get("WIDE_MAX", "3000") or 3000)]
 
 
 def mkt_of(b, m):
@@ -97,31 +98,36 @@ def ix_backfill(b, today, rec):
 
 
 def wide_fetch(b, today, rec, codes):
-    """② 擴大範圍個股 1 分 K → 本機 kline_yuanta_wide/<日期>.csv(今天 + 往回補 WIDE_BACK 天)"""
+    """② 擴大範圍(全部上市櫃)個股 1 分 K → 本機 kline_yuanta_wide/<日期>.csv(今天 + 往回補 WIDE_BACK 天)
+       2026-11-28 #37:一天「還缺哪幾檔就補哪幾檔」(名單變大 / 上次中斷都會補齊);那天元大沒資料(假日 / 超過 20 天)記 wide_nodata,
+       某檔那天沒資料(停牌 / 新上市)記 wide_miss,不再重查"""
     mult = float(yb.CFG.get("VOL_MULT", "1000") or 1000); WIDE.mkdir(exist_ok=True)
-    done_days = set(rec.get("wide", []))
-    nb = int(ARGS.get("back") or yb.CFG.get("WIDE_BACK", "2") or 2)   # 2026-11-28 使用者「為什麼不是 10/6 開始」:python prefetch.py --back 19 一次補滿(元大只給近 20 天)
-    back = [d for d in weekdays_back(today, 19) if d not in done_days][:nb]
+    nodata = set(rec.get("wide_nodata", [])); missd = rec.get("wide_miss", {}); want = {c for c, _ in codes}
+
+    def have_of(d):
+        f = WIDE / f"{d}.csv"
+        if not f.exists(): return set()
+        with open(f, encoding="utf-8") as fh: return {r["code"] for r in csv.DictReader(fh)}
+    nb = int(ARGS.get("back") or yb.CFG.get("WIDE_BACK", "3") or 3)   # 2026-11-28 使用者「為什麼不是 10/6 開始」:python prefetch.py --back 19 一次補滿(元大只給近 20 天)
+    back = [d for d in weekdays_back(today, 19) if d not in nodata and want - have_of(d) - set(missd.get(d, []))][:nb]
     for d in [today] + back:
-        f = WIDE / f"{d}.csv"; have = set()
-        if f.exists():
-            with open(f, encoding="utf-8") as fh: have = {r["code"] for r in csv.DictReader(fh)}
-        new = not f.exists(); n = miss = 0
+        f = WIDE / f"{d}.csv"; have = have_of(d); skip = set(missd.get(d, []))
+        new = not f.exists(); n = miss = 0; nores = []
         with open(f, "a", newline="", encoding="utf-8") as fh:
             w = csv.writer(fh)
             if new: w.writerow(["code", "date", "time", "open", "high", "low", "close", "volume"])
             for c, m in codes:
-                if c in have: continue
-                if miss >= 3 and n == 0: yb.log(f"[預存] {d} 前 3 檔都沒資料(假日 / 超過 20 天),跳過"); break
+                if c in have or c in skip: continue
+                if miss >= 3 and n == 0 and not have: yb.log(f"[預存] {d} 前 3 檔都沒資料(假日 / 超過 20 天),跳過"); nodata.add(d); break
                 rows, ok, why = hk.fetch_code(b, c, mkt_of(b, m), d, mult)
                 if rows and ok:
                     for r in rows: w.writerow([c, *r])
-                    n += 1; miss = -99
-                elif not rows: miss += 1
+                    n += 1
+                elif not rows: miss += 1; nores.append(c)
                 fh.flush(); time.sleep(0.5)
-        if n or miss >= 3: done_days.add(d)
-        yb.log(f"[預存] {d} 擴大範圍 1 分 K:新抓 {n} 檔(已有 {len(have)})")
-    rec["wide"] = sorted(done_days)[-60:]; rec_save(rec)
+        if (n or have) and nores: missd[d] = sorted(set(missd.get(d, [])) | set(nores))
+        yb.log(f"[預存] {d} 擴大範圍 1 分 K:新抓 {n} 檔(已有 {len(have)},那天沒資料 {len(nores)})")
+        rec["wide_nodata"] = sorted(nodata)[-80:]; rec["wide_miss"] = {k: v for k, v in missd.items() if k >= weekdays_back(today, 40)[-1]}; rec_save(rec)
 
 
 def daily_fetch(b, today, rec, codes):

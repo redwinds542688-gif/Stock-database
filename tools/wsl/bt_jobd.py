@@ -121,34 +121,6 @@ def finish(path, J, st, why, lp, t0, name, sha=""):
     return st
 
 
-BRIDGE = os.environ.get("BT_BRIDGE", "/mnt/c/Yuanta/bridge"); LOCAL = os.path.join(BT, "local_data")
-LOCAL_DIRS = ("kline_yuanta_wide", "kline_daily_yuanta", "kline_mktvol", "bars_yuanta",   # 2026-11-28 使用者「台指期 個股都一樣要存在電腦裡」:中繼存的行情全部同步
-              "kline_yuanta", "ticks_yuanta", "kline_futures/TXF", "kline_futures/TXF_src", "engine_data/ix", "engine_data/ix_live")
-
-
-def sync_local():
-    """2026-11-28 使用者「所有股票資料都要存在電腦 資料是回測的重要依據」:中繼資料夾(C:\\Yuanta\\bridge)只存在本機的資料
-       → 複製到 WSL ~/bt/local_data/<同名資料夾>(回測讀得到;只複製新的 / 變大的檔,不刪)。GitHub 上的資料本來就在 ~/bt/Stock-database(每 5 分鐘 git pull)"""
-    n = 0
-    for d in LOCAL_DIRS:
-        src = os.path.join(BRIDGE, d)
-        if not os.path.isdir(src): continue
-        dst = os.path.join(LOCAL, d); os.makedirs(dst, exist_ok=True)
-        for root, _, fs in os.walk(src):
-          for f in fs:
-            if f.endswith(".tmp"): continue   # 中繼寫到一半的暫存檔
-            a = os.path.join(root, f); b = os.path.join(dst, os.path.relpath(a, src)); os.makedirs(os.path.dirname(b), exist_ok=True)
-            try:
-                sa = os.stat(a)
-                if not os.path.isfile(a): continue
-                if os.path.exists(b):
-                    sb = os.stat(b)
-                    if sb.st_size == sa.st_size and sb.st_mtime >= sa.st_mtime: continue
-                shutil.copy2(a, b); n += 1
-            except Exception as e: log("本機資料複製失敗", f, e)
-    if n: log(f"中繼資料夾 → ~/bt/local_data 複製 {n} 個檔")
-
-
 def main():
     os.makedirs(BT, exist_ok=True)
     lk = open(os.path.join(BT, ".bt.lock"), "w")
@@ -157,8 +129,9 @@ def main():
     if market_open(): return
     try: git(SD, "pull", "-q", "--rebase", "--autostash")
     except Exception as e: log("Stock-database 拉不下來", e)
-    try: sync_local()
-    except Exception as e: log("本機資料同步失敗", e)
+    try:   # 2026-11-28 #37 資料主庫 ~/data(永久、不刪;取代原本的 ~/bt/local_data 同步)
+        sys.path.insert(0, os.path.dirname(os.path.abspath(__file__))); import data_archive; data_archive.main()
+    except Exception as e: log("資料主庫歸檔失敗", e)
     todo = sorted(glob.glob(os.path.join(JOBS, "*.json")))
     if not todo: return
     run_job(todo[0])
