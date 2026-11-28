@@ -84,10 +84,10 @@ def run_job(path):
             if market_open(): st, why = "中止", "到了開盤時間(08:45)"; break
             L.write(f"$ {c}\n"); L.flush(); ts = time.time()
             try:
-                r = subprocess.run(["nice", "-n", "19", "bash", "-lc", c], cwd=cwd, env=env, stdout=L, stderr=subprocess.STDOUT, timeout=max(60, dl - time.time()))
-                L.write(f"(結束碼 {r.returncode},{time.time() - ts:.0f} 秒)\n\n"); L.flush()
+                r = subprocess.run(["nice", "-n", "19", "bash", "-lc", c], cwd=cwd, env=env, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, errors="replace", timeout=max(60, dl - time.time()))
+                L.write((r.stdout or "") + f"(結束碼 {r.returncode},{time.time() - ts:.0f} 秒)\n\n"); L.flush()   # 2026-11-28 改由這裡寫(直接給子程序寫桌面 /mnt/c 的檔,摘要讀不到輸出)
                 if r.returncode: st, why = "失敗", f"指令失敗(結束碼 {r.returncode}):{c[:80]}"; break
-            except subprocess.TimeoutExpired: st, why = "失敗", f"超過 {J.get('timeout_min') or 240} 分鐘"; break
+            except subprocess.TimeoutExpired as e: L.write(str(e.stdout or "")[-5000:] + "\n"); st, why = "失敗", f"超過 {J.get('timeout_min') or 240} 分鐘"; break
         for g in J.get("outputs") or []:
             for f in glob.glob(os.path.join(cwd, g)):
                 try: shutil.copy2(f, out)
