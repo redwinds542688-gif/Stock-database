@@ -1,0 +1,7 @@
+{
+  "name": "j12_bj",
+  "branch": "main",
+  "cwd": "backtest/tools",
+  "cmds": ["bash ../studies/sweep/sweep.sh 一2 'T11BJ=0.03' 'T11BJ=0.04' 'T11BJ=0.045' 'T11BJ=0.05' 'T11BJ=0.06'"],
+  "timeout_min": 60
+}
