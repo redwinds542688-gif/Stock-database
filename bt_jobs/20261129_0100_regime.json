@@ -1,0 +1,7 @@
+{
+  "name": "regime_new",
+  "branch": "study-1129-regime",
+  "cwd": "backtest/tools",
+  "cmds": ["python3 ../studies/regime_1129/regime.py 2>&1 | grep -v '^⚠'"],
+  "timeout_min": 180
+}
