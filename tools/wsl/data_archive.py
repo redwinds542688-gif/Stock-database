@@ -3,6 +3,7 @@
 
   ~/data/github/   Stock-database 全部檔案(不含 .git):個股 1 分 K(kline_yuanta / kline_cloud / kline)、台指期 kline_futures、加權 / 大盤量 kline_index、
                    內外盤 kline_inout、名單 pool*.json …(GitHub 以後就算搬走舊資料,電腦這份還在)
+  ~/data/stock-logic/  回測程式庫(不含 .git):凍結資料 data_frozen/d25、寬度 breadth_src、名單 cache(universe / pool)、總表 table(2026-11-29 加)
   ~/data/bridge/   中繼資料夾 C:\\Yuanta\\bridge 的行情與紀錄:個股 1 分 K(kline_yuanta、bars_yuanta、擴大範圍 kline_yuanta_wide)、逐筆 ticks_yuanta、
                    日 K kline_daily_yuanta、台指期 kline_futures/TXF、TXF_src、大盤量 kline_mktvol、
                    engine_data(加權 ix / ix_live、寬度、名單平均、元大參考價 ref_、名單 codes_、引擎 live / blocked / verdict / engine_state …)、成交 fills
@@ -155,6 +156,7 @@ def weekly_backup(force=False):
 
 def main(force_weekly=False):
     t0 = time.time(); n1 = mirror(SD, os.path.join(DATA, "github"), skip_dirs=(".git", "node_modules", "__pycache__"))
+    n1 += mirror(os.path.join(HOME, "bt", "stock-logic"), os.path.join(DATA, "stock-logic"), skip_dirs=(".git", "__pycache__", "_kline", "out"))   # 2026-11-29 回測程式 + 凍結資料 d25 + 寬度 breadth_src + 名單 cache + 總表
     n2 = 0
     for d in BR_DIRS: n2 += mirror(os.path.join(BRIDGE, d), os.path.join(DATA, "bridge", d))
     if n1 or n2: log(f"GitHub 那份 {n1} 個檔、中繼資料夾 {n2} 個檔 → ~/data({time.time() - t0:.0f} 秒)")
