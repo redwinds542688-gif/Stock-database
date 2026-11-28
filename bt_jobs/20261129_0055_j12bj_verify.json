@@ -1,0 +1,15 @@
+{
+  "name": "j12bj_verify",
+  "branch": "verify-1129-j12bj",
+  "cwd": "backtest/tools",
+  "cmds": [
+    "python3 mk_allsig.py | tail -1",
+    "python3 allsig.py 一2 | tail -1; python3 alloc.py | grep -E '系統|判一2'",
+    "cd ../chk && python3 phone_sim_cmp.py --rs 一 --days 2026-11-06,2026-11-10,2026-11-11,2026-11-12 2>&1 | tail -10",
+    "cd ../chk && python3 phone_sim_cmp.py --rs 一 --live 2026-11-27 --pub $HOME/bt/Stock-database 2>&1 | tail -10",
+    "cd ../chk && python3 phone_sim_cmp.py --rs 一 --live 2026-11-25 --pub $HOME/bt/Stock-database 2>&1 | tail -10",
+    "cd ../chk && python3 engine_share_cmp.py 2026-11-18,2026-11-25,2026-11-27 $HOME/bt/Stock-database 2>&1 | grep -v '^⚠' | tail -5"
+  ],
+  "outputs": ["table/一2.json"],
+  "timeout_min": 90
+}
