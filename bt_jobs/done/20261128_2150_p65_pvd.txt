@@ -1,0 +1,33 @@
+完成 p65_pvd|2026-11-28 21:34:32|耗時 4.5 分|stock-logic verify-1128-pullv a5a757c7|結果:桌面 bt_out/jobs/p65_pvd/
+
+最後 30 行紀錄:
+  "echo '== PVD=5(上線版)'; python3 allsig.py 六5 | tail -1; python3 alloc.py | grep -E '系統|判六5'",
+  "echo '== PVD=10(研究版)'; rm -f table/六5_d10.*; EXTRA='PVD=10' TAG=d10 python3 allsig.py 六5 | tail -1; cp table/六5.json /tmp/p65_d5.json; cp table/六5_d10.json table/六5.json; python3 alloc.py | grep -E '系統|判六5'; cp /tmp/p65_d5.json table/六5.json"
+ ],
+ "outputs": [
+  "table/六5.json",
+  "table/六5_d10.json"
+ ],
+ "timeout_min": 60
+}
+
+stock-logic verify-1128-pullv a5a757c7
+
+$ python3 mk_allsig.py | tail -1
+規則指紋 變了的判別式: (沒有)
+(結束碼 0,0 秒)
+
+$ echo '== PVD=5(上線版)'; python3 allsig.py 六5 | tail -1; python3 alloc.py | grep -E '系統|判六5'
+== PVD=5(上線版)
+六5 檔天 79 版本 443 超出 0 → /home/redwi/bt/stock-logic/backtest/tools/table/六5.json
+現行 系統 310 筆 +1,431,589 金額勝率 93.6% 輸的天 1/35
+  判六5   14 筆    +22,304  80.7%
+(結束碼 0,137 秒)
+
+$ echo '== PVD=10(研究版)'; rm -f table/六5_d10.*; EXTRA='PVD=10' TAG=d10 python3 allsig.py 六5 | tail -1; cp table/六5.json /tmp/p65_d5.json; cp table/六5_d10.json table/六5.json; python3 alloc.py | grep -E '系統|判六5'; cp /tmp/p65_d5.json table/六5.json
+== PVD=10(研究版)
+六5 檔天 73 版本 442 超出 0 → /home/redwi/bt/stock-logic/backtest/tools/table/六5_d10.json
+現行 系統 312 筆 +1,434,577 金額勝率 93.5% 輸的天 2/35
+  判六5   16 筆    +25,292  79.5%
+(結束碼 0,130 秒)
+
