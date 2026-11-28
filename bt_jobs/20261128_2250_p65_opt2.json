@@ -1,0 +1,8 @@
+{
+  "name": "p65_opt2",
+  "branch": "study-1128-p65opt",
+  "cwd": "backtest/tools",
+  "env": {"OPTNAME": "p65_opt2"},
+  "cmds": ["bash ../studies/pullv_1128/opt.sh '' 'PVTO=11:15' 'PVTO=11:45' 'PVR=1.8' 'PVR=2.2' 'PVTO=11:30 PVR=2' 'PVTO=11:30 PVTP=4' 'PVR=2 PVTP=4' 'PVTO=11:30 PVR=2 PVTP=4' 'PVTO=11:30 PVR=1.8'"],
+  "timeout_min": 240
+}
