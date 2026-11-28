@@ -1,0 +1,11 @@
+{
+  "name": "p65_phonesim",
+  "branch": "verify-1128-pullv",
+  "cwd": "backtest/chk",
+  "cmds": [
+    "python3 phone_sim_cmp.py --rs 六 --days 2026-11-06,2026-11-10,2026-11-11,2026-11-12 2>&1 | tail -25",
+    "python3 phone_sim_cmp.py --rs 六 --live 2026-11-26 --pub $HOME/bt/Stock-database 2>&1 | tail -25",
+    "python3 phone_sim_cmp.py --rs 六 --live 2026-11-24 --pub $HOME/bt/Stock-database 2>&1 | tail -25"
+  ],
+  "timeout_min": 90
+}
