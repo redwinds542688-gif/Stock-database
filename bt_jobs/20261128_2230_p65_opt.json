@@ -1,0 +1,7 @@
+{
+  "name": "p65_opt",
+  "branch": "study-1128-p65opt",
+  "cwd": "backtest/tools",
+  "cmds": ["bash ../studies/pullv_1128/opt.sh"],
+  "timeout_min": 300
+}
