@@ -213,6 +213,12 @@ _ev64 = E.parse_events("  09:34 判六4(恐慌翻紅) 加權今低 -8.99%、反�
 assert _ev64[0][1] == "entry" and _ev64[0][2]["side"] == 1 and _ev64[0][2]["text"] == "多 恐慌翻紅" and _ev64[0][2]["px"] == 23.95, _ev64
 assert "六4" in E.RS_ALL and E.JUDGE["六4"] == "判六" and "六4" in E.CUSTOM_EXIT_RS and E.RS_OF["判六"] == "六"
 print("六4 解析 OK")
+# 2026-11-28 #36 六5(判六第五套「強勢股回檔做多」,模擬器 MODE=pullv)
+_ev65 = E.parse_events("  10:31 強回 漲 +2.85%、回 VWAP 88.12 後站回、量能夠 → 進場多 88.50 ×2張,停損 87.17 停利 91.16\n  11:02 停利 3% 出 91.16", "六5")
+assert _ev65[0][1] == "entry" and _ev65[0][2]["text"] == "多 強回" and _ev65[0][2]["px"] == 88.5 and _ev65[0][2]["lots"] == 2 and _ev65[0][2]["sl"] == 87.17 and _ev65[0][2]["tp"] == 91.16, _ev65
+assert _ev65[1][1] == "exit" and _ev65[1][2]["px"] == 91.16 and _ev65[1][2]["custom"], _ev65
+assert "六5" in E.RS_ALL and E.JUDGE["六5"] == "判六" and "六5" in E.CUSTOM_EXIT_RS and E.RS_OF["判六"] == "六"
+print("六5 解析 OK")
 
 
 # ── 2026-11-26 缺資料改擋:缺資料 → 不發新進場(不記 emitted,資料回來 10 分鐘內照判),原因記 blocked_<日期>.jsonl「缺資料:X」──
