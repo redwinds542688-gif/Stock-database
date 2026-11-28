@@ -22,3 +22,12 @@
 之後電腦開著、登入中,每 5 分鐘自己去 Stock-database `bt_jobs/` 拿工作來跑(開盤中 08:45~13:45 不接、一次一個、低優先權),
 結果在桌面 `bt_out/jobs/<名稱>/`,摘要推到 `bt_jobs/done/`。要停:PowerShell 打 `schtasks /Delete /TN bt_jobs /F`。
 工作檔格式見 `bt_jobd.py` 開頭。手動跑一次:`bash ~/bt/Stock-database/tools/wsl/bt_jobd.sh`。紀錄:`~/bt/logs/jobd.log`。
+
+## 電腦上的股票資料(使用者 11/28「所有股票資料都要存在電腦 資料是回測的重要依據」)
+
+| 在哪 | 內容 | 怎麼更新 |
+|---|---|---|
+| `~/bt/Stock-database/`(WSL) | GitHub 上全部資料:個股 1 分 K(kline_yuanta / kline_cloud / kline)、台指期(kline_futures/TXF)、加權(kline_index/TAIEX)、大盤每分鐘量(kline_index/MKTVOL)、內外盤量(kline_inout)、名單 | 自動接單每 5 分鐘 git pull(開盤中不動) |
+| `~/bt/stock-logic/backtest/data_frozen/` | 凍結的回測資料(d25) | 隨 stock-logic |
+| `~/bt/local_data/`(WSL) | 中繼資料夾才有的:擴大範圍個股 1 分 K(kline_yuanta_wide)、日 K 2024 起(kline_daily_yuanta)、大盤量備份(kline_mktvol)、中繼盤中 1 分 K(bars_yuanta) | 自動接單每 5 分鐘從 `C:\Yuanta\bridge\` 複製新的(不刪) |
+| `C:\Yuanta\bridge\` | 中繼每天收工 17:05 預存(prefetch.py) | 中繼自動 |
