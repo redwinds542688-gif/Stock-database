@@ -122,7 +122,8 @@ def finish(path, J, st, why, lp, t0, name, sha=""):
 
 
 BRIDGE = os.environ.get("BT_BRIDGE", "/mnt/c/Yuanta/bridge"); LOCAL = os.path.join(BT, "local_data")
-LOCAL_DIRS = ("kline_yuanta_wide", "kline_daily_yuanta", "kline_mktvol", "bars_yuanta")
+LOCAL_DIRS = ("kline_yuanta_wide", "kline_daily_yuanta", "kline_mktvol", "bars_yuanta",   # 2026-11-28 使用者「台指期 個股都一樣要存在電腦裡」:中繼存的行情全部同步
+              "kline_yuanta", "ticks_yuanta", "kline_futures/TXF", "kline_futures/TXF_src", "engine_data/ix", "engine_data/ix_live")
 
 
 def sync_local():
@@ -133,8 +134,10 @@ def sync_local():
         src = os.path.join(BRIDGE, d)
         if not os.path.isdir(src): continue
         dst = os.path.join(LOCAL, d); os.makedirs(dst, exist_ok=True)
-        for f in os.listdir(src):
-            a, b = os.path.join(src, f), os.path.join(dst, f)
+        for root, _, fs in os.walk(src):
+          for f in fs:
+            if f.endswith(".tmp"): continue   # 中繼寫到一半的暫存檔
+            a = os.path.join(root, f); b = os.path.join(dst, os.path.relpath(a, src)); os.makedirs(os.path.dirname(b), exist_ok=True)
             try:
                 sa = os.stat(a)
                 if not os.path.isfile(a): continue
