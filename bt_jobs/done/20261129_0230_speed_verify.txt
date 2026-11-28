@@ -1,0 +1,33 @@
+完成 speed_verify|2026-11-29 03:47:01|耗時 16.7 分|stock-logic study-1129-speed e5268dd7|結果:桌面 bt_out/jobs/speed_verify/
+
+最後 30 行紀錄:
+ "cwd": "backtest/tools",
+ "cmds": [
+  "bash ../studies/speed_1129/verify.sh"
+ ],
+ "timeout_min": 90
+}
+
+stock-logic study-1129-speed e5268dd7
+
+$ bash ../studies/speed_1129/verify.sh
+十 118 秒 相同
+九 54 秒 相同
+一2 76 秒 相同
+六3 64 秒 相同
+七3 47 秒 相同
+八 41 秒 相同
+二 74 秒 相同
+五 51 秒 相同
+四 57 秒 相同
+七2 47 秒 相同
+三2 49 秒 相同
+一 56 秒 相同
+三 62 秒 相同
+七 53 秒 相同
+六 50 秒 相同
+六4 46 秒 相同
+六5 51 秒 不同!! main ef03588a64 新 61898c5dff
+== 17 表共 16 分 36 秒(上次 main_all17 20.5 分 / bt_all 16 表 19 分 30 秒);有不同
+(結束碼 0,996 秒)
+
