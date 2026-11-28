@@ -1,0 +1,12 @@
+{
+  "name": "p65_pvd",
+  "branch": "verify-1128-pullv",
+  "cwd": "backtest/tools",
+  "cmds": [
+    "python3 mk_allsig.py | tail -1",
+    "echo '== PVD=5(上線版)'; python3 allsig.py 六5 | tail -1; python3 alloc.py | grep -E '系統|判六5'",
+    "echo '== PVD=10(研究版)'; rm -f table/六5_d10.*; EXTRA='PVD=10' TAG=d10 python3 allsig.py 六5 | tail -1; cp table/六5.json /tmp/p65_d5.json; cp table/六5_d10.json table/六5.json; python3 alloc.py | grep -E '系統|判六5'; cp /tmp/p65_d5.json table/六5.json"
+  ],
+  "outputs": ["table/六5.json", "table/六5_d10.json"],
+  "timeout_min": 60
+}
