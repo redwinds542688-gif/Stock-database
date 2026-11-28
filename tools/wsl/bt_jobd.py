@@ -104,11 +104,11 @@ def run_job(path):
 def finish(path, J, st, why, lp, t0, name, sha=""):
     fn = os.path.basename(path); name = name or fn[:-5]; os.makedirs(DONE, exist_ok=True)
     tail = ""
-    try: tail = "".join(open(lp, encoding="utf-8").readlines()[-30:]) if lp else ""
+    try: tail = "".join(open(lp, encoding="utf-8").readlines()[-150:]) if lp else ""
     except Exception: pass
     mins = (time.time() - t0) / 60 if t0 else 0
     head = f"{st} {name}|{tw():%F %T}|耗時 {mins:.1f} 分|stock-logic {J.get('branch') or 'main'} {sha}|結果:桌面 bt_out/jobs/{name}/" + (f"|原因:{why}" if why else "")
-    with open(os.path.join(DONE, f"{fn[:-5]}.txt"), "w", encoding="utf-8") as f: f.write(head + "\n\n最後 30 行紀錄:\n" + tail)
+    with open(os.path.join(DONE, f"{fn[:-5]}.txt"), "w", encoding="utf-8") as f: f.write(head + "\n\n最後 150 行紀錄:\n" + tail)
     try:
         if os.path.exists(path): git(SD, "mv", "-f", os.path.relpath(path, SD), os.path.relpath(os.path.join(DONE, fn), SD))
     except Exception:
