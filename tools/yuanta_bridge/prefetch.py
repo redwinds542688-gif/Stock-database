@@ -45,17 +45,22 @@ def http_json(u, timeout=30):
     return json.loads(urllib.request.urlopen(urllib.request.Request(u, headers={"User-Agent": "Mozilla/5.0"}), timeout=timeout).read().decode("utf-8"))
 
 
+def fnum(x):
+    try: return float(str(x or 0).replace(",", "").strip() or 0)
+    except ValueError: return 0.0   # 「---」「除權息」之類
+
+
 def wide_list():
     """證交所 / 櫃買中心 openapi 今天收盤行情 → [(代號, 'twse'|'otc')],收盤 10~1000、成交 ≥ WIDE_MIN_LOTS 張,依成交量大到小"""
     lots = float(yb.CFG.get("WIDE_MIN_LOTS", "1000") or 1000); out = []
     try:
         for r in http_json("https://openapi.twse.com.tw/v1/exchangeReport/STOCK_DAY_ALL"):
-            c = str(r.get("Code", "")); px = float(str(r.get("ClosingPrice") or 0).replace(",", "") or 0); v = float(str(r.get("TradeVolume") or 0).replace(",", "") or 0)
+            c = str(r.get("Code", "")); px = fnum(r.get("ClosingPrice")); v = fnum(r.get("TradeVolume"))   # 2026-11-28 「---」(沒成交)當 0,不要整批失敗
             if len(c) == 4 and c.isdigit() and 10 <= px <= 1000 and v >= lots * 1000: out.append((v, c, "twse"))
     except Exception as e: yb.log("[預存] 證交所行情抓不到", repr(e)[:120])
     try:
         for r in http_json("https://www.tpex.org.tw/openapi/v1/tpex_mainboard_daily_close_quotes"):
-            c = str(r.get("SecuritiesCompanyCode", "")); px = float(str(r.get("Close") or 0).replace(",", "") or 0); v = float(str(r.get("TradingShares") or 0).replace(",", "") or 0)
+            c = str(r.get("SecuritiesCompanyCode", "")); px = fnum(r.get("Close")); v = fnum(r.get("TradingShares"))
             if len(c) == 4 and c.isdigit() and 10 <= px <= 1000 and v >= lots * 1000: out.append((v, c, "otc"))
     except Exception as e: yb.log("[預存] 櫃買行情抓不到", repr(e)[:120])
     out.sort(reverse=True); seen = set(); res = []
