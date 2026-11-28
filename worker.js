@@ -2143,8 +2143,13 @@ export default {
           Object.assign(init, { method: "POST", body, headers: { "X-Quote-Key": env.YT_PUSH_KEY, "Content-Type": "application/json" } });
         }
         const fd = url.searchParams.get("d") || "";   // 2026-10-31 ?trade=fills&d=YYYY-MM-DD:前幾天的元大成交(電腦每天收盤前存的 fills\日期.json;使用者「先1」:10/30 明細空白要補上)
-        const r = await fetch(`${qu}/trade/${tq}` + (tq === "fills" && /^\d{4}-\d{2}-\d{2}$/.test(fd) ? `?d=${fd}` : ""), init);
-        const j = await r.json();
+        // 2026-11-28 23:14 使用者「11/27沒資料」(明細寫「這天的元大成交還沒拿到」):前幾天的成交電腦問不到(關機 / 換通道 / 逾時)時,改用電腦每分鐘推上來的雲端備份(pcbk:<日期>:fills)
+        const cloudFills = async () => { try { if (!(tq === "fills" && /^\d{4}-\d{2}-\d{2}$/.test(fd) && env.HUB)) return null; const x = await hubOf(env).kvGet(`pcbk:${fd}:fills`); const v = x && x.v;
+          return v && Array.isArray(v.rows) ? { ...v, ok: true, d: fd, closed: true, src: "cloud" } : null; } catch (e) { return null; } };
+        let r = null, j = null;
+        try { r = await fetch(`${qu}/trade/${tq}` + (tq === "fills" && /^\d{4}-\d{2}-\d{2}$/.test(fd) ? `?d=${fd}` : ""), init); j = await r.json(); }
+        catch (e) { const cf = await cloudFills(); if (cf) return J(cf); throw e; }
+        if (!(j && j.ok)) { const cf = await cloudFills(); if (cf) return J(cf); }
         // 2026-11-07 電腦斷線警報用:手機問到元大部位 = 電腦活著;順便記最後一份持倉(每 30 秒最多寫一次)
         if (tq === "pos" && j && j.ok && env.HUB && ctx && ctx.waitUntil && Date.now() - (MC.get("tposW") || 0) > 30e3) { MC.set("tposW", Date.now());
           const pos = (Array.isArray(j.pos) ? j.pos : []).filter(p => +p.qty > 0).slice(0, 20).map(p => ({ code: String(p.code || ""), name: String(p.name || "").slice(0, 12), dir: +p.dir || 0, qty: +p.qty || 0 }));
