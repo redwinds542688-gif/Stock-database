@@ -1,0 +1,11 @@
+{
+  "name": "p65_engcmp",
+  "branch": "verify-1128-pullv",
+  "cwd": "backtest/chk",
+  "cmds": [
+    "python3 engine_share_cmp.py 2026-10-21,2026-10-28,2026-11-11,2026-11-13 $HOME/bt/Stock-database 2>&1 | grep -v '^⚠' | tail -8",
+    "python3 engine_share_cmp.py 2026-11-23,2026-11-24,2026-11-26 $HOME/bt/Stock-database 2>&1 | grep -v '^⚠' | tail -8",
+    "python3 engine_share_cmp.py 2026-11-20,2026-11-25 $HOME/bt/Stock-database 2>&1 | grep -v '^⚠' | tail -6"
+  ],
+  "timeout_min": 180
+}
