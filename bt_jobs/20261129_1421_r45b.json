@@ -1,0 +1,9 @@
+{
+ "name": "r45b",
+ "branch": "verify-1129-pmw",
+ "cwd": "backtest/tools",
+ "cmds": [
+  "echo '== 加權 09:30 後 0.5 / 0.6 / 0.7(損 1.5 利 2 / 損 2 利 5),現行已進 ≤ 5'; SYSMAX=5 bash ../studies/sweep/obs.sh 強勢多 'RIXA=0.7' 'RSL=1.5 RTP=2 RIXA=0.5' 'RSL=1.5 RTP=2 RIXA=0.7'"
+ ],
+ "timeout_min": 60
+}
