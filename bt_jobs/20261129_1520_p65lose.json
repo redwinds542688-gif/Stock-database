@@ -1,3 +1,0 @@
-{"name": "p65lose", "branch": "study-1129-p65lose", "cwd": "backtest/tools",
- "cmds": ["python3 mk_allsig.py | tail -1", "python3 allsig.py 六5 2>&1 | grep -v '^⚠' | tail -1 | cut -c1-40", "python3 ../studies/p65lose_1129/dump.py 2>&1 | grep -v '^⚠'"],
- "timeout_min": 60}
