@@ -1,0 +1,10 @@
+{
+ "name": "ltlist",
+ "branch": "verify-1129-pmw",
+ "cwd": "backtest/tools",
+ "cmds": [
+  "python3 ../studies/dlose/tlist.py table/跌3空_o.json 'L 排除後(正式)'",
+  "python3 ../studies/dlose/tlist.py table/跌3空_oLXHI0LXBR0.json 'L 排除前(正式)'"
+ ],
+ "timeout_min": 20
+}
