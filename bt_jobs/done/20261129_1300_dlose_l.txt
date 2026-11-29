@@ -1,0 +1,53 @@
+失敗 dlose_l|2026-11-29 13:16:46|耗時 11.4 分|stock-logic verify-1129-pmw f5d29f95|結果:桌面 bt_out/jobs/dlose_l/|原因:指令失敗(結束碼 1):python3 ../studies/dlose/dlose.py table/跌3空_oLXHI0LXBR0.json 'L 排除前'
+
+最後 150 行紀錄:
+工作 20261129_1300_dlose_l.json 開始 2026-11-29 13:05:27
+{
+ "name": "dlose_l",
+ "branch": "verify-1129-pmw",
+ "cwd": "backtest/tools",
+ "cmds": [
+  "python3 mk_allsig.py | tail -1",
+  "bash ../studies/sweep/obs.sh 跌3空 'LXHI=0 LXBR=0' 'LXBR=0' 'LXHI=0' 'LXHI=0.5' 'LXHI=1.5' 'LXBR=0.25' 'LXBR=0.35' 'LTP=3' 'LTP=4' 'LTP=6' 'LSL=1.5' 'LDN=2.5' 'LDN=3.5' 'KZONE=15 KZTOL=0.3 KZBOUNCE=1'",
+  "python3 ../studies/dlose/dlose.py table/跌3空_oLXHI0LXBR0.json 'L 排除前'",
+  "python3 ../studies/dlose/dlose.py table/跌3空_o.json 'L 排除後(夥伴版)'"
+ ],
+ "timeout_min": 150
+}
+
+stock-logic verify-1129-pmw f5d29f95
+
+$ python3 mk_allsig.py | tail -1
+規則指紋 變了的判別式: 六 六3 五 七 一 一2 三 三2 四 二 八 九 十 七2 七3 六4 六5 七4 衝回 九2 多D 九3 衝回2 跌3空
+(結束碼 0,0 秒)
+
+$ bash ../studies/sweep/obs.sh 跌3空 'LXHI=0 LXBR=0' 'LXBR=0' 'LXHI=0' 'LXHI=0.5' 'LXHI=1.5' 'LXBR=0.25' 'LXBR=0.35' 'LTP=3' 'LTP=4' 'LTP=6' 'LSL=1.5' 'LDN=2.5' 'LDN=3.5' 'KZONE=15 KZTOL=0.3 KZBOUNCE=1'
+預設                                            43 筆 14 天 勝率  72% 金額勝率  74% 淨   +59,893 扣前3    +8,275 輸天 5 前半 +12,922 後半 +46,971 重疊 17
+LXHI=0 LXBR=0                                 85 筆 27 天 勝率  68% 金額勝率  69% 淨  +104,723 扣前3   +34,017 輸天 10 前半 +3,019 後半 +101,704 重疊 47
+LXBR=0                                        52 筆 20 天 勝率  71% 金額勝率  73% 淨   +65,979 扣前3   +14,361 輸天 7 前半 +6,972 後半 +59,007 重疊 21
+LXHI=0                                        55 筆 17 天 勝率  76% 金額勝率  75% 淨   +92,087 扣前3   +33,763 輸天 5 前半 +14,752 後半 +77,335 重疊 30
+LXHI=0.5                                      37 筆 11 天 勝率  68% 金額勝率  68% 淨   +36,698 扣前3    -5,634 輸天 4 前半 +485 後半 +36,213 重疊 14
+LXHI=1.5                                      46 筆 14 天 勝率  70% 金額勝率  70% 淨   +58,164 扣前3    +5,517 輸天 5 前半 +11,109 後半 +47,055 重疊 20
+LXBR=0.25                                     40 筆 13 天 勝率  70% 金額勝率  71% 淨   +49,139 扣前3    +4,182 輸天 5 前半 +2,168 後半 +46,971 重疊 16
+LXBR=0.35                                     44 筆 14 天 勝率  73% 金額勝率  75% 淨   +64,144 扣前3   +12,526 輸天 5 前半 +17,173 後半 +46,971 重疊 17
+LTP=3                                         43 筆 14 天 勝率  72% 金額勝率  73% 淨   +54,542 扣前3    +9,535 輸天 5 前半 +7,570 後半 +46,972 重疊 17
+LTP=4                                         43 筆 14 天 勝率  72% 金額勝率  73% 淨   +56,292 扣前3    +8,275 輸天 5 前半 +10,821 後半 +45,471 重疊 17
+LTP=6                                         43 筆 14 天 勝率  72% 金額勝率  74% 淨   +61,344 扣前3    +8,275 輸天 5 前半 +15,373 後半 +45,971 重疊 17
+LSL=1.5                                       43 筆 14 天 勝率  72% 金額勝率  76% 淨   +64,093 扣前3   +11,775 輸天 5 前半 +16,122 後半 +47,971 重疊 17
+LDN=2.5                                       31 筆 14 天 勝率  74% 金額勝率  72% 淨   +27,388 扣前3    +6,916 輸天 4 前半 +11,323 後半 +16,065 重疊 12
+LDN=3.5                                       57 筆 17 天 勝率  56% 金額勝率  64% 淨   +55,380 扣前3   -16,201 輸天 8 前半 +21,327 後半 +34,053 重疊 25
+KZONE=15 KZTOL=0.3 KZBOUNCE=1                 43 筆 14 天 勝率  72% 金額勝率  79% 淨   +71,805 扣前3   +15,594 輸天 5 前半 +21,050 後半 +50,755 重疊 17
+(結束碼 0,637 秒)
+
+$ python3 ../studies/dlose/dlose.py table/跌3空_oLXHI0LXBR0.json 'L 排除前'
+== 額度少的日子(同時在用 < 200 萬)19/36 天:10-06(103萬) 10-07(126萬) 10-08(25萬) 10-12(40萬) 10-13(105萬) 10-14(49萬) 10-16(200萬) 10-19(64萬) 10-21(111萬) 10-28(89萬) 10-29(193萬) 11-02(48萬) 11-06(115萬) 11-09(0萬) 11-11(110萬) 11-17(71萬) 11-23(154萬) 11-24(131萬) 11-26(141萬)
+Traceback (most recent call last):
+  File "/home/redwi/bt/stock-logic/backtest/tools/../studies/dlose/dlose.py", line 96, in <module>
+    x['lots'] = lots; x['net'] = bt29.cost(x['side'], x['e'], x['x'], lots); x['F'] = feats(x) or {}; got.add(x['code']); P.append(x)
+                                                                                      ~~~~~^^^
+  File "/home/redwi/bt/stock-logic/backtest/tools/../studies/dlose/dlose.py", line 81, in feats
+    if pd_: ipv = ix[max(pd_)][max(ix[max(pd_)])]
+                               ~~~^^^^^^^^^^^^^^
+ValueError: max() iterable argument is empty
+(結束碼 1,40 秒)
+
