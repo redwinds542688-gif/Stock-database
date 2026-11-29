@@ -1,0 +1,31 @@
+完成 r66_engcmp|2026-11-29 18:22:52|耗時 12.5 分|stock-logic verify-1129-pmw b26b49dc|結果:桌面 bt_out/jobs/r66_engcmp/
+
+最後 150 行紀錄:
+工作 20261129_1710_r66_engcmp.json 開始 2026-11-29 18:10:26
+{
+ "name": "r66_engcmp",
+ "branch": "verify-1129-pmw",
+ "cwd": "backtest/chk",
+ "cmds": [
+  "python3 engine_share_cmp.py 2026-11-02,2026-11-06,2026-11-11,2026-11-23 $HOME/bt/Stock-database 2>&1 | grep -v '^⚠' | tail -6",
+  "python3 engine_share_cmp.py 2026-11-20,2026-11-25 $HOME/bt/Stock-database 2>&1 | grep -v '^⚠' | tail -4"
+ ],
+ "timeout_min": 120
+}
+
+stock-logic verify-1129-pmw b26b49dc
+
+$ python3 engine_share_cmp.py 2026-11-02,2026-11-06,2026-11-11,2026-11-23 $HOME/bt/Stock-database 2>&1 | grep -v '^⚠' | tail -6
+2026-11-02 117 檔 2106 次 原本 63.5s 共用 35.4s 不同 0 錯誤 0 有進場 230 []
+2026-11-06 123 檔 2214 次 原本 73.4s 共用 40.3s 不同 0 錯誤 0 有進場 300 []
+2026-11-11 125 檔 2250 次 原本 73.7s 共用 39.6s 不同 0 錯誤 0 有進場 318 []
+2026-11-23 130 檔 2340 次 原本 87.9s 共用 44.0s 不同 0 錯誤 0 有進場 332 []
+合計 8910 不同 0
+(結束碼 0,463 秒)
+
+$ python3 engine_share_cmp.py 2026-11-20,2026-11-25 $HOME/bt/Stock-database 2>&1 | grep -v '^⚠' | tail -4
+2026-11-20 132 檔 2376 次 原本 87.3s 共用 45.1s 不同 0 錯誤 0 有進場 237 []
+2026-11-25 129 檔 2322 次 原本 95.2s 共用 50.6s 不同 0 錯誤 0 有進場 334 []
+合計 4698 不同 0
+(結束碼 0,281 秒)
+
