@@ -1,0 +1,12 @@
+{
+ "name": "dlose_l",
+ "branch": "verify-1129-pmw",
+ "cwd": "backtest/tools",
+ "cmds": [
+  "python3 mk_allsig.py | tail -1",
+  "bash ../studies/sweep/obs.sh 跌3空 'LXHI=0 LXBR=0' 'LXBR=0' 'LXHI=0' 'LXHI=0.5' 'LXHI=1.5' 'LXBR=0.25' 'LXBR=0.35' 'LTP=3' 'LTP=4' 'LTP=6' 'LSL=1.5' 'LDN=2.5' 'LDN=3.5' 'KZONE=15 KZTOL=0.3 KZBOUNCE=1'",
+  "python3 ../studies/dlose/dlose.py table/跌3空_oLXHI0LXBR0.json 'L 排除前'",
+  "python3 ../studies/dlose/dlose.py table/跌3空_o.json 'L 排除後(夥伴版)'"
+ ],
+ "timeout_min": 150
+}
