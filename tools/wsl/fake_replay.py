@@ -10,7 +10,7 @@ SD = Path(__file__).resolve().parents[2]; SL = Path(os.environ.get("FAKE_SL", os
 
 
 def pool_of(day):
-    for h in subprocess.run(["git", "-C", str(SD), "log", "--format=%h", "-n", "300", "--", "pool.json"], capture_output=True, text=True).stdout.split():
+    for h in subprocess.run(["git", "-C", str(SD), "log", "--format=%h", "-n", "3000", "--", "pool.json"], capture_output=True, text=True).stdout.split():
         try:
             j = json.loads(subprocess.run(["git", "-C", str(SD), "show", f"{h}:pool.json"], capture_output=True, text=True).stdout)
             if j.get("date") == day: return j, h
@@ -20,7 +20,6 @@ def pool_of(day):
 
 def run_day(day, only=None):
     tmp = Path(tempfile.mkdtemp(prefix=f"fake_{day}_")); os.environ["ENGINE_DIR"] = str(tmp / "engine_data")
-    os.environ.setdefault("ENGINE_BR_SRC", "yuanta")
     sys.path.insert(0, str(SD / "tools" / "yuanta_bridge"))
     import engine as E
     E.HERE = tmp; E.CFG.pop("PUSH_KEY", None); E.CFG["ENGINE_SIM_SRC"] = str(SL)
@@ -36,6 +35,11 @@ def run_day(day, only=None):
     rows = [r for r in csv.DictReader(open(SD / "kline_futures" / "TXF" / f"{y}-W{w:02d}.csv", encoding="utf-8")) if r["date"] == day]
     with open(tx / f"{day}.csv", "w", newline="", encoding="utf-8") as f:
         wr = csv.DictWriter(f, fieldnames=list(rows[0].keys())); wr.writeheader(); wr.writerows(rows)
+    # 寬度 / 名單平均:用總表同一份(Stock-logic breadth_src 元大版 = 實盤中繼用完整資料算、推雲端的那份)。
+    #   假盤手上只有監控名單的 K,引擎自己算的寬度會不一樣(11/27 09:00 0.681 vs 0.773)→ 判一2 等看寬度的訊號時間會錯開,不是判別式的問題
+    _B = json.load(open(SL / "backtest" / "tools" / "breadth_src" / "breadth_yuanta.json")).get(day) or {}
+    _A = json.load(open(SL / "backtest" / "tools" / "breadth_src" / "mktavg_yuanta.json")).get(day) or {}
+    E.CFG["ENGINE_BR_SRC"] = "cloud"; E.breadth_fetch = lambda d: {"br": _B, "av": _A}
     E.CFG.setdefault("WORKER_URL", "https://twse-proxy.redwinds542688.workers.dev")   # 公開讀(加權 / 寬度備援);不推
     bd = tmp / "bars_yuanta"; bd.mkdir(exist_ok=True); nb = 0   # 當天 1 分 K:本機 Stock-database kline_yuanta(雲端讀不到時引擎讀這份)
     with open(bd / f"{day}.csv", "w", newline="", encoding="utf-8") as f:
