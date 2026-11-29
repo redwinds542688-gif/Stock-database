@@ -1,0 +1,10 @@
+{
+ "name": "obs_d",
+ "branch": "verify-1129-pmw",
+ "cwd": "backtest/tools",
+ "cmds": [
+  "bash ../studies/sweep/obs.sh 多D 'VLTX=0 VLMVMIN=1' 'VLTX=0' 'VLUP=1.5' 'VLUP=3' 'VLVX=2' 'VLTX=0.8' 'VLTX=1.2' 'VLTP=3' 'VLKIND=g VLMV=1 VLSL=1.5' 'VLKIND=g VLMV=1 VLSL=1.5 VLBLW=1.5' 'VLKIND=g VLMV=1 VLSL=1.5 VLBLW=3' 'VLKIND=g VLSL=1.5'"
+ ],
+ "outputs": ["table/多D_o.json", "table/多D_oVLTX0VLMVMIN1.json", "table/多D_oVLKINDgVLMV1VLSL15.json"],
+ "timeout_min": 120
+}
