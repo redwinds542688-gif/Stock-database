@@ -1,0 +1,15 @@
+{
+ "name": "r45sys",
+ "branch": "verify-1129-pmw",
+ "cwd": "backtest/tools",
+ "cmds": [
+  "python3 mk_allsig.py | tail -1",
+  "mkdir -p /tmp/rkeep; for x in 七4 九2 九3 衝回2 多D 跌3空; do mv table/$x.json /tmp/rkeep/ 2>/dev/null; done; ls table/*.json | grep -v _ | tr '\\n' ' '",
+  "rm -f table/強勢多.json; echo '== 基準'; python3 alloc.py | grep 系統",
+  "python3 allsig.py 強勢多 2>&1 | grep -v '^⚠' | tail -1 | cut -c1-40; echo '== 加 R(損1.5 利5)'; python3 alloc.py | grep -E '系統|強勢多'",
+  "bash ../studies/sweep/sweep.sh 強勢多 'RGAPLO=3' 'RGAPLO=5' 'RGAPLO=7' 'RIXA=0.5' 'RIXA=0.55' 'RIXA=0.65' 'RIXA=0.7' 'RSD=1.75' 'RSD=2.5' 'RSL=2' 'RTP=4' 'RTP=6' 'RVWN=0.75' 'RVWN=1.25' 'RIX30=0.15' 'RIX30=0.25' 'RGAPLO=5 RIXA=0.5'",
+  "for n in 3 4 6 8 99; do echo \"== 現行已進 ≤ $n\"; RSYSMAX=$n bash ../studies/sweep/sweep.sh 強勢多 | head -1; done",
+  "python3 ../studies/dlose/tlist.py table/強勢多.json 'R 逐筆(單獨)'"
+ ],
+ "timeout_min": 150
+}
