@@ -1,0 +1,1 @@
+{"name": "p65try", "branch": "study-1129-p65lose", "cwd": "backtest/tools", "cmds": ["bash ../studies/p65lose_1129/try.sh 2>&1 | grep -v '^⚠'"], "timeout_min": 120}
