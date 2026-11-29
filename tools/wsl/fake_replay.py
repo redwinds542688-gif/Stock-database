@@ -9,7 +9,16 @@ from pathlib import Path
 SD = Path(__file__).resolve().parents[2]; SL = Path(os.environ.get("FAKE_SL", os.path.expanduser("~/bt/stock-logic")))
 
 
-def pool_of(day):
+def pool_of(day, _again=True):
+    j, h = _pool_of(day)
+    if not j and _again and subprocess.run(["git", "-C", str(SD), "rev-parse", "--is-shallow-repository"], capture_output=True, text=True).stdout.strip() == "true":
+        # 2026-11-29 電腦 11/26、11/23 找不到:電腦的 Stock-database 是淺層 clone(只有最近幾筆紀錄)→ 補抓完整紀錄再找
+        subprocess.run(["git", "-C", str(SD), "fetch", "-q", "--unshallow", "origin"], capture_output=True, text=True)
+        j, h = _pool_of(day)
+    return j, h
+
+
+def _pool_of(day):
     for h in subprocess.run(["git", "-C", str(SD), "log", "--format=%h", "-n", "3000", "--", "pool.json"], capture_output=True, text=True).stdout.split():
         try:
             j = json.loads(subprocess.run(["git", "-C", str(SD), "show", f"{h}:pool.json"], capture_output=True, text=True).stdout)
