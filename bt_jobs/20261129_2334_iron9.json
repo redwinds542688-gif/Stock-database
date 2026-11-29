@@ -1,0 +1,11 @@
+{
+ "name": "iron9",
+ "branch": "fix-1129-hard",
+ "cwd": "backtest/tools",
+ "cmds": [
+  "git log --oneline -1; python3 mk_allsig.py | tail -1",
+  "python3 ../studies/iron/iron_audit.py 反轉平 VRV,VRVVOL",
+  "python3 ../studies/iron/iron_audit.py 急彈贏單平倉 TXBOUNCEW"
+ ],
+ "timeout_min": 180
+}
