@@ -1,0 +1,37 @@
+完成 obs_d|2026-11-29 11:42:10|耗時 11.8 分|stock-logic verify-1129-pmw 39c87f47|結果:桌面 bt_out/jobs/obs_d/
+
+最後 150 行紀錄:
+工作 20261129_1135_obs_d.json 開始 2026-11-29 11:30:26
+{
+ "name": "obs_d",
+ "branch": "verify-1129-pmw",
+ "cwd": "backtest/tools",
+ "cmds": [
+  "bash ../studies/sweep/obs.sh 多D 'VLTX=0 VLMVMIN=1' 'VLTX=0' 'VLUP=1.5' 'VLUP=3' 'VLVX=2' 'VLTX=0.8' 'VLTX=1.2' 'VLTP=3' 'VLKIND=g VLMV=1 VLSL=1.5' 'VLKIND=g VLMV=1 VLSL=1.5 VLBLW=1.5' 'VLKIND=g VLMV=1 VLSL=1.5 VLBLW=3' 'VLKIND=g VLSL=1.5'"
+ ],
+ "outputs": [
+  "table/多D_o.json",
+  "table/多D_oVLTX0VLMVMIN1.json",
+  "table/多D_oVLKINDgVLMV1VLSL15.json"
+ ],
+ "timeout_min": 120
+}
+
+stock-logic verify-1129-pmw 39c87f47
+
+$ bash ../studies/sweep/obs.sh 多D 'VLTX=0 VLMVMIN=1' 'VLTX=0' 'VLUP=1.5' 'VLUP=3' 'VLVX=2' 'VLTX=0.8' 'VLTX=1.2' 'VLTP=3' 'VLKIND=g VLMV=1 VLSL=1.5' 'VLKIND=g VLMV=1 VLSL=1.5 VLBLW=1.5' 'VLKIND=g VLMV=1 VLSL=1.5 VLBLW=3' 'VLKIND=g VLSL=1.5'
+預設                                            48 筆 11 天 勝率  35% 金額勝率  30% 淨   -71,280 扣前3   -95,431 輸天 7 前半 -37,710 後半 -33,570 重疊 23
+VLTX=0 VLMVMIN=1                               8 筆  2 天 勝率  50% 金額勝率  57% 淨    +3,380 扣前3        +0 輸天 0 前半 +54 後半 +3,326 重疊 7
+VLTX=0                                        61 筆 14 天 勝率  41% 金額勝率  36% 淨   -62,085 扣前3   -86,236 輸天 7 前半 -29,209 後半 -32,876 重疊 30
+VLUP=1.5                                      51 筆 11 天 勝率  31% 金額勝率  26% 淨   -90,664 扣前3  -109,883 輸天 7 前半 -37,890 後半 -52,774 重疊 25
+VLUP=3                                        44 筆 10 天 勝率  39% 金額勝率  36% 淨   -47,304 扣前3   -79,336 輸天 6 前半 -25,658 後半 -21,646 重疊 20
+VLVX=2                                        45 筆 11 天 勝率  40% 金額勝率  31% 淨   -66,702 扣前3   -93,036 輸天 7 前半 -36,491 後半 -30,211 重疊 20
+VLTX=0.8                                      35 筆  7 天 勝率  37% 金額勝率  29% 淨   -53,716 扣前3   -57,931 輸天 5 前半 -37,157 後半 -16,559 重疊 14
+VLTX=1.2                                      56 筆 14 天 勝率  43% 金額勝率  38% 淨   -49,902 扣前3   -82,898 輸天 7 前半 -28,657 後半 -21,245 重疊 31
+VLTP=3                                        48 筆 11 天 勝率  33% 金額勝率  29% 淨   -73,578 扣前3   -93,669 輸天 7 前半 -42,104 後半 -31,474 重疊 23
+VLKIND=g VLMV=1 VLSL=1.5                      13 筆  3 天 勝率  77% 金額勝率  95% 淨   +30,738 扣前3        +0 輸天 0 前半 +5,311 後半 +25,427 重疊 7
+VLKIND=g VLMV=1 VLSL=1.5 VLBLW=1.5            16 筆  4 天 勝率  81% 金額勝率  80% 淨   +29,648 扣前3    -1,703 輸天 1 前半 +4,584 後半 +25,064 重疊 9
+VLKIND=g VLMV=1 VLSL=1.5 VLBLW=3               6 筆  3 天 勝率  83% 金額勝率  90% 淨   +14,980 扣前3        +0 輸天 0 前半 +6,134 後半 +8,846 重疊 3
+VLKIND=g VLSL=1.5                             42 筆 11 天 勝率  55% 金額勝率  55% 淨   +13,172 扣前3   -20,534 輸天 5 前半 -93 後半 +13,265 重疊 22
+(結束碼 0,702 秒)
+
