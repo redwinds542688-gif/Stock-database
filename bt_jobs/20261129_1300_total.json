@@ -1,0 +1,12 @@
+{
+  "name": "total_latest",
+  "branch": "main",
+  "cwd": "backtest/tools",
+  "cmds": [
+    "python3 mk_allsig.py | tail -1",
+    "for rs in $(python3 -c 'import alloc;print(\" \".join(alloc.RSL))' 2>/dev/null); do python3 allsig.py $rs 2>&1 | grep -v '^⚠' | tail -1 | cut -c1-50; done",
+    "python3 alloc.py 2>&1 | grep -v '^⚠' | tail -30"
+  ],
+  "outputs": ["table/*.json", "table/*.fp"],
+  "timeout_min": 90
+}
