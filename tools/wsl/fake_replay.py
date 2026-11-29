@@ -39,6 +39,10 @@ def run_day(day, only=None):
     j, h = pool_of(day)
     if not j: print(day, "找不到那天的 pool.json"); return None
     (tmp / f"pool_{day}.json").write_text(json.dumps(j, ensure_ascii=False), encoding="utf-8")
+    # 2026-11-29 昨收(參考價):引擎會問 Worker ?codes 的證交所昨收 —— 回放時拿到的是「現在」的,不是那天的(11/26 定穎 132 → 143.5、邁達特 44.3 → 43.4 → 判八開高不做)。
+    #   寫那天的 ref 檔(引擎當成元大參考價、就不問證交所),值用名單昨收 = 總表 alloc / bt29.pool_of 同一份
+    E.DATA.mkdir(parents=True, exist_ok=True)
+    (E.DATA / f"ref_{day}.json").write_text(json.dumps({str(s["code"]): (s.get("close") if s.get("date") and str(s.get("date")) < day else s.get("prev")) for s in j.get("pool", []) if (s.get("close") if s.get("date") and str(s.get("date")) < day else s.get("prev"))}), encoding="utf-8")
     def fetch_raw(path, dest, retry=2, repo=""):
         src = (tmp / f"pool_{day}.json") if path == "pool.json" else (SL / path if repo == "logic" else SD / path)
         if not src.exists(): return False
