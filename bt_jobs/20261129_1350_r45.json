@@ -7,6 +7,7 @@
   "python3 ../studies/sweep/obs_systimes.py",
   "echo '== 不加「現行已進 ≤ 5」'; bash ../studies/sweep/obs.sh 強勢多",
   "echo '== 現行已進 ≤ 5'; SYSMAX=5 bash ../studies/sweep/obs.sh 強勢多 'RSD=1.5' 'RSD=2.5' 'RSD=3' 'RIXA=0.4' 'RIXA=0.5' 'RIXA=0.8' 'RIX30=0' 'RIX30=0.1' 'RIX30=0.3' 'RVWN=0.5' 'RVWN=1.5' 'RTP=3' 'RTP=4' 'RTP=6' 'RSL=1.5' 'KZONE=15 KZTOL=0.3 KZBOUNCE=1'",
+  "echo '== 損 1.5 利 2 / 加權 09:30 後 ≥ 1%'; SYSMAX=5 bash ../studies/sweep/obs.sh 強勢多 'RSL=1.5 RTP=2' 'RSL=1.5 RTP=2 RSD=2.5' 'RSL=1.5 RTP=3' 'RSL=2 RTP=2'; bash ../studies/sweep/obs.sh 強勢多 'RIXA=1' 'RIXA=1 RSL=1.5 RTP=2'",
   "echo '== 現行已進 ≤ 3 / 8'; SYSMAX=3 bash ../studies/sweep/obs.sh 強勢多; SYSMAX=8 bash ../studies/sweep/obs.sh 強勢多",
   "SYSMAX=5 python3 ../studies/dlose/dlose.py table/強勢多_o.json 'R 現行已進 ≤ 5'"
  ],
