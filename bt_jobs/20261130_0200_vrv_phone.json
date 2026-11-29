@@ -1,0 +1,15 @@
+{
+ "name": "vrv_phone",
+ "branch": "fix-1130-vrv",
+ "cwd": "backtest/chk",
+ "cmds": [
+  "git log --oneline -1",
+  "python3 phone_sim_cmp.py 2>&1 | tail -30",
+  "python3 phone_sim_cmp.py --live 2026-11-27 --pub $HOME/bt/Stock-database 2>&1 | tail -14",
+  "python3 phone_sim_cmp.py --live 2026-11-26 --pub $HOME/bt/Stock-database 2>&1 | tail -14"
+ ],
+ "outputs": [
+  "phone_sim_proof/*.txt"
+ ],
+ "timeout_min": 200
+}
