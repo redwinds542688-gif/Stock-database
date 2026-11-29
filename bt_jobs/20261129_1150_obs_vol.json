@@ -1,0 +1,14 @@
+{
+ "name": "obs_vol",
+ "branch": "verify-1129-pmw",
+ "cwd": "backtest/tools",
+ "cmds": [
+  "python3 mk_allsig.py | tail -1",
+  "for rs in 十 九 一2 六3 七3 八 二 五 四 七2 三2 一 三 七 六 六4 六5 七4; do python3 allsig.py $rs 2>&1 | grep -v '^⚠' | tail -1 | cut -c1-40; done",
+  "bash ../studies/sweep/sweep.sh 七4 'PMTX=1' 'PMTX=0.8' 'PMTXMIN=1' 'PMTXMIN=1.2' 'PMMV=1' 'PMMVMIN=1' 'PMSV=1.2' 'PMSV=1.5' 'PMSVMAX=1'",
+  "bash ../studies/sweep/obs.sh 七4 'PMTX=1' 'PMTXMIN=1' 'PMMV=1' 'PMMVMIN=1' 'PMSV=1.2' 'PMSVMAX=1'",
+  "bash ../studies/sweep/obs.sh 多D 'VLTX=0 VLTXMIN=1' 'VLTX=0 VLTXMIN=1.2' 'VLKIND=g VLTX=0 VLTXMIN=1 VLSL=1.5'",
+  "bash ../studies/sweep/obs.sh 九2 'OETXMIN=1' 'OEVX=1.5 OETXMIN=1'"
+ ],
+ "timeout_min": 180
+}
