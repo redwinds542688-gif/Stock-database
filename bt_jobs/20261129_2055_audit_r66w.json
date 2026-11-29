@@ -1,0 +1,10 @@
+{
+ "name": "audit_r66w",
+ "branch": "fix-1129-fill",
+ "cwd": "backtest/tools",
+ "cmds": [
+  "python3 ../studies/audit/fills.py",
+  "bash ../studies/sweep/sweep.sh 六6 'RTO=11:30' 'RTO=13:00' 'RFROM=10:00' 'RFROM=10:00 RTO=13:00' 'RSD=2 RVWN=1.5 RIX30=0.25'"
+ ],
+ "timeout_min": 120
+}
