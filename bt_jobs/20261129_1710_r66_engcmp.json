@@ -1,0 +1,4 @@
+{"name": "r66_engcmp", "branch": "verify-1129-pmw", "cwd": "backtest/chk",
+ "cmds": ["python3 engine_share_cmp.py 2026-11-02,2026-11-06,2026-11-11,2026-11-23 $HOME/bt/Stock-database 2>&1 | grep -v '^⚠' | tail -6",
+          "python3 engine_share_cmp.py 2026-11-20,2026-11-25 $HOME/bt/Stock-database 2>&1 | grep -v '^⚠' | tail -4"],
+ "timeout_min": 120}
