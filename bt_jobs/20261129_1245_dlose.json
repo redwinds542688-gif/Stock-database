@@ -11,8 +11,12 @@
   "TAG=d2 python3 allsig.py 多D 2>&1 | grep -v '^⚠' | tail -1 | cut -c1-40",
   "python3 ../studies/dlose/dlose.py table/多D_wide.json 'D 寬版(漲1.5 量1.2 無台指期)'",
   "python3 ../studies/dlose/dlose.py table/多D_notx.json 'D 無量能'",
-  "python3 ../studies/dlose/dlose.py table/多D_d2.json 'D2'"
+  "python3 ../studies/dlose/dlose.py table/多D_d2.json 'D2'",
+  "EXTRA='OEVX=1.5 OETXMIN=1' TAG=txup python3 allsig.py 九2 2>&1 | grep -v '^⚠' | tail -1 | cut -c1-40",
+  "python3 ../studies/dlose/dlose.py table/九2_txup.json '九2 跌破開盤低 量1.5 + 台指期放量'"
  ],
- "outputs": ["table/多D_wide.json"],
+ "outputs": [
+  "table/多D_wide.json"
+ ],
  "timeout_min": 150
 }
