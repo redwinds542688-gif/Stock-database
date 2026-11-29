@@ -1,0 +1,13 @@
+{
+ "name": "dlose2",
+ "branch": "verify-1129-pmw",
+ "cwd": "backtest/tools",
+ "cmds": [
+  "python3 ../studies/dlose/dlose.py table/九2_txup.json '九2 量1.5 + 台指期放量'",
+  "python3 ../studies/dlose/dlose.py table/多D_wide.json 'D 寬版'",
+  "python3 ../studies/dlose/dlose.py table/多D_notx.json 'D 無量能'",
+  "python3 ../studies/dlose/dlose.py table/跌3空_oLXHI0LXBR0.json 'L 排除前'",
+  "python3 ../studies/dlose/dlose.py table/跌3空_o.json 'L 排除後'"
+ ],
+ "timeout_min": 60
+}
