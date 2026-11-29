@@ -1,6 +1,6 @@
 """2026-11-29 使用者「假盤跑一次 看目前上線所有判別式 是否正常」:電腦引擎假盤回放(不下單、不推雲端)+ 和回測總表對帳。
   引擎(tools/yuanta_bridge/engine.py)照真的盤中流程一分鐘一分鐘跑整天(engine.replay,dry);資料:
-    名單 = 那天 GitHub 上的 pool.json(git 歷史)、規則 = 本機 Stock-logic(ENGINE_SIM_SRC)、前幾週 K = 本機 Stock-database、
+    名單 = 那天 08:45 以前最後一版 pool.json(git 歷史)、規則 = 本機 Stock-logic(ENGINE_SIM_SRC)、前幾週 K = 本機 Stock-database、
     當天 1 分 K = Worker ?ybars(公開)、台指期 = 本機 kline_futures/TXF、寬度 = 引擎自己用元大 K 算(ENGINE_BR_SRC=yuanta)
   對帳:引擎發的進場 vs alloc(Stock-logic 總表)那天的成交(代碼 + 訊號時間);alloc 有、引擎沒有 = 要查。引擎多的通常是額度(alloc 500 萬)用完
 用法(WSL):python3 ~/bt/Stock-database/tools/wsl/fake_replay.py 2026-11-26 [2026-11-27 ...]   環境變數 FAKE_SL = Stock-logic 路徑(預設 ~/bt/stock-logic)"""
@@ -19,12 +19,12 @@ def pool_of(day, _again=True):
 
 
 def _pool_of(day):
-    for h in subprocess.run(["git", "-C", str(SD), "log", "--format=%h", "-n", "3000", "--", "pool.json"], capture_output=True, text=True).stdout.split():
-        try:
-            j = json.loads(subprocess.run(["git", "-C", str(SD), "show", f"{h}:pool.json"], capture_output=True, text=True).stdout)
-            if j.get("date") == day: return j, h
-        except Exception: pass
-    return None, None
+    # 2026-11-29 名單 date 欄 = 資料日(收盤後算、給「下一個交易日」用)→ 那天盤中引擎用的是「當天 08:45 以前最後一版」
+    #   (原本找 date == 那天的 → 拿到收盤後才算好的下一天名單,11/27 用錯名單:134 檔,欣銓 3264、昇陽半導體 8028 被篩掉 → 判一2 對不上)
+    h = subprocess.run(["git", "-C", str(SD), "log", "-1", "--format=%h", f"--before={day}T08:45:00+08:00", "--", "pool.json"], capture_output=True, text=True).stdout.strip()
+    if not h: return None, None
+    try: return json.loads(subprocess.run(["git", "-C", str(SD), "show", f"{h}:pool.json"], capture_output=True, text=True).stdout), h
+    except Exception: return None, None
 
 
 def run_day(day, only=None):
