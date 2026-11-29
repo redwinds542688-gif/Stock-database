@@ -1,0 +1,12 @@
+{
+ "name": "r66_phone",
+ "branch": "verify-1129-pmw",
+ "cwd": "backtest/chk",
+ "cmds": [
+  "cd ../tools && python3 mk_allsig.py | tail -1",
+  "python3 phone_sim_cmp.py --rs 六 --days 2026-11-06,2026-11-10,2026-11-11,2026-11-12 2>&1 | tail -16",
+  "python3 phone_sim_cmp.py --rs 六 --live 2026-11-26 --pub $HOME/bt/Stock-database 2>&1 | tail -10",
+  "python3 phone_sim_cmp.py --rs 六 --live 2026-11-24 --pub $HOME/bt/Stock-database 2>&1 | tail -10"
+ ],
+ "timeout_min": 120
+}
