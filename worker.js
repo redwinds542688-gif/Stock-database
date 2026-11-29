@@ -1803,16 +1803,16 @@ export default {
         //   只收這 6 個判別式;值要是陣列,代碼符合 ^[0-9A-Z]{4,6}$、每個最多 30 檔;不合格的丟掉(不讓整個心跳失敗);沒帶 caps 的舊心跳照舊(不存 caps)
         let caps = null;
         if (b.caps && typeof b.caps === "object" && !Array.isArray(b.caps)) { caps = {};
-          for (const rk of ["四", "五", "六3", "八", "九", "一2", "六4", "六5"])   // 2026-11-27 加 六4(一天最多 5 檔)   // 2026-11-28 #36 加 六5
+          for (const rk of ["四", "五", "六3", "八", "九", "一2", "六4", "六5", "六6"])   // 2026-11-27 加 六4(一天最多 5 檔)   // 2026-11-28 #36 加 六5
            { const a = b.caps[rk]; if (!Array.isArray(a)) continue;
             caps[rk] = [...new Set(a.map(x => typeof x === "number" ? String(x) : x).filter(x => typeof x === "string" && /^[0-9A-Z]{4,6}$/.test(x)))].slice(0, 30); } }
-        await hubOf(env).kvPut("engine", { d: b.d, hm: String(b.hm || ""), on: b.on ? 1 : 0, n: +b.n || 0, msg: String(b.msg || "").slice(0, 120), ver: String(b.ver || "").slice(0, 16), stale: b.stale ? 1 : 0, at: Date.now(), ...(caps ? { caps } : {}), ...(/^\d\d:\d\d$/.test(String(b.vrv9 || "")) ? { vrv9: String(b.vrv9) } : {}) });   // 2026-11-27 ⑨ 當天第一次反轉平時間(手機 vrv9At)   // 2026-10-29 23:50 多存規則版本 / 規則舊(手機警示用)
+        await hubOf(env).kvPut("engine", { d: b.d, hm: String(b.hm || ""), on: b.on ? 1 : 0, n: +b.n || 0, msg: String(b.msg || "").slice(0, 120), ver: String(b.ver || "").slice(0, 16), stale: b.stale ? 1 : 0, at: Date.now(), ...(caps ? { caps } : {}), ...(Number.isFinite(+b.entN) && +b.entN >= 0 ? { entN: Math.min(999, Math.floor(+b.entN)) } : {}), ...(/^\d\d:\d\d$/.test(String(b.vrv9 || "")) ? { vrv9: String(b.vrv9) } : {}) });   // 2026-11-27 ⑨ 當天第一次反轉平時間(手機 vrv9At)   // 2026-10-29 23:50 多存規則版本 / 規則舊(手機警示用)
         return J({ ok: true });
       }
       // 2026-11-21 使用者「全改」(檢查 W3):中繼金鑰 / owner 鑰匙 → 全部;其他(看盤版、免費、排程查心跳)不給規則版本(ver、msg 裡的「規則…」)
       const v = await hubOf(env).kvGet("engine");
       // 2026-11-21 使用者「改 1」:caps(各上限判別式今天已進的股票)→ owner / 中繼照舊全部;有鑰匙的(看盤 / 夥伴 / 管理)也給(手機背景要用);沒鑰匙的不給
-      const out = v && !ownerR ? { d: v.d, hm: v.hm, on: v.on, at: v.at, stale: v.stale, n: v.n, msg: String(v.msg || "").replace(/\s*規則\S*/g, ""), ...(KI && v.caps ? { caps: v.caps } : {}) } : v;   // 2026-11-21 協調者:msg(每輪秒數 / 事件數 / ⏱ 各段秒數)和監控檔數照給(週一量測排程讀公開心跳;不是帳戶資料),只拿掉規則版本
+      const out = v && !ownerR ? { d: v.d, hm: v.hm, on: v.on, at: v.at, stale: v.stale, n: v.n, msg: String(v.msg || "").replace(/\s*規則\S*/g, ""), ...(KI && v.caps ? { caps: v.caps } : {}), ...(KI && v.entN != null ? { entN: v.entN } : {}) } : v;   // 2026-11-21 協調者:msg(每輪秒數 / 事件數 / ⏱ 各段秒數)和監控檔數照給(週一量測排程讀公開心跳;不是帳戶資料),只拿掉規則版本
       return new Response(JSON.stringify(out || {}), { status: 200, headers: { ...CORS, "Content-Type": "application/json; charset=utf-8", "Cache-Control": "private, max-age=20" } });
     }
 

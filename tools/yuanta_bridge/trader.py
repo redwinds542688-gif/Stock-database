@@ -673,6 +673,7 @@ class Trader:
                         elif "空 大跌" in (body or ""): p["sub"] = "七3"
                         elif "恐慌翻紅" in (body or ""): p["sub"] = "六4"
                         elif "強回" in (body or ""): p["sub"] = "六5"   # 2026-11-28 #36 六5(強勢股回檔做多):標記,鐵律照一般多單
+                        elif "多 強勢" in (body or ""): p["sub"] = "六6"   # 2026-11-29 #45 六6(強勢股做多・補空檔):標記,鐵律照一般多單
                         if ps_ > 0 and avg > 0: self.sig_rebase(p, avg)
                         mb_ = RE_BAR.match(body or "")
                         if mb_: p["t_sig"] = mb_.group(1).zfill(5)
@@ -2834,6 +2835,7 @@ class Trader:
         elif "空 大跌" in (body or ""): p["sub"] = "七3"   # 2026-11-25 判七第三套(大跌日順勢空)
         elif "恐慌翻紅" in (body or ""): p["sub"] = "六4"   # 2026-11-25 判六第四套(恐慌反轉翻紅做多):⑥ 移平不套
         elif "強回" in (body or ""): p["sub"] = "六5"   # 2026-11-28 #36 判六第五套(強勢股回檔做多):標記,鐵律照一般多單(⑥ 照套)
+        elif "多 強勢" in (body or ""): p["sub"] = "六6"   # 2026-11-29 #45 判六第六套(強勢股做多・補空檔):標記,鐵律照一般多單(⑥ 照套)
         p["no_max_move"] = False   # 2026-11-11 14:17 使用者「全改」:假突破空單也套 ±6.5%(進場已限 ±5%)   # 原 "✓破" in body   # 2026-10-28 使用者選「元大那邊對假突破空單不套 6.5%」:判三「假突破跌破 Ka 空」(通知帶「空✓破」)常在離昨收 +6.5% 以上才進場,不套 ±6.5% 強制平倉(停利 / 停損 / 13:20 / 手機平倉通知照舊)
         if ekey:
             self.entered_keys.add(ekey); self.save_state()      # 2026-10-29 稽核 #3:送單就記(沒成交也不再追同一個訊號)

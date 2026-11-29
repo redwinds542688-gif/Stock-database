@@ -219,6 +219,12 @@ assert _ev65[0][1] == "entry" and _ev65[0][2]["text"] == "多 強回" and _ev65[
 assert _ev65[1][1] == "exit" and _ev65[1][2]["px"] == 91.16 and _ev65[1][2]["custom"], _ev65
 assert "六5" in E.RS_ALL and E.JUDGE["六5"] == "判六" and "六5" in E.CUSTOM_EXIT_RS and E.RS_OF["判六"] == "六"
 print("六5 解析 OK")
+# 2026-11-29 #45 六6(判六第六套「強勢股做多・補空檔」,模擬器 MODE=rsx)
+_ev66 = E.parse_events("  10:31 強勢多 個股 +4.20% 加權 +1.10% 強度 3.10 → 進場多 88.50 ×2張,停損 87.17 停利 92.93\n  11:02 停利 5% 出 92.93", "六6")
+assert _ev66[0][1] == "entry" and _ev66[0][2]["text"] == "多 強勢" and _ev66[0][2]["px"] == 88.5 and _ev66[0][2]["lots"] == 2 and _ev66[0][2]["sl"] == 87.17 and _ev66[0][2]["tp"] == 92.93, _ev66
+assert _ev66[1][1] == "exit" and _ev66[1][2]["custom"], _ev66
+assert "六6" in E.RS_ALL and E.JUDGE["六6"] == "判六" and "六6" in E.CUSTOM_EXIT_RS and E.RS_OF["判六"] == "六"
+print("六6 解析 OK")
 
 
 # ── 2026-11-26 缺資料改擋:缺資料 → 不發新進場(不記 emitted,資料回來 10 分鐘內照判),原因記 blocked_<日期>.jsonl「缺資料:X」──
