@@ -1,0 +1,12 @@
+{
+  "name": "fade8",
+  "branch": "verify-1129-pmw",
+  "cwd": "backtest/tools",
+  "cmds": [
+    "python3 mk_allsig.py | tail -1",
+    "python3 allsig.py 衝回 2>&1 | grep -v '^⚠' | tail -1",
+    "python3 - <<'P'\nimport sys,os,json,collections; sys.path.insert(0,os.getcwd()); import alloc,bt29\nT=alloc.trades('衝回'); dd=collections.defaultdict(list)\nfor r in sorted(T,key=lambda r:(r['day'],r['t'],-float(r.get('vr') or 0))): dd[r['day']].append(r)\nA=[x for d in dd for x in dd[d][:5]]\nfor r in A: r['net']=bt29.cost(-1,r['e'],r['x'],int(250000//(r['e']*1000)))\nw=sum(r['net'] for r in A if r['net']>0); l=-sum(r['net'] for r in A if r['net']<0); D=collections.Counter()\nfor r in A: D[r['day']]+=r['net']\nv=sorted(D.values(),reverse=True)\nprint(f\"衝回(一天前 5 檔、25 萬一筆、不排額度) {len(A)} 筆 {len(D)} 天 勝率 {sum(r['net']>0 for r in A)*100/max(1,len(A)):.0f}% 金額勝率 {w*100/max(1,w+l):.0f}% 淨 {w-l:+,} 扣前3 {sum(v)-sum(v[:3]):+,} 輸天 {sum(x<0 for x in D.values())}\")\nfor r in A: print(' ',r['day'],r['code'],r['t'],'→',r['xt'],r['e'],'→',r['x'],r['why'],f\"{r['net']:+,}\")\nP"
+  ],
+  "outputs": ["table/衝回.json"],
+  "timeout_min": 60
+}
