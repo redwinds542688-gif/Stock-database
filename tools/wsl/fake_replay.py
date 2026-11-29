@@ -57,6 +57,16 @@ def run_day(day, only=None):
     _B = json.load(open(SL / "backtest" / "tools" / "breadth_src" / "breadth_yuanta.json")).get(day) or {}
     _A = json.load(open(SL / "backtest" / "tools" / "breadth_src" / "mktavg_yuanta.json")).get(day) or {}
     E.CFG["ENGINE_BR_SRC"] = "cloud"; E.breadth_fetch = lambda d: {"br": _B, "av": _A}
+    # 2026-11-29 加權指數 1 分 K:總表用本機 kline_index/TAIEX(證交所官方);引擎盤中用 Worker ixbars(即時,每分鐘差幾十點)→ 判三2 相似度等看加權的結果會不同。
+    #   假盤測的是判別式邏輯 → 改用總表同一份(今天 + 前一個交易日都寫進 engine_data/ix)
+    _IX = {}
+    for _f in sorted(glob.glob(str(SD / "kline_index" / "TAIEX" / "*.csv"))):
+        for r in csv.DictReader(open(_f, encoding="utf-8")): _IX.setdefault(r["date"], {})[r["time"]] = float(r["close"])
+    _ixd = tmp / "engine_data" / "ix"; _ixd.mkdir(parents=True, exist_ok=True)
+    for _d in [x for x in sorted(_IX) if x <= day][-2:]:
+        (_ixd / f"{_d}.csv").write_text("date,time,open,high,low,close,volume\n" + "".join(f"{_d},{k},{v},{v},{v},{v},0\n" for k, v in sorted(_IX[_d].items())), encoding="utf-8")
+    _cls = [v for v in vars(E).values() if isinstance(v, type) and hasattr(v, "ix_map")][0]
+    _cls.ix_map = lambda self: dict(_IX.get(self.day, {})); _cls.ix_live = lambda self, day=None: {}
     E.CFG.setdefault("WORKER_URL", "https://twse-proxy.redwinds542688.workers.dev")   # 公開讀(加權 / 寬度備援);不推
     bd = tmp / "bars_yuanta"; bd.mkdir(exist_ok=True); nb = 0   # 當天 1 分 K:本機 Stock-database kline_yuanta(雲端讀不到時引擎讀這份)
     with open(bd / f"{day}.csv", "w", newline="", encoding="utf-8") as f:
