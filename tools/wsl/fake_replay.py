@@ -1,0 +1,91 @@
+"""2026-11-29 使用者「假盤跑一次 看目前上線所有判別式 是否正常」:電腦引擎假盤回放(不下單、不推雲端)+ 和回測總表對帳。
+  引擎(tools/yuanta_bridge/engine.py)照真的盤中流程一分鐘一分鐘跑整天(engine.replay,dry);資料:
+    名單 = 那天 GitHub 上的 pool.json(git 歷史)、規則 = 本機 Stock-logic(ENGINE_SIM_SRC)、前幾週 K = 本機 Stock-database、
+    當天 1 分 K = Worker ?ybars(公開)、台指期 = 本機 kline_futures/TXF、寬度 = 引擎自己用元大 K 算(ENGINE_BR_SRC=yuanta)
+  對帳:引擎發的進場 vs alloc(Stock-logic 總表)那天的成交(代碼 + 訊號時間);alloc 有、引擎沒有 = 要查。引擎多的通常是額度(alloc 500 萬)用完
+用法(WSL):python3 ~/bt/Stock-database/tools/wsl/fake_replay.py 2026-11-26 [2026-11-27 ...]   環境變數 FAKE_SL = Stock-logic 路徑(預設 ~/bt/stock-logic)"""
+import os, sys, json, csv, glob, shutil, subprocess, tempfile, re, collections, datetime as dt
+from pathlib import Path
+SD = Path(__file__).resolve().parents[2]; SL = Path(os.environ.get("FAKE_SL", os.path.expanduser("~/bt/stock-logic")))
+
+
+def pool_of(day):
+    for h in subprocess.run(["git", "-C", str(SD), "log", "--format=%h", "-n", "300", "--", "pool.json"], capture_output=True, text=True).stdout.split():
+        try:
+            j = json.loads(subprocess.run(["git", "-C", str(SD), "show", f"{h}:pool.json"], capture_output=True, text=True).stdout)
+            if j.get("date") == day: return j, h
+        except Exception: pass
+    return None, None
+
+
+def run_day(day, only=None):
+    tmp = Path(tempfile.mkdtemp(prefix=f"fake_{day}_")); os.environ["ENGINE_DIR"] = str(tmp / "engine_data")
+    os.environ.setdefault("ENGINE_BR_SRC", "yuanta")
+    sys.path.insert(0, str(SD / "tools" / "yuanta_bridge"))
+    import engine as E
+    E.HERE = tmp; E.CFG.pop("PUSH_KEY", None); E.CFG["ENGINE_SIM_SRC"] = str(SL)
+    j, h = pool_of(day)
+    if not j: print(day, "找不到那天的 pool.json"); return None
+    (tmp / f"pool_{day}.json").write_text(json.dumps(j, ensure_ascii=False), encoding="utf-8")
+    def fetch_raw(path, dest, retry=2, repo=""):
+        src = (tmp / f"pool_{day}.json") if path == "pool.json" else (SL / path if repo == "logic" else SD / path)
+        if not src.exists(): return False
+        dest.parent.mkdir(parents=True, exist_ok=True); shutil.copyfile(src, dest); return True
+    E.fetch_raw = fetch_raw
+    y, w, _ = dt.date.fromisoformat(day).isocalendar(); tx = tmp / "kline_futures" / "TXF"; tx.mkdir(parents=True, exist_ok=True)
+    rows = [r for r in csv.DictReader(open(SD / "kline_futures" / "TXF" / f"{y}-W{w:02d}.csv", encoding="utf-8")) if r["date"] == day]
+    with open(tx / f"{day}.csv", "w", newline="", encoding="utf-8") as f:
+        wr = csv.DictWriter(f, fieldnames=list(rows[0].keys())); wr.writeheader(); wr.writerows(rows)
+    E.CFG.setdefault("WORKER_URL", "https://twse-proxy.redwinds542688.workers.dev")   # 公開讀(加權 / 寬度備援);不推
+    bd = tmp / "bars_yuanta"; bd.mkdir(exist_ok=True); nb = 0   # 當天 1 分 K:本機 Stock-database kline_yuanta(雲端讀不到時引擎讀這份)
+    with open(bd / f"{day}.csv", "w", newline="", encoding="utf-8") as f:
+        wr = csv.writer(f); wr.writerow(["code", "date", "time", "open", "high", "low", "close", "volume"])
+        for s in j.get("pool", []):
+            c = str(s.get("code")); p_ = SD / "kline_yuanta" / c / f"{y}-W{w:02d}.csv"
+            if not p_.exists(): continue
+            for r in csv.DictReader(open(p_, encoding="utf-8")):
+                if r["date"] == day: wr.writerow([c, day, r["time"], r["open"], r["high"], r["low"], r["close"], r["volume"]]); nb += 1
+    E.CFG["BARS_DIR"] = str(bd)
+    print(f"== 假盤 {day}:名單 {len(j.get('pool', []))} 檔(pool.json @ {h}),規則 Stock-logic {subprocess.run(['git', '-C', str(SL), 'log', '-1', '--format=%h'], capture_output=True, text=True).stdout.strip()}", flush=True)
+    import io, contextlib
+    buf = io.StringIO()
+    with contextlib.redirect_stdout(buf): E.replay(day, only, dry=True)
+    out = buf.getvalue(); sent = [l for l in out.splitlines() if re.match(r"^\d\d:\d\d (long|short|exit|profit|loss)\b", l)]
+    print("\n".join(l for l in out.splitlines() if l.startswith("共發")), flush=True)
+    return sent
+
+
+def alloc_of(day):
+    sys.path.insert(0, str(SL / "backtest" / "tools")); cwd = os.getcwd(); os.chdir(SL / "backtest" / "tools")
+    import alloc
+    T = []
+    for rs in alloc.RSL:
+        if os.path.exists(f"table/{rs}.json"): T += [t for t in alloc.trades(rs) if t["day"] == day]
+    A = alloc.alloc(alloc.capped(T)); os.chdir(cwd); return A
+
+
+def main(days):
+    for day in days:
+        sent = run_day(day)
+        if sent is None: continue
+        ent = {}
+        for l in sent:
+            m = re.match(r"^(\d\d:\d\d) (long|short)\s+(.*?) \| (\d\d:\d\d) ", l)
+            if m:
+                c = re.search(r"\b(\d{4,6})\b", m.group(3)); jd = re.search(r"判[一二三四五六七八九十]", l)
+                if c: ent[(c.group(1), m.group(4))] = (m.group(2), jd.group(0) if jd else "?", "超額" in l, l[:140])
+        A = alloc_of(day); miss = []
+        for r in A:
+            if (str(r["code"]), r["t"]) not in ent: miss.append(r)
+        jc = collections.Counter(v[1] for v in ent.values())
+        print(f"引擎進場 {len(ent)} 則(各判別式 {dict(jc)});總表 alloc 成交 {len(A)} 筆({dict(collections.Counter(r['rs'] for r in A))})")
+        print(f"總表有、引擎沒發:{len(miss)} 筆" + ("" if not miss else ""))
+        for r in miss: print(f"   !! {r['rs']} {r['code']} {r['name']} {r['t']} {'多' if r['side'] > 0 else '空'}")
+        extra = [v for k, v in ent.items() if k not in {(str(r['code']), r['t']) for r in A}]
+        print(f"引擎有、總表沒有(多為 500 萬額度 / 同檔已有部位 / 超額):{len(extra)} 則")
+        for v in extra[:30]: print("   ", v[3])
+        print(flush=True)
+
+
+if __name__ == "__main__":
+    main(sys.argv[1:] or ["2026-11-27"])
