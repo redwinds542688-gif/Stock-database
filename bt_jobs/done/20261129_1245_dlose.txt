@@ -1,0 +1,81 @@
+失敗 dlose|2026-11-29 13:01:38|耗時 21.2 分|stock-logic verify-1129-pmw 9a7ababd|結果:桌面 bt_out/jobs/dlose/|原因:指令失敗(結束碼 1):python3 ../studies/dlose/dlose.py table/多D_wide.json 'D 寬版(漲1.5 量1.2 無台指期)'
+
+最後 150 行紀錄:
+工作 20261129_1245_dlose.json 開始 2026-11-29 12:40:26
+{
+ "name": "dlose",
+ "branch": "verify-1129-pmw",
+ "cwd": "backtest/tools",
+ "cmds": [
+  "python3 mk_allsig.py | tail -1",
+  "for rs in 十 九 一2 六3 七3 八 二 五 四 七2 三2 一 三 七 六 六4 六5; do python3 allsig.py $rs 2>&1 | grep -v '^⚠' | tail -1 | cut -c1-40; done",
+  "python3 alloc.py | grep 系統",
+  "EXTRA='VLTX=0 VLVX=1.2 VLUP=1.5' TAG=wide python3 allsig.py 多D 2>&1 | grep -v '^⚠' | tail -1 | cut -c1-40",
+  "EXTRA='VLTX=0' TAG=notx python3 allsig.py 多D 2>&1 | grep -v '^⚠' | tail -1 | cut -c1-40",
+  "TAG=d2 python3 allsig.py 多D 2>&1 | grep -v '^⚠' | tail -1 | cut -c1-40",
+  "python3 ../studies/dlose/dlose.py table/多D_wide.json 'D 寬版(漲1.5 量1.2 無台指期)'",
+  "python3 ../studies/dlose/dlose.py table/多D_notx.json 'D 無量能'",
+  "python3 ../studies/dlose/dlose.py table/多D_d2.json 'D2'",
+  "EXTRA='OEVX=1.5 OETXMIN=1' TAG=txup python3 allsig.py 九2 2>&1 | grep -v '^⚠' | tail -1 | cut -c1-40",
+  "python3 ../studies/dlose/dlose.py table/九2_txup.json '九2 跌破開盤低 量1.5 + 台指期放量'"
+ ],
+ "outputs": [
+  "table/多D_wide.json"
+ ],
+ "timeout_min": 150
+}
+
+stock-logic verify-1129-pmw 9a7ababd
+
+$ python3 mk_allsig.py | tail -1
+規則指紋 變了的判別式: 六 六3 五 七 一 一2 三 三2 四 二 八 九 十 七2 七3 六4 六5 七4 衝回 九2 多D 九3 衝回2
+(結束碼 0,0 秒)
+
+$ for rs in 十 九 一2 六3 七3 八 二 五 四 七2 三2 一 三 七 六 六4 六5; do python3 allsig.py $rs 2>&1 | grep -v '^⚠' | tail -1 | cut -c1-40; done
+十 檔天 867 版本 7645 超出 0 → /home/redwi/bt/s
+九 檔天 586 版本 1340 超出 0 → /home/redwi/bt/s
+一2 檔天 298 版本 1260 超出 0 → /home/redwi/bt/
+六3 檔天 136 版本 272 超出 0 → /home/redwi/bt/s
+七3 檔天 141 版本 282 超出 0 → /home/redwi/bt/s
+八 檔天 130 版本 390 超出 0 → /home/redwi/bt/st
+二 檔天 91 版本 184 超出 0 → /home/redwi/bt/sto
+五 檔天 91 版本 182 超出 0 → /home/redwi/bt/sto
+四 檔天 101 版本 202 超出 0 → /home/redwi/bt/st
+七2 檔天 90 版本 180 超出 0 → /home/redwi/bt/st
+三2 檔天 62 版本 188 超出 0 → /home/redwi/bt/st
+一 檔天 16 版本 32 超出 0 → /home/redwi/bt/stoc
+三 檔天 46 版本 94 超出 0 → /home/redwi/bt/stoc
+七 檔天 29 版本 58 超出 0 → /home/redwi/bt/stoc
+六 檔天 33 版本 66 超出 0 → /home/redwi/bt/stoc
+六4 檔天 8 版本 16 超出 0 → /home/redwi/bt/stoc
+六5 檔天 55 版本 335 超出 0 → /home/redwi/bt/st
+(結束碼 0,1037 秒)
+
+$ python3 alloc.py | grep 系統
+現行 系統 328 筆 +1,446,566 金額勝率 93.4% 輸的天 0/35
+(結束碼 0,41 秒)
+
+$ EXTRA='VLTX=0 VLVX=1.2 VLUP=1.5' TAG=wide python3 allsig.py 多D 2>&1 | grep -v '^⚠' | tail -1 | cut -c1-40
+多D 檔天 356 版本 1662 超出 0 → /home/redwi/bt/
+(結束碼 0,52 秒)
+
+$ EXTRA='VLTX=0' TAG=notx python3 allsig.py 多D 2>&1 | grep -v '^⚠' | tail -1 | cut -c1-40
+多D 檔天 297 版本 1313 超出 0 → /home/redwi/bt/
+(結束碼 0,51 秒)
+
+$ TAG=d2 python3 allsig.py 多D 2>&1 | grep -v '^⚠' | tail -1 | cut -c1-40
+多D 檔天 215 版本 916 超出 0 → /home/redwi/bt/s
+(結束碼 0,50 秒)
+
+$ python3 ../studies/dlose/dlose.py table/多D_wide.json 'D 寬版(漲1.5 量1.2 無台指期)'
+== 額度少的日子(同時在用 < 200 萬)19/36 天:10-06(103萬) 10-07(126萬) 10-08(25萬) 10-12(40萬) 10-13(105萬) 10-14(49萬) 10-16(200萬) 10-19(64萬) 10-21(111萬) 10-28(89萬) 10-29(193萬) 11-02(48萬) 11-06(115萬) 11-09(0萬) 11-11(110萬) 11-17(71萬) 11-23(154萬) 11-24(131萬) 11-26(141萬)
+Traceback (most recent call last):
+  File "/home/redwi/bt/stock-logic/backtest/tools/../studies/dlose/dlose.py", line 96, in <module>
+    x['lots'] = lots; x['net'] = bt29.cost(x['side'], x['e'], x['x'], lots); x['F'] = feats(x) or {}; got.add(x['code']); P.append(x)
+                                                                                      ~~~~~^^^
+  File "/home/redwi/bt/stock-logic/backtest/tools/../studies/dlose/dlose.py", line 81, in feats
+    if pd_: ipv = ix[max(pd_)][max(ix[max(pd_)])]
+                               ~~~^^^^^^^^^^^^^^
+ValueError: max() iterable argument is empty
+(結束碼 1,39 秒)
+
