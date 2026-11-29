@@ -1,0 +1,50 @@
+完成 r66_phone|2026-11-29 16:19:20|耗時 18.9 分|stock-logic verify-1129-pmw 11c130f3|結果:桌面 bt_out/jobs/r66_phone/
+
+最後 150 行紀錄:
+工作 20261129_1505_r66_phone.json 開始 2026-11-29 16:00:28
+{
+ "name": "r66_phone",
+ "branch": "verify-1129-pmw",
+ "cwd": "backtest/chk",
+ "cmds": [
+  "cd ../tools && python3 mk_allsig.py | tail -1",
+  "python3 phone_sim_cmp.py --rs 六 --days 2026-11-06,2026-11-10,2026-11-11,2026-11-12 2>&1 | tail -16",
+  "python3 phone_sim_cmp.py --rs 六 --live 2026-11-26 --pub $HOME/bt/Stock-database 2>&1 | tail -10",
+  "python3 phone_sim_cmp.py --rs 六 --live 2026-11-24 --pub $HOME/bt/Stock-database 2>&1 | tail -10"
+ ],
+ "timeout_min": 120
+}
+
+stock-logic verify-1129-pmw 11c130f3
+
+$ cd ../tools && python3 mk_allsig.py | tail -1
+規則指紋 變了的判別式: (沒有)
+(結束碼 0,0 秒)
+
+$ python3 phone_sim_cmp.py --rs 六 --days 2026-11-06,2026-11-10,2026-11-11,2026-11-12 2>&1 | tail -16
+手機 vs 模擬器 2026-11-06,2026-11-10,2026-11-11,2026-11-12 (d25 凍結資料)
+判六: 比 463 檔(模擬器 57 筆)不一樣 1
+⑧ 台指期 11-06:比 2172 個情況 不一樣 0
+⑧ 台指期 11-10:比 2172 個情況 不一樣 0
+⑧ 台指期 11-11:比 2172 個情況 不一樣 0
+⑧ 台指期 11-12:比 2172 個情況 不一樣 0
+判六 11-11 南茂 8150
+  手機 進 ['10:23多', '10:26多'] 出 ['10:53', '10:56']
+  模擬 進 ['10:23多', '10:26多'] 出 ['10:56', '10:53']
+合計 463 檔,不一樣 1
+(結束碼 0,673 秒)
+
+$ python3 phone_sim_cmp.py --rs 六 --live 2026-11-26 --pub $HOME/bt/Stock-database 2>&1 | tail -10
+手機 vs 模擬器 2026-11-26 (盤後實際資料)
+判六: 比 127 檔(模擬器 37 筆)不一樣 0
+⑧ 台指期 11-26:比 2172 個情況 不一樣 0
+合計 127 檔,不一樣 0
+(結束碼 0,240 秒)
+
+$ python3 phone_sim_cmp.py --rs 六 --live 2026-11-24 --pub $HOME/bt/Stock-database 2>&1 | tail -10
+手機 vs 模擬器 2026-11-24 (盤後實際資料)
+判六: 比 129 檔(模擬器 3 筆)不一樣 0
+⑧ 台指期 11-24:比 2172 個情況 不一樣 0
+合計 129 檔,不一樣 0
+(結束碼 0,217 秒)
+
