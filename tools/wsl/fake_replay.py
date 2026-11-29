@@ -32,6 +32,10 @@ def run_day(day, only=None):
     sys.path.insert(0, str(SD / "tools" / "yuanta_bridge"))
     import engine as E
     E.HERE = tmp; E.CFG.pop("PUSH_KEY", None); E.CFG["ENGINE_SIM_SRC"] = str(SL)
+    # 2026-11-29 監控設定(張數 / 檔數 …)用主導機的那組(和總表 mk_universe.py SETS 同一份):沒設 → 引擎用預設只監控 87 檔(11/27),總表 106 檔
+    import ast
+    _S = ast.literal_eval(re.search(r"SETS = (\{[^}]*\})", open(SL / "backtest" / "tools" / "mk_universe.py", encoding="utf-8").read()).group(1))
+    E.CLOUD_SET.clear(); E.CLOUD_SET.update(_S)
     j, h = pool_of(day)
     if not j: print(day, "找不到那天的 pool.json"); return None
     (tmp / f"pool_{day}.json").write_text(json.dumps(j, ensure_ascii=False), encoding="utf-8")
