@@ -1,0 +1,61 @@
+失敗 vrv_sweep|2026-11-30 00:38:30|耗時 28.1 分|stock-logic fix-1129-hard 9cb99dd3|結果:桌面 bt_out/jobs/vrv_sweep/|原因:指令失敗(結束碼 1):python3 ../studies/sweep/vrvdays.py gVRVVOL1215
+
+最後 150 行紀錄:
+工作 20261129_2335_vrv_sweep.json 開始 2026-11-30 00:10:27
+{
+ "name": "vrv_sweep",
+ "branch": "fix-1129-hard",
+ "cwd": "backtest/tools",
+ "cmds": [
+  "git log --oneline -1; python3 mk_allsig.py | tail -1",
+  "for rs in 六 六3 五 七 一 一2 四 二 九 八 十 三 三2 七2 七3 六4 六5 六6; do python3 allsig.py $rs 2>&1 | grep -v '^⚠' | tail -1 | cut -c1-40; done",
+  "bash ../studies/sweep/gsweep.sh 'VRVVOL=1.2:15'",
+  "python3 ../studies/sweep/vrvdays.py gVRVVOL1215"
+ ],
+ "timeout_min": 240
+}
+
+stock-logic fix-1129-hard 9cb99dd3
+
+$ git log --oneline -1; python3 mk_allsig.py | tail -1
+9cb99dd3 studies/iron/iron_audit.py:鐵律平倉逐筆對錯 + 大盤 / 台指期 / 個股 / 量能特徵 + 門檻掃描
+規則指紋 變了的判別式: (沒有)
+(結束碼 0,0 秒)
+
+$ for rs in 六 六3 五 七 一 一2 四 二 九 八 十 三 三2 七2 七3 六4 六5 六6; do python3 allsig.py $rs 2>&1 | grep -v '^⚠' | tail -1 | cut -c1-40; done
+六 檔天 33 版本 66 超出 0 → /home/redwi/bt/stoc
+六3 檔天 136 版本 272 超出 0 → /home/redwi/bt/s
+五 檔天 91 版本 182 超出 0 → /home/redwi/bt/sto
+七 檔天 29 版本 58 超出 0 → /home/redwi/bt/stoc
+一 檔天 16 版本 32 超出 0 → /home/redwi/bt/stoc
+一2 檔天 298 版本 1260 超出 0 → /home/redwi/bt/
+四 檔天 101 版本 202 超出 0 → /home/redwi/bt/st
+二 檔天 91 版本 184 超出 0 → /home/redwi/bt/sto
+九 檔天 586 版本 1340 超出 0 → /home/redwi/bt/s
+八 檔天 130 版本 390 超出 0 → /home/redwi/bt/st
+十 檔天 867 版本 7645 超出 0 → /home/redwi/bt/s
+三 檔天 46 版本 94 超出 0 → /home/redwi/bt/stoc
+三2 檔天 62 版本 188 超出 0 → /home/redwi/bt/st
+七2 檔天 90 版本 180 超出 0 → /home/redwi/bt/st
+七3 檔天 141 版本 282 超出 0 → /home/redwi/bt/s
+六4 檔天 8 版本 16 超出 0 → /home/redwi/bt/stoc
+六5 檔天 55 版本 335 超出 0 → /home/redwi/bt/st
+六6 檔天 75 版本 471 超出 0 → /home/redwi/bt/st
+(結束碼 0,523 秒)
+
+$ bash ../studies/sweep/gsweep.sh 'VRVVOL=1.2:15'
+基準(現行表)                系統 329 筆 +1,470,847 金額勝率 93.5% 扣前3 +1,159,027 輸天 0 最差天 +2,234 | 反轉平 24 筆 +30,112 | 11/27 +12,555
+VRVVOL=1.2:15          系統 329 筆 +1,497,934 金額勝率 93.8% 扣前3 +1,186,114 輸天 0 最差天 +2,435 | 反轉平 12 筆 +17,977 | 11/27 +38,342
+(結束碼 0,1114 秒)
+
+$ python3 ../studies/sweep/vrvdays.py gVRVVOL1215
+Traceback (most recent call last):
+  File "/home/redwi/bt/stock-logic/backtest/tools/../studies/sweep/vrvdays.py", line 31, in <module>
+    VAR = {t: run(t) for t in TAGS}
+              ~~~^^^
+  File "/home/redwi/bt/stock-logic/backtest/tools/../studies/sweep/vrvdays.py", line 15, in run
+    os.replace(f'table/{r}.json', f'/tmp/vd_{r}.json'); os.link(f, f'table/{r}.json')
+    ~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+OSError: [Errno 18] Invalid cross-device link: 'table/六.json' -> '/tmp/vd_六.json'
+(結束碼 1,41 秒)
+
