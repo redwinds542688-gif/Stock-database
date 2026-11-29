@@ -77,7 +77,17 @@ def run_job(path):
         L.write(f"工作 {fn} 開始 {tw():%F %T}\n{json.dumps(J, ensure_ascii=False, indent=1)}\n\n"); L.flush()
         try:
             git(SL, "fetch", "-q", "origin", f"+refs/heads/{br}:refs/remotes/origin/{br}")
-            git(SL, "checkout", "-q", "-B", br, f"origin/{br}") if not J.get("commit") else git(SL, "checkout", "-q", "--detach", J["commit"])
+            co = ["checkout", "-q", "-B", br, f"origin/{br}"] if not J.get("commit") else ["checkout", "-q", "--detach", J["commit"]]
+            r = subprocess.run(["git", "-C", SL, *co], capture_output=True, text=True)
+            if r.returncode and "untracked working tree files would be overwritten" in r.stderr:   # 2026-11-29 pmw_sys 失敗:之前跑出來沒進版控的檔擋住切分支 → 搬到 ~/bt/untracked_bak/<時間>/ 再切(不刪)
+                bak = os.path.join(BT, "untracked_bak", tw().strftime("%Y%m%d_%H%M%S"))
+                for ln in r.stderr.splitlines():
+                    f = ln.strip()
+                    if ln.startswith("\t") and f and os.path.exists(os.path.join(SL, f)):
+                        os.makedirs(os.path.dirname(os.path.join(bak, f)), exist_ok=True); shutil.move(os.path.join(SL, f), os.path.join(bak, f))
+                L.write(f"切分支前把擋路的未版控檔搬到 {bak}\n"); L.flush()
+                r = subprocess.run(["git", "-C", SL, *co], capture_output=True, text=True)
+            if r.returncode: raise RuntimeError((r.stderr or r.stdout).strip()[:600])
         except Exception as e: return finish(path, J, "失敗", f"切分支失敗:{e}", lp, t0, name)
         sha = git(SL, "log", "-1", "--format=%h"); L.write(f"stock-logic {br} {sha}\n\n"); L.flush()
         cwd = os.path.join(SL, J.get("cwd") or "backtest/tools")
