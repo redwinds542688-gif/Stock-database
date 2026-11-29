@@ -1,0 +1,7 @@
+{
+  "name": "obs_f1",
+  "branch": "verify-1129-pmw",
+  "cwd": "backtest/tools",
+  "cmds": ["bash ../studies/sweep/obs.sh 九2 'OETX=1 OEMV=1' 'OETX=1' 'OETX=1 OEMV=1 OETP=2'"],
+  "timeout_min": 60
+}
