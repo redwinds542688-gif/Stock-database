@@ -1,0 +1,3 @@
+{"name": "fake_replay", "branch": "main", "cwd": "backtest/tools",
+ "cmds": ["FAKE_SL=$HOME/bt/stock-logic python3 $HOME/bt/Stock-database/tools/wsl/fake_replay.py 2026-11-27 2026-11-26 2026-11-23 2>&1 | grep -v '^⚠' | grep -vE '^\\d\\d:\\d\\d:\\d\\d ' | tail -150"],
+ "timeout_min": 360}
