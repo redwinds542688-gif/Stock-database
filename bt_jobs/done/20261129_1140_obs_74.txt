@@ -1,0 +1,25 @@
+完成 obs_74|2026-11-29 11:45:30|耗時 0.1 分|stock-logic verify-1129-pmw 137163dd|結果:桌面 bt_out/jobs/obs_74/
+
+最後 150 行紀錄:
+工作 20261129_1140_obs_74.json 開始 2026-11-29 11:45:26
+{
+ "name": "obs_74",
+ "branch": "verify-1129-pmw",
+ "cwd": "backtest/tools",
+ "cmds": [
+  "ls -la table/七4.json",
+  "python3 ../studies/sweep/obs_stats.py table/七4.json '七4 單獨(D3)'"
+ ],
+ "timeout_min": 20
+}
+
+stock-logic verify-1129-pmw 137163dd
+
+$ ls -la table/七4.json
+-rw-r--r-- 1 redwi redwi 150014 Nov 29 10:44 table/七4.json
+(結束碼 0,0 秒)
+
+$ python3 ../studies/sweep/obs_stats.py table/七4.json '七4 單獨(D3)'
+七4 單獨(D3)                                     95 筆 21 天 勝率  66% 金額勝率  74% 淨  +124,253 扣前3   +44,366 輸天 10 前半 +29,809 後半 +94,444 重疊 60
+(結束碼 0,2 秒)
+
