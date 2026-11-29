@@ -1,0 +1,14 @@
+{
+  "name": "pmw_sys2",
+  "branch": "verify-1129-pmw",
+  "cwd": "backtest/tools",
+  "cmds": [
+    "python3 mk_allsig.py | tail -1",
+    "for rs in 十 九 一2 六3 七3 八 二 五 四 七2 三2 一 三 七 六 六4 六5 七4; do python3 allsig.py $rs 2>&1 | grep -v '^⚠' | tail -1 | cut -c1-40; done",
+    "echo '== 加七4'; python3 alloc.py | tail -24",
+    "echo '== 不加七4(基準)'; mv table/七4.json /tmp/t74.json; python3 alloc.py | grep -E '系統'; mv /tmp/t74.json table/七4.json",
+    "bash ../studies/sweep/sweep.sh 七4 'PMTP=4' 'PMAT=11:30' 'PMAT=12:30' 'PMDN=3' 'PMSL=2' 'PMIXUP=-0.5'"
+  ],
+  "outputs": ["table/*.json", "table/*.fp", "table/*.dfp", "table/RULES_FP", "table/CHANGED", "sim_allsig.py"],
+  "timeout_min": 120
+}
