@@ -87,6 +87,11 @@ def run_job(path):
                         os.makedirs(os.path.dirname(os.path.join(bak, f)), exist_ok=True); shutil.move(os.path.join(SL, f), os.path.join(bak, f))
                 L.write(f"切分支前把擋路的未版控檔搬到 {bak}\n"); L.flush()
                 r = subprocess.run(["git", "-C", SL, *co], capture_output=True, text=True)
+            if r.returncode and "local changes to the following files would be overwritten" in r.stderr:   # 2026-11-29 total_latest 失敗:上一個工作改到追蹤中的檔(table/RULES_FP 等)→ git stash 暫存(不丟,git stash list 找得回)再切
+                tag = f"bt_jobd 自動暫存 {tw():%F %T}(切到 {br} 前)"
+                subprocess.run(["git", "-C", SL, "stash", "push", "-u", "-m", tag], capture_output=True, text=True)
+                L.write(f"切分支前把追蹤中檔案的改動暫存:git stash「{tag}」\n"); L.flush()
+                r = subprocess.run(["git", "-C", SL, *co], capture_output=True, text=True)
             if r.returncode: raise RuntimeError((r.stderr or r.stdout).strip()[:600])
         except Exception as e: return finish(path, J, "失敗", f"切分支失敗:{e}", lp, t0, name)
         sha = git(SL, "log", "-1", "--format=%h"); L.write(f"stock-logic {br} {sha}\n\n"); L.flush()
