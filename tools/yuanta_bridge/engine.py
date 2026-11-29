@@ -922,6 +922,11 @@ RE_T65 = re.compile(r"^\s*(\d\d:\d\d) 強回 (.*?) → 進場多 ([\d.]+) ×(\d+
 RE_T73 = re.compile(r"^\s*(\d\d:\d\d) 判七3\(大跌日\) (.*?) → 進場空 ([\d.]+) ×(\d+)張")   # 2026-11-25 七3(大跌日順勢空)進場:模擬器 MODE=ext EXDIR=-1
 RE_EXIT = re.compile(r"^\s*(\d\d:\d\d) (.+?) 出 ([\d.]+)\s*$")
 RE_REV = re.compile(r"^\s*(\d\d:\d\d) .*→ (反向確認點|逆勢單遇反向點) 平倉 ([\d.]+)")
+# 2026-11-29 假盤回放抓到(11/26 六5 台郡 6269):停損加量能(rs_env IRON_SL_VOL)—— 模擬器先記「11:23 停損 1.5% 出 63.80」,
+#   之後 close_trade → _slvol 才判斷「台指期量不夠 → 無量反彈先不停」續抱,真正的出場只在交易結果行([…(無量續抱)→ 13:20] / 硬停 / 量回來 …)。
+#   引擎原本照第一行就發「停損 立即平倉」(手機通知錯、虛擬部位提早平;中繼對有訊號停損的部位本來就不理這則、自己照量判斷)
+RE_SLV = re.compile(r"^\s*(\d\d:\d\d) (.+?) → 台指期近 \d+ 分量不到前 10 天平均 [\d.]+ 倍,無量反彈先不停")
+RE_SUM = re.compile(r"^\s*做[多空] (\d\d:\d\d) 進 [\d.]+ ×\d+張 → (\d\d:\d\d) 出 ([\d.]+) \[(.+)\]")
 # 2026-11-04 22:40 漏洞修正(使用者「找 判一二三四 漏洞」):判二 11/04 起晚 2 根進場(ENTRYDELAY=2),模擬器的訊號那行改成「→ 2 分鐘後進場(模擬通知延遲)」、
 #   真正進場是後面另一行「延遲進場 35.30 ×9張(訊號 11:30)」,RE_ENTRY 兩行都對不上 → 11/04 電腦判二一筆進場都沒發。訊號行記下方向,延遲進場那行才算進場(時間 = 進場那根,和手機「空進」同一根)
 RE_DSIG = re.compile(r"^\s*(\d\d:\d\d) (強)?(多|空)(✓)?[✓✕]* 價 ([\d.]+) .*→ \d+ 分鐘後進場")
@@ -931,7 +936,7 @@ RE_DLY = re.compile(r"^\s*(\d\d:\d\d) 延遲進場 ([\d.]+) ×(\d+)張")
 CUSTOM_EXIT_RS = {"四", "五", "六", "六3", "七", "八", "九", "十", "一2", "三2", "七2", "七3", "六4", "六5", "六6"}   # 2026-11-22 自訂模式:出場行 = 上一根收盤判斷、這根開盤出(見 _now_ok)
 def parse_events(out, rs=None):
     """模擬器輸出 → [(tm, 'entry'|'exit', dict)] 依時間順序;rs = 判別式(自訂模式的出場行標 custom,盤中形成中那根也算,見 _now_ok)"""
-    ev = []; dsig = None; cx = rs in CUSTOM_EXIT_RS
+    ev = []; dsig = None; cx = rs in CUSTOM_EXIT_RS; slv = set(); resort = False
     for line in out.splitlines():
         m = RE_DSIG.match(line)
         if m: dsig = {"side": 1 if m.group(3) == "多" else -1, "strong": bool(m.group(2)), "sig": float(m.group(5))}; continue
@@ -993,12 +998,25 @@ def parse_events(out, rs=None):
         m = RE_T4.match(line) or RE_T5.match(line) or RE_T8.match(line)
         if m:
             ev.append((m.group(1), "entry", {"side": -1, "strong": False, "sig": float(m.group(2)), "px": float(m.group(2)), "lots": int(m.group(3)), "text": "空", "sl": float(m.group(4))})); continue
+        m = RE_SLV.match(line)
+        if m:   # 無量續抱:拿掉剛剛那則同一根的停損出場(還抱著),真正出場看交易結果行
+            for i in range(len(ev) - 1, -1, -1):
+                if ev[i][1] == "exit" and ev[i][0] == m.group(1): ev.pop(i); slv.add(m.group(1)); break
+                if ev[i][1] == "entry": break
+            continue
+        m = RE_SUM.match(line)
+        if m:
+            w = m.group(4)
+            if ("無量續抱" in w or "量回來" in w) and not w.endswith("→ 收盤"):   # → 收盤 = 資料到這根還抱著(回放 / 盤中最後一根),不是出場
+                ev.append((m.group(2), "exit", {"why": w, "px": float(m.group(3)), "custom": cx})); resort = True
+            continue
         m = RE_REV.match(line)
         if m:
             ev.append((m.group(1), "exit", {"why": m.group(2), "px": float(m.group(3)), "custom": cx})); continue
         m = RE_EXIT.match(line)
         if m and not line.startswith("  [") and "進場" not in line:
             ev.append((m.group(1), "exit", {"why": m.group(2), "px": float(m.group(3)), "custom": cx}))
+    if resort: ev.sort(key=lambda e: e[0])   # 交易結果行在事件後面印 → 照時間排回去(sort 穩定:同一分鐘照原順序)
     return ev
 
 
@@ -1028,6 +1046,8 @@ def sim_trades(ev, upto):
 
 
 def exit_text(why):
+    if "無量續抱)→ 13:20" in why: return "出"   # 2026-11-29 停損加量能續抱到 13:20(和一般 13:20 出場同一種)
+    if why.startswith("硬停"): return "硬停"   # 2026-11-29 停損加量能續抱中虧到硬停
     if why.startswith("停利"): return "停利"
     if "總停損" in why: return "總平"           # 2026-11-11 22:47 使用者「總停損 =總平 移動停損利=移平」:通知標題用短名(原「總停損」)   # 2026-11-11 22:35 使用者「改 1 2 3 4 5」 5:鐵律出場照原名寫進通知標題,中繼才認得(有權取消預掛立即平)
     if "移動停損利" in why: return "移平"
