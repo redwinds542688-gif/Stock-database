@@ -49,9 +49,14 @@ def run_day(day, only=None):
         dest.parent.mkdir(parents=True, exist_ok=True); shutil.copyfile(src, dest); return True
     E.fetch_raw = fetch_raw
     y, w, _ = dt.date.fromisoformat(day).isocalendar(); tx = tmp / "kline_futures" / "TXF"; tx.mkdir(parents=True, exist_ok=True)
-    rows = [r for r in csv.DictReader(open(SD / "kline_futures" / "TXF" / f"{y}-W{w:02d}.csv", encoding="utf-8")) if r["date"] == day]
-    with open(tx / f"{day}.csv", "w", newline="", encoding="utf-8") as f:
-        wr = csv.DictWriter(f, fieldnames=list(rows[0].keys())); wr.writeheader(); wr.writerows(rows)
+    # 2026-11-29 當天 + 前面 25 天的台指期都寫(⑨ 量能看今天之前 10 個交易日的量;原本只寫當天 → 引擎從雲端只補到 7 天 → 11/27 ⑨ 10:40 觸發,總表 10:46)
+    _by = collections.defaultdict(list)
+    for _f in glob.glob(str(SD / "kline_futures" / "TXF" / "*-W*.csv")):
+        for r in csv.DictReader(open(_f, encoding="utf-8")):
+            if (dt.date.fromisoformat(day) - dt.timedelta(days=40)).isoformat() <= r["date"] <= day: _by[r["date"]].append(r)
+    for _d, rows in _by.items():
+        with open(tx / f"{_d}.csv", "w", newline="", encoding="utf-8") as f:
+            wr = csv.DictWriter(f, fieldnames=list(rows[0].keys())); wr.writeheader(); wr.writerows(rows)
     # 寬度 / 名單平均:用總表同一份(Stock-logic breadth_src 元大版 = 實盤中繼用完整資料算、推雲端的那份)。
     #   假盤手上只有監控名單的 K,引擎自己算的寬度會不一樣(11/27 09:00 0.681 vs 0.773)→ 判一2 等看寬度的訊號時間會錯開,不是判別式的問題
     _B = json.load(open(SL / "backtest" / "tools" / "breadth_src" / "breadth_yuanta.json")).get(day) or {}
@@ -105,6 +110,12 @@ def main(days):
             if m:
                 c = re.search(r"\b(\d{4,6})\b", m.group(3)); jd = re.search(r"判[一二三四五六七八九十]", l)
                 if c: ent[(c.group(1), m.group(4))] = (m.group(2), jd.group(0) if jd else "?", "超額" in l, l[:140])
+        xs = {}   # 出場:(代碼, 進場訊號時間) → (出場時間, 出場價)
+        for l in sent:
+            m = re.match(r"^\d\d:\d\d (exit|profit|loss)\s+(.*?) \| (\d\d:\d\d) 做[多空] (\d\d:\d\d) 進 [\d.]+ → 現價 ([\d.]+)", l)
+            if m:
+                c = re.search(r"\b(\d{4,6})\b", m.group(2))
+                if c: xs.setdefault((c.group(1), m.group(4)), (m.group(3), float(m.group(5))))
         A = alloc_of(day); miss = []
         for r in A:
             if (str(r["code"]), r["t"]) not in ent: miss.append(r)
@@ -112,6 +123,12 @@ def main(days):
         print(f"引擎進場 {len(ent)} 則(各判別式 {dict(jc)});總表 alloc 成交 {len(A)} 筆({dict(collections.Counter(r['rs'] for r in A))})")
         print(f"總表有、引擎沒發:{len(miss)} 筆" + ("" if not miss else ""))
         for r in miss: print(f"   !! {r['rs']} {r['code']} {r['name']} {r['t']} {'多' if r['side'] > 0 else '空'}")
+        xd = []
+        for r in A:
+            k = (str(r["code"]), r["t"]); x = xs.get(k)
+            if k in ent and (not x or x[0] != r["xt"] or abs(x[1] - float(r["x"])) > 1e-6): xd.append((r, x))
+        print(f"出場時間 / 價錢和總表不同:{len(xd)} 筆(對得上的進場 {sum(1 for r in A if (str(r['code']), r['t']) in ent)} 筆)")
+        for r, x in xd: print(f"   !! {r['rs']} {r['code']} {r['name']} 進 {r['t']}:總表 {r['xt']} {r['x']} / 引擎 {x[0] + ' ' + str(x[1]) if x else '沒出場'}")
         extra = [v for k, v in ent.items() if k not in {(str(r['code']), r['t']) for r in A}]
         print(f"引擎有、總表沒有(多為 500 萬額度 / 同檔已有部位 / 超額):{len(extra)} 則")
         for v in extra[:30]: print("   ", v[3])
