@@ -1,0 +1,10 @@
+{
+ "name": "obs_74",
+ "branch": "verify-1129-pmw",
+ "cwd": "backtest/tools",
+ "cmds": [
+  "ls -la table/七4.json",
+  "python3 ../studies/sweep/obs_stats.py table/七4.json '七4 單獨(D3)'"
+ ],
+ "timeout_min": 20
+}
