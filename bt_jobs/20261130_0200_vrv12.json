@@ -1,0 +1,20 @@
+{
+ "name": "vrv12",
+ "branch": "fix-1130-vrv",
+ "cwd": "backtest/tools",
+ "cmds": [
+  "git log --oneline -1; python3 mk_allsig.py | tail -1",
+  "for rs in 六 六3 五 七 一 一2 四 二 九 八 十 三 三2 七2 七3 六4 六5 六6; do python3 allsig.py $rs 2>&1 | grep -v '^⚠' | tail -1 | cut -c1-40; done",
+  "python3 alloc.py 2>&1 | grep -v '^⚠' | tail -24",
+  "python3 ../studies/audit/fills.py | tail -3",
+  "cd ../chk && python3 phone_sim_cmp.py 2>&1 | tail -30",
+  "cd ../chk && python3 phone_sim_cmp.py --live 2026-11-27 --pub $HOME/bt/Stock-database 2>&1 | tail -14",
+  "cd ../chk && python3 phone_sim_cmp.py --live 2026-11-26 --pub $HOME/bt/Stock-database 2>&1 | tail -14"
+ ],
+ "outputs": [
+  "table/*.json",
+  "table/*.fp",
+  "../chk/phone_sim_proof/*.txt"
+ ],
+ "timeout_min": 300
+}
