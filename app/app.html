@@ -5,6 +5,7 @@
   自己的 App 用 owner 鑰匙經 Worker 載入 judge.js;看盤版(viewer.html)沒有。交接先讀 交接說明.md。
   ★ 2026-11-03 20:01 使用者「現在所有圖完善 鎖定 不可修改」:K 線圖 / 指標二 / 乖離圖 / 壓力圖 / 漲跌圖 / 轉折圖(含價格刻度、十字線、資訊列、縮放、切換箭頭、線色)全部鎖定,使用者明確說「解鎖」或「改」才可以動;改別的功能也不可以影響到圖(交接說明.md 規矩 8)。
   變更紀錄(2026-10-29 搬家以後,只寫畫面 / 功能,規則細節寫在 Stock-logic):
+  · 2026-11-29 進場頁右上角資金改跟著標題那天(使用者「11/25 剩餘資金不對 因為資金顯示的都是11/27的剩餘資金」):捲到前幾天 / 轉日期滾輪時,資金改算那一天的 —— 虛擬 = 投資金額 − 那天虛擬進出場金額;元大 = 投資金額 − 那天元大實際成交金額(沒有就照卡片算)
   · 2026-11-29 各種螢幕自動適應檢查(使用者「查一下 所有顯示 都是自動適應手機 平板 蘋果 電腦」):① 平板橫放 / 筆電 / 桌機上做多中 / 做空中的錶面把左欄撐高,整列內容被擠出看不見 → 錶面改浮在左欄裡 ② 320 寬小手機 K 圖標題列和指標列超出右邊 → 縮一點 ③ 手機橫放時通知欄固定 334px 把清單整個擠掉 → 矮螢幕通知欄改佔 44% 高 ④ 大盤線圖在很矮的螢幕畫出負高度的框(主控台報錯)→ 最小 0
   · 2026-11-29 全面顯示檢查(使用者「測試 所有顯示是否正常」):360 寬手機 K 圖上方「指標一 / Ka / Kb / Ap / 日期 / K線圖」那列超出右邊 14px(K線圖鈕被切)→ 這列改比例字;其他畫面 360 / 412 / 平板 / 電腦版都正常
   · 2026-11-29 明細 11/27 還是空白(使用者「還是沒有看到11/27」):前幾天的元大成交拿到後原本只存手機本機,本機空間滿了就存不進去、整份丟掉,每 10 分鐘重抓一直失敗 → 先放記憶體(開著就看得到),存不進去先清大盤圖快取再試;拿不到時在明細那列寫出原因。另:圖表套件下載失敗時 K 圖區寫出原因
@@ -685,7 +686,7 @@ try{ if (localStorage.getItem('mysh.rw') !== '20261129b'){ ['mysh.backfill', 'my
   }catch(_){}
 }catch(e){} })();
 </script>
-  <meta name="app-build" content="202611292100">   <!-- 網頁版本戳(年月日時分);App 用它判斷下載的網頁是不是比內建的舊 -->
+  <meta name="app-build" content="202611292219">   <!-- 網頁版本戳(年月日時分);App 用它判斷下載的網頁是不是比內建的舊 -->
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="theme-color" content="#12151C">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -9424,9 +9425,20 @@ window.bgTick = bgTick; window.BG = BG;
     // 2026-11-16 12:06 使用者「接回時先把今天的成交金額歸零再重算,並用成交序號去掉重複的成交。虛擬這邊要照做」:虛擬 = 500 萬 − 虛擬進出場成交金額(每次從零重算;同一張卡重複只算一次),不拿元大的額度
     try{ if (window.DONE_VIRT){ const sk = new Set(); const vc = cards.filter(o => { const k = [o.type, o.code, o.side, o.rs || '', o.t, o.entP || 0, o.price || 0].join('|'); if (sk.has(k)) return false; sk.add(k); return true; }); fundLeft = CAPD - usedOf(vc); } }catch(e){}
     fundLeft = Math.max(0, fundLeft);   // 不顯示負的
+    /* 2026-11-29 22:18 使用者「11/25 剩餘資金不對 因為資金顯示的都是11/27的剩餘資金」:右上角資金原本只算一天(今天 / 最近一天),捲到前幾天還是那個數字
+       → 標題是哪一天就算那一天:虛擬 = 投資金額 − 那天虛擬進出場金額;元大 = 投資金額(那天電腦推的額度優先)− 那天元大實際成交金額,沒有元大成交就照卡片算 */
+    const fundMemo = new Map(), fundFor = day => {
+      if (!day || day === d) return fundLeft; if (fundMemo.has(day)) return fundMemo.get(day); let v = fundLeft;
+      try{ const cs = finish(prep(itemsFor(day)));
+        if (window.DONE_VIRT){ const sk = new Set(); v = CAPD - usedOf(cs.filter(o => { const k = [o.type, o.code, o.side, o.rs || '', o.t, o.entP || 0, o.price || 0].join('|'); if (sk.has(k)) return false; sk.add(k); return true; })); }
+        else { const tot = QUOTA.d === day && QUOTA.total > 0 ? QUOTA.total : CAPD, Y = yFillsOf(day), a = fillAmt(Y && Y.rows); v = a > 0 ? tot - a : CAPD - usedOf(cs); }
+      }catch(e){}
+      v = Math.max(0, Math.round(v)); fundMemo.set(day, v); return v; };
+    window.__fundFor = fundFor;
+    const fundShow = fundFor(window.NL_TOPDAY && dayList.includes(window.NL_TOPDAY) ? window.NL_TOPDAY : d);
     if (d === today) window.__fundLeft = fundLeft;   // 2026-10-28 強制進場:資金買不到 1 張 → 長按沒反應
     const ti = dayList.indexOf(window.NL_TOPDAY);
-    const hdMsg = `<div class="hd msg"><span class="nav"><span class="lb">${window.LOG_RS ? `<span class="dlb">${window.LOG_RS}進場</span>` : '<span class="dlb ghost" aria-hidden="true">進場</span>'}<span class="dwh mwh">${dayList.map(x => `<span class="dwi" data-day="${x}">${x.slice(5).replace('-', '/')}</span>`).join('')}</span></span></span>${window.LOG_RS ? '<span class="cash"></span>' : `<span class="cash"><span class="mlb rlb">資金</span><b class="dnet" style="color:#FFD54F">${fundLeft}</b></span>`}</div>`;   /* 2026-11-19 05:39 使用者(判三篩選畫面)「把資金跟後面的金額拿掉」:篩選判別式時不顯示資金 */   /* 2026-10-27 05:30 使用者「資金紅色 資金數字 黃色」 */   // 2026-10-27 05:25 使用者「進場與金額不用顯示」:只留 資金(2400000 − 進場中金額)   // 2026-10-27 05:15 使用者:「左鍵+“監控”+日期+右鍵 空1px “資金”+(…)空1px "進場"」
+    const hdMsg = `<div class="hd msg"><span class="nav"><span class="lb">${window.LOG_RS ? `<span class="dlb">${window.LOG_RS}進場</span>` : '<span class="dlb ghost" aria-hidden="true">進場</span>'}<span class="dwh mwh">${dayList.map(x => `<span class="dwi" data-day="${x}">${x.slice(5).replace('-', '/')}</span>`).join('')}</span></span></span>${window.LOG_RS ? '<span class="cash"></span>' : `<span class="cash"><span class="mlb rlb">資金</span><b class="dnet" style="color:#FFD54F">${fundShow}</b></span>`}</div>`;   /* 2026-11-19 05:39 使用者(判三篩選畫面)「把資金跟後面的金額拿掉」:篩選判別式時不顯示資金 */   /* 2026-10-27 05:30 使用者「資金紅色 資金數字 黃色」 */   // 2026-10-27 05:25 使用者「進場與金額不用顯示」:只留 資金(2400000 − 進場中金額)   // 2026-10-27 05:15 使用者:「左鍵+“監控”+日期+右鍵 空1px “資金”+(…)空1px "進場"」
     { const __H = hdMsg + html; if (nlSame(__H)) return; nlPut(__H); }
     // 2026-11-03 17:20 使用者「把 進場 日期 這 改成 與 明細那邊一樣 變成 進場+日期滾輪」:◀ ▶ 拿掉,日期改成滾輪(和明細同一種);轉到哪天清單跳到那天,捲清單滾輪跟著轉
     { const w = box.querySelector('.hd .mwh'); if (w){ mwSet(box, window.NL_TOPDAY || d);
@@ -9437,7 +9449,7 @@ window.bgTick = bgTick; window.BG = BG;
       box.addEventListener('scroll', () => { if (box.__msR) return; box.__msR = requestAnimationFrame(() => { box.__msR = 0; try{ if (window.NL_VIEW && window.NL_VIEW !== 'msg') return;   // 2026-11-02 23:40 捲動中一格畫面只算一次
         const h = box.querySelector('.hd'); const hb = h ? h.getBoundingClientRect().bottom : box.getBoundingClientRect().top;
         let top = nlTopDay(box, hb, '.dsep[data-day]', '.empty[data-day], .card[data-day], .dsep[data-day]');   // 2026-10-27 14:40 日期列也算(開盤前最上面 10/28 那列 → 標題 10/28);2026-11-06 改只量日期列(見 nlTopDay)
-        if (top && top !== window.NL_TOPDAY){ window.NL_TOPDAY = top; const dt = box.querySelector('.hd .dt'); if (dt) dt.textContent = top.slice(5).replace('-', '/'); } if (top && (top !== box.__mwDay || box.__mwFc !== box.firstChild)){ box.__mwDay = top; box.__mwFc = box.firstChild; mwSet(box, top); } if (top && !window.NL_GOTO) window.__linkDay = top;   // 2026-11-06 日期聯動:記住進場正在看的那天
+        if (top && top !== window.NL_TOPDAY){ window.NL_TOPDAY = top; const dt = box.querySelector('.hd .dt'); if (dt) dt.textContent = top.slice(5).replace('-', '/'); try{ const fb = box.querySelector('.hd.msg .cash .dnet'); if (fb && window.__fundFor) fb.textContent = window.__fundFor(top); }catch(e){} }   /* 2026-11-29 資金跟著標題那天 */ if (top && (top !== box.__mwDay || box.__mwFc !== box.firstChild)){ box.__mwDay = top; box.__mwFc = box.firstChild; mwSet(box, top); } if (top && !window.NL_GOTO) window.__linkDay = top;   // 2026-11-06 日期聯動:記住進場正在看的那天
         if (top){ const L = window.NL_DAYS || [], k = L.indexOf(top), pv = el('nlPrev'), nx = el('nlNext'); if (pv) pv.disabled = k >= L.length - 1; if (nx) nx.disabled = k <= 0; } }catch(e){} }); }, {passive: true}); }
     if (cur){ window.NL_GOTO = cur; cur = null; }   // 等下面 fitAll 把列高定好再捲(不然高度一變位置就跑掉)
     }
