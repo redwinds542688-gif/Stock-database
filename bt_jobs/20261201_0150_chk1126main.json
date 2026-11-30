@@ -1,0 +1,11 @@
+{
+ "name": "chk1126main",
+ "branch": "main",
+ "cwd": "backtest/tools",
+ "cmds": [
+  "git log --oneline -1; python3 mk_allsig.py | tail -1",
+  "cd ../chk && python3 phone_sim_cmp.py --rs 六 --live 2026-11-26 --pub $HOME/bt/Stock-database 2>&1 | tail -14"
+ ],
+ "outputs": [],
+ "timeout_min": 30
+}
