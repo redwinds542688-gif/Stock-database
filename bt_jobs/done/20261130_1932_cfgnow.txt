@@ -1,0 +1,21 @@
+完成 cfgnow|2026-11-30 20:35:37|耗時 0.1 分|stock-logic main 04f15de1|結果:桌面 bt_out/jobs/cfgnow/
+
+最後 150 行紀錄:
+工作 20261130_1932_cfgnow.json 開始 2026-11-30 20:35:33
+{
+ "name": "cfgnow",
+ "branch": "main",
+ "cwd": "backtest/tools",
+ "timeout_min": 5,
+ "cmds": [
+  "cd /mnt/c/Yuanta/bridge && python3 -c \"import re,json,urllib.request;c={l.split('=',1)[0].strip():l.split('=',1)[1].strip() for l in open('bridge.env',encoding='utf-8',errors='replace') if '=' in l and not l.lstrip().startswith('#')};u=c.get('WORKER_URL','https://twse-proxy.redwinds542688.workers.dev').rstrip('/')+'/?cap=get';j=json.loads(urllib.request.urlopen(urllib.request.Request(u,headers={'X-Push-Key':c.get('PUSH_KEY',''),'User-Agent':'yuanta-bridge/1'}),timeout=10).read().decode());print('雲端主導機現在:',json.dumps({'cap':j.get('cap'),'set':j.get('set'),'at':j.get('at')},ensure_ascii=False))\""
+ ]
+}
+
+切分支前把擋路的未版控檔搬到 /home/redwi/bt/untracked_bak/20261130_203534
+stock-logic main 04f15de1
+
+$ cd /mnt/c/Yuanta/bridge && python3 -c "import re,json,urllib.request;c={l.split('=',1)[0].strip():l.split('=',1)[1].strip() for l in open('bridge.env',encoding='utf-8',errors='replace') if '=' in l and not l.lstrip().startswith('#')};u=c.get('WORKER_URL','https://twse-proxy.redwinds542688.workers.dev').rstrip('/')+'/?cap=get';j=json.loads(urllib.request.urlopen(urllib.request.Request(u,headers={'X-Push-Key':c.get('PUSH_KEY',''),'User-Agent':'yuanta-bridge/1'}),timeout=10).read().decode());print('雲端主導機現在:',json.dumps({'cap':j.get('cap'),'set':j.get('set'),'at':j.get('at')},ensure_ascii=False))"
+雲端主導機現在: {"cap": 150000, "set": {"hi": "500", "lo": "10", "amp": "3.0%", "cnt": "不限", "cap": "15萬", "disc": "25%", "broker": "0.1425%", "exch": "0.00000%", "tax": "0.15%", "lots": "5000", "bars": "250", "days": "1天", "lot_mode": "3", "amt": "500萬", "stop": "1.5萬", "kill": "2.5萬"}, "at": 1796028656392}
+(結束碼 0,1 秒)
+
