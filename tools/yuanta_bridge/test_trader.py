@@ -1998,3 +1998,26 @@ ok(_t30.cap_lim() == 150000)
 _t30.cap = 250000; ok(_t30.cap_lim() == 150000, _t30.cap_lim())   # 分級縮:一張 > 150 元 = 超額(上限 25 萬也一樣)
 _t30.lot_mode = 1; ok(_t30.cap_lim() == 250000 and _t30.lots_for(11) == 22)   # 能買幾張照舊
 print("鐵律 ⑤ 15 萬分級(分級縮)OK")
+
+# 2026-11-30 13:30 七2 / 六4 浮平 1:100:浮贏曾 ≥ 1% 後回到進場價 → 平(中繼即時版);沒開(iron_flags 沒 fp)不平
+Trader.IRON_LOTS = False
+_ff30 = tmp / "iron_flags_fp.json"; _ff30.write_text('{"fp": {"七2": "1:100", "六4": "1:100"}}', encoding="utf-8")
+_tf, _gf = mk(); _tf.flag_file = lambda: _ff30
+_tf.on_tick("2323", 11.25); _tf.step([sig("fp1", "short", "中環 2323 做空進場 11.25", "09:31 空 極端 · 停利 10.80 停損 11.50 · 1張 · 極端日 +3.1% · 判七")])
+_tf.on_report(51, "A0001", 0, 1000, 11.25); _pf = _tf.positions["2323"]; ok(_pf["state"] == HOLDING and _pf.get("sub") == "七2", _pf)
+_tf.on_tick("2323", 11.20); ok(_pf["state"] == HOLDING)          # 浮贏 0.44%
+_tf.on_tick("2323", 11.10); ok(_pf["state"] == HOLDING)          # 浮贏 1.33%(≥ 1%)
+_tf.on_tick("2323", 11.20); ok(_pf["state"] == HOLDING)          # 還沒回到進場價
+_tf.on_tick("2323", 11.25); ok(_pf["state"] == EXITING, _pf)     # 回到進場價 → 浮平
+_tf.on_report(51, "A0002", 0, 1000, 11.25); ok("2323" not in _tf.positions and _tf.journal[-1]["why"] == "浮平", _tf.journal[-1])
+_tg, _gg = mk(); _ff31 = tmp / "iron_flags_nofp.json"; _ff31.write_text('{}', encoding="utf-8"); _tg.flag_file = lambda: _ff31
+_tg.on_tick("2323", 11.25); _tg.step([sig("fp2", "short", "中環 2323 做空進場 11.25", "09:31 空 極端 · 停利 10.80 停損 11.50 · 1張 · 極端日 +3.1% · 判七")])
+_tg.on_report(51, "A0001", 0, 1000, 11.25); _pg = _tg.positions["2323"]
+for _x in (11.10, 11.25): _tg.on_tick("2323", _x)
+ok(_pg["state"] == HOLDING, _pg)                                 # 沒開浮平 → 照抱
+_th, _gh = mk(); _th.flag_file = lambda: _ff30
+_th.on_tick("6269", 50.0); _th.step([sig("fp3", "short", "台郡 6269 做空進場 50.00", "10:00 空✓ · 停利 48.00 停損 51.00 · 1張 · 判二")])
+_th.on_report(51, "A0001", 0, 1000, 50.0); _ph = _th.positions["6269"]
+for _x in (49.4, 50.0): _th.on_tick("6269", _x)
+ok(_ph["state"] == HOLDING, _ph)                                 # 不是七2 / 六4 不套
+print("七2 / 六4 浮平 1:100(中繼即時)OK")

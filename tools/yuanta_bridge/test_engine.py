@@ -324,3 +324,10 @@ assert E.lots_mode(11.25, 150000) == (3, False) and E.lots_mode(60, 150000) == (
 E.CLOUD_SET["lot_mode"] = "1"; assert E.lots_mode(11.25, 150000) == (13, False) and E.lots_mode(160, 150000)[1] is True
 E.CLOUD_SET.clear(); assert E.lots_mode(11.25, 250000) == (22, False)
 print("15 萬分級通知張數 OK")
+
+# 2026-11-30 七2 浮平 / 創高平:模擬器出場行 → 平倉通知(標題「浮平 保本」「創高平」,中繼不會當成停利停損不理)
+_ev72 = E.parse_events("  09:31 判七2(極端日) 加權 +3.10% → 進場空 11.25 ×3張\n  10:05 浮平 出 11.25", "七2")
+assert [(x[0], x[1]) for x in _ev72] == [("09:31", "entry"), ("10:05", "exit")] and E.exit_text(_ev72[1][2]["why"]) == "浮平 保本"
+_ev72b = E.parse_events("  09:31 判七2(極端日) 加權 +3.10% → 進場空 11.25 ×3張\n  10:12 創高平 出 11.30", "七2")
+assert _ev72b[1][0] == "10:12" and E.exit_text(_ev72b[1][2]["why"]) == "創高平"
+print("七2 浮平 / 創高平 出場通知 OK")

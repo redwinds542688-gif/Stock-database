@@ -1437,12 +1437,15 @@ class Trader:
                 if p.get("br0") is not None and (p["entry"] - price) / p["entry"] * 100 * d > self.brx_l + 1e-9:
                     b = self.br_now()
                     if b is not None and ((p["br0"] - b) if d > 0 else (b - p["br0"])) >= self.brx_e - 1e-9: hit_br = True
-            if not (hit_tp or hit_sl or hit_mv or hit_br or hit_mt):
+            hit_fp = False
+            if p.get("sub") in ("七2", "六4") and p.get("judge") not in (MANUAL, FORCED) and p.get("entry") and not (hit_tp or hit_sl or hit_mv or hit_mt):
+                hit_fp = self.fp_hit(p, price, d, float(p["entry"]))   # 2026-11-30 13:30 使用者「解鎖 改」:七2 / 六4 浮平 1:100
+            if not (hit_tp or hit_sl or hit_mv or hit_br or hit_mt or hit_fp):
                 return
-            why = f"超{mm:g}%" if hit_mv else "停利" if hit_tp else "停損" if hit_sl else "總平" if hit_br else "移平"   # 2026-11-11 22:47 使用者「總停損 =總平 移動停損利=移平」
+            why = f"超{mm:g}%" if hit_mv else "停利" if hit_tp else "停損" if hit_sl else "總平" if hit_br else "移平" if hit_mt else "浮平"   # 2026-11-11 22:47 使用者「總停損 =總平 移動停損利=移平」
             _osl = self.oco_sl(p) if hit_sl and not hit_tp else None   # 2026-11-27 停損加量能:元大條件單掛在硬停價 → 碰到原停損(量夠)時條件單不會觸發,程式自己平
             _oco_px = not (_osl is not None and _osl != p["sl"] and not ((price <= _osl) if d > 0 else (price >= _osl)))
-            if p.get("oco_live") and not hit_mv and not hit_br and not hit_mt and _oco_px:
+            if p.get("oco_live") and not hit_mv and not hit_br and not hit_mt and not hit_fp and _oco_px:
                 if not p.get("oco_noted"):
                     p["oco_noted"] = True; p["oco_hit_at"] = time.time(); p["oco_hit_why"] = why
                     self.log(f"[交易] {code} 價格 {price} 碰到{why},由元大條件單(OCO)平倉" + (f"({self.oco_grace:g} 秒內沒平掉由程式平)" if self.oco_grace > 0 else ""))
@@ -3153,6 +3156,39 @@ class Trader:
             return hit
         except Exception: return False
 
+    def fp_cfg(self):
+        """2026-11-30 13:30 七2 / 六4 浮平(A:G,例 1:100):引擎照私人庫 rs_env(J11 / J64 EXFP)寫進 iron_flags.json 的 fp;沒有 = 不開。60 秒重讀。回 {sub: (A, G)}"""
+        v, at = getattr(self, "_fpc", ({}, 0.0))
+        if time.time() - at < 60: return v
+        v = {}
+        try:
+            for k, x in ((json.loads(self.flag_file().read_text(encoding="utf-8")) or {}).get("fp") or {}).items():
+                a, g = (float(y) for y in str(x).split(":")[:2])
+                if a > 0: v[k] = (a, g)
+        except Exception: v = {}
+        if v != getattr(self, "_fpc", ({}, 0.0))[0]: self.log(f"[交易] 浮平:{'開 ' + ', '.join(f'{k} 浮贏 ≥ {a:g}% 後回吐 {g:g}% 就平' for k, (a, g) in v.items()) if v else '關'}")
+        self._fpc = (v, time.time()); return v
+
+    def fp_hit(self, p, price, d, entry):
+        """浮平:個股自己的浮贏(進場均價起算,進場後最有利價)曾 ≥ A%,之後價格回吐到只剩 (1 − G%) 的最大浮贏(1:100 = 回到進場價)→ 平。
+           和模擬器 sim_day ext / rev 迴圈同一套:先用之前的最有利價判斷,再把這個價算進去;最有利價存檔(重開接回同一筆照用)"""
+        try:
+            c = self.fp_cfg().get(p.get("sub"))
+            if not c or not entry or not price: return False
+            a, g = c; b = p.get("fp_best")
+            if b is None: b = self.prot_get(p, "fp_best")
+            if b is None: b = float(entry)
+            pk = (b / entry - 1) * 100 * d
+            hit = False
+            if pk >= a - 1e-9:
+                lv = entry * (1 + d * pk * (1 - g / 100) / 100)
+                hit = (price <= lv + 1e-9) if d > 0 else (price >= lv - 1e-9)
+            nb = max(b, float(price)) if d > 0 else min(b, float(price))
+            if p.get("fp_best") != nb: p["fp_best"] = nb; self.prot_save(p)
+            if hit: self.log(f"[交易] {p['code']} 浮平:進場 {entry} 最有利 {b}(浮贏 {pk:.2f}% ≥ {a:g}%),現價 {price} 回到 {lv:.2f} → 平")
+            return hit
+        except Exception: return False
+
     def prot_get(self, p, k):
         """③ 2026-11-11 20:25:總停損的進場寬度 a(br0)/ 移動停損利的 a(mt_a)存檔,重開接回同一筆(代碼 + 均價一樣)才用
         2026-11-21 使用者「全改」(檢查 T3):原本只比代碼 + 均價,部位結束也沒清 → 同一天再進同一檔、均價一樣就接到上一筆的最有利價。
@@ -3200,7 +3236,7 @@ class Trader:
         self.real_ent_save(p)
         try:
             if self._prot0 is None: self._prot0 = self.load_state().get("prot") or {}
-            self._prot0[p["code"]] = {"e": p.get("entry"), "d": p.get("dir"), "br0": p.get("br0"), "mt_a": p.get("mt_a"), "mt_px": p.get("mt_px")}   # 2026-11-21(檢查 T3)加方向 d
+            self._prot0[p["code"]] = {"e": p.get("entry"), "d": p.get("dir"), "br0": p.get("br0"), "mt_a": p.get("mt_a"), "mt_px": p.get("mt_px"), "fp_best": p.get("fp_best")}   # 2026-11-21(檢查 T3)加方向 d
             # 2026-11-22 使用者「全部做」(U5):原本先記時間再存 → 存失敗也要等 20 秒;改成存成功才記,失敗 5 秒後再存
             if time.time() - self._prot_t > 20: self._prot_t = time.time() if self.save_state() else time.time() - 15
         except Exception: pass
