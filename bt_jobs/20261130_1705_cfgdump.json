@@ -1,0 +1,2 @@
+{"name": "cfgdump", "branch": "main", "cwd": "backtest/tools", "timeout_min": 10,
+ "cmds": ["for f in $(find /mnt/c/Users/redwi -maxdepth 5 -name cloud_cap_last.json 2>/dev/null | head -4); do echo \"== $f\"; cat \"$f\"; echo; done; for f in $(find /mnt/c/Users/redwi -maxdepth 6 -name 'iron_flags.json' 2>/dev/null | head -3); do echo \"== $f\"; cat \"$f\"; echo; done; for f in $(find /mnt/c/Users/redwi -maxdepth 5 -name 'bridge.env' 2>/dev/null | head -2); do echo \"== $f\"; grep -E '^TRADE_(CAP|QTY|LOT_TIER|MAX_LOSS|KILL_LOSS|MAX_AMOUNT|FEE_DISCOUNT)' \"$f\"; done; true"]}
