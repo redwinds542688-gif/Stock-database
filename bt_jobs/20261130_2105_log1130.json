@@ -1,0 +1,2 @@
+{"name": "log1130", "branch": "main", "cwd": "backtest/tools", "timeout_min": 10,
+ "cmds": ["cd /mnt/c/Yuanta/bridge && cat VERSION; ls log | tail -8; for f in $(ls -t log/*2026-11-30* 2>/dev/null | head -6); do echo \"== $f\"; grep -a -E '自動更新|VERSION|版本|6919|無量|停損加量能' \"$f\" | grep -a -E '自動更新|版本|6919 .*(10:4|10:5|11:0)|無量|停損加量能' | head -40; done; true"]}
