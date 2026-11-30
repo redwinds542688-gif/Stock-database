@@ -39,16 +39,16 @@ now_tw = lambda: dt.datetime.now(TW)
 RAW = "https://raw.githubusercontent.com/redwinds542688-gif/Stock-database/main/"
 DATA = Path(os.environ.get("ENGINE_DIR", HERE / "engine_data"))
 SIMD = DATA / "sim"
-RS_ALL = ["一", "一2", "二", "三", "四", "五", "六", "六3", "七", "八", "九", "十", "三2", "七2", "七3", "六4", "六5", "六6"]   # 2026-11-28 #36 加 六5(判六第五套「強勢股回檔做多」,MODE=pullv;鐵律照一般多單)   # 2026-11-25 22:34 加 六4(判六第四套「恐慌反轉翻紅做多」,MODE=rev;⑥ ⑧ 不套)   # 2026-11-25 加 七3(判七第三套「大跌日順勢空」,MODE=ext EXDIR=-1;⑧ ⑨ 照套)   # 2026-11-24 加 三2(判三第二套「判新」,MODE=nj)/ 七2(判七第二套「極端日做空」,MODE=ext);開關跟判三 / 判七,通知尾巴「· 判三」「· 判七」,內文「判新」「空 極端」分辨
+RS_ALL = ["一", "一2", "二", "三", "四", "五", "六", "六3", "七", "八", "九", "十", "三2", "七2", "七3", "六4", "六5", "六6", "六7"]   # 2026-11-28 #36 加 六5(判六第五套「強勢股回檔做多」,MODE=pullv;鐵律照一般多單)   # 2026-11-25 22:34 加 六4(判六第四套「恐慌反轉翻紅做多」,MODE=rev;⑥ ⑧ 不套)   # 2026-11-25 加 七3(判七第三套「大跌日順勢空」,MODE=ext EXDIR=-1;⑧ ⑨ 照套)   # 2026-11-24 加 三2(判三第二套「判新」,MODE=nj)/ 七2(判七第二套「極端日做空」,MODE=ext);開關跟判三 / 判七,通知尾巴「· 判三」「· 判七」,內文「判新」「空 極端」分辨
 #   # 2026-11-21 判一急彈空(一2,模擬器 MODE=j11;原候選判十一,使用者「把判十一加在判一裡面」→「解鎖 改」):通知 / 部位名稱一樣寫「判一」   # 2026-11-18 23:35 判十上線   # 2026-11-14 15:14 判八上線(使用者「判八 100% 先加入修改好」)   # 2026-11-12 23:40 使用者「併入判六」:「六3」= 判六做空(判六3,模擬器 MODE=j63),通知 / 部位名稱一樣寫「判六」
 # 2026-11-10 14:03(實際時間)使用者「同時被選 以勝率決定誰進場」:同一分鐘同一檔被兩個以上判別式選中 → 勝率高的先算、先發通知(中繼照先到的進場,後面的「這檔已經有部位」不進);
 #   22 天(10/06~11/09)不限額度勝率:判五 91%、判七 88%、判一 86%、判三 83%、判四 81%、判二 70%;判六觀察版放最後。私人庫 rs_env.RS_PRIORITY 有設就用它
 RS_PRIORITY = ["六", "五", "七", "一", "三", "四", "二"]   # 2026-11-11 00:20 判六上線(23 天 23 筆全勝,勝率最高排第一)   # 2026-11-10 23:05 判六改成午盤 Ka 穿 VWAP 追多(觀察版)   # 2026-11-10 02:30 加觀察版判六(超賣急彈做多,只發通知,中繼不下單;使用者「改 +3%」)   # 2026-11-09 加觀察版判七(只發通知,中繼不下單); 2026-11-05 加判五(使用者「先加 在公式 增加判五」→「完整上線」;模擬器 MODE=fail5)
 _RS_ALL_OLD = ["一", "二", "三", "四"]   # 2026-10-31 使用者「現在把新轉折 直接改名為 判四 加在公式 裡面 燈號啟動 真正的下單也啟動 自動平倉機制也啟動」:判四 = 新轉折做空(模擬器 MODE=turn4)
-JUDGE = {"一": "判一", "一2": "判一", "二": "判二", "三": "判三", "四": "判四", "五": "判五", "六": "判六", "六3": "判六", "七": "判七", "八": "判八", "九": "判九", "十": "判十", "三2": "判三", "七2": "判七", "七3": "判七", "六4": "判六", "六5": "判六", "六6": "判六"}
+JUDGE = {"一": "判一", "一2": "判一", "二": "判二", "三": "判三", "四": "判四", "五": "判五", "六": "判六", "六3": "判六", "七": "判七", "八": "判八", "九": "判九", "十": "判十", "三2": "判三", "七2": "判七", "七3": "判七", "六4": "判六", "六5": "判六", "六6": "判六", "六7": "判六"}
 J5MAX = 6   # 2026-11-05 判五一天最多 6 筆(17:15 使用者「改限6筆」)(全部股票合計、照出現先後;超額的不算);實際用私人庫 rs_env.J5MAX
 T4MAX = 10   # 判四一天最多幾筆的預設;實際用私人庫 rs_env.py 的 T4MAX(全部股票合計、照出現先後;超額的不算)
-RS_OF = {v: k for k, v in JUDGE.items() if k not in ("六3", "一2", "三2", "七2", "七3", "六4", "六5", "六6")}   # 「判六」對回「六」(六3 是判六的做空那一半)
+RS_OF = {v: k for k, v in JUDGE.items() if k not in ("六3", "一2", "三2", "七2", "七3", "六4", "六5", "六6", "六7")}   # 「判六」對回「六」(六3 是判六的做空那一半)
 J9MAX = 5   # 2026-11-14 17:58 判九一天最多 5 檔(實際用私人庫 rs_env.J9MAX)
 J8MAX = 5   # 2026-11-14 15:14 判八一天最多 5 檔(實際用私人庫 rs_env.J8MAX)
 J12MAX = 5   # 2026-11-21 判一急彈空(一2)一天最多 5 檔;同一輪多檔時量比大的先(order12);實際用私人庫 rs_env.J12MAX
@@ -954,6 +954,7 @@ RE_T63 = re.compile(r"^\s*(\d\d:\d\d) 判六3 Ka跌破VWAP 離高 ([\d.]+)% RSI 
 RE_T32 = re.compile(r"^\s*(\d\d:\d\d) 判三2(空|多) (相似 .*?) → 進場(空|多) ([\d.]+) ×(\d+)張")   # 2026-11-24 三2(判新)進場:模擬器 MODE=nj
 RE_T72 = re.compile(r"^\s*(\d\d:\d\d) 判七2\(極端日\) (.*?) → 進場空 ([\d.]+) ×(\d+)張")   # 2026-11-24 七2(極端日做空)進場:模擬器 MODE=ext
 RE_T64 = re.compile(r"^\s*(\d\d:\d\d) 判六4\(恐慌翻紅\) (.*?) → 進場多 ([\d.]+) ×(\d+)張")   # 2026-11-25 六4(恐慌反轉翻紅做多)進場:模擬器 MODE=rev
+RE_T67 = re.compile(r"^\s*(\d\d:\d\d) 強者恆強 (.*?) → 進場多 ([\d.]+) ×(\d+)張,停損 ([\d.]+) 停利 ([\d.]+)")   # 2026-12-01 六7「強者恆強」進場:模擬器 MODE=mom(內文「多 強者」)
 RE_T66 = re.compile(r"^\s*(\d\d:\d\d) 強勢多 (.*?) → 進場多 ([\d.]+) ×(\d+)張,停損 ([\d.]+) 停利 ([\d.]+)")   # 2026-11-29 #45 六6 進場:模擬器 MODE=rsx
 RE_T65 = re.compile(r"^\s*(\d\d:\d\d) 強回 (.*?) → 進場多 ([\d.]+) ×(\d+)張,停損 ([\d.]+) 停利 ([\d.]+)")   # 2026-11-28 #36 六5(強勢股回檔做多)進場:模擬器 MODE=pullv
 RE_T73 = re.compile(r"^\s*(\d\d:\d\d) 判七3\(大跌日\) (.*?) → 進場空 ([\d.]+) ×(\d+)張")   # 2026-11-25 七3(大跌日順勢空)進場:模擬器 MODE=ext EXDIR=-1
@@ -970,7 +971,7 @@ RE_DSIG = re.compile(r"^\s*(\d\d:\d\d) (強)?(多|空)(✓)?[✓✕]* 價 ([\d.]
 RE_DLY = re.compile(r"^\s*(\d\d:\d\d) 延遲進場 ([\d.]+) ×(\d+)張")
 
 
-CUSTOM_EXIT_RS = {"四", "五", "六", "六3", "七", "八", "九", "十", "一2", "三2", "七2", "七3", "六4", "六5", "六6"}   # 2026-11-22 自訂模式:出場行 = 上一根收盤判斷、這根開盤出(見 _now_ok)
+CUSTOM_EXIT_RS = {"四", "五", "六", "六3", "七", "八", "九", "十", "一2", "三2", "七2", "七3", "六4", "六5", "六6", "六7"}   # 2026-11-22 自訂模式:出場行 = 上一根收盤判斷、這根開盤出(見 _now_ok)
 def parse_events(out, rs=None):
     """模擬器輸出 → [(tm, 'entry'|'exit', dict)] 依時間順序;rs = 判別式(自訂模式的出場行標 custom,盤中形成中那根也算,見 _now_ok)"""
     ev = []; dsig = None; cx = rs in CUSTOM_EXIT_RS; slv = set(); resort = False
@@ -1004,6 +1005,10 @@ def parse_events(out, rs=None):
         if m:   # 2026-11-25 六4:內文「多 恐慌翻紅」(手機靠它辨認六4,帳本鍵 六4|代碼)
             ev.append((m.group(1), "entry", {"side": 1, "strong": False, "sig": float(m.group(3)), "px": float(m.group(3)), "lots": int(m.group(4)), "text": "多 恐慌翻紅",
                                              "note": f"恐慌翻紅 {m.group(2)}"})); continue
+        m = RE_T67.match(line)
+        if m:   # 2026-12-01 六7「強者恆強」:內文「多 強者」(手機 judge.js 靠「多 強者」辨認六7,帳本鍵 六7|代碼);停損 1.5% / 停利 5% 由模擬器算好
+            ev.append((m.group(1), "entry", {"side": 1, "strong": False, "sig": float(m.group(3)), "px": float(m.group(3)), "lots": int(m.group(4)), "text": "多 強者",
+                                             "sl": float(m.group(5)), "tp": float(m.group(6)), "note": f"強者恆強 {m.group(2)}"})); continue
         m = RE_T66.match(line)
         if m:   # 2026-11-29 #45 六6:內文「多 強勢」(手機 judge.js 靠「多 強勢」辨認六6,帳本鍵 六6|代碼);停損 / 停利由模擬器算好
             ev.append((m.group(1), "entry", {"side": 1, "strong": False, "sig": float(m.group(3)), "px": float(m.group(3)), "lots": int(m.group(4)), "text": "多 強勢",
@@ -1456,11 +1461,11 @@ class Engine:
         for rs in RS_ALL:
             try: self.envs[rs] = rs_env.env_of(rs, str(DATA / "breadth.json") if rs in ("一", "一2", "二", "五", "六", "六3", "八", "九", "十", "三2", "六4", "六5") else None)
             except Exception as e_:
-                if rs in ("三2", "七2", "七3", "六4", "六5", "六6"): log(f"私人庫 rs_env 沒有 {rs}(舊版)→ {rs} 今天先不跑", repr(e_)[:80]); continue
+                if rs in ("三2", "七2", "七3", "六4", "六5", "六6", "六7"): log(f"私人庫 rs_env 沒有 {rs}(舊版)→ {rs} 今天先不跑", repr(e_)[:80]); continue
                 raise   # 判八要名單上漲比例(LBR)
         for _e in self.envs.values():
-            if _e.get("TXSYNC") or _e.get("VRV") or _e.get("TXFROMLO") or _e.get("MODE") in ("nj", "ext", "rev"): _e["IXFDIR"] = str(HERE / "engine_data" / "ix")   # 2026-11-23 鐵律 ⑨ 反轉平(VRV)/ ⑧ 空單離今低(TXFROMLO,rs_env.txfromlo)要加權 + 台指期(判七這類沒有 TXSYNC 的也要)   # 2026-11-16 14:38 使用者「改」:模擬器台指期缺一段時改讀加權指數(引擎每輪把 Worker ixbars 寫成 engine_data/ix/<日期>.csv)
-            if _e.get("TXSYNC") or _e.get("TXBOUNCE") or _e.get("TXBOUNCEW") or _e.get("TXDROP") or _e.get("TXDROPW") or _e.get("VRV") or _e.get("TXFROMLO") or _e.get("MODE") in ("nj", "ext", "rev"): _e["TXFDIR"] = str(HERE / "kline_futures" / "TXF")   # 2026-11-18 16:53 判七沒有 TXSYNC 也要台指期(⑧ 急彈 / 急彈贏單平倉)   # ⑧ 模擬器讀中繼存的台指期 1 分 K   # 2026-11-10 23:05 判六(午盤 Ka 穿 VWAP)要寬度 10 分鐘變化   # 判五:名單平均檔 DATA/mktavg.json(write_breadth 寫)
+            if _e.get("TXSYNC") or _e.get("VRV") or _e.get("TXFROMLO") or _e.get("MODE") in ("nj", "ext", "rev", "mom"): _e["IXFDIR"] = str(HERE / "engine_data" / "ix")   # 2026-11-23 鐵律 ⑨ 反轉平(VRV)/ ⑧ 空單離今低(TXFROMLO,rs_env.txfromlo)要加權 + 台指期(判七這類沒有 TXSYNC 的也要)   # 2026-11-16 14:38 使用者「改」:模擬器台指期缺一段時改讀加權指數(引擎每輪把 Worker ixbars 寫成 engine_data/ix/<日期>.csv)
+            if _e.get("TXSYNC") or _e.get("TXBOUNCE") or _e.get("TXBOUNCEW") or _e.get("TXDROP") or _e.get("TXDROPW") or _e.get("VRV") or _e.get("TXFROMLO") or _e.get("MODE") in ("nj", "ext", "rev", "mom"): _e["TXFDIR"] = str(HERE / "kline_futures" / "TXF")   # 2026-11-18 16:53 判七沒有 TXSYNC 也要台指期(⑧ 急彈 / 急彈贏單平倉)   # ⑧ 模擬器讀中繼存的台指期 1 分 K   # 2026-11-10 23:05 判六(午盤 Ka 穿 VWAP)要寬度 10 分鐘變化   # 判五:名單平均檔 DATA/mktavg.json(write_breadth 寫)
         if self.envs.get("六", {}).get("MODE") not in ("j6k", "j6r"):   # 2026-11-10 23:05 判六 = 午盤 Ka 穿 VWAP(j6k;舊超賣急彈 j6r 封存但還認得);私人庫沒有 → 判六先不跑
             self.envs.pop("六", None); log("!! 私人庫 rs_env.py 還沒有觀察版判六(J6 MODE=j6k),判六今天先不跑")
         if self.envs.get("六3", {}).get("MODE") != "j63" or "六" not in self.envs:   # 2026-11-12 23:40 判六做空(判六3):私人庫沒有 J63 / 判六沒開 → 不跑
@@ -1488,6 +1493,8 @@ class Engine:
         if self.envs.get("六5", {}).get("MODE") != "pullv" or "六" not in self.envs:   # 2026-11-28 #36 六5(強回):私人庫沒有 JPV / 判六沒開 → 不跑
             if "六5" in self.envs: log("!! 六5(強回)設定不對或判六沒開,今天先不跑")
             self.envs.pop("六5", None)
+        if "六7" in self.envs and (self.envs.get("六7", {}).get("MODE") != "mom" or "六" not in self.envs):   # 2026-12-01 六7(強者恆強):私人庫沒有 J67 MODE=mom / 判六沒開 → 不跑
+            log("!! 六7(強者恆強)設定不對或判六沒開,今天先不跑"); self.envs.pop("六7", None)
         if self.envs.get("六6", {}).get("MODE") != "rsx" or "六" not in self.envs:   # 2026-11-29 #45 六6(強勢多):私人庫沒有 JRS / 判六沒開 → 不跑
             if "六6" in self.envs: log("!! 六6(強勢多)設定不對或判六沒開,今天先不跑")
             self.envs.pop("六6", None)
@@ -1660,7 +1667,8 @@ class Engine:
             mj = re.search(r"判[一二三四五六七八九十]", it.get("body", "")); rs = RS_OF.get(mj.group(0)) if mj else None   # 2026-11-13 00:02 使用者「改 A B」 A:判六也對帳(原本漏掉,重開又沒狀態檔時判六會重發、做空一天 5 檔上限接不回來)
             if not rs: continue
             if rs == "六" and "恐慌翻紅" in it.get("body", ""): rs = "六4"
-            if rs == "六" and "多 強勢" in it.get("body", ""): rs = "六6"   # 2026-11-29 #45 六6(進場內容帶「多 強勢」)
+            if rs == "六" and "多 強勢" in it.get("body", ""): rs = "六6"
+            if rs == "六" and "多 強者" in it.get("body", ""): rs = "六7"   # 2026-12-01 六7(進場內容帶「多 強者」)   # 2026-11-29 #45 六6(進場內容帶「多 強勢」)
             if rs == "六" and "強回" in it.get("body", ""): rs = "六5"   # 2026-11-28 #36 六5(進場內容帶「多 強回」)   # 2026-11-25 六4(進場內容帶「多 恐慌翻紅」)
             elif rs == "六" and (it.get("kind") == "short" or (it.get("kind") not in ("long", "short") and re.search(r"做空\s+\d\d:\d\d\s+進", it.get("body", "")))): rs = "六3"   # B:判六做空(進場 kind=short、平倉內容「做空 HH:MM 進」)對回 六3
             if rs == "一" and "急彈空" in it.get("body", ""): rs = "一2"   # 2026-11-21 判一急彈空(進場內容帶「急彈空」)對回 一2
@@ -1688,10 +1696,10 @@ class Engine:
                 p = str(it["pos"]).split("|")
                 # 2026-11-21 使用者「改 4」:手機推的部位鍵是「一|代碼|時間」「一2|…」「六3|…」(不是「判一|…」)→ 兩種寫法都認
                 r0 = RS_OF.get(p[0]) or (p[0] if p[0] in RS_ALL else None) if len(p) == 3 else None
-                if r0: self.cloud_out.add((rs if rs in ("六3", "一2", "三2", "七2", "七3", "六4", "六5", "六6") else r0, p[1], p[2]))   # B:判六做空的平倉記成 六3
+                if r0: self.cloud_out.add((rs if rs in ("六3", "一2", "三2", "七2", "七3", "六4", "六5", "六6", "六7") else r0, p[1], p[2]))   # B:判六做空的平倉記成 六3
         # 2026-11-21 使用者「改 1」(檢查抓到):判一急彈空(一2)的平倉內容沒有「急彈空」,上面會記成 判一(一)→ 同一檔同一進場時間是 一2 的進場(雲端或本機部位)就也記成 一2
         for (r_, c_, t_) in [x for x in self.cloud_out if x[0] in ("一", "三", "七", "六")]:   # 2026-11-24 三2 / 七2 的平倉內容也沒有「判新」「極端」→ 同一招
-            for r2_ in {"一": ("一2",), "三": ("三2",), "七": ("七2", "七3"), "六": ("六4", "六5", "六6")}[r_]:   # 2026-11-25 七3 平倉內容也沒有「大跌」
+            for r2_ in {"一": ("一2",), "三": ("三2",), "七": ("七2", "七3"), "六": ("六4", "六5", "六6", "六7")}[r_]:   # 2026-11-25 七3 平倉內容也沒有「大跌」
                 if (r2_, c_, t_) in self.cloud_in or (self.pos.get((r2_, c_)) or {}).get("t") == t_: self.cloud_out.add((r2_, c_, t_))
 
     def load_local_sent(self):
@@ -1927,7 +1935,7 @@ class Engine:
         # 2026-10-30 01:55 使用者「超過限額的股票 也要出現在訊息通知欄裡 只是註記“超額”不交易 給強制進場提供一個發揮的平台」:一張就超過多空上限 → 照推、張數改寫「超額」(中繼看到不自動進場)
         title = f"{nm} {code} {side}{'強訊號' if d['strong'] else ''}進場 {px:.2f}"
         body = f"{tm} {d['text']} · 停利 {tp:.2f} 停損 {sl:.2f} · {'超額' if over else str(qty) + '張'} · {j}"
-        if rs in ("六", "六3", "七", "一2", "三2", "七2", "七3", "六4", "六5", "六6"): body = f"{tm} {d['text']} · 停利 {tp:.2f} 停損 {sl:.2f} · {'超額' if over else str(qty) + '張'} · {d.get('note', '')} · {j}"   # 2026-11-10 觀察版判六一樣帶研究數字   # 2026-11-09 判七帶 12/06 驗證用的三個數字(15:28 解凍上線:照張數下單)
+        if rs in ("六", "六3", "七", "一2", "三2", "七2", "七3", "六4", "六5", "六6", "六7"): body = f"{tm} {d['text']} · 停利 {tp:.2f} 停損 {sl:.2f} · {'超額' if over else str(qty) + '張'} · {d.get('note', '')} · {j}"   # 2026-11-10 觀察版判六一樣帶研究數字   # 2026-11-09 判七帶 12/06 驗證用的三個數字(15:28 解凍上線:照張數下單)
         it = {"d": self.day, "t": at, "title": title, "body": body, "kind": "long" if d["side"] > 0 else "short", "key": self.key_of(code, title, rs)}
         y = self.prev.get(code)
         if y: it["prev"] = y

@@ -39,6 +39,7 @@ def sub_rs(body, rs):
     if rs == '判六' and '恐慌翻紅' in b: return '判六(六4)'
     if rs == '判六' and '強回' in b: return '判六(六5)'
     if rs == '判六' and '多 強勢' in b: return '判六(六6)'   # 2026-11-29 #45   # 2026-11-28 #36
+    if rs == '判六' and '多 強者' in b: return '判六(六7)'   # 2026-12-01 六7 強者恆強
     if rs == '判一' and '急彈空' in b: return '判一(一2)'
     if rs == '判三' and '判新' in b: return '判三(三2)'
     if rs == '判七' and '極端' in b: return '判七(七2)'
