@@ -332,17 +332,23 @@ _ev72b = E.parse_events("  09:31 判七2(極端日) 加權 +3.10% → 進場空 
 assert _ev72b[1][0] == "10:12" and E.exit_text(_ev72b[1][2]["why"]) == "創高平"
 print("七2 浮平 / 創高平 出場通知 OK")
 
-# 2026-11-30 虛擬也受 500 萬額度(alloc 同一套):放不下 → 0 張(虛擬不算),縮張
-_ve = object.__new__(E.Engine); _ve.cap = 150000; _ve.prev = {"A": 50.0, "B": 50.0, "C": 50.0}; _ve.closed = []; _ve.pos = {}
-E.CLOUD_SET.clear(); E.CLOUD_SET["lot_mode"] = "3"
-assert _ve.vfund_lots("A", -1, 50.0, False) == 3
-assert _ve.vfund_lots("A", -1, 50.0, True) == 0   # 超額不算
-_ve.closed = [{"e": 600.0, "x": 600.0, "lots": 4}]   # 累計成交 480 萬 → 剩 20 萬:每張 (49.9 + 55) × 1000 → 1 張
-assert _ve.vfund_lots("B", -1, 50.0, False) == 1, _ve.vfund_lots("B", -1, 50.0, False)
-_ve.pos = {("七2", "C"): {"px": 50.0, "lots": 3, "vlots": 3}}   # 再開著 3 張(進場 15 萬 + 漲停預留 16.5 萬)→ 放不下
-assert _ve.vfund_lots("B", -1, 50.0, False) == 0
+# 2026-11-30 虛擬寫死:500 萬 / 每筆 25 萬能買幾張 / 虧 2 萬停進 / 虧 5 萬全平(不看主導機)
+_ve = object.__new__(E.Engine); _ve.cap = 150000; _ve.prev = {"A": 50.0, "B": 50.0, "C": 50.0}; _ve.closed = []; _ve.pos = {}; _ve.px = {}; _ve.names = {}; _ve.upto_hm = "10:00"
+E.CLOUD_SET.clear(); E.CLOUD_SET["lot_mode"] = "3"; E.CLOUD_SET["amt"] = "100萬"   # 主導機設定不影響虛擬
+assert _ve.vfund_lots("A", -1, 50.0) == 5, _ve.vfund_lots("A", -1, 50.0)   # 25 萬 ÷ 50 元 = 5 張(不是分級縮 3 張)
+assert _ve.vfund_lots("A", -1, 260.0) == 0   # 一張 > 25 萬不算
+_ve.closed = [{"side": 1, "e": 600.0, "x": 600.0, "lots": 4}]   # 累計成交 480 萬 → 剩 20 萬 → 1 張(每張 49.9 + 55)
+assert _ve.vfund_lots("B", -1, 50.0) == 1, _ve.vfund_lots("B", -1, 50.0)
+_ve.pos = {("七2", "C"): {"side": -1, "t": "09:30", "px": 50.0, "lots": 3, "vlots": 3}}; _ve.px = {"C": 50.0}
+assert _ve.vfund_lots("B", -1, 50.0) == 0   # 再開著 3 張 → 放不下
+_ve.closed = [{"side": 1, "e": 100.0, "x": 92.0, "lots": 3}]; _ve.pos = {}   # 已虧 2.4 萬 → 停止新進場
+assert _ve.vpnl() < -20000 and _ve.vfund_lots("A", -1, 50.0) == 0
+_ve.closed = [{"side": 1, "e": 100.0, "x": 92.0, "lots": 3}]; _ve._vstop_noted = False
+_ve.pos = {("七2", "C"): {"side": -1, "t": "09:30", "px": 50.0, "lots": 5, "vlots": 5}}; _ve.px = {"C": 56.0}   # 帳面再虧 3 萬 → 合計 > 5 萬 → 全平
+_ve.push_vdone = lambda fin=False: None
+_ve.vkill_check(); assert _ve.vkilled and _ve.pos[("七2", "C")]["vlots"] == 0 and _ve.closed[-1]["why"] == "虛擬全平" and _ve.closed[-1]["x"] == 56.0
 E.CLOUD_SET.clear()
-print("虛擬 500 萬額度 OK")
+print("虛擬寫死 500 萬 / 25 萬 / 2 萬停進 / 5 萬全平 OK")
 
 # 2026-11-30 中環 2323:中繼記手動接管(real_ent man)→ 原判別式的平倉通知標「· 已強平 ·」(永久版 App 不顯示、中繼不理)
 _me = object.__new__(E.Engine); _me.names = {}; _me.prev = {}; _me.day = "2026-11-30"; _me.closed = []; _me.dry = True; _me.sent_items = []

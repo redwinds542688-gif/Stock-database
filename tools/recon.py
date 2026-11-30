@@ -167,6 +167,25 @@ def compare(entries, bt):
     only_real = [{k: e[k] for k in ("code", "name", "rs", "side", "t", "push", "px")} | {"實盤": e["real"]} for i, e in enumerate(entries) if i not in used and e["ok"] and e.get("real")]
     return both, only_bt, only_real
 
+def slip_of(ent, exits):
+    """2026-11-30 20:51 使用者「主導$ 跟虛擬應該一樣」(任務 3):成交價差異保留(滑價),檢討裡看每筆差多少 ——
+       虛擬 = 訊號價進、引擎虛擬出場通知的價出;元大 = 實際成交均價;同張數(元大的張數)比,正數 = 元大比虛擬好"""
+    X = {}
+    for x in exits: X.setdefault((x["code"], x["side"], x["t"]), x)
+    out = []
+    for e in ent:
+        r = e.get("real")
+        if not e.get("ok") or not r or not e.get("px"): continue
+        x = X.get((e["code"], e["side"], e["t"])); sd = e["side"]; n = int(r["lots"])
+        row = {"code": e["code"], "name": e.get("name", ""), "rs": e["rs"], "side": sd, "t": e["t"], "張數": n,
+               "虛擬進": e["px"], "元大進": r["e"], "進場差(每股)": round((e["px"] - r["e"]) * sd, 4)}
+        if x:
+            row.update({"虛擬出": x["x"], "虛擬出場時間": x["xt"], "元大出": r["x"], "元大出場時間": r["xt"], "出場差(每股)": round((r["x"] - x["x"]) * sd, 4)})
+            row["合計差(元,未含費稅)"] = round((row["進場差(每股)"] + row["出場差(每股)"]) * n * 1000)
+            row["出場時間不同"] = str(r["xt"])[:5] != str(x["xt"])[:5]
+        out.append(row)
+    return out
+
 def main(a):
     d, fs, fv, ff = a[:4]; fb = a[4] if len(a) > 4 and a[4] else ""; od = a[5] if len(a) > 5 else "reports"
     ld = lambda f: (json.load(open(f, encoding="utf-8")) if f and os.path.exists(f) else None)
@@ -177,6 +196,7 @@ def main(a):
     os.makedirs(od, exist_ok=True)
     real = {"d": d, "說明": "電腦引擎當天每則進場訊號、中繼有沒有進場(why = 沒進原因)、元大實際成交(real;legs = 每一趟)。exits = 引擎虛擬出場通知;other = 配不到訊號的成交(手動 / 元三 / 強三)",
             "entries": [{k: v for k, v in e.items() if k != "_k"} for e in ent], "exits": exits_of(S or []), "other": other,
+            "滑價": slip_of(ent, exits_of(S or [])),   # 2026-11-30 每筆 虛擬 vs 元大 成交價差(正 = 元大比虛擬好)
             "pnl": {"實盤淨損益(配到訊號的)": sum((e.get("real") or {}).get("net", 0) for e in ent if e.get("ok")), "全部成交淨損益": sum(int(g.get("net") or 0) for g in legs)},
             "有資料": {"signals": S is not None, "verdicts": V is not None, "fills": F is not None}}
     json.dump(real, open(os.path.join(od, f"實盤_{d}.json"), "w", encoding="utf-8"), ensure_ascii=False, indent=1)

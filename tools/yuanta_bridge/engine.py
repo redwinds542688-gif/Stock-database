@@ -1509,6 +1509,7 @@ class Engine:
         if _gone: log(f"!! 規則重載後 {'、'.join(JUDGE.get(r, r) for r in _gone)} 不見了 → 還開著的部位照舊參數算到平倉,不發新進場")
 
     def save(self):
+        self.vkill_check()   # 2026-11-30 虛擬虧 5 萬全平(每輪存檔前看一次;回放沒狀態檔也看)
         if not self.state_f: return
         try: write_atomic(self.state_f, json.dumps({"emitted": sorted(self.emitted), "j4": sorted(self.j4), "j5": sorted(self.j5), "j63": sorted(getattr(self, "j63", set())), "j12": sorted(getattr(self, "j12", set())), "j8": sorted(getattr(self, "j8", set())), "j9": sorted(getattr(self, "j9", set())), "j64": sorted(getattr(self, "j64", set())), "j72": sorted(getattr(self, "j72", set())), "j65": sorted(getattr(self, "j65", set())), "j66": sorted(getattr(self, "j66", set())), "entn": sorted(getattr(self, "entn", set())), "vrv_at": getattr(self, "vrv_at", None), "drag": sorted(self.drag), "closed": self.closed, "lat": self.lat, "pos": {"|".join(k): v for k, v in self.pos.items()}, "ver": RULES["ver"]}, ensure_ascii=False))
         except Exception as e: log("!! 狀態檔寫不進去", e)
@@ -1741,27 +1742,58 @@ class Engine:
             threading.Thread(target=self.push_vdone, daemon=True).start()   # 2026-11-13 雲端虛擬明細(唯一來源)
         return ok
 
-    def vfund_lots(self, code, side, px, over):
-        """2026-11-30 11:39 使用者「虛擬也要受500萬限制」:虛擬張數照回測 alloc 同一套額度(Stock-logic backtest/tools/alloc.py alloc):
-           額度 = 500 萬 − 今天累計成交(進場金額 + 已平倉出場金額)− 持倉漲停預留(張數 × 昨收漲停價 × 1000);
-           每張用 委託價(進場價讓 2 檔)+ 漲停價;張數 = 分級(照 max(進場價, 委託價))縮到放得下;1 張都放不下 / 超額 = 0(虛擬不算)"""
-        if over: return 0
+    V_AMOUNT, V_CAP, V_STOP, V_KILL = 5000000.0, 250000, 20000, 50000   # 2026-11-30 20:52~20:56 使用者「虛擬就是固定這個 不會改變」「程式也不要自己去改」:虛擬寫死,不讀主導機 / 任何設定
+
+    def vpnl(self):
+        """虛擬今天的輸贏(已實現 + 帳面;帳面用引擎手上的現價、照 vnet 扣手續費 / 稅)"""
+        tot = sum(vnet(c["side"], float(c["e"]), float(c["x"]), int(c["lots"])) for c in self.closed if not c.get("over") and not c.get("nofund") and int(c.get("lots") or 0) > 0)
+        for (r_, c_), q in self.pos.items():
+            vl = int(q.get("vlots", q.get("lots") or 0) or 0); x = (getattr(self, "px", {}) or {}).get(c_)
+            if q.get("over") or vl < 1 or not x: continue
+            tot += vnet(q["side"], float(q["px"]), float(x), vl)
+        return tot
+
+    def vfund_lots(self, code, side, px, over=None):
+        """2026-11-30 虛擬(使用者 11:39「虛擬也要受500萬限制」→ 20:52~20:56 更正「虛擬就是500萬 多空25萬那個」「虛擬就是固定這個 不會改變」「一樣要受 2萬停進 五萬全平節制」):
+           虛擬寫死 —— 每筆 25 萬能買幾張(照 max(進場價, 委託價 = 進場價讓 2 檔),一張 > 25 萬 = 超額不算);一天 500 萬額度(累計成交 = 進場 + 已平倉出場金額,加持倉漲停預留);
+           虧 2 萬(已實現 + 帳面)停止新進場、虧 5 萬全部平倉(vkill_check);不看主導機的多空上限 / 張數按鈕 / 投資金額 / 禁止入場 / 全部平倉。回傳虛擬張數(0 = 虛擬不算)"""
         try:
+            if getattr(self, "vkilled", False): return 0
             def _tk(v): return 0.01 if v < 10 else 0.05 if v < 50 else 0.1 if v < 100 else 0.5 if v < 500 else 1 if v < 1000 else 5
             def _lu(c, e):
                 y = float(self.prev.get(c) or e); x = y * 1.1; t = _tk(x); return math.floor(x / t + 1e-9) * t
             P = float(px)
             for _ in range(2): P = round(P + _tk(P) if side > 0 else P - _tk(P - 1e-9), 2)
-            lots = lots_mode(max(float(px), P), self.cap)[0]
-            amt = sum((float(c["e"]) + float(c["x"])) * int(c.get("vlots", c.get("lots") or 0)) * 1000 for c in self.closed if not c.get("over") and not c.get("nofund"))
-            opn = [(c_, q) for (r_, c_), q in self.pos.items() if not q.get("over") and int(q.get("vlots", q.get("lots") or 0)) > 0]
+            pk = max(float(px), P)
+            if pk * 1000 > self.V_CAP: return 0
+            if self.vpnl() <= -self.V_STOP:
+                if not getattr(self, "_vstop_noted", False): self._vstop_noted = True; log(f"虛擬今天已虧 {-self.vpnl():,.0f}(≥ {self.V_STOP:,})→ 之後的進場虛擬不算(通知照發)")
+                return 0
+            lots = max(1, int(self.V_CAP // (pk * 1000)))
+            amt = sum((float(c["e"]) + float(c["x"])) * int(c.get("lots") or 0) * 1000 for c in self.closed if not c.get("over") and not c.get("nofund"))
+            opn = [(c_, q) for (r_, c_), q in self.pos.items() if not q.get("over") and int(q.get("vlots", q.get("lots") or 0) or 0) > 0]
             amt += sum(float(q["px"]) * int(q.get("vlots", q.get("lots") or 0)) * 1000 for c_, q in opn)
             hold = sum(int(q.get("vlots", q.get("lots") or 0)) * _lu(c_, float(q["px"])) * 1000 for c_, q in opn)
-            tot = _f(re.sub(r"[^\d.]", "", str(CLOUD_SET.get("amt", ""))), 0) * 10000 or 5000000.0
-            fit = int((min(tot, 5000000.0) - amt - hold) // ((P + _lu(code, float(px))) * 1000))
+            fit = int((self.V_AMOUNT - amt - hold) // ((P + _lu(code, float(px))) * 1000))
             return max(0, min(int(lots), fit))
         except Exception as e:
-            log("虛擬額度算不出來(照通知張數)", repr(e)[:80]); return lots_mode(px, self.cap)[0]
+            log("虛擬額度算不出來(這筆虛擬照 25 萬能買幾張)", repr(e)[:80]); return max(1, int(self.V_CAP // (float(px) * 1000))) if float(px) * 1000 <= self.V_CAP else 0
+
+    def vkill_check(self):
+        """虛擬虧到 5 萬(已實現 + 帳面)→ 虛擬全部平倉(現價記一筆「虛擬全平」),之後的進場虛擬不算;只動虛擬帳,通知 / 中繼不受影響"""
+        try:
+            if getattr(self, "vkilled", False) or not self.pos: return
+            t = self.vpnl()
+            if t > -self.V_KILL: return
+            self.vkilled = True; n = 0; tm = (self.upto_hm or now_tw().strftime("%H:%M"))[:5]
+            for (r_, c_), q in list(self.pos.items()):
+                vl = int(q.get("vlots", q.get("lots") or 0) or 0); x = (getattr(self, "px", {}) or {}).get(c_)
+                if q.get("over") or vl < 1 or not x: continue
+                self.closed.append({"rs": JUDGE.get(r_, r_), "code": c_, "name": self.names.get(c_, c_), "side": q["side"], "t": q["t"], "e": q["px"], "xt": tm, "x": float(x), "lots": vl, "nofund": False, "over": False, "why": "虛擬全平"})
+                q["vlots"] = 0; n += 1   # 之後真的平倉通知不再算進虛擬
+            log(f"!! 虛擬今天已虧 {-t:,.0f}(≥ {self.V_KILL:,})→ 虛擬 {n} 筆持倉照現價全部平倉、之後不再進場(只動虛擬帳,通知照發)")
+            if n: threading.Thread(target=self.push_vdone, daemon=True).start()
+        except Exception as e: log("虛擬全平檢查失敗", repr(e)[:80])
 
     @staticmethod
     def raw123(rows, i, d):
