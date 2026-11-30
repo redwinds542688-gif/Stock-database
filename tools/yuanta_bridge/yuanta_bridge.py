@@ -2197,9 +2197,10 @@ class Bridge:
         if v and _cached: log(f"多空上限:雲端讀不到,用電腦存的最後一次 {v:,}(雲端恢復會再讀)")
         if v: self.trader.master_cap = v
         if v and not _cached: self.cap_ok_day = time.strftime("%Y-%m-%d", time.gmtime(time.time() + 8 * 3600))   # 2026-11-20:用電腦存的不算「今天讀到了」,雲端恢復還會再讀   # 2026-11-11 22:35 使用者「改 1 2 3 4 5」 4:讀到了(今天)
-        # 2026-11-30 16:41 使用者原則「中繼必須服從主導機的設定」:原本 TRADE_CAP=0(固定張數)這裡就整段 return → 張數按鈕 / 投資金額 / 禁止入場 / 全部平倉也一起不跟;改成只有多空上限不動
-        if v and v != self.trader.cap and self.trader.cap > 0:
-            log(f"多空上限 {self.trader.cap:,} → {v:,}(5861 主導機)"); self.trader.cap = v
+        # 2026-11-30 16:41 / 17:10 使用者「中繼必須遵照主導機的 多空上限 禁止入場 全部平倉 等等所有設定」:
+        #   原本 TRADE_CAP=0(固定張數)這裡就整段 return → 多空上限 / 張數按鈕 / 投資金額 / 禁止入場 / 全部平倉都不跟;改成一律照主導機(固定張數模式也改用主導機多空上限)
+        if v and v != self.trader.cap:
+            log(f"多空上限 {self.trader.cap:,} → {v:,}(5861 主導機{';原本固定張數 TRADE_CAP=0,改照主導機' if self.trader.cap <= 0 else ''})"); self.trader.cap = v
         try:   # 2026-11-18 00:26 🔓→🔒 鐵律 ⑤(使用者「解鎖 改 都改」):主帳號的分級下單照主導機選的(App 設定:1 能買幾張 / 2 只買 1 張 / 3 分級縮;trader.lots_for 和夥伴同一套);沒設 = 1
             import trader as _tr
             lm = int(float((_tr.CLOUD_SET or {}).get("lot_mode") or 1))
@@ -2218,7 +2219,15 @@ class Bridge:
                 x = _w(k, lo, hi)
                 if v and x is not None and abs(float(getattr(self.trader, attr, 0) or 0) - x) > 0.5:
                     log(f"{attr} {getattr(self.trader, attr, 0):,.0f} → {x:,.0f}(5861 主導機)"); setattr(self.trader, attr, x)
-        except Exception as e: log("投資金額 / 停止進場 / 全部平倉讀取失敗(照舊)", e)   # 以主導機為準(鐵律 ⑤ 一張上限 = 主導機多空上限,2026-11-11 22:24 使用者「針對 2項 改鐵律」:一張上限改以主導機多空上限為準,不再固定最多 25 萬)
+        except Exception as e: log("投資金額 / 停止進場 / 全部平倉讀取失敗(照舊)", e)
+        try:   # 2026-11-30 使用者「中繼必須遵照主導機 … 所有設定」:每天第一次讀到 / 有改,log 一行現在套用的整組(對照用)
+            t = self.trader; import trader as _tr
+            S = _tr.CLOUD_SET or {}
+            snap = (t.cap, getattr(t, "lot_mode", 0), t.max_amount, t.max_loss, t.kill_loss, S.get("disc"), S.get("broker"), S.get("exch"), S.get("tax"))
+            if v and getattr(self, "_cfg_snap", None) != snap:
+                self._cfg_snap = snap; lmn = {1: "能買幾張", 2: "只買1張", 3: "分級縮(15 萬分級 3/2/1)"}.get(snap[1], str(snap[1]))
+                log(f"【主導機設定】多空上限 {snap[0]:,}、張數 {lmn}、投資金額 {snap[2]:,.0f}、禁止入場 {snap[3]:,.0f}、全部平倉 {snap[4]:,.0f}、手續折扣 {snap[5]} 券商 {snap[6]} 證交所 {snap[7]} 證交稅 {snap[8]}" + (";(雲端讀不到,用電腦存的最後一次)" if _cached else ""))
+        except Exception as e: log("主導機設定紀錄失敗", e)   # 以主導機為準(鐵律 ⑤ 一張上限 = 主導機多空上限,2026-11-11 22:24 使用者「針對 2項 改鐵律」:一張上限改以主導機多空上限為準,不再固定最多 25 萬)
 
     def acfg_sync(self):
         """自動當沖夥伴版 §6.1(2026-11-15 使用者「夥伴版 只修改 增加夥伴所有的接口 設定 畫面 不能修改程式的核心邏輯」):
