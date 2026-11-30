@@ -564,8 +564,8 @@
 },
 {
 "code": "3042",
-"name": "3042",
-"market": "",
+"name": "晶技",
+"market": "twse",
 "close": 123.0,
 "prev": 123.0,
 "date": ""
@@ -836,8 +836,8 @@
 },
 {
 "code": "5871",
-"name": "5871",
-"market": "",
+"name": "中租-KY",
+"market": "twse",
 "close": 101.0,
 "prev": 101.0,
 "date": ""
@@ -880,6 +880,14 @@
 "market": "tpex",
 "close": 44.85,
 "prev": 44.85,
+"date": ""
+},
+{
+"code": "6152",
+"name": "百一",
+"market": "twse",
+"close": 16.65,
+"prev": 16.65,
 "date": ""
 },
 {
