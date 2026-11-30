@@ -1,0 +1,19 @@
+{
+ "name": "nl_proof",
+ "branch": "fix-1130-nl",
+ "cwd": "backtest/tools",
+ "cmds": [
+  "git log --oneline -1; python3 mk_allsig.py | tail -1",
+  "python3 allsig.py 六4 2>&1 | grep -v '^⚠' | tail -1 | cut -c1-60",
+  "python3 alloc.py 2>&1 | grep -v '^⚠' | tail -24",
+  "cd ../chk && python3 phone_sim_cmp.py 2>&1 | tail -30",
+  "cd ../chk && python3 phone_sim_cmp.py --live 2026-11-27 --pub $HOME/bt/Stock-database 2>&1 | tail -14",
+  "cd ../chk && python3 phone_sim_cmp.py --live 2026-11-24 --pub $HOME/bt/Stock-database 2>&1 | tail -14"
+ ],
+ "outputs": [
+  "table/*.json",
+  "table/*.fp",
+  "../chk/phone_sim_proof/*.txt"
+ ],
+ "timeout_min": 300
+}
