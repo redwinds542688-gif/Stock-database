@@ -36,6 +36,8 @@ def run_day(day, only=None):
     import ast
     _S = ast.literal_eval(re.search(r"SETS = (\{[^}]*\})", open(SL / "backtest" / "tools" / "mk_universe.py", encoding="utf-8").read()).group(1))
     E.CLOUD_SET.clear(); E.CLOUD_SET.update(_S)
+    # 2026-11-30 張數 / 多空上限照主導機現在的設定(預設 分級縮 lot_mode 3、15 萬;FAKE_LOTMODE / FAKE_CAP 可改):通知張數、超額(> 150 元)和中繼一樣
+    E.CLOUD_SET["lot_mode"] = os.environ.get("FAKE_LOTMODE", "3"); E.CFG["ENGINE_CAP"] = os.environ.get("FAKE_CAP", "150000")
     j, h = pool_of(day)
     if not j: print(day, "找不到那天的 pool.json"); return None
     (tmp / f"pool_{day}.json").write_text(json.dumps(j, ensure_ascii=False), encoding="utf-8")
