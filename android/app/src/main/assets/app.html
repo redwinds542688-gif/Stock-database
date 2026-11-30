@@ -5,6 +5,7 @@
   自己的 App 用 owner 鑰匙經 Worker 載入 judge.js;看盤版(viewer.html)沒有。交接先讀 交接說明.md。
   ★ 2026-11-03 20:01 使用者「現在所有圖完善 鎖定 不可修改」:K 線圖 / 指標二 / 乖離圖 / 壓力圖 / 漲跌圖 / 轉折圖(含價格刻度、十字線、資訊列、縮放、切換箭頭、線色)全部鎖定,使用者明確說「解鎖」或「改」才可以動;改別的功能也不可以影響到圖(交接說明.md 規矩 8)。
   變更紀錄(2026-10-29 搬家以後,只寫畫面 / 功能,規則細節寫在 Stock-logic):
+  · 2026-11-30 21:14 設定滾輪換位置:多空上限 → 第一列第四個、手續折扣 → 第二列第三個(第二排底色跟著)、投資金額 → 第三列第三個(使用者「先畫」→「對 改」)
   · 2026-11-30 21:05 虛擬 / 主導$ 分流日 11/30 → 12/01(使用者「重寫虛擬與主導$ 明天再分流」;判別式聊天照 11/30 新規則重寫 36 天 10/06~11/30 340 筆 +1,481,163,0 輸天;虛擬固定 500 萬 / 每筆 25 萬 / 虧 2 萬停進、5 萬全平):手機舊快取清一次(mysh.rw 20261130v)
   · 2026-11-30 17:54 🔓→🔒 判別式部位被手動加碼 → 照原判別式管(停利 / 停損照原本 % 從新均價重算,移平照鐵律 ⑥),不再改元三;沒部位時的手動進場才是元三(使用者「判七2做空 加碼判七2的股票 則加碼也受判七2管束而非判三」→「改」)。加碼卡結尾改原判別式;App 只有舊版「加碼改元三」才藏原判別式出場卡 / 用成交補平倉卡;元大成交蓋卡片時加碼卡不算另一筆、張數不重複加
   · 2026-11-30 17:36 進場卡修正(使用者「今天有預掛 進場裡 卡片顯示有錯誤」→「改」):① 元大模式同一檔有手動加碼 → 加碼「之前」的原判別式出場卡也不算(大聯大 10:34 判七停損元大沒平);② 預掛加碼卡照時間一張配一張加碼成交卡,成交了只留加碼卡(中環 10:31 原本兩張);③ 電腦沒發元三平倉卡的(11/30 中環 11:10、大聯大 13:20)用元大成交補平倉卡;中繼:元三由程式平掉也發平倉卡
@@ -696,7 +697,7 @@ try{ if (localStorage.getItem('mysh.rw') !== '20261130v'){ ['mysh.backfill', 'my
   }catch(_){}
 }catch(e){} })();
 </script>
-  <meta name="app-build" content="202611302102">   <!-- 網頁版本戳(年月日時分);App 用它判斷下載的網頁是不是比內建的舊 -->
+  <meta name="app-build" content="202611302116">   <!-- 網頁版本戳(年月日時分);App 用它判斷下載的網頁是不是比內建的舊 -->
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="theme-color" content="#12151C">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -1102,6 +1103,9 @@ try{ if (localStorage.getItem('mysh.rw') !== '20261130v'){ ['mysh.backfill', 'my
   #loWheel{order:1} #ampWheel{order:2} #daysWheel{order:3} #amtWheel{order:4} #hiWheel{order:5} #barsWheel{order:6} #capWheel{order:7} #stopWheel{order:8} #cntWheel{order:9} #lotsWheel{order:10} #feeWheel{order:11} #killWheel{order:12}
   #stopWheel{background:#252C3B;box-shadow:-4px 0 0 #252C3B,5px 0 0 #252C3B} #capWheel{box-shadow:-4px 0 0 #252C3B,4px 0 0 #252C3B!important}
   #hiWheel,#barsWheel,#capWheel{background:#252C3B} #hiWheel{box-shadow:-5px 0 0 #252C3B,4px 0 0 #252C3B} #barsWheel{box-shadow:-4px 0 0 #252C3B,4px 0 0 #252C3B} #capWheel{box-shadow:-4px 0 0 #252C3B,5px 0 0 #252C3B}   /* 18:42 「左右邊框黃線在壓了」:只補到框線內 */
+  /* 2026-11-30 21:14 使用者「投資金額 改第三列第三個 多空上限 改在第一列第四個 手續折扣改在第二列第三個」→「改」:第二排底色跟著換到手續折扣 */
+  #capWheel{order:4} #amtWheel{order:11} #feeWheel{order:7}
+  #capWheel{background:transparent!important;box-shadow:none!important} #feeWheel{background:#252C3B;box-shadow:-4px 0 0 #252C3B,5px 0 0 #252C3B!important}
   .wheels, .wheels *{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none} .wheels > .wheel.locked > *{filter:grayscale(1) brightness(.5)} .wheels > .wheel.locked .scroller{pointer-events:none;touch-action:none}   /* 2026-11-07 19:08 使用者「都改跟 手續折扣 一樣 灰色 長按之後變成黃色 才能調整 防誤觸」:全部滾輪平常暗灰鎖住 */   /* 2026-10-24 12:50 手續折扣平常暗灰、不能滾,長按才啟動 */
 
   /* 長按「手續費折扣」:三個費率滾輪覆蓋在第一排上方,
