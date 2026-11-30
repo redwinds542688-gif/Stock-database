@@ -2026,8 +2026,6 @@ class Engine:
         pri = list(getattr(self, "rs_pri", None) or RS_PRIORITY)
         rank = lambda rs: pri.index(rs) if rs in pri else len(pri) + 1
         cidx = {c: i for i, c in enumerate(getattr(self, "codes", []) or [])}
-        try: ix = self.ix_map() or {}
-        except Exception: ix = {}
         buf = []
         def is_new(r):
             if r[3] or (r[1], r[0]) in self.pos: return None
@@ -2036,12 +2034,19 @@ class Engine:
             except Exception: return None
         for r in it:
             x = is_new(r)
-            if x:
-                try: cr = corr60(r[0], x[1], ix)
-                except Exception: cr = 0.0
-                buf.append(((x[1], -cr, rank(r[1]), cidx.get(r[0], 99999), r[0]), r)); continue
+            if x: buf.append((x[1], r)); continue
             yield r
-        for _, r in sorted(buf, key=lambda z: z[0]): yield r
+        if not buf: return
+        ix = {}
+        if len(buf) > 1 and len({ot for ot, _ in buf}) < len(buf):   # 同一分鐘 2 筆以上才需要相關度(加權 1 分 K 才去拿,不拖慢只有 1 筆的輪)
+            try: ix = self.ix_map() or {}
+            except Exception: ix = {}
+        def key(z):
+            ot, r = z
+            try: cr = corr60(r[0], ot, ix) if ix else 0.0
+            except Exception: cr = 0.0
+            return (ot, -cr, rank(r[1]), cidx.get(r[0], 99999), r[0])
+        for _, r in sorted(buf, key=key): yield r
 
     CAPPED = ("四", "五", "六3", "八", "九", "一2")   # 一天有檔數上限的判別式(2026-11-21 起所有判別式的新進場都照原本順序交回,見 blocked)
 
