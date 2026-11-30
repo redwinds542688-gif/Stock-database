@@ -1955,7 +1955,8 @@ class Trader:
             ttl = f"{self.name_of(c)} {c} 強平 {'+' if pl >= 0 else '−'}{abs(pl):.1f}%" if p.get("forced_close") else f"{self.name_of(c)} {c} 出場 {'+' if pl >= 0 else '−'}{abs(pl):.1f}%:{why}"
             self.post(ttl, body, "exit")
 
-        elif p.get("judge") in JUDGES_ALL and p["closed_lots"] and not p.get("forced_close") and p.get("exit_why") and p.get("exit_why") != "元大條件單 / 手動" and not re.match(r"^(手機平倉通知|接回)", str(p.get("exit_why"))):
+        elif p.get("judge") in JUDGES_ALL + (MANUAL,) and p["closed_lots"] and not p.get("forced_close") and p.get("exit_why") and p.get("exit_why") != "元大條件單 / 手動" and not re.match(r"^(手機平倉通知|接回)", str(p.get("exit_why"))):
+            # 2026-11-30 17:36 使用者「改」(中環 11:10 移平、大聯大 13:20 平倉,進場沒有平倉卡):元三(手動進場 / 判別式被手動加碼)由程式平掉(停利 / 停損 / 移平 / 13:20…)也發平倉卡,格式同判別式
             # 2026-11-13 10:37 使用者「改」(還沒補上的 2):程式自己平掉的判別式部位(停利 / 停損 / 13:20 平倉 / 鐵律 / 總平 / 移平 / 超 x%)都發平倉卡;
             #   部位鍵用訊號時間(和電腦引擎同一把)→ 引擎也發的話雲端只留一則
             # 2026-11-13 10:30 使用者「所有判別式 元平,強平,總平,移平 也是要補上去」:中繼自己因鐵律(總平 / 移平 / 超 x%)平掉判別式部位,也寫一張平倉卡
