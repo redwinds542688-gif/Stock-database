@@ -1,0 +1,31 @@
+完成 cfgdump2|2026-11-30 19:28:10|耗時 2.7 分|stock-logic main ddd275c7|結果:桌面 bt_out/jobs/cfgdump2/
+
+最後 150 行紀錄:
+工作 20261130_1635_cfgdump2.json 開始 2026-11-30 19:25:29
+{
+ "name": "cfgdump2",
+ "branch": "main",
+ "cwd": "backtest/tools",
+ "timeout_min": 15,
+ "cmds": [
+  "for d in $(find /mnt/c /mnt/d -maxdepth 4 -type f -name 'yuanta_bridge.py' 2>/dev/null | grep -v '/bt/' | head -5); do b=$(dirname \"$d\"); echo \"== $b\"; for f in cloud_cap_last.json engine_data/iron_flags.json engine_data/cloud_cap_last.json; do [ -f \"$b/$f\" ] && { echo \"-- $f\"; cat \"$b/$f\"; echo; }; done; [ -f \"$b/bridge.env\" ] && grep -E '^TRADE_(CAP|QTY|LOT_TIER|MAX_LOSS|KILL_LOSS|MAX_AMOUNT|FEE_DISCOUNT)=' \"$b/bridge.env\"; ls -t \"$b\"/log 2>/dev/null | head -2; done; true"
+ ]
+}
+
+切分支前把擋路的未版控檔搬到 /home/redwi/bt/untracked_bak/20261130_192531
+stock-logic main ddd275c7
+
+$ for d in $(find /mnt/c /mnt/d -maxdepth 4 -type f -name 'yuanta_bridge.py' 2>/dev/null | grep -v '/bt/' | head -5); do b=$(dirname "$d"); echo "== $b"; for f in cloud_cap_last.json engine_data/iron_flags.json engine_data/cloud_cap_last.json; do [ -f "$b/$f" ] && { echo "-- $f"; cat "$b/$f"; echo; }; done; [ -f "$b/bridge.env" ] && grep -E '^TRADE_(CAP|QTY|LOT_TIER|MAX_LOSS|KILL_LOSS|MAX_AMOUNT|FEE_DISCOUNT)=' "$b/bridge.env"; ls -t "$b"/log 2>/dev/null | head -2; done; true
+== /mnt/c/Yuanta/bridge
+-- cloud_cap_last.json
+{"cap": 250000, "set": {"hi": "500", "lo": "10", "amp": "3.0%", "cnt": "不限", "cap": "25萬", "disc": "25%", "broker": "0.1425%", "exch": "0.00000%", "tax": "0.15%", "lots": "5000", "bars": "250", "days": "1天", "lot_mode": "1", "amt": "500萬", "stop": "2萬", "kill": "5萬"}, "at": "2026-11-30 08:59"}
+-- engine_data/iron_flags.json
+{"d": "2026-11-30", "slvol": "1:15:4", "mt6vol": "2:15"}
+-- engine_data/cloud_cap_last.json
+{"cap": 250000, "set": {"hi": "500", "lo": "10", "amp": "3.0%", "cnt": "不限", "cap": "25萬", "disc": "25%", "broker": "0.1425%", "exch": "0.00000%", "tax": "0.15%", "lots": "5000", "bars": "250", "days": "1天", "lot_mode": "1", "amt": "500萬", "stop": "2萬", "kill": "5萬"}, "at": "2026-11-30 08:58"}
+TRADE_QTY=1
+TRADE_MAX_LOSS=20000
+YuantaSparkAPI_20261130_170639_13864_11_30[00].txt
+bridge_2026-11-30.log
+(結束碼 0,157 秒)
+
