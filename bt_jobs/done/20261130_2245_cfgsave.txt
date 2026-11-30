@@ -1,0 +1,23 @@
+完成 cfgsave|2026-12-01 00:50:29|耗時 0.1 分|stock-logic main 0b4fca9e|結果:桌面 bt_out/jobs/cfgsave/
+
+最後 150 行紀錄:
+工作 20261130_2245_cfgsave.json 開始 2026-12-01 00:50:26
+{
+ "name": "cfgsave",
+ "branch": "main",
+ "cwd": "backtest/tools",
+ "timeout_min": 5,
+ "cmds": [
+  "cd /mnt/c/Yuanta/bridge && python3 -c \"import json,os,time,urllib.request;c={l.split('=',1)[0].strip():l.split('=',1)[1].strip() for l in open('bridge.env',encoding='utf-8',errors='replace') if '=' in l and not l.lstrip().startswith('#')};u=c.get('WORKER_URL','https://twse-proxy.redwinds542688.workers.dev').rstrip('/')+'/?cap=get';j=json.loads(urllib.request.urlopen(urllib.request.Request(u,headers={'X-Push-Key':c.get('PUSH_KEY',''),'User-Agent':'yuanta-bridge/1'}),timeout=10).read().decode());assert isinstance(j.get('set'),dict) and int(j.get('cap') or 0)>=50000, j;o={'cap':j.get('cap'),'set':j.get('set'),'at':time.strftime('%Y-%m-%d %H:%M',time.gmtime(time.time()+8*3600))}\nfor f in ('cloud_cap_last.json','engine_data/cloud_cap_last.json'):\n  open(f+'.tmp','w',encoding='utf-8').write(json.dumps(o,ensure_ascii=False)); os.replace(f+'.tmp',f); print('已存',f,open(f,encoding='utf-8').read())\""
+ ]
+}
+
+stock-logic main 0b4fca9e
+
+$ cd /mnt/c/Yuanta/bridge && python3 -c "import json,os,time,urllib.request;c={l.split('=',1)[0].strip():l.split('=',1)[1].strip() for l in open('bridge.env',encoding='utf-8',errors='replace') if '=' in l and not l.lstrip().startswith('#')};u=c.get('WORKER_URL','https://twse-proxy.redwinds542688.workers.dev').rstrip('/')+'/?cap=get';j=json.loads(urllib.request.urlopen(urllib.request.Request(u,headers={'X-Push-Key':c.get('PUSH_KEY',''),'User-Agent':'yuanta-bridge/1'}),timeout=10).read().decode());assert isinstance(j.get('set'),dict) and int(j.get('cap') or 0)>=50000, j;o={'cap':j.get('cap'),'set':j.get('set'),'at':time.strftime('%Y-%m-%d %H:%M',time.gmtime(time.time()+8*3600))}
+for f in ('cloud_cap_last.json','engine_data/cloud_cap_last.json'):
+  open(f+'.tmp','w',encoding='utf-8').write(json.dumps(o,ensure_ascii=False)); os.replace(f+'.tmp',f); print('已存',f,open(f,encoding='utf-8').read())"
+已存 cloud_cap_last.json {"cap": 150000, "set": {"hi": "500", "lo": "10", "amp": "3.0%", "cnt": "不限", "cap": "15萬", "disc": "25%", "broker": "0.1425%", "exch": "0.00000%", "tax": "0.15%", "lots": "5000", "bars": "250", "days": "1天", "lot_mode": "3", "amt": "500萬", "stop": "1.5萬", "kill": "3萬"}, "at": "2026-12-01 00:50"}
+已存 engine_data/cloud_cap_last.json {"cap": 150000, "set": {"hi": "500", "lo": "10", "amp": "3.0%", "cnt": "不限", "cap": "15萬", "disc": "25%", "broker": "0.1425%", "exch": "0.00000%", "tax": "0.15%", "lots": "5000", "bars": "250", "days": "1天", "lot_mode": "3", "amt": "500萬", "stop": "1.5萬", "kill": "3萬"}, "at": "2026-12-01 00:50"}
+(結束碼 0,1 秒)
+
