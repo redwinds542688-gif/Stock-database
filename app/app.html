@@ -6,6 +6,7 @@
   ★ 2026-11-03 20:01 使用者「現在所有圖完善 鎖定 不可修改」:K 線圖 / 指標二 / 乖離圖 / 壓力圖 / 漲跌圖 / 轉折圖(含價格刻度、十字線、資訊列、縮放、切換箭頭、線色)全部鎖定,使用者明確說「解鎖」或「改」才可以動;改別的功能也不可以影響到圖(交接說明.md 規矩 8)。
   變更紀錄(2026-10-29 搬家以後,只寫畫面 / 功能,規則細節寫在 Stock-logic):
   · 2026-11-30 持倉掛了預掛平倉單(列上寫「預掛中」)時續抱 / 小心 / 反轉 / 快平提示不見(使用者「大聯大 下面的 續抱 小心..沒有了」)→ 也顯示;只有元大真的有部位才有提示
+  · 2026-11-30 10:57 持倉提示:中繼會無量續抱(判開頭部位、台指期量不夠)時不閃快平 —— 停損 / 移平量能只套判開頭、缺量資料當量不夠、硬停線不超過強平線(使用者「如果程式會續抱 就不要閃爍 快平」)
   · 2026-11-30 中環進場欄寫「平倉」但元大實際沒平(使用者「中環 進場說平倉 但實際還沒有」):手動加碼後部位改由元三管,原判別式(判七)10:24 發的停損通知電腦沒照做 → 元大模式不再顯示這種出場卡(虛擬模式照舊)
   · 2026-11-30 手動加碼後原本那張進場卡的張數改顯示加碼後總張數(使用者「中環 應該23張」:22 張 + 手動加碼 1 張,原本卡片還寫 22 張)
   · 2026-11-30 監控區標題「台指期 / 盤寬度」後面的數字看不清楚(使用者):細等寬數字太小又擠 → 改比例字、放大兩成
@@ -5139,11 +5140,11 @@ const xpCell = code => { try{ const T = window.__tpos; if (!T || !T.ok || !Array
 const HINT = {m: new Map(), h: new Map(), busy: false};
 const HINT_T = ['', '快平', '反轉', '小心', '續抱'];
 function hintTag(code){ const h = HINT.m.get(String(code)); return h ? `<span class="hn h${h.k}" title="${h.w}">${HINT_T[h.k]}</span>` : ''; }
-function hintVolOk(R){ try{ if (!(R > 0)) return true;   /* 台指期近 15 分量 ≥ 前 10 天同時段平均 × R(judge.js vrvVolOk 同一套,不寫紀錄);缺資料 → true(照舊提示) */
-  const d = taipeiYmd(), T = BG.txf && BG.txf.d === d ? BG.txf.v : null, H = BG.vrvH && BG.vrvH.d === d ? BG.vrvH.days : null; if (!T || !H || !H.length) return true;
-  const ks = Object.keys(T).sort(); if (!ks.length) return true; const mi = x => +x.slice(0, 2) * 60 + +x.slice(3, 5), t1 = mi(ks[ks.length - 1]), t0 = t1 - 15, inW = k => { const x = mi(k); return x > t0 && x <= t1; };
+function hintVolOk(R, miss){ const M = miss === undefined ? true : miss; try{ if (!(R > 0)) return true;   /* 台指期近 15 分量 ≥ 前 10 天同時段平均 × R(judge.js vrvVolOk 同一套,不寫紀錄);缺資料 → true(照舊提示) */
+  const d = taipeiYmd(), T = BG.txf && BG.txf.d === d ? BG.txf.v : null, H = BG.vrvH && BG.vrvH.d === d ? BG.vrvH.days : null; if (!T || !H || !H.length) return M;
+  const ks = Object.keys(T).sort(); if (!ks.length) return M; const mi = x => +x.slice(0, 2) * 60 + +x.slice(3, 5), t1 = mi(ks[ks.length - 1]), t0 = t1 - 15, inW = k => { const x = mi(k); return x > t0 && x <= t1; };
   const sum = v => Object.keys(v).filter(inW).reduce((a, k) => a + (+v[k] || 0), 0), avg = H.reduce((a, v) => a + sum(v), 0) / H.length;
-  return !(avg > 0) || sum(T) >= avg * R - 1e-9; }catch(e){ return true; } }
+  return !(avg > 0) ? M : sum(T) >= avg * R - 1e-9; }catch(e){ return M; } }
 function holdHintOne(p, bars){
   const code = String(p.code), d = +p.dir || (p.side === 'long' ? 1 : -1), z = +(((LIVE.get(code) || {}).z) || 0) || (bars.length ? +bars[bars.length - 1].close : 0), e = +p.entry || 0;
   if (!(z > 0) || !(e > 0)) return null;
@@ -5151,8 +5152,12 @@ function holdHintOne(p, bars){
   /* 2026-11-28 11:10 使用者「註記不用加 但條件要加上 不要動不動就 小心 反轉」:提示也看台指期量能(和判別式出場同一套:近 15 分量 ÷ 前 10 天同時段平均)——
      停損線:量 ≥ 1 倍才算(量不夠 = 無量續抱,改看 4% 硬停線);移平線:量 ≥ ⑥ 倍數(judge.js IRON_MT6_VOL,沒有就不看量)才算;反轉 / 小心(站回均線、買盤回來)量 ≥ 1 倍才算,不夠 → 續抱;反轉另外要量 ≥ 1.5 倍(11:59 使用者「小心1倍 反轉 1.5倍 這樣才有差異」),1~1.5 倍 → 小心 */
   const vOk = R => hintVolOk(R), r1 = (typeof IRON_SL_VOL !== 'undefined' && IRON_SL_VOL) ? +IRON_SL_VOL[0] : 1, r6 = (typeof IRON_MT6_VOL !== 'undefined' && IRON_MT6_VOL) ? +IRON_MT6_VOL[0] : 0, r9 = (typeof IRON_VRV_VOL !== 'undefined' && IRON_VRV_VOL) ? +IRON_VRV_VOL[0] : 1;
-  if (XL.sl > 0 && !vOk(r1)){ const hd = (typeof IRON_SL_VOL !== 'undefined' && IRON_SL_VOL) ? +IRON_SL_VOL[1] : 4; XL.sl = e * (1 - d * hd / 100); }
-  if (XL.mt > 0 && r6 > 0 && !vOk(r6)) delete XL.mt;
+  /* 2026-11-30 10:57 使用者(康霈碰停損 63.4、中繼無量續抱,手機卻閃快平)「如果程式會續抱 就不要閃爍 快平」:
+     停損 / 移平的量能只套「判」開頭的部位(和中繼 trader 一樣;元三 / 強三 不看量)、缺台指期量資料當「量不夠 = 續抱」(中繼量不夠才續抱,手機沒資料不亂閃);
+     硬停線 = 4% 但不超過強平線(中繼 oco_sl 同一套,例:康霈 64.6 → 64.4) */
+  const isJ = String(p.judge || '').startsWith('判');
+  if (isJ && XL.sl > 0 && !hintVolOk(r1, false)){ const hd = (typeof IRON_SL_VOL !== 'undefined' && IRON_SL_VOL) ? +IRON_SL_VOL[1] : 4; let hs = e * (1 - d * hd / 100); const fx = +XL.fx; if (fx > 0 && (d < 0 ? hs > fx : hs < fx)) hs = fx; XL.sl = hs; }
+  if (isJ && XL.mt > 0 && r6 > 0 && !hintVolOk(r6, false)) delete XL.mt;
   let nk = '', nr = 9; for (const k of ['sl', 'mt', 'fx']){ const x = +XL[k]; if (!(x > 0)) continue; if (d < 0 ? x < z : x > z) continue; const r = Math.abs(x / z - 1); if (r < nr){ nr = r; nk = k; } }
   const pnl = (z / e - 1) * 100 * d, b0 = p.br0 == null ? null : +p.br0, bn = p.brn == null ? null : +p.brn, bxl = +p.bxl || 0, bxe = +p.bxe || 0;
   if (nk && nr <= 0.005) return {k: 1, w: nk === 'sl' ? '快碰到停損' : nk === 'mt' ? '快被移平' : '快強平'};
