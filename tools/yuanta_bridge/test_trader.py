@@ -1222,7 +1222,7 @@ xl_ = tm_.exit_lines(pm_); ok(abs(xl_["sl"] - pm_["sl"]) < 1e-6 and abs(xl_["mt"
 pv_ = [q for q in tm_.positions_view() if q["code"] == "2603"][0]; ok(pv_["xl"] == xl_ and "bxe" in pv_ and "br0" in pv_ and pv_["ph"] is False, pv_)
 # 2026-11-24 改鐵律:真實部位的元大成交均價記到 real_ent.json(給引擎算總平);加碼後均價跟著改、成交時間留第一次;手動 / 強制不記
 _rj = _js.loads(tm_.re_file.read_text(encoding="utf-8")); _rl = list(_rj.values())[0]["2603"]; _rd = _rl[0]
-ok(len(_rl) == 1 and _rd["d"] == -1 and abs(_rd["e"] - 239.75) < 1e-6 and _rd["j"] == "判四" and _rd["t"] == "10:05", _rl)
+ok(len(_rl) == 1 and _rd["d"] == -1 and abs(_rd["e"] - 239.75) < 1e-6 and _rd["j"] == "元三" and _rd.get("j0") == "判四" and _rd.get("man") == 1 and _rd["t"] == "10:05", _rl)   # 2026-11-30 17:49 跟著 766cc4aa(手動加碼接管):加碼後記元三 + 原判別式 j0 + man(引擎靠它把原判別式平倉通知標已強平)
 # 同一檔平倉後 11:30 又同方向進場 → 多一筆(第一筆留著);11:40(20 分內)再更新均價 → 改第二筆、時間留 11:30
 _p2 = {"code": "2603", "dir": -1, "judge": "判四", "t0": "11:30", "entry": 241.0}; tm_.real_ent_save(_p2); _p2["t0"] = "11:40"; _p2["entry"] = 240.5; tm_.real_ent_save(_p2)
 _rl = list(_js.loads(tm_.re_file.read_text(encoding="utf-8")).values())[0]["2603"]
@@ -1386,7 +1386,7 @@ _L = lambda tm, vr: f"  {tm} 判一急彈空 回Kb 寬度 +0.06/-0.40 量比 {vr
 _E8 = "  10:05 判八 測試 → 進場空 50.00 ×3張,停損 52.00\n"
 _seq = [("A", "一2", _L("10:05", "0.30"), ""), ("B", "一2", _L("10:05", "0.90"), ""), ("A", "八", _E8, ""), ("C", "三", "", "")]
 _out = [(r[1], r[0]) for r in e6_.order12(iter(_seq), "10:07")]
-ok(_out == [("一2", "B"), ("一2", "A"), ("八", "A"), ("三", "C")], _out)   # 判八 A 要進場 → 先把留著的一2(量比大的先)交回
+ok(_out == [("三", "C"), ("一2", "A"), ("一2", "B"), ("八", "A")], _out)   # 2026-11-30 17:49 跟著 766cc4aa(order12 14:14 解鎖 改):不是新進場的(三 C)算完就交回;新進場照 (進場那根, −相關度, 判別式順序, 計算順序, 代碼),一2 不再照量比   # 判八 A 要進場 → 先把留著的一2(量比大的先)交回
 _eng._BR_LAST.update(d="d", br={"10:05": 0.5, "10:06": 0.4}, av={}, at=0)
 _ohttp = _eng.http; _eng.http = lambda *a, **k: {"br": {"10:05": 0.5}, "av": {}}; _eng.CFG["WORKER_URL"] = "https://x"
 _eng.breadth_fetch("d"); _eng.http = _ohttp; _eng.CFG.pop("WORKER_URL")
