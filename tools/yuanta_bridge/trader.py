@@ -1661,7 +1661,9 @@ class Trader:
             mt0 = p.get("mt_px"); p["mt_px"] = p["entry"]; p.pop("mt_a", None); self.prot_save(p)
             self.log(f"[交易] {code} 手動加碼 → 移平重算:最有利價 {mt0 if mt0 is not None else '—'} → 新均價 {p['entry']:.2f}(鐵律 ⑥)")
             p["y3_lots"] = max(p.get("y3_lots") or 0, tot); p["y3_px"] = p["entry"]
-            if p.get("judge") not in (MANUAL, FORCED):   # 2026-11-11 16:49 使用者「手動進場或加碼 … 都受判三管轄」:判別式部位被手動加碼 → 整個部位改由判三管(記「元三」,停利 / 停損照判三 % 從新均價算)
+            if False and p.get("judge") not in (MANUAL, FORCED):   # 2026-11-30 17:54 🔓→🔒 使用者「判七2做空 加碼判七2的股票 則加碼也受判七2管束而非判三 手動進場是沒有部位時進場才受判三管束」→「改」:
+                #   判別式部位被手動加碼 → 照原判別式管(停利 / 停損照原本 % 從新均價重算、移平照鐵律 ⑥ 重設),不再改元三;沒部位時的手動進場才是元三
+                # (舊)2026-11-11 16:49 使用者「手動進場或加碼 … 都受判三管轄」:判別式部位被手動加碼 → 整個部位改由判三管(記「元三」,停利 / 停損照判三 % 從新均價算)
                 self.log(f"[交易] {code} {p.get('judge')} 部位被手動加碼 → 改由判三管(元三,停利 {self.y3_tp:g}% / 停損 {self.y3_sl:g}%)")
                 p.update({"judge0": p.get("judge"), "judge": MANUAL, "tp_pct": self.y3_tp, "sl_pct": self.y3_sl,
                           "y3_posted": True})   # 2026-11-18 11:46 寶成:判二被手動加碼改元三後沒標 y3_posted → oco_refresh 一直當成「元三開倉還沒發卡」不掛新條件單(11 張沒有元大條件單)
@@ -1703,7 +1705,7 @@ class Trader:
                         if not x or x["lots"] <= 0 or x.get("n") != nseq: return   # 後面又有加碼 → 交給最後那次發(累計的)
                     px = x["cost"] / x["lots"]
                     self.post(f"{self.name_of(code)} {code} {'做多' if x['dir'] > 0 else '做空'}進場 {px:.2f}",
-                              f"{x['t']} 元大 · 加碼 · 共 {q.get('qty', '?')} 張 均價 {float(q.get('entry') or 0):.2f} · {x['lots']}張 · {MANUAL}", "long" if x["dir"] > 0 else "short")
+                              f"{x['t']} 元大 · 加碼 · 共 {q.get('qty', '?')} 張 均價 {float(q.get('entry') or 0):.2f} · {x['lots']}張 · {q.get('judge') or MANUAL}", "long" if x["dir"] > 0 else "short")
                 threading.Timer(max(0.0, self.y3_post_delay), _post_add).start()
             except Exception as e: self.log(f"[交易] 手動加碼發卡失敗 {e!r}")
             self.save_state()

@@ -5,6 +5,7 @@
   自己的 App 用 owner 鑰匙經 Worker 載入 judge.js;看盤版(viewer.html)沒有。交接先讀 交接說明.md。
   ★ 2026-11-03 20:01 使用者「現在所有圖完善 鎖定 不可修改」:K 線圖 / 指標二 / 乖離圖 / 壓力圖 / 漲跌圖 / 轉折圖(含價格刻度、十字線、資訊列、縮放、切換箭頭、線色)全部鎖定,使用者明確說「解鎖」或「改」才可以動;改別的功能也不可以影響到圖(交接說明.md 規矩 8)。
   變更紀錄(2026-10-29 搬家以後,只寫畫面 / 功能,規則細節寫在 Stock-logic):
+  · 2026-11-30 17:54 🔓→🔒 判別式部位被手動加碼 → 照原判別式管(停利 / 停損照原本 % 從新均價重算,移平照鐵律 ⑥),不再改元三;沒部位時的手動進場才是元三(使用者「判七2做空 加碼判七2的股票 則加碼也受判七2管束而非判三」→「改」)。加碼卡結尾改原判別式;App 只有舊版「加碼改元三」才藏原判別式出場卡 / 用成交補平倉卡;元大成交蓋卡片時加碼卡不算另一筆、張數不重複加
   · 2026-11-30 17:36 進場卡修正(使用者「今天有預掛 進場裡 卡片顯示有錯誤」→「改」):① 元大模式同一檔有手動加碼 → 加碼「之前」的原判別式出場卡也不算(大聯大 10:34 判七停損元大沒平);② 預掛加碼卡照時間一張配一張加碼成交卡,成交了只留加碼卡(中環 10:31 原本兩張);③ 電腦沒發元三平倉卡的(11/30 中環 11:10、大聯大 13:20)用元大成交補平倉卡;中繼:元三由程式平掉也發平倉卡
   · 2026-11-30 16:48 設定最下面「能買幾張 / 只買1張 / 分級縮」平常暗灰、單擊無效;長按 0.45 秒啟動(選這顆),啟動中單擊照舊切換;返回 / 右鍵 / 關設定 → 回暗灰(使用者「平常也都是暗灰色 長按才啟動 返回或者滑鼠右鍵 再次恢復到暗灰色」)
   · 2026-11-30 持倉掛了預掛平倉單(列上寫「預掛中」)時續抱 / 小心 / 反轉 / 快平提示不見(使用者「大聯大 下面的 續抱 小心..沒有了」)→ 也顯示;只有元大真的有部位才有提示
@@ -694,7 +695,7 @@ try{ if (localStorage.getItem('mysh.rw') !== '20261129b'){ ['mysh.backfill', 'my
   }catch(_){}
 }catch(e){} })();
 </script>
-  <meta name="app-build" content="202611301740">   <!-- 網頁版本戳(年月日時分);App 用它判斷下載的網頁是不是比內建的舊 -->
+  <meta name="app-build" content="202611301801">   <!-- 網頁版本戳(年月日時分);App 用它判斷下載的網頁是不是比內建的舊 -->
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="theme-color" content="#12151C">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -8726,7 +8727,7 @@ window.bgTick = bgTick; window.BG = BG;
   function yExitAdd(a, d){
     if (!Array.isArray(a) || !a.length || d < '2026-11-30' || vwOnly() || SET_ACCT === '__virt' || window.DONE_VIRT || window.VIEWER) return a;
     const rx = /^(\S+) (\d{4,6}[A-Z]*) 做(多|空)進場/, madd = {};
-    for (const x of a){ const m = rx.exec(x.title || ''); if (m && /·\s*加碼\s*·/.test(x.body || '') && (!madd[m[2]] || (x.t || '') > madd[m[2]].t)) madd[m[2]] = {t: x.t || '', name: m[1], side: m[3]}; }
+    for (const x of a){ const m = rx.exec(x.title || ''); if (m && /·\s*加碼\s*·/.test(x.body || '') && /·\s*元三\s*$/.test(x.body || '') && (!madd[m[2]] || (x.t || '') > madd[m[2]].t)) madd[m[2]] = {t: x.t || '', name: m[1], side: m[3]}; }
     const cs = Object.keys(madd); if (!cs.length) return a;
     const F = window.__tfills, yf = F && F.ok && F.d === d && Array.isArray(F.legs) ? F : yFillsOf(d); if (!yf || !Array.isArray(yf.legs)) return a;
     const legs = yLegMerge(yf.legs), add = [];
@@ -8868,10 +8869,10 @@ window.bgTick = bgTick; window.BG = BG;
     // 兩支手機各自通知、或雲端 K 重寫造成同一部位多次「出場」都會被合併;雲端紀錄本身不刪。
     { const keep = []; const seenExit = new Map();   // key = code|rs → 已經有一張平倉卡
       /* 2026-11-30 10:31 使用者「中環 進場說平倉 但實際還沒有」:手動加碼後部位改由元三管,原判別式(判七)之後發的出場通知元大並沒有平 → 元大模式不顯示這種出場卡(虛擬模式照舊) */
-      const maddC = new Set(), realV = !(window.DONE_VIRT || (typeof vwOnly === 'function' && vwOnly()));
-      if (realV) for (const o of cards) if (o && o.type === 'entry' && o.madd) maddC.add(o.code);   /* 2026-11-30 17:36 使用者「改」(大聯大 10:34 判七停損卡在加碼「之前」,元大沒平):先整天掃一次加碼,加碼前後的原判別式出場卡都不算 */
+      const maddC = new Map(), realV = !(window.DONE_VIRT || (typeof vwOnly === 'function' && vwOnly()));
+      if (realV) for (const o of cards) if (o && o.type === 'entry' && o.madd && o.rs === '元三'){ const e0 = cards.find(x => x && x.type === 'entry' && !x.madd && !x.phNew && x.code === o.code && x.side === o.side && /^判/.test(x.rs || '') && (x.t || '') <= (o.t || '')); if (e0) maddC.set(o.code, {rs: e0.rs, t: e0.t || ''}); }   /* 2026-11-30 17:54 🔓→🔒 加碼照原判別式管後:只有舊版「加碼改元三」(加碼卡結尾 元三、原本是判別式部位)才藏那個判別式的出場卡 */   /* 2026-11-30 17:36 使用者「改」(大聯大 10:34 判七停損卡在加碼「之前」,元大沒平):先整天掃一次加碼,加碼前後的原判別式出場卡都不算 */
       for (let k = cards.length - 1; k >= 0; k--){ const o = cards[k]; const kk = o.code + '|' + (o.rs || '');
-        if (realV && o.type === 'exit' && maddC.has(o.code) && !/元三|強三/.test(o.rs || '') && !/元平|強平|手動|元大/.test(((o.x && o.x.body) || '') + ((o.x && o.x.title) || ''))) continue;
+        if (realV && o.type === 'exit' && maddC.has(o.code) && o.rs === maddC.get(o.code).rs && (o.t || '') >= maddC.get(o.code).t && !/元平|強平|手動|元大/.test(((o.x && o.x.body) || '') + ((o.x && o.x.title) || ''))) continue;
         if (o.type === 'entry'){ seenExit.delete(kk); keep.push(o); continue; }
         if (o.type === 'exit'){ const ek = kk + '|' + String((o.x && o.x.body) || '').replace(/^\d\d:\d\d\s*/, ''); if (seenExit.has(ek)) continue; seenExit.set(ek, true); }   /* 2026-11-25 09:42 使用者「要改可以看到」(台玻第二筆平倉卡被當成重複丟掉):只丟內容一模一樣的平倉卡 */
         keep.push(o); }
@@ -8885,10 +8886,10 @@ window.bgTick = bgTick; window.BG = BG;
     { const keep = []; const open = new Map();   // key = code|rs → 進場卡已顯示、還沒平倉
       const pend = new Map();   // 2026-11-07 code|side → 還沒成交的手動預掛卡
       /* 2026-11-30 10:31 使用者「中環 進場說平倉 但實際還沒有」:手動加碼後部位改由元三管,原判別式(判七)之後發的出場通知元大並沒有平 → 元大模式不顯示這種出場卡(虛擬模式照舊) */
-      const maddC = new Set(), realV = !(window.DONE_VIRT || (typeof vwOnly === 'function' && vwOnly()));
-      if (realV) for (const o of cards) if (o && o.type === 'entry' && o.madd) maddC.add(o.code);   /* 2026-11-30 17:36 使用者「改」(大聯大 10:34 判七停損卡在加碼「之前」,元大沒平):先整天掃一次加碼,加碼前後的原判別式出場卡都不算 */
+      const maddC = new Map(), realV = !(window.DONE_VIRT || (typeof vwOnly === 'function' && vwOnly()));
+      if (realV) for (const o of cards) if (o && o.type === 'entry' && o.madd && o.rs === '元三'){ const e0 = cards.find(x => x && x.type === 'entry' && !x.madd && !x.phNew && x.code === o.code && x.side === o.side && /^判/.test(x.rs || '') && (x.t || '') <= (o.t || '')); if (e0) maddC.set(o.code, {rs: e0.rs, t: e0.t || ''}); }   /* 2026-11-30 17:54 🔓→🔒 加碼照原判別式管後:只有舊版「加碼改元三」(加碼卡結尾 元三、原本是判別式部位)才藏那個判別式的出場卡 */   /* 2026-11-30 17:36 使用者「改」(大聯大 10:34 判七停損卡在加碼「之前」,元大沒平):先整天掃一次加碼,加碼前後的原判別式出場卡都不算 */
       for (let k = cards.length - 1; k >= 0; k--){ const o = cards[k]; const kk = o.code + '|' + (o.rs || '');
-        if (realV && o.type === 'exit' && maddC.has(o.code) && !/元三|強三/.test(o.rs || '') && !/元平|強平|手動|元大/.test(((o.x && o.x.body) || '') + ((o.x && o.x.title) || ''))) continue;
+        if (realV && o.type === 'exit' && maddC.has(o.code) && o.rs === maddC.get(o.code).rs && (o.t || '') >= maddC.get(o.code).t && !/元平|強平|手動|元大/.test(((o.x && o.x.body) || '') + ((o.x && o.x.title) || ''))) continue;
         if (o.type === 'entry' && o.phNew){ pend.set(o.code + '|' + o.side + '|' + (o.ph > 0 ? o.ph : 'm') + '|' + k, o); o.__ki = keep.length; keep.push(o); continue; }   /* 2026-11-18 09:35 使用者「元大已經沒有預掛 程式為何還有」:同一檔同方向掛了兩張(富喬 118.5 / 119.5)會互相蓋掉 → 每張預掛各自一筆(代號|方向|價|序) */
         if (o.type === 'entry'){ const pk_ = [...pend.keys()].reverse().find(q => q.startsWith(o.code + '|' + o.side + '|')), pk = pk_ || '', pv = pk_ ? pend.get(pk_) : null; if (pv && keep[pv.__ki] === pv){ pend.delete(pk); keep[pv.__ki] = null; const ki_ = keep.length; keep.push(o);   /* 2026-11-12 12:50 使用者「強制平倉的通知卡 手動平倉的通知卡 也都要這樣子做 通知欄上最前面就是顯示最新的訊息」:預掛成交的進場卡放到成交那一刻(最上面),原位置拿掉 */   // 預掛成交:同一個位置換成真的進場卡
             if (!o.madd && !open.has(kk)){ open.set(kk, o); o.__ki = ki_; }
@@ -8993,7 +8994,7 @@ window.bgTick = bgTick; window.BG = BG;
       /* 2026-11-20 10:58 使用者「長榮航 我預掛 贖回 卡片上 把 預掛 改成 預贖 … 有部位 加碼 就顯示加碼 贖回就顯示預贖 沒有部位 就顯示 預空 或 預多」 */
       const phLb = o.phNew ? ((o.phAdd || (() => { try{ return window.__openSide && window.__openSide.get(o.code) === o.side; }catch(e){ return false; } })()) ? '加碼' : o.side === 'long' ? '預多' : '預空') : '預贖';
       const rs = (o.type === 'entry' && (o.ph > 0 || o.phNew)) ? `<span class="rs al al-ph">${phLb}</span>` : (o.type === 'entry' && o.phFc) ? '<span class="rs al al-exit"><b class="fz">強</b>平</span>' : (al === 'exit' && dd === today && (() => { try{ const T = window.__tpos; return T && T.ok && Array.isArray(T.pos) && T.pos.some(q => String(q.code) === String(o.code) && (!o.rs || !q.judge || q.judge === o.rs) && !(q.t0 && o.t && String(q.t0).slice(0, 5) > o.t)); }catch(e){ return false; } })()) ? `<span class="rs al al-ph">${(() => { try{ return window.__tpos.pos.some(q => String(q.code) === String(o.code) && q.ph) ? '預贖' : '平倉中'; }catch(e){ return '平倉中'; } })()}</span>`   /* 2026-11-25 11:36 使用者「一般應該顯示 預贖」(台灣大 判六急彈平,但手動預掛買回還沒成交、程式讓位):有手動預掛平倉單 → 標「預贖」,成交後照舊變元平 */ : al ? `<span class="rs al al-${al}">${al === 'exit' && o.fc ? (o.yp ? '<b class="fz">元</b>平' : '<b class="fz">強</b>平') : AL[al]}</span>` : '<span class="rs"></span>';   /* 2026-11-11 11:37(實際時間)使用者「和益 哪有平倉 還有一張」:平倉通知發了、但元大還有這檔部位(平倉單沒成交,例如鎖漲停)→ 標「平倉中」,成交後才變「平倉」 */   // 2026-10-28 強平:「強」紅色   // 2026-10-19 使用者:「反彈 / 平倉 / 注意一直閃太干擾,不要閃了」→ 拿掉 blink,只用顏色,不再閃爍(fresh 保留給之後可能用)
-      return `<div class="ln"><span class="nmblk"><span class="nm">${esc(o.name)}</span></span><span class="px${ud(+entP)}"${!o.prev && dd === today && entP ? ` data-pc="${esc(o.code)}" data-pv="${+entP}"` : ''}>${pxTop}</span><span class="sd${sideTxt ? (o.side === 'long' ? ' win' : ' lose') : ''}">${sideTxt}</span><span class="qt">${o.over ? '<b style="color:#FFD24D;font-weight:700">超額</b>' : o.notrade ? '<b style="color:#8C96AB;font-weight:700">未交易</b>' : (o.madd && lots) ? '<b style="color:#FFD54F;font-weight:700">+</b>' + lots + '張' : lots ? (lots + (o.__addL > 0 ? o.__addL : 0)) + '張' : (o.type === 'turn' && (o.add || o.warnT) && o.side) ? `<b class="tsd ${o.side === 'long' ? 'win' : 'lose'}">${o.side === 'long' ? '做多' : '做空'}</b>` : ''}</span><span class="exm">${ex}</span>${rs}</div>`
+      return `<div class="ln"><span class="nmblk"><span class="nm">${esc(o.name)}</span></span><span class="px${ud(+entP)}"${!o.prev && dd === today && entP ? ` data-pc="${esc(o.code)}" data-pv="${+entP}"` : ''}>${pxTop}</span><span class="sd${sideTxt ? (o.side === 'long' ? ' win' : ' lose') : ''}">${sideTxt}</span><span class="qt">${o.over ? '<b style="color:#FFD24D;font-weight:700">超額</b>' : o.notrade ? '<b style="color:#8C96AB;font-weight:700">未交易</b>' : (o.madd && lots) ? '<b style="color:#FFD54F;font-weight:700">+</b>' + lots + '張' : lots ? (lots + (o.__addL > 0 && !o.__yL ? o.__addL : 0)) + '張' : (o.type === 'turn' && (o.add || o.warnT) && o.side) ? `<b class="tsd ${o.side === 'long' ? 'win' : 'lose'}">${o.side === 'long' ? '做多' : '做空'}</b>` : ''}</span><span class="exm">${ex}</span>${rs}</div>`
            + `<div class="ln sub"><span class="nmblk"><span class="cd">${esc(o.code)}</span></span><span class="px${ud(+o.price)}"><i class="s">${pxBot}</i></span><span class="sd"><i class="s rsb">${o.rs === '強三' ? '<b class="fz">強</b>三' : o.rs === '元三' ? '<b class="fz">元</b>三' : (o.rs || '')}</i></span><span class="qt">${o.t ? `<i class="s tm">${esc(o.t)}</i>` : ''}</span><span class="exm">${al === 'exit' ? ((o._xp || (o.type === 'exit' ? +o.price : 0)) > 0 ? `<i class="s xpd"><b class="pxl">平倉</b>${(+(o._xp || o.price)).toFixed(2)}</i>` : '') : (o.type === 'entry' && dd === today && !o.phNew && !o.over && !o.notrade && !o.phFc) ? `<span class="xpx" data-c="${esc(o.code)}">${xpCell(o.code)}</span>` : ''}</span><span class="rs">${o.phDone ? '<i class="s wl fill">成交</i>' : ''}${al === 'exit' && o._win != null ? `<i class="s wl ${o._win ? 'win' : 'lose'}">${o._win ? '贏' : '輸'}</i>` : ''}</span></div>`;   // 2026-10-18 使用者:平倉下面顯示 輸 / 贏,加框
     };
     // 2026-11-02 13:53 使用者選「標未交易 不寫原因」:電腦說沒變成部位的進場訊號(?trade=pos 的 skipped:代碼|判別式|訊號那根),進場卡和同一筆的平倉卡標「未交易」;
@@ -9009,12 +9010,12 @@ window.bgTick = bgTick; window.BG = BG;
     if (!vwOnly() && d === today && !window.DONE_VIRT){ try{ const F = window.__tfills; if (F && F.ok && F.d === today && Array.isArray(F.rows)){ const M = new Map(F.rows.map(r => [String(r.code), r]));
       /* 2026-11-19 11:23 使用者「大成鋼只有進場5張 程式寫10張」:元大成交是「一檔一整天」合計(大成鋼 09:31 進 5 張平掉 + 10:57 又進 5 張 → 已沖 5 + 未沖 5 = 10)
          → 同一檔今天有兩筆以上進場卡,就不用整天合計蓋掉,各張卡照自己的張數 / 價 */
-      const nEnt = new Map(); for (const o of cards) if (o.type === 'entry' && !o.over && !o.notrade) nEnt.set(String(o.code), (nEnt.get(String(o.code)) || 0) + 1);
-      for (const o of cards){ if (!/^判[一二三四五六七八九十]$/.test(o.rs || '') || o.over || o.notrade) continue; const r = M.get(String(o.code)); if (!r) continue; if ((nEnt.get(String(o.code)) || 0) > 1){   /* 2026-11-19 11:26 使用者「元大給你10張 你也要檢查一下已經平倉幾張 10-5=5」:合計 10 張 − 已平倉 → 最後一張進場卡(現在的部位)= 元大還沒沖的張數;前面平掉的照自己的張數 */
+      const nEnt = new Map(), nSeen = new Set(); for (const o of cards) if (o.type === 'entry' && !o.over && !o.notrade && !o.madd && !o.phNew){ const kb = String(o.code) + '|' + (o.rs || '') + '|' + ((((o.x || {}).body || '').match(/^\s*(\d{1,2}:\d\d)/) || [])[1] || o.t); if (nSeen.has(kb)) continue; nSeen.add(kb); nEnt.set(String(o.code), (nEnt.get(String(o.code)) || 0) + 1); }   /* 2026-11-30 17:54 同一筆(同判別式同訊號那根)補出來的進場卡不算第二筆;加碼 / 預掛卡也不算 */
+      for (const o of cards){ if (!/^判[一二三四五六七八九十]$/.test(o.rs || '') || o.over || o.notrade || o.madd) continue; const r = M.get(String(o.code)); if (!r) continue; if ((nEnt.get(String(o.code)) || 0) > 1){   /* 2026-11-19 11:26 使用者「元大給你10張 你也要檢查一下已經平倉幾張 10-5=5」:合計 10 張 − 已平倉 → 最後一張進場卡(現在的部位)= 元大還沒沖的張數;前面平掉的照自己的張數 */
           if (o.type === 'entry' && +r.open && !cards.some(x => x !== o && x.type === 'entry' && String(x.code) === String(o.code) && !x.over && !x.notrade && x.t > o.t)) o.lots = Math.abs(+r.open); continue; }
         const sh = r.dir === '做空'; if (o.side && (o.side === 'short') !== sh) continue;
         const ent = sh ? +r.sell : +r.buy, ex = sh ? +r.buy : +r.sell, lt = (+r.lots || 0) + Math.abs(+r.open || 0);
-        if (o.type === 'entry'){ if (ent > 0) o.price = o.entP = ent; if (lt > 0) o.lots = lt; }
+        if (o.type === 'entry'){ if (ent > 0) o.price = o.entP = ent; if (lt > 0){ o.lots = lt; o.__yL = true; } }   /* 2026-11-30 17:54 元大成交的張數已含加碼 → 卡上不再 + 加碼張數 */
         else if (o.type === 'exit'){ if (ent > 0) o.entP = ent; if (lt > 0) o.lots = lt; if (+r.open) o.realOpen = true; else if (ex > 0) o.price = ex; } } } }catch(e){} }
     const info = o => '';   // 2026-10-17 使用者:每一則下面的灰字明細都不顯示,只留代碼
     // 2026-10-24 13:40 按判一 / 判二 / 判三 = 只列那份判別式發的通知

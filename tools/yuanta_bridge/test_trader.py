@@ -267,11 +267,11 @@ ty.on_report(51, "A0001", 0, 3000, 38.0); ok("2409" not in ty.positions and ty.p
 # Y1b) 2026-11-02 判二部位(程式進場 1 張 @86.1)→ 元大手動再做空 2 張 @86.4 → 併進程式部位:3 張、均價 86.3、停利停損照原本 % 從新均價重算(84.25 / 88.91);碰停利全部 3 張一起買回
 tm, gm = mk(); tm.name_of = lambda c: "台郡"; tm.on_tick("6269", 86.2); tm.step([ENT]); tm.on_report(51, "A0001", 0, 1000, 86.1); pm = tm.positions["6269"]
 tm.on_report(51, "M900", 0, 2000, 86.4, basket="", code="6269", bs="S")
-ok(pm["qty"] == 3 and abs(pm["entry"] - 86.3) < 1e-9 and pm["tp"] == __import__("trader").px_tick(86.3 * (1 - tm.y3_tp / 100), 86.3) and pm["sl"] == __import__("trader").px_tick(86.3 * (1 + tm.y3_sl / 100), 86.3) and pm["judge"] == "元三" and pm["judge0"] == "判二" and "手動加碼" in tm.alerts[-1], pm, tm.alerts)   # 2026-11-11 16:49 被手動加碼 → 改由判三管(停利 3% / 停損 4.5% 從新均價)
-import time as _tt; _tt.sleep(0.05 + max(0.0, tm.y3_post_delay)); ok(any("· 加碼 · 共 3 張 均價 86.30 · 2張 · 元三" in b and t.startswith("台郡 6269 做空進場 86.40") for t, b, k in tm.posts), tm.posts)   # 2026-11-05 手動加碼也發進場卡
+ok(pm["qty"] == 3 and abs(pm["entry"] - 86.3) < 1e-9 and pm["judge"] == "判二" and not pm.get("judge0") and pm["tp"] < 86.3 < pm["sl"] and "手動加碼" in tm.alerts[-1] and "判三" not in tm.alerts[-1], pm, tm.alerts)   # 2026-11-30 17:54 🔓→🔒 被手動加碼照原判別式(判二)管,停利 / 停損照原本 % 從新均價重算(不再改元三)
+import time as _tt; _tt.sleep(0.05 + max(0.0, tm.y3_post_delay)); ok(any("· 加碼 · 共 3 張 均價 86.30 · 2張 · 判二" in b and t.startswith("台郡 6269 做空進場 86.40") for t, b, k in tm.posts), tm.posts)   # 2026-11-05 手動加碼也發進場卡
 tm.on_tick("6269", 83.9); ok(pm["state"] == EXITING and gm.sent[-1][:3] == ("6269", "B", 3), gm.sent[-1])
 tm.on_report(51, "A0002", 0, 3000, 84.1); ok("6269" not in tm.positions)
-ok(tm.posts[-1][2] == "exit" and "停利" in tm.posts[-1][0] and tm.posts[-1][1].endswith("· 3張 · 元三") and sum(1 for t_, b_, k_ in tm.posts if k_ in ("exit", "loss")) == 1, tm.posts[-3:])   # 2026-11-30 17:36 判別式被手動加碼改元三,程式平掉也發平倉卡(中環 / 大聯大)
+ok(tm.posts[-1][2] == "exit" and "停利" in tm.posts[-1][0] and tm.posts[-1][1].endswith("· 3張 · 判二") and sum(1 for t_, b_, k_ in tm.posts if k_ in ("exit", "loss")) == 1, tm.posts[-3:])   # 2026-11-30 17:36 判別式被手動加碼改元三,程式平掉也發平倉卡(中環 / 大聯大)
 # Y1c) 2026-11-02 程式進場單還在送(ENTERING)時手動同方向成交 2 張 @86.4 → 進場單成交 1 張 @86.1 → 併成 3 張 均價 86.3,停利停損照 % 重算
 tn, gn = mk(); tn.name_of = lambda c: "台郡"; tn.on_tick("6269", 86.2); tn.step([ENT]); pn = tn.positions["6269"]
 tn.on_report(51, "M901", 0, 2000, 86.4, basket="", code="6269", bs="S"); ok(pn["state"] == ENTERING and pn["man_lots"] == 2, pn)
@@ -1100,7 +1100,7 @@ at(13, 21); t4c.step([]); ok(g4c.sent[-1][:3] == ("1709", "S", 1), g4c.sent); at
 at(11, 14); tq1, gq1 = mk(TRADE_CAP="250000"); tq1.ref_of = lambda c: 238.5; tq1.on_tick("6278", 238.0); tq1.step([sig("q1", "short", "台表科 6278 做空進場 238.00", "11:14 空 · 停利 224.91 停損 247.52 · 1張 · 判四")])
 tq1.on_report(51, "A0001", 0, 1000, 238.0, basket=tq1.positions["6278"]["order"]["tag"]); ok(tq1.positions["6278"]["state"] == HOLDING and tq1.positions["6278"]["qty"] == 1, tq1.positions["6278"])
 tq1.on_tick("6278", 243.0); tq1.on_report(50, "M77", 0, 1000, 243.0, "", "6278", "S", "9"); ok(not [x for x in gq1.sent if x[0] == "cancel"], gq1.sent)   # 11:55「解鎖 改:只有手動加碼」:加碼預掛不取消
-tq1.on_report(51, "M77", 0, 1000, 243.0, "", "6278", "S", "9"); pq1 = tq1.positions["6278"]; tq1.step([]); ok(pq1["state"] == HOLDING and pq1["qty"] == 2 and pq1["judge"] == "元三", pq1)   # 成交 → 2 張由判三管、不平
+tq1.on_report(51, "M77", 0, 1000, 243.0, "", "6278", "S", "9"); pq1 = tq1.positions["6278"]; tq1.step([]); ok(pq1["state"] == HOLDING and pq1["qty"] == 2 and pq1["judge"] == "判四", pq1)   # 成交 → 2 張照原判別式(判四)管、不平(2026-11-30 17:54 加碼不再改元三)
 tq1.amount_today = 4990000; tq1.on_report(50, "M76", 0, 1000, 243.0, "", "6278", "S", "9"); ok(("cancel", "M76", "6278", "S") not in gq1.sent, gq1.sent)   # 2026-11-16 10:59 使用者「手動加碼 不受管500萬 跟25分級管束」→「解鎖 改」:加碼超過 500 萬額度 → 不取消(原本取消)
 # 沒違反的預掛(80 元一張、空倉)照舊不取消;12:31 以後的新預掛取消;ignore_codes 的不管
 tq2, gq2 = mk(TRADE_CAP="250000"); tq2.ref_of = lambda c: 50.0; tq2.on_tick("2330", 50.0); tq2.on_report(50, "M78", 0, 1000, 50.0, "", "2330", "B", "0"); ok(not [x for x in gq2.sent if x[0] == "cancel"], gq2.sent)
@@ -1199,7 +1199,7 @@ print("浮虧算進虧損上限 OK")
 # 2026-11-18 11:46 寶成:判二被手動加碼(兩張委託各 1 張、同一分鐘)→ ① 改元三後刪舊條件單、元大確認後要掛新的 ② 進場欄加碼卡累計 2 張(GW 假的刪單會馬上回確認)
 NOW[0] = NOW0; tb_, gb_ = mk(TRADE_BROKER_STOP="1"); tb_.on_tick("6269", 86.2); tb_.step([ENT]); tb_.on_report(51, "A0001", 0, 1000, 86.1)
 tb_.on_strategy_reply("K0001", True, ""); pb_ = tb_.positions["6269"]; ok(pb_["oco_live"])
-nb_ = len(gb_.sent); tb_.on_other_fill("6269", "S", 1000, 86.5, "M301"); ok(pb_["judge"] == "元三" and pb_["qty"] == 2 and ("oco", "6269", "TWSE", -1, 2) == gb_.sent[-1][:5], gb_.sent[nb_:])
+nb_ = len(gb_.sent); tb_.on_other_fill("6269", "S", 1000, 86.5, "M301"); ok(pb_["judge"] == "判二" and pb_["qty"] == 2 and ("oco", "6269", "TWSE", -1, 2) == gb_.sent[-1][:5], gb_.sent[nb_:])
 tb_.on_strategy_reply("K0002", True, ""); tb_.on_other_fill("6269", "S", 1000, 86.6, "M302"); ok(("oco", "6269", "TWSE", -1, 3) == gb_.sent[-1][:5], gb_.sent[-3:])
 adds = [b for a, b, k in tb_.posts if "加碼" in b]; ok(adds and "· 2張 ·" in adds[-1] and "共 3 張" in adds[-1], adds)
 print("判別式被手動加碼改元三後重掛條件單、同分鐘加碼卡累計 OK")
@@ -1222,7 +1222,7 @@ xl_ = tm_.exit_lines(pm_); ok(abs(xl_["sl"] - pm_["sl"]) < 1e-6 and abs(xl_["mt"
 pv_ = [q for q in tm_.positions_view() if q["code"] == "2603"][0]; ok(pv_["xl"] == xl_ and "bxe" in pv_ and "br0" in pv_ and pv_["ph"] is False, pv_)
 # 2026-11-24 改鐵律:真實部位的元大成交均價記到 real_ent.json(給引擎算總平);加碼後均價跟著改、成交時間留第一次;手動 / 強制不記
 _rj = _js.loads(tm_.re_file.read_text(encoding="utf-8")); _rl = list(_rj.values())[0]["2603"]; _rd = _rl[0]
-ok(len(_rl) == 1 and _rd["d"] == -1 and abs(_rd["e"] - 239.75) < 1e-6 and _rd["j"] == "元三" and _rd.get("j0") == "判四" and _rd.get("man") == 1 and _rd["t"] == "10:05", _rl)   # 2026-11-30 17:49 跟著 766cc4aa(手動加碼接管):加碼後記元三 + 原判別式 j0 + man(引擎靠它把原判別式平倉通知標已強平)
+ok(len(_rl) == 1 and _rd["d"] == -1 and abs(_rd["e"] - 239.75) < 1e-6 and _rd["j"] == "判四" and not _rd.get("man") and _rd["t"] == "10:05", _rl)   # 2026-11-30 17:49 跟著 766cc4aa(手動加碼接管):加碼後記元三 + 原判別式 j0 + man(引擎靠它把原判別式平倉通知標已強平)
 # 同一檔平倉後 11:30 又同方向進場 → 多一筆(第一筆留著);11:40(20 分內)再更新均價 → 改第二筆、時間留 11:30
 _p2 = {"code": "2603", "dir": -1, "judge": "判四", "t0": "11:30", "entry": 241.0}; tm_.real_ent_save(_p2); _p2["t0"] = "11:40"; _p2["entry"] = 240.5; tm_.real_ent_save(_p2)
 _rl = list(_js.loads(tm_.re_file.read_text(encoding="utf-8")).values())[0]["2603"]
