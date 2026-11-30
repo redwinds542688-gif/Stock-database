@@ -2217,6 +2217,8 @@ class Bridge:
                 except Exception: return None
             for k, attr, lo, hi in (("amt", "max_amount", 1000000, IRON_AMOUNT), ("stop", "max_loss", 5000, 30000), ("kill", "kill_loss", 10000, 50000)):
                 x = _w(k, lo, hi)
+                if x is None and k in ("stop", "kill") and v and str(S.get(k, "")).strip() == "":   # 2026-11-30 21:09 使用者「多空15萬 全平應該3萬 停進應該1.5萬 除非主導機另外設定」:主導機沒設 → 停進 = 多空 × 10%、全平 = × 20%
+                    x = float(v) * (0.1 if k == "stop" else 0.2)
                 if v and x is not None and abs(float(getattr(self.trader, attr, 0) or 0) - x) > 0.5:
                     log(f"{attr} {getattr(self.trader, attr, 0):,.0f} → {x:,.0f}(5861 主導機)"); setattr(self.trader, attr, x)
         except Exception as e: log("投資金額 / 停止進場 / 全部平倉讀取失敗(照舊)", e)
