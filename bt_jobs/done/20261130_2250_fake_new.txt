@@ -1,0 +1,83 @@
+完成 fake_newrules|2026-12-01 00:48:34|耗時 68.1 分|stock-logic main 0b4fca9e|結果:桌面 bt_out/jobs/fake_newrules/
+
+最後 150 行紀錄:
+工作 20261130_2250_fake_new.json 開始 2026-11-30 23:40:30
+{
+ "name": "fake_newrules",
+ "branch": "main",
+ "cwd": "backtest/tools",
+ "timeout_min": 300,
+ "cmds": [
+  "git log --oneline -1",
+  "for rs in 六 六3 五 七 一 一2 四 二 九 八 十 三 三2 七2 七3 六4 六5 六6; do python3 allsig.py $rs --days 2026-11-26,2026-11-27,2026-11-30 2>&1 | grep -v '^⚠' | tail -1 | cut -c1-60; done",
+  "FAKE_SL=$HOME/bt/stock-logic python3 $HOME/bt/Stock-database/tools/wsl/fake_replay.py 2026-11-30 2026-11-27 2026-11-26 2>&1 | grep -v '^⚠' | tail -120"
+ ]
+}
+
+stock-logic main 0b4fca9e
+
+$ git log --oneline -1
+0b4fca9e review:虛擬 2.5 萬停進重寫、主導$ real 15 萬版
+(結束碼 0,0 秒)
+
+$ for rs in 六 六3 五 七 一 一2 四 二 九 八 十 三 三2 七2 七3 六4 六5 六6; do python3 allsig.py $rs --days 2026-11-26,2026-11-27,2026-11-30 2>&1 | grep -v '^⚠' | tail -1 | cut -c1-60; done
+六 檔天 34 版本 68 超出 0 → /home/redwi/bt/stock-logic/backtest/too
+六3 檔天 137 版本 274 超出 0 → /home/redwi/bt/stock-logic/backtest/
+五 檔天 90 版本 180 超出 0 → /home/redwi/bt/stock-logic/backtest/to
+七 檔天 29 版本 58 超出 0 → /home/redwi/bt/stock-logic/backtest/too
+一 檔天 16 版本 32 超出 0 → /home/redwi/bt/stock-logic/backtest/too
+一2 檔天 297 版本 1248 超出 0 → /home/redwi/bt/stock-logic/backtest
+四 檔天 100 版本 200 超出 0 → /home/redwi/bt/stock-logic/backtest/t
+二 檔天 91 版本 182 超出 0 → /home/redwi/bt/stock-logic/backtest/to
+九 檔天 592 版本 1357 超出 0 → /home/redwi/bt/stock-logic/backtest/
+八 檔天 137 版本 411 超出 0 → /home/redwi/bt/stock-logic/backtest/t
+十 檔天 872 版本 7705 超出 0 → /home/redwi/bt/stock-logic/backtest/
+三 檔天 48 版本 98 超出 0 → /home/redwi/bt/stock-logic/backtest/too
+三2 檔天 62 版本 188 超出 0 → /home/redwi/bt/stock-logic/backtest/t
+七2 檔天 118 版本 236 超出 0 → /home/redwi/bt/stock-logic/backtest/
+七3 檔天 141 版本 282 超出 0 → /home/redwi/bt/stock-logic/backtest/
+六4 檔天 8 版本 16 超出 0 → /home/redwi/bt/stock-logic/backtest/too
+六5 檔天 68 版本 396 超出 0 → /home/redwi/bt/stock-logic/backtest/t
+六6 檔天 97 版本 567 超出 0 → /home/redwi/bt/stock-logic/backtest/t
+(結束碼 0,845 秒)
+
+$ FAKE_SL=$HOME/bt/stock-logic python3 $HOME/bt/Stock-database/tools/wsl/fake_replay.py 2026-11-30 2026-11-27 2026-11-26 2>&1 | grep -v '^⚠' | tail -120
+== 假盤 2026-11-30:名單 134 檔(pool.json @ ee1e937f),規則 Stock-logic 0b4fca9e
+共發 44 則
+引擎進場 22 則(各判別式 {'判七': 8, '判四': 1, '判八': 2, '判三': 2, '判六': 9});總表 alloc 成交 17 筆({'七2': 8, '八': 2, '三': 2, '六5': 5})
+總表有、引擎沒發:0 筆
+出場時間 / 價錢和總表不同:0 筆(對得上的進場 17 筆)
+引擎有、總表沒有(多為 500 萬額度 / 同檔已有部位 / 超額):5 則
+    10:15 short  京元電子 2449 做空進場 189.50 | 10:14 空 · 停利 179.00 停損 195.50 · 超額 · 判四
+    10:38 long   聯茂 6213 做多進場 437.00 | 10:37 多 強回 · 停利 454.50 停損 430.00 · 超額 · 強回 漲 +5.05%、回 VWAP 436.02 後站回、量能夠 · 判六
+    10:38 long   啟碁 6285 做多進場 211.50 | 10:37 多 強回 · 停利 220.00 停損 208.00 · 超額 · 強回 漲 +4.98%、回 VWAP 210.05 後站回、量能夠 · 判六
+    11:06 long   松川精密 7788 做多進場 228.00 | 11:05 多 · 停利 237.50 停損 223.00 · 超額 · 午盤Ka穿VWAP 離低 4.82% Oa−Ob 37.7% RSI 80.0 · 判六
+    11:24 long   南亞 1303 做多進場 254.00 | 11:23 多 強回 · 停利 264.50 停損 250.00 · 超額 · 強回 漲 +5.39%、回 VWAP 252.67 後站回、量能夠 · 判六
+
+== 假盤 2026-11-27:名單 126 檔(pool.json @ 722f5431),規則 Stock-logic 0b4fca9e
+共發 48 則
+引擎進場 24 則(各判別式 {'判一': 7, '判四': 3, '判十': 2, '判三': 2, '判二': 2, '判七': 2, '判六': 6});總表 alloc 成交 19 筆({'一2': 6, '四': 2, '三2': 2, '二': 2, '十': 1, '七': 1, '六3': 5})
+總表有、引擎沒發:0 筆
+出場時間 / 價錢和總表不同:0 筆(對得上的進場 19 筆)
+引擎有、總表沒有(多為 500 萬額度 / 同檔已有部位 / 超額):5 則
+    09:31 short  德宏 5475 做空進場 150.50 | 09:30 空 · 停利 141.00 停損 154.00 · 超額 · 急彈空 寬度 3分 +0.042 / 30分 -0.256 量比 0.59 · 判一
+    09:41 short  精材 3374 做空進場 333.00 | 09:40 空 · 停利 316.00 停損 340.00 · 超額 · 判十
+    10:01 short  聯鈞 3450 做空進場 282.50 | 10:00 空 · 停利 266.50 停損 294.00 · 超額 · 判四
+    10:53 short  矽力*-KY 6415 做空進場 329.00 | 10:52 空 · 停利 310.50 停損 337.00 · 超額 · 量縮 0.44 離今高 0.9% 今高離VWAP 3.0% · 判七
+    11:08 short  晶豪科 3006 做空進場 184.00 | 11:07 空 · 停利 174.50 停損 189.00 · 超額 · 午盤Ka跌破VWAP 離高 1.61% RSI 20.0 · 判六
+
+== 假盤 2026-11-26:名單 121 檔(pool.json @ 74179607),規則 Stock-logic 0b4fca9e
+共發 24 則
+引擎進場 12 則(各判別式 {'判八': 2, '判七': 1, '判六': 9});總表 alloc 成交 6 筆({'八': 2, '七': 1, '六5': 3})
+總表有、引擎沒發:0 筆
+出場時間 / 價錢和總表不同:0 筆(對得上的進場 6 筆)
+引擎有、總表沒有(多為 500 萬額度 / 同檔已有部位 / 超額):6 則
+    10:42 long   聯茂 6213 做多進場 416.00 | 10:41 多 強回 · 停利 433.00 停損 409.50 · 超額 · 強回 漲 +6.79%、回 VWAP 415.01 後站回、量能夠 · 判六
+    10:44 long   全新 2455 做多進場 294.00 | 10:43 多 強回 · 停利 306.00 停損 289.50 · 超額 · 強回 漲 +4.07%、回 VWAP 293.68 後站回、量能夠 · 判六
+    10:53 long   欣銓 3264 做多進場 153.00 | 10:52 多 強回 · 停利 159.50 停損 150.50 · 超額 · 強回 漲 +5.15%、回 VWAP 152.22 後站回、量能夠 · 判六
+    11:01 long   台表科 6278 做多進場 170.50 | 11:00 多 強回 · 停利 177.50 停損 167.50 · 超額 · 強回 漲 +6.25%、回 VWAP 168.14 後站回、量能夠 · 判六
+    11:03 long   京元電子 2449 做多進場 183.00 | 11:02 多 強回 · 停利 190.50 停損 180.00 · 超額 · 強回 漲 +5.78%、回 VWAP 182.50 後站回、量能夠 · 判六
+    11:11 long   南亞 1303 做多進場 241.00 | 11:10 多 強回 · 停利 251.00 停損 237.00 · 超額 · 強回 漲 +6.62%、回 VWAP 241.18 後站回、量能夠 · 判六
+
+(結束碼 0,3236 秒)
+
