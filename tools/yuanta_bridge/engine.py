@@ -69,6 +69,27 @@ def lot_tier_qty(px, cap=250000):   # 2026-11-17 23:45 🔓→🔒 鐵律 ⑤(�
     cap = min(float(cap or 250000), 250000.0)
     return max(1, int(cap // (px * 1000)))   # 2026-11-14 00:55 🔓→🔒 鐵律 ⑤ 改「不分級」(使用者「如果購買不分級呢」→「解鎖 改」):每筆 25 萬能買幾張就買幾張(原 ≤80 元最多 3 張 ≤16 萬、80~250 元最多 2 張);超過 250 元一張 > 25 萬 = 超額,另外管
 
+TIER_MAX_PX = 150.0
+def tier321(px, cap=150000):   # 2026-11-30 16:37 🔓→🔒 使用者「解鎖 改」鐵律 ⑤ 15 萬分級(主導機張數按鈕「分級縮」lot_mode 3;中繼 trader.tier321 / 模擬器 alloc NEW / 手機同一套)
+    """≤ 50 元 3 張、50~75 元 2 張、75~150 元 1 張;> 150 元 = 超額(回 0);多空上限比較小時縮到上限內"""
+    px = float(px or 0)
+    if px <= 0: return 1
+    if px > TIER_MAX_PX or (cap and px * 1000 > float(cap) + 1e-6): return 0
+    n = 3 if px <= 50 else 2 if px <= 75 else 1
+    return max(1, min(n, int(float(cap) // (px * 1000)))) if cap else n
+
+
+def lots_mode(px, cap):
+    """通知上的張數 / 超額:照主導機的張數按鈕(CLOUD_SET lot_mode:1 能買幾張 / 2 只買 1 張 / 3 分級縮);回 (張數, 超額?)"""
+    try: lm = int(float(CLOUD_SET.get("lot_mode") or 1))
+    except Exception: lm = 1
+    px = float(px or 0)
+    if lm == 3:
+        n = tier321(px, cap); return max(1, n), n == 0
+    over = px * 1000 > cap
+    return (1 if lm == 2 else lot_tier_qty(px, cap)), over
+
+
 def load_env():
     cfg = {}
     f = Path(os.environ.get("BRIDGE_ENV", HERE / "bridge.env"))
@@ -1819,9 +1840,8 @@ class Engine:
                 return v if abs(v / t_ - round(v / t_)) < 1e-6 else round(_m2.ceil(v / t_ - 1e-9) * t_ if v > px else _m2.floor(v / t_ + 1e-9) * t_, 2)
             tp, sl = _tk(float(tp)), _tk(float(sl))
         except Exception: pass
-        qty = lot_tier_qty(px, self.cap)   # 2026-11-17 23:45 照多空上限算張數   # 鐵律 ⑤(2026-11-11 19:29):張數分級關不掉   # 2026-11-11 14:49 張數分級(和中繼一樣):≤ 70 元 3 張、≤ 150 元 2 張、其他 1 張;一張超過多空上限照舊「超額」
+        qty, over = lots_mode(px, self.cap)   # 2026-11-30 照主導機張數按鈕(分級縮 = 15 萬分級 3/2/1)   # 2026-11-17 23:45 照多空上限算張數   # 鐵律 ⑤(2026-11-11 19:29):張數分級關不掉   # 2026-11-11 14:49 張數分級(和中繼一樣):≤ 70 元 3 張、≤ 150 元 2 張、其他 1 張;一張超過多空上限照舊「超額」
         # 2026-10-30 01:55 使用者「超過限額的股票 也要出現在訊息通知欄裡 只是註記“超額”不交易 給強制進場提供一個發揮的平台」:一張就超過多空上限 → 照推、張數改寫「超額」(中繼看到不自動進場)
-        over = px * 1000 > self.cap
         title = f"{nm} {code} {side}{'強訊號' if d['strong'] else ''}進場 {px:.2f}"
         body = f"{tm} {d['text']} · 停利 {tp:.2f} 停損 {sl:.2f} · {'超額' if over else str(qty) + '張'} · {j}"
         if rs in ("六", "六3", "七", "一2", "三2", "七2", "七3", "六4", "六5", "六6"): body = f"{tm} {d['text']} · 停利 {tp:.2f} 停損 {sl:.2f} · {'超額' if over else str(qty) + '張'} · {d.get('note', '')} · {j}"   # 2026-11-10 觀察版判六一樣帶研究數字   # 2026-11-09 判七帶 12/06 驗證用的三個數字(15:28 解凍上線:照張數下單)

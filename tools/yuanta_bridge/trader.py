@@ -122,6 +122,14 @@ def lot_tier_qty(px, cap=250000):   # 2026-11-17 23:45 🔓→🔒 鐵律 ⑤(�
     if px <= 0: return 1
     cap = min(float(cap or 250000), 250000.0)
     return max(1, int(cap // (px * 1000)))   # 2026-11-14 00:55 🔓→🔒 鐵律 ⑤ 改「不分級」(使用者「如果購買不分級呢」→「解鎖 改」):每筆 25 萬能買幾張就買幾張(原 ≤80 元最多 3 張 ≤16 萬、80~250 元最多 2 張);超過 250 元一張 > 25 萬 = 超額,另外管
+def tier321(px, cap=150000):   # 2026-11-30 16:37 🔓→🔒 使用者「解鎖 改」鐵律 ⑤ 15 萬分級(lot_mode 3「分級縮」;模擬器 alloc NEW / 手機 judge.js qty 同一套)
+    """≤ 50 元 3 張、50~75 元 2 張、75~150 元 1 張;> 150 元 = 超額(回 0)。多空上限比較小時再縮到上限內(至少 1 張;一張就超過上限 = 超額)"""
+    px = float(px or 0)
+    if px <= 0: return 1
+    if px > TIER_MAX_PX or (cap and px * 1000 > float(cap) + 1e-6): return 0
+    n = 3 if px <= 50 else 2 if px <= 75 else 1
+    return max(1, min(n, int(float(cap) // (px * 1000)))) if cap else n
+TIER_MAX_PX = 150.0   # 分級縮:超過 150 元 = 超額
 IRON_FAV = 7.0   # 2026-11-25 使用者「統一定義 所有進場 做多範圍 -5%到+7% 做空範圍-7%到+5%」「包含 手動進場 強制進場」:有利方向最遠 7%、不利方向最遠 IRON_PCT 5%
 IRON_PCT, IRON_MOVE, IRON_FROM, IRON_TO, IRON_TO_SIG, IRON_BRX_L, IRON_BRX_E = 5.0, 6.5, "09:30", "12:30", "12:32", 1.5, 0.15   # 鐵律 ③ 09:30(23:38 曾改 09:15,23:49 使用者「改成9點30分進場 解鎖改」改回)
 OVER_END_M = int(IRON_TO[:2]) * 60 + int(IRON_TO[3:]) + 10   # 2026-11-26 使用者「全改」(稽核 7)「超額補進有10分鐘 所以應該12.39分.59秒止」:超額 / 太晚補進場最晚 = 訊號 12:30 + 10 分鐘(12:40:00 起不補)
@@ -2477,7 +2485,7 @@ class Trader:
         """鐵律 ⑤(2026-11-11 19:59):強制進場張數 = min(手機送來的, 分級, 剩餘額度夠的張數)"""
         pr = self._force_px(code, d, px)
         if pr <= 0: return lots
-        n = min(int(lots), lot_tier_qty(pr, self.cap_lim()) if Trader.IRON_LOTS else int(lots))
+        n = min(int(lots), (max(1, tier321(pr, self.cap_lim())) if getattr(self, "lot_mode", 0) == 3 and self.cap > 0 else lot_tier_qty(pr, self.cap_lim())) if Trader.IRON_LOTS else int(lots))   # 2026-11-30 分級縮 = 15 萬分級
         if self.max_amount > 0 and Trader.IRON_LOTS:
             room = self.max_amount - self.amount_today - self.hold_reserve() - self.pend_reserve(); lu = self.lu_of(code, pr)
             n = min(n, int(room // ((pr + lu) * 1000)))
@@ -3234,16 +3242,14 @@ class Trader:
         """2026-11-11 14:49 張數分級:≤ 70 元 3 張、≤ 150 元 2 張、其他 1 張(TRADE_LOT_TIER=0 → 原本 多空上限 ÷ 一張)"""
         # 自動當沖夥伴版(2026-11-17 使用者「多空限額 要有幾種分組方式 … 三種分級的選項設定 來定義該夥伴要使用哪一種進場」→「改 照比例縮」):
         #   lot_mode 只有夥伴中繼(FAMILY)的 acfg_sync 會設;主導$ 這份沒有 lot_mode(= 0)→ 下面原本的算法完全不變
-        #   1 = 多空上限內能買幾張就幾張;2 = 上限內只買 1 張;3 = 25 萬以前的分級照上限等比例縮(≤ 80×k 元 最多 3 張且 ≤ 0.64×上限;其他 最多 2 張且 ≤ 上限;k = 上限 ÷ 25 萬)
+        #   1 = 多空上限內能買幾張就幾張;2 = 上限內只買 1 張;3 = 分級縮(2026-11-30 起 15 萬分級:≤ 50 元 3 張、≤ 75 元 2 張、≤ 150 元 1 張、> 150 元超額,見 tier321)
         #   一張就超過上限 = 超額,照原本的超額規則另外管(這裡不改)
         lm = getattr(self, "lot_mode", 0)
         if lm and self.cap > 0:
             px = float(px or 0)
             if px <= 0 or lm == 2: return 1
             c = float(self.cap)
-            if lm == 3:
-                if px <= 80 * c / 250000: return max(1, min(3, int(0.64 * c // (px * 1000))))
-                return max(1, min(2, int(c // (px * 1000))))
+            if lm == 3: return max(1, tier321(px, c))   # 2026-11-30 16:37 🔓→🔒 分級縮改 15 萬分級 3/2/1(超額由 cap_lim 那關擋;原 ≤80×k 元 3 張且 ≤0.64×上限、其他 2 張)
             return max(1, int(c // (px * 1000)))
         if self.cap <= 0: return min(self.qty, lot_tier_qty(px, self.cap_lim())) if Trader.IRON_LOTS else self.qty   # 鐵律 ⑤:固定張數也不能超過分級(IRON_LOTS 只有測試程式能關,設定檔關不掉)
         # 2026-11-11 16:43 使用者「股價10-80元最多一筆買3張且金額不超過16萬 80到250最多不超過2張且金額不超過25萬」→「改」(10 元以下同 10~80;超過 250 元照舊超額)
@@ -3445,7 +3451,9 @@ class Trader:
     def cap_lim(self):
         """鐵律 ⑤ 一張上限 = 主導機的多空上限(cap);cap = 0(固定張數)時用 25 萬(2026-11-11 22:24 使用者「針對 2項 改鐵律」:不再固定最多 25 萬)"""
         if not Trader.IRON_LOTS: return self.cap
-        return min(self.cap if self.cap > 0 else (self.master_cap or IRON_CAP), IRON_CAP_MAX)   # 2026-11-11 22:46 使用者「最多上限改25萬」   # 2026-11-11 22:35 使用者「改 1 2 3 4 5」 4:固定張數模式也照主導機
+        v = min(self.cap if self.cap > 0 else (self.master_cap or IRON_CAP), IRON_CAP_MAX)
+        if getattr(self, "lot_mode", 0) == 3: v = min(v, TIER_MAX_PX * 1000)   # 2026-11-30 分級縮:一張 > 150 元 = 超額(15 萬分級)
+        return v   # 2026-11-11 22:46 使用者「最多上限改25萬」   # 2026-11-11 22:35 使用者「改 1 2 3 4 5」 4:固定張數模式也照主導機
 
     def prehang_wait(self, code):
         """這檔有保留的手動預掛平倉單、還沒到期限 → True(程式先不平)"""

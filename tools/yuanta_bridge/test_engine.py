@@ -317,3 +317,10 @@ _e3 = E.parse_events(_sv.rsplit("\n", 1)[0] + "\n做多 11:02 進 64.80 ×3張 �
 _e4 = E.parse_events(_sv.rsplit("\n", 1)[0] + "\n做多 11:02 進 64.80 ×3張 → 11:41 出 62.10 [硬停 4%(無量續抱中)]  淨 -1", "六5"); assert _e4[1][0] == "11:41" and E.exit_text(_e4[1][2]["why"]) == "硬停"
 _e5 = E.parse_events("  11:02 強回 漲 +6.92%、回 VWAP 64.63 後站回、量能夠 → 進場多 64.80 ×3張,停損 63.83 停利 67.39\n  11:23 停損 1.5% 出 63.80\n做多 11:02 進 64.80 ×3張 → 11:23 出 63.80 [停損 1.5%]  淨 -3,474", "六5"); assert [(x[0], x[1]) for x in _e5] == [("11:02", "entry"), ("11:23", "exit")]   # 量夠:照舊停損
 print("停損加量能續抱 OK")
+
+# 2026-11-30 鐵律 ⑤ 15 萬分級:通知張數照主導機張數按鈕
+E.CLOUD_SET.clear(); E.CLOUD_SET["lot_mode"] = "3"
+assert E.lots_mode(11.25, 150000) == (3, False) and E.lots_mode(60, 150000) == (2, False) and E.lots_mode(120, 150000) == (1, False) and E.lots_mode(160, 250000)[1] is True
+E.CLOUD_SET["lot_mode"] = "1"; assert E.lots_mode(11.25, 150000) == (13, False) and E.lots_mode(160, 150000)[1] is True
+E.CLOUD_SET.clear(); assert E.lots_mode(11.25, 250000) == (22, False)
+print("15 萬分級通知張數 OK")

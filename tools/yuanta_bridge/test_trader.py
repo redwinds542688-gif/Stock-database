@@ -1985,3 +1985,16 @@ for _known, _live in ((True, False), (False, False), (False, True)):
         ok(gS.sent[-2:] == [("del_oco", "KS1"), ("oco", "1815", "TWSE", -1, 2, 102.0, 108.0)], gS.sent[-3:])   # 測試通道刪除馬上確認
 ok(_SL[(True, False)] == _SL[(False, False)] == _SL[(False, True)] == 108.0, _SL)
 print("情境回放 4:昨收晚到 → 停損收到 ±6.5% 線、條件單重掛 OK")
+
+# 2026-11-30 16:37 鐵律 ⑤ 15 萬分級(分級縮 lot_mode 3):≤50 元 3 張、≤75 元 2 張、≤150 元 1 張、>150 元超額
+Trader.IRON_LOTS = True
+import trader as _tr30
+ok([_tr30.tier321(x, 150000) for x in (11, 50, 50.1, 75, 75.5, 150, 150.5)] == [3, 3, 2, 2, 1, 1, 0])
+ok(_tr30.tier321(60, 100000) == 1 and _tr30.tier321(40, 100000) == 2 and _tr30.tier321(120, 100000) == 0)   # 上限 10 萬:縮到上限內、一張超過 = 超額
+_t30 = Trader({"TRADE_ENABLE": "1", "TRADE_CAP": "150000", "TRADE_STATE_FILE": str(tmp / "t30.json")}, GW(), logs.append, lambda: NOW[0])
+_t30.lot_mode = 3; _t30.cap = 150000
+ok([_t30.lots_for(x) for x in (11, 60, 100, 150)] == [3, 2, 1, 1], [_t30.lots_for(x) for x in (11, 60, 100, 150)])   # 中環 11 元 3 張(原本 13 張)
+ok(_t30.cap_lim() == 150000)
+_t30.cap = 250000; ok(_t30.cap_lim() == 150000, _t30.cap_lim())   # 分級縮:一張 > 150 元 = 超額(上限 25 萬也一樣)
+_t30.lot_mode = 1; ok(_t30.cap_lim() == 250000 and _t30.lots_for(11) == 22)   # 能買幾張照舊
+print("鐵律 ⑤ 15 萬分級(分級縮)OK")

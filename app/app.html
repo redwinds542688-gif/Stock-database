@@ -2468,7 +2468,7 @@ async function forceOpen(code, name, closeOnly){
   if (left < one) return;                                   // 使用者:「強制當下如果資金已經不足 直接沒有作用就好 不用再出現這視窗」
   // 2026-11-11 19:59 鐵律 ⑤(使用者「分級張數 鎖定 監控所有判別式的進場」):強制進場張數照分級 —— ≤ 80 元 最多 3 張且 ≤ 16 萬、80~250 元 最多 2 張且 ≤ 25 萬;一張超過 25 萬 = 超額(電腦會擋)
   const c_ = Math.min(cap, 250000), lm_ = +window.MLOT || 1;   /* 2026-11-18 00:26 鐵律 ⑤ 張數照多空上限 + 主導機的分級下單(和電腦 trader.lots_for 同一套) */
-  let lots = lm_ === 2 ? 1 : lm_ === 3 ? (z <= 80 * c_ / 250000 ? Math.max(1, Math.min(3, Math.floor(0.64 * c_ / one))) : Math.max(1, Math.min(2, Math.floor(c_ / one)))) : Math.max(1, Math.floor(c_ / one)),   /* 2026-11-14 00:55 🔓→🔒 鐵律 ⑤ 改「不分級」(使用者「如果購買不分級呢」→「解鎖 改」):每筆 25 萬能買幾張就買幾張(原 ≤80 元最多 3 張 ≤16 萬、80~250 元最多 2 張) */ over = one > Math.min(cap, 250000);   /* 2026-11-11 22:46 使用者「最多上限改25萬」 */   /* 2026-11-11 22:24 使用者「針對 2項 改鐵律」:一張上限改以主導機多空上限為準,不再固定最多 25 萬 */
+  let lots = lm_ === 2 ? 1 : lm_ === 3 ? Math.max(1, Math.min(z <= 50 ? 3 : z <= 75 ? 2 : 1, Math.floor(c_ / one)))   /* 2026-11-30 16:37 🔓→🔒 分級縮 = 15 萬分級(≤50 元 3 張、≤75 元 2 張、≤150 元 1 張、>150 元超額;電腦 trader.tier321 同一套) */ : Math.max(1, Math.floor(c_ / one)),   /* 2026-11-14 00:55 🔓→🔒 鐵律 ⑤ 改「不分級」(使用者「如果購買不分級呢」→「解鎖 改」):每筆 25 萬能買幾張就買幾張(原 ≤80 元最多 3 張 ≤16 萬、80~250 元最多 2 張) */ over = one > Math.min(cap, 250000) || (lm_ === 3 && z > 150);   /* 2026-11-11 22:46 使用者「最多上限改25萬」 */   /* 2026-11-11 22:24 使用者「針對 2項 改鐵律」:一張上限改以主導機多空上限為準,不再固定最多 25 萬 */
   fmShow({act: 'enter', code, name, z, y, cap, lots, over, left, enabled: j.enabled, pxOk: !!j.pxOk});
 }
 window.forceOpen = forceOpen;
