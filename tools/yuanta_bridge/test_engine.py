@@ -371,3 +371,8 @@ _ev67 = E.parse_events("  10:00 強者恆強 個股 +4.10% 加權 +1.20% 強度 
 assert _ev67[0][1] == "entry" and _ev67[0][2]["text"] == "多 強者" and _ev67[0][2]["px"] == 52.3 and _ev67[0][2]["sl"] == 51.52 and _ev67[0][2]["tp"] == 54.92 and _ev67[1][0] == "13:20"
 assert "六7" in E.RS_ALL and E.JUDGE["六7"] == "判六" and "六7" in E.CUSTOM_EXIT_RS and E.RS_OF["判六"] == "六"
 print("六7 強者恆強 解析 OK")
+
+# 2026-12-01 六7 不套 ⑧ 進場(rs_env J67 M8=0):引擎 tx_ok 直接放行
+_t8 = object.__new__(E.Engine); _t8.envs = {"六7": {"MODE": "mom", "M8": "0", "TXSYNC": "60"}}
+assert _t8.tx_ok("六7", "3691", "10:00", 1) is True
+print("六7 M8=0 不套 ⑧ 進場 OK")

@@ -2455,6 +2455,7 @@ class Engine:
                                 "line": f"{tm} {'做多' if side > 0 else '做空'} {why} → 這筆不做", "tx8": 1}, ensure_ascii=False) + "\n")
 
     def tx_ok(self, rs, code, tm, side):
+        if str((self.envs.get(rs) or {}).get("M8", "1")) == "0": return True   # 2026-12-01 02:47 使用者「這判別式不套鐵律8」「解鎖 改」:六7(rs_env J67 M8=0)進場不看 ⑧(模擬器 sim_day mom 同一套);出場的急殺贏單照套
         """2026-11-25 假盤全鏈回放抓到:🔒 ⑧ 空單離今低(TXFROMLO)/ 判二做多離今低(TXLONGLO)引擎原本沒檢查 → 模擬器回測擋掉(close_trade 才印「這筆不做」)、
            盤中引擎照發進場(11/23 多發 7 筆、11/18 1 筆)。進場前補檢查,判斷用私人庫 rs_env.txfromlo / txlonglo(模擬器同一份);沒載入 / 出錯 → 不發"""
         if not self._tx_ok0(rs, code, tm, side): return False
