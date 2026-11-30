@@ -1084,7 +1084,8 @@ def sim_trades(ev, upto):
 
 def exit_text(why):
     if why.startswith("浮平"): return "浮平 保本"   # 2026-11-30 13:30 七2 / 六4 浮平 1:100(浮贏曾 ≥ 1% 後回到進場價)
-    if why.startswith("創高平"): return "創高平"   # 2026-11-30 16:37 七2 加權突破訊號前今高 → 下一根開盤平
+    if why.startswith("創高平"): return "創高平"
+    if why.startswith("創低平"): return "創低平"   # 2026-11-30 18:28 六4 加權跌破訊號前今低 → 下一根開盤平(創高平的鏡像)   # 2026-11-30 16:37 七2 加權突破訊號前今高 → 下一根開盤平
     if "無量續抱)→ 13:20" in why: return "出"   # 2026-11-29 停損加量能續抱到 13:20(和一般 13:20 出場同一種)
     if why.startswith("硬停"): return "硬停"   # 2026-11-29 停損加量能續抱中虧到硬停
     if why.startswith("停利"): return "停利"
@@ -1470,8 +1471,9 @@ class Engine:
             _sv = next((_e.get("SLVOL") for _e in self.envs.values() if _e.get("SLVOL")), "")
             _mv = next((_e.get("MT6VOL") for _e in self.envs.values() if _e.get("MT6VOL")), "")   # 2026-11-27 #20 使用者「解鎖 改」:⑥ 加量能
             _ff = Path(os.environ.get("ENGINE_DIR") or (HERE / "engine_data")) / "iron_flags.json"; _ff.parent.mkdir(parents=True, exist_ok=True)
-            _fp = {rs_: str(self.envs[rs_].get("EXFP")) for rs_ in ("七2", "六4") if (self.envs.get(rs_) or {}).get("EXFP")}   # 2026-11-30 13:30 七2 / 六4 浮平 1:100(rs_env J11 / J64 EXFP)→ 中繼即時盯
-            _old = _ff.read_text(encoding="utf-8") if _ff.exists() else ""; _new = json.dumps({"d": self.day, "slvol": _sv, "mt6vol": _mv, "fp": _fp}, ensure_ascii=False)
+            _fp = {rs_: str(self.envs[rs_].get("EXFP")) for rs_ in ("七2", "六4") if (self.envs.get(rs_) or {}).get("EXFP")}
+            _nh = {rs_: k_ for rs_, k_ in (("七2", "EXNH"), ("六4", "EXNL")) if (self.envs.get(rs_) or {}).get(k_) not in (None, "")}   # 2026-11-30 創高平(七2)/ 創低平(六4):模擬器算、引擎發平倉通知(中繼照平);寫進 iron_flags 給中繼 / 對照用   # 2026-11-30 13:30 七2 / 六4 浮平 1:100(rs_env J11 / J64 EXFP)→ 中繼即時盯
+            _old = _ff.read_text(encoding="utf-8") if _ff.exists() else ""; _new = json.dumps({"d": self.day, "slvol": _sv, "mt6vol": _mv, "fp": _fp, "nh": {k_: str(self.envs[k_].get(v_)) for k_, v_ in _nh.items()}}, ensure_ascii=False)
             if _old != _new: _ff.write_text(_new, encoding="utf-8"); log(f"停損加量能:{'開 ' + _sv if _sv else '關'};⑥ 加量能:{'開 ' + _mv if _mv else '關'};浮平:{_fp or '關'}(寫 iron_flags.json 給中繼)")
         except Exception as e_: log("!! 寫 iron_flags.json 失敗", repr(e_)[:80])   # 2026-11-27 ⑨ 量能:前 10 個交易日台指期量(本機沒有的從 Worker ?fbars 補)
         if self.envs.get("三2", {}).get("MODE") != "nj" or "三" not in self.envs:   # 2026-11-24 三2(判新):私人庫沒有 J32 / 判三沒開 → 不跑

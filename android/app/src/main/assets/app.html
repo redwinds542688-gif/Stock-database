@@ -695,7 +695,7 @@ try{ if (localStorage.getItem('mysh.rw') !== '20261129b'){ ['mysh.backfill', 'my
   }catch(_){}
 }catch(e){} })();
 </script>
-  <meta name="app-build" content="202611301801">   <!-- 網頁版本戳(年月日時分);App 用它判斷下載的網頁是不是比內建的舊 -->
+  <meta name="app-build" content="202611301846">   <!-- 網頁版本戳(年月日時分);App 用它判斷下載的網頁是不是比內建的舊 -->
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="theme-color" content="#12151C">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -8375,7 +8375,7 @@ function notifLay(title, body, kind){
     // 平倉:內容「13:12 做空 10:22 進 85.80 → 現價 83.60 · 判一」
     const e = b.match(/^\d\d:\d\d (做多|做空) \S+ 進 ([\d.]+) → 現價 ([\d.]+)/); if (!e) return null;
     const pl = num(/([+\-]\d+(?:\.\d+)?%)/), lose = kind === 'loss';
-    let why = /OBV/.test(rest) ? 'OBV' : /停利/.test(rest) && !lose ? '停利' : ((rest.match(/(浮平|創高平|總平|移平|停損|超[\d.]+%|反向|停利|沒走)/) || [])[1]) || (/[::]出|出 /.test(rest + ' ') ? '收盤' : '出場');
+    let why = /OBV/.test(rest) ? 'OBV' : /停利/.test(rest) && !lose ? '停利' : ((rest.match(/(浮平|創高平|創低平|總平|移平|停損|超[\d.]+%|反向|停利|沒走)/) || [])[1]) || (/[::]出|出 /.test(rest + ' ') ? '收盤' : '出場');
     if (why === '出場' && /出/.test(rest)) why = '收盤';
     return {t: [cn, `${lose ? '⚠⚠ ' : '✅ '}${why} ${pl.replace('-', '−')}`, '平倉'], b: [`${hm} ${e[1]}`, `${e[2]}→${(+e[3]).toFixed(2)}`, rs], c: lose ? '#ff8a8a' : '#7cc8ff', bg: lose ? 'loss' : 'profit'};
   }catch(err){ return null; }
@@ -8828,7 +8828,7 @@ window.bgTick = bgTick; window.BG = BG;
         const pl = (rest.match(/([+\-−]?\d+(?:\.\d+)?)%/) || [])[1]; o.pl = pl != null ? +pl.replace('−', '-') : null;
         o.win = o.pl != null ? o.pl >= 0 : o.kind !== 'loss';
         const sm = b.match(/做[多空]/); o.side = sm ? (sm[0] === '做空' ? 'short' : 'long') : ((o.entP && o.price) ? (((o.price < o.entP) === o.win) ? 'short' : 'long') : '');
-        o.reason = /強平/.test(rest) ? '強平' : /浮平/.test(rest) ? '浮平' : /創高平/.test(rest) ? '創高平' : /總平/.test(rest) ? '總平' : /移平/.test(rest) ? '移平' : /停損/.test(rest) ? '停損' : /OBV/.test(rest) ? 'OBV停利' : /停利/.test(rest) ? '停利' : /超6/.test(rest) ? '超6%' : /沒走/.test(rest) ? '沒走' : /:出/.test(rest) ? '收盤前平倉' : '反向點';
+        o.reason = /強平/.test(rest) ? '強平' : /浮平/.test(rest) ? '浮平' : /創高平/.test(rest) ? '創高平' : /創低平/.test(rest) ? '創低平' : /總平/.test(rest) ? '總平' : /移平/.test(rest) ? '移平' : /停損/.test(rest) ? '停損' : /OBV/.test(rest) ? 'OBV停利' : /停利/.test(rest) ? '停利' : /超6/.test(rest) ? '超6%' : /沒走/.test(rest) ? '沒走' : /:出/.test(rest) ? '收盤前平倉' : '反向點';
         /* 2026-11-07 10:14 使用者「好」(元大手動預掛:新進場 / 加碼也要在進場欄顯示;預掛取消黃色標籤要拿掉):
            電腦發的「預掛做多 / 預掛做空 / 預掛加碼…」卡 → 當成一張黃色「預掛」進場卡(不算部位、不算燈號);成交後同一個位置換成元三進場卡;
            「預掛已取消 / 失效 / 被元大退回」卡 → 藏起來,同時拿掉那檔的預掛卡或進場卡上的黃色預掛標籤 */

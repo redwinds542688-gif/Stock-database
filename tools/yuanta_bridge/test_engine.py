@@ -354,3 +354,8 @@ assert "· 已強平 ·" in _me.sent_items[-1]["body"] + " ", _me.sent_items[-1]
 _me.real_ent = lambda: {}; _pp2 = {"side": -1, "t": "09:31", "px": 11.25, "lots": 22, "vlots": 3}
 _me.push_exit("七2", "2324", _pp2, "10:24", 11.5, "停損 2%", "10:24"); assert "已強平" not in _me.sent_items[-1]["body"]
 print("手動接管 → 原判別式平倉通知只給看盤版 OK")
+
+# 2026-11-30 18:28 六4 創低平:模擬器「創低平 出」→ 平倉通知「創低平」
+_ev64n = E.parse_events("  09:34 判六4(恐慌翻紅) 加權今低 -8.99%、反彈 1.74%、股今低 -10.00%、現 +1.48% → 進場多 23.95 ×10張\n  10:02 創低平 出 23.80", "六4")
+assert _ev64n[1][0] == "10:02" and E.exit_text(_ev64n[1][2]["why"]) == "創低平"
+print("六4 創低平 出場通知 OK")
