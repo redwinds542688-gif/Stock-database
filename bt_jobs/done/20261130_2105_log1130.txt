@@ -1,0 +1,74 @@
+完成 log1130|2026-11-30 21:05:34|耗時 0.1 分|stock-logic main e4465227|結果:桌面 bt_out/jobs/log1130/
+
+最後 150 行紀錄:
+工作 20261130_2105_log1130.json 開始 2026-11-30 21:05:31
+{
+ "name": "log1130",
+ "branch": "main",
+ "cwd": "backtest/tools",
+ "timeout_min": 10,
+ "cmds": [
+  "cd /mnt/c/Yuanta/bridge && cat VERSION; ls log | tail -8; for f in $(ls -t log/*2026-11-30* 2>/dev/null | head -6); do echo \"== $f\"; grep -a -E '自動更新|VERSION|版本|6919|無量|停損加量能' \"$f\" | grep -a -E '自動更新|版本|6919 .*(10:4|10:5|11:0)|無量|停損加量能' | head -40; done; true"
+ ]
+}
+
+切分支前把擋路的未版控檔搬到 /home/redwi/bt/untracked_bak/20261130_210533
+stock-logic main e4465227
+
+$ cd /mnt/c/Yuanta/bridge && cat VERSION; ls log | tail -8; for f in $(ls -t log/*2026-11-30* 2>/dev/null | head -6); do echo "== $f"; grep -a -E '自動更新|VERSION|版本|6919|無量|停損加量能' "$f" | grep -a -E '自動更新|版本|6919 .*(10:4|10:5|11:0)|無量|停損加量能' | head -40; done; true
+202611301648
+engine_2026-11-24.log
+engine_2026-11-25.log
+engine_2026-11-26.log
+engine_2026-11-27.log
+engine_2026-11-30.log
+j1109.tgz
+j7test
+rp
+== log/bridge_2026-11-30.log
+11-30 00:07:40 同步 Stock-database:更新 4 個檔(版本 b0426be)
+11-30 00:17:46 同步 Stock-database:更新 4 個檔(版本 b9c0d34)
+11-30 00:18:16 同步 Stock-logic:更新 35 個檔(版本 9272eb7)
+11-30 00:48:27 同步 Stock-database:更新 2 個檔(版本 9e992e0)
+11-30 01:08:35 同步 Stock-database:更新 1 個檔(版本 5acc649)
+11-30 01:58:52 同步 Stock-database:更新 1 個檔(版本 240756c)
+11-30 02:18:59 同步 Stock-database:更新 1 個檔(版本 3925396)
+11-30 02:49:10 同步 Stock-database:更新 3 個檔(版本 cb80287)
+11-30 03:19:20 同步 Stock-database:更新 2 個檔(版本 f4c8caf)
+11-30 04:49:52 同步 Stock-database:更新 3 個檔(版本 e329790)
+11-30 05:10:02 同步 Stock-database:更新 5 個檔(版本 be3397b)
+11-30 05:10:25 同步 Stock-logic:更新 37 個檔(版本 81c7180)
+11-30 06:40:55 同步 Stock-database:更新 2 個檔(版本 3ab9b73)
+11-30 08:21:31 同步 Stock-database:更新 2 個檔(版本 ee1e937)
+11-30 09:02:03 同步 Stock-logic:更新 35 個檔(版本 ff33605)
+11-30 09:31:02 [交易] 停損加量能:開(台指期量 ≥ 1 倍才停、無量續抱、硬停 4%)
+11-30 09:32:15 同步 Stock-database:更新 3 個檔(版本 26d7bab)
+11-30 09:42:21 同步 Stock-database:更新 2 個檔(版本 2c82608)
+11-30 09:52:28 同步 Stock-database:更新 5 個檔(版本 1ebfd29)
+11-30 10:12:36 同步 Stock-database:更新 1 個檔(版本 7505890)
+11-30 10:22:44 同步 Stock-database:更新 6 個檔(版本 caf37f7)
+11-30 10:32:54 同步 Stock-database:更新 6 個檔(版本 0fe11aa)
+11-30 10:33:47 [交易] 3702 碰到停損 81.0(現價 81.0)但台指期近 15 分量不到前 10 天平均 1 倍 → 無量反彈先不停,硬停 82.6
+11-30 10:43:02 同步 Stock-database:更新 5 個檔(版本 90baf07)
+11-30 10:52:40 [交易] 6919 碰到停損 63.4(現價 63.4)但台指期近 15 分量不到前 10 天平均 1 倍 → 無量反彈先不停,硬停 64.4
+11-30 11:03:17 同步 Stock-database:更新 5 個檔(版本 4a7ee06)
+11-30 11:03:20 同步 Lottery-database:更新 1 個檔(版本 ebcedeb)
+11-30 11:43:38 同步 Stock-database:更新 2 個檔(版本 3e72a10)
+11-30 13:34:34 同步 Stock-database:更新 2 個檔(版本 a2ff147)
+11-30 13:44:40 同步 Stock-logic:更新 1 個檔(版本 14c3998)
+11-30 13:50:02 自動更新:VERSION 202611292219 → 202611301039,下載中
+11-30 13:50:04 自動更新:固定抓提交 04f5771bb6
+11-30 13:50:16 自動更新:17 個檔全部換成 202611301039,重新啟動
+11-30 13:51:22 同步 Stock-database:更新 1 個檔(版本 04f5771)
+11-30 14:21:39 同步 Stock-database:更新 3 個檔(版本 f1a875b)
+11-30 14:45:29 同步 Stock-database:更新 426 個檔(版本 2563c01)
+11-30 14:55:35 同步 Stock-database:更新 1 個檔(版本 80acc12)
+11-30 15:35:56 同步 Stock-database:更新 3 個檔(版本 f6febdd)
+11-30 15:46:04 同步 Stock-database:更新 3 個檔(版本 e03f4be)
+11-30 15:46:21 同步 Stock-logic:更新 29 個檔(版本 6cf74e8)
+== log/engine_2026-11-30.log
+08:30:11 規則版本 (開工) → 9558c979
+08:31:58 停損加量能:開 1:15:4;⑥ 加量能:開 2:15(寫 iron_flags.json 給中繼)
+10:53:06 [通知] loss   10:53 ⚠⚠ 康霈* 6919 停損 -1.8% 立即平倉 | 10:52 做空 09:30 進 62.30 → 現價 63.40 · 4張 · 判七
+(結束碼 0,0 秒)
+
