@@ -5,6 +5,7 @@
   自己的 App 用 owner 鑰匙經 Worker 載入 judge.js;看盤版(viewer.html)沒有。交接先讀 交接說明.md。
   ★ 2026-11-03 20:01 使用者「現在所有圖完善 鎖定 不可修改」:K 線圖 / 指標二 / 乖離圖 / 壓力圖 / 漲跌圖 / 轉折圖(含價格刻度、十字線、資訊列、縮放、切換箭頭、線色)全部鎖定,使用者明確說「解鎖」或「改」才可以動;改別的功能也不可以影響到圖(交接說明.md 規矩 8)。
   變更紀錄(2026-10-29 搬家以後,只寫畫面 / 功能,規則細節寫在 Stock-logic):
+  · 2026-11-30 21:26 設定最下面四顆按鈕(主導$ / 能買幾張 / 只買1張 / 分級縮)重新對齊上面四欄:對齊基準改成第一列最右邊的多空上限(使用者「第四列 四個 沒有與上面對齊」)
   · 2026-11-30 21:14 設定滾輪換位置:多空上限 → 第一列第四個、手續折扣 → 第二列第三個(第二排底色跟著)、投資金額 → 第三列第三個(使用者「先畫」→「對 改」)
   · 2026-11-30 21:05 虛擬 / 主導$ 分流日 11/30 → 12/01(使用者「重寫虛擬與主導$ 明天再分流」;判別式聊天照 11/30 新規則重寫 36 天 10/06~11/30 340 筆 +1,481,163,0 輸天;虛擬固定 500 萬 / 每筆 25 萬 / 虧 2 萬停進、5 萬全平):手機舊快取清一次(mysh.rw 20261130v)
   · 2026-11-30 17:54 🔓→🔒 判別式部位被手動加碼 → 照原判別式管(停利 / 停損照原本 % 從新均價重算,移平照鐵律 ⑥),不再改元三;沒部位時的手動進場才是元三(使用者「判七2做空 加碼判七2的股票 則加碼也受判七2管束而非判三」→「改」)。加碼卡結尾改原判別式;App 只有舊版「加碼改元三」才藏原判別式出場卡 / 用成交補平倉卡;元大成交蓋卡片時加碼卡不算另一筆、張數不重複加
@@ -697,7 +698,7 @@ try{ if (localStorage.getItem('mysh.rw') !== '20261130v'){ ['mysh.backfill', 'my
   }catch(_){}
 }catch(e){} })();
 </script>
-  <meta name="app-build" content="202611302123">   <!-- 網頁版本戳(年月日時分);App 用它判斷下載的網頁是不是比內建的舊 -->
+  <meta name="app-build" content="202611302127">   <!-- 網頁版本戳(年月日時分);App 用它判斷下載的網頁是不是比內建的舊 -->
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="theme-color" content="#12151C">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -3733,7 +3734,7 @@ const acctFit = b => { try{ const sp = b.firstElementChild; if (!sp) return; sp.
 window.acctFit = acctFit;
 const acctAlign = () => { try{ const r = document.getElementById('acctRow'), ws = r && r.parentElement; if (!r || !ws) return;
   const tb = e => { const rg = document.createRange(); rg.selectNodeContents(e); return rg.getBoundingClientRect(); };
-  const pm = ws.classList.contains('pmode'), L = tb(document.querySelector(pm ? '#pwAmt .lbl' : '#loWheel .lbl')), R = tb(document.querySelector(pm ? '#pwKill .lbl' : '#amtWheel .lbl')), W = ws.getBoundingClientRect();
+  const pm = ws.classList.contains('pmode'), L = tb(document.querySelector(pm ? '#pwAmt .lbl' : '#loWheel .lbl')), R = tb(document.querySelector(pm ? '#pwKill .lbl' : '#capWheel .lbl'))   /* 2026-11-30 21:26 使用者「第四列 四個 沒有與上面對齊」:第一列最右邊改成多空上限 */, W = ws.getBoundingClientRect();
   if (!(R.right > L.left)) return; r.style.marginLeft = (L.left - W.left - 6) + 'px'; r.style.width = (R.right - L.left) + 'px'; }catch(e){} };
 const lotEditable = () => !window.VIEWER && capRole() === 'master' && !inSession() && SET_ACCT !== '__virt';
 function acctUI(){
