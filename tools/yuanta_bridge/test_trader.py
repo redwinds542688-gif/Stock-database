@@ -2021,3 +2021,24 @@ _th.on_report(51, "A0001", 0, 1000, 50.0); _ph = _th.positions["6269"]
 for _x in (49.4, 50.0): _th.on_tick("6269", _x)
 ok(_ph["state"] == HOLDING, _ph)                                 # 不是七2 / 六4 不套
 print("七2 / 六4 浮平 1:100(中繼即時)OK")
+
+# 2026-11-30 中環 2323:判別式部位被手動加碼改元三 → real_ent.json 標 man(引擎看到就不再發原判別式的停利停損通知)
+import json
+_tm30, _gm30 = mk(); _tm30.re_file = tmp / "re_man30.json"
+_pm = {"code": "2323", "dir": -1, "entry": 11.25, "t0": "09:31", "judge": "判七"}; _tm30.real_ent_save(_pm)
+_pm.update({"judge0": "判七", "judge": "元三", "entry": 11.26, "sl": 11.75, "tp": 10.9}); _tm30.real_ent_save(_pm)
+_rm = list(json.loads(_tm30.re_file.read_text(encoding="utf-8")).values())[0]["2323"]
+ok(len(_rm) == 1 and _rm[0].get("man") == 1 and _rm[0]["e"] == 11.26 and _rm[0]["sl"] == 11.75, _rm)
+print("手動加碼改元三 → real_ent man OK")
+
+# 2026-11-30 使用者「同這種 又重新接上k也不用通知」:持倉缺即時價,但證交所確認這段沒成交(冷門股)→ 不推缺價、恢復也不推;證交所沒確認照舊推
+at(9, 50)
+for _qz in (True, False):
+    _tq, _gq = mk(); _tq.on_tick("2377", 120.0); _tq.step([sig(f"qz{_qz}", "short", "微星 2377 做空進場 120.00", "09:31 空 極端 · 停利 115.20 停損 122.40 · 1張 · 極端日 +3.1% · 判七")])
+    _tq.on_report(51, "A0001", 0, 1000, 120.0); _tq.alerts.clear()
+    at(9, 53)
+    if _qz: _tq.mis_quiet("2377", "09:49:58")
+    _tq.data_watch(force=True)
+    ok((not any("即時價" in a for a in _tq.alerts)) if _qz else any("即時價" in a for a in _tq.alerts), _qz, _tq.alerts)
+    at(9, 50)
+print("沒成交(證交所確認)不推缺價 OK")

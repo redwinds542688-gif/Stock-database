@@ -25,7 +25,7 @@
   python engine.py --replay 2026-10-29 [代碼,…] [--dry]   # 用那天的資料逐分鐘回放,印出會發的通知(--dry 不推);和雲端紀錄對照用
                                             # 盤中引擎在跑時要回放:另外設 ENGINE_DIR=別的資料夾(同一個資料夾有鎖,兩個不能同時跑)
 """
-import os, sys, io, re, json, time, csv, glob, hashlib, urllib.request, urllib.error, datetime as dt, runpy, contextlib, threading
+import os, sys, io, re, json, time, csv, glob, hashlib, math, urllib.request, urllib.error, datetime as dt, runpy, contextlib, threading
 from pathlib import Path
 from multiprocessing import Pool
 
@@ -388,6 +388,21 @@ def latest_bar(bars, last=""):
 
 
 _WT_OLD = {}
+_TC = {}   # 2026-11-30 相關度排序用:代碼 → {分鐘: 收盤}(今天、已收完的 K;write_today 順手記)
+
+
+def corr60(code, t, ix):
+    """2026-11-30 14:14 🔓→🔒 使用者「解鎖 改」:同一分鐘多檔訊號 → 和加權走勢相關度高的先發 / 先拿額度(Stock-logic backtest/tools/alloc.py corr60 同一套):
+       訊號那分鐘之前(09:00 起)最近 60 根 1 分 K 收盤報酬 vs 加權 1 分報酬 的皮爾森相關;少於 15 根 / 缺資料 = 0;取到小數 2 位"""
+    m = _TC.get(str(code)) or {}
+    ts = sorted(x for x in ix if "09:00" <= x < str(t)[:5] and x in m)[-61:]
+    a = [m[y] / m[x] - 1 for x, y in zip(ts, ts[1:]) if m[x] > 0 and ix[x] > 0]; b = [ix[y] / ix[x] - 1 for x, y in zip(ts, ts[1:]) if m[x] > 0 and ix[x] > 0]
+    n = len(a)
+    if n < 15 or n != len(b): return 0.0
+    ma = sum(a) / n; mb = sum(b) / n; sa = math.sqrt(sum((x - ma) ** 2 for x in a)); sb = math.sqrt(sum((x - mb) ** 2 for x in b))
+    return round(sum((x - ma) * (y - mb) for x, y in zip(a, b)) / (sa * sb), 2) if sa and sb else 0.0
+
+
 def write_today(day, bars, upto=None, forming=None):
     """把今天的 K 併進 kline_yuanta/<code>/<本週>.csv(前幾天的列保留、今天的整段換掉);upto = 只到這分鐘(不含);
        forming = {code: [hm, o, h, l, c, v]} 正在形成的這一分鐘(即時價):模擬器要看到下一根才會判定前一根的訊號,手機用的就是正在形成的那根(2026-10-29 回放發現)"""
@@ -405,6 +420,7 @@ def write_today(day, bars, upto=None, forming=None):
             prev = "".join(f"{r['date']},{r['time']},{r['open']},{r['high']},{r['low']},{r['close']},{r['volume']}\n" for r in old)
             if prev: _WT_OLD[ck] = prev   # 檔案還沒有前幾天的(還沒抓歷史)不記,下次重讀
         out = ["date,time,open,high,low,close,volume\n", prev]
+        _TC[str(c)] = {r_[0]: float(r_[4]) for r_ in rows if not upto or r_[0] < upto}   # 2026-11-30 相關度排序(只用收完的 K)
         for hm, o, h, l, cl, v in sorted(rows):
             if upto and hm > upto: continue   # upto 那分鐘 = 正在形成的(forming),之後的不要
             if upto and hm == upto and not (forming and c in forming): continue
@@ -1311,6 +1327,7 @@ class Engine:
         self.entn = set()     # 2026-11-29 #45 現行判別式(六6 以外)今天已進場(不含超額)的 (rs, 代碼, 時間):六6 只在 ≤ J66SYS 筆時做;心跳 entN 給手機
         self.j65 = set()      # 2026-11-28 #36 六5 今天已進場的股票:一天最多 J65MAX 檔
         self.j64 = set()      # 2026-11-27 六4 今天已進場的股票:一天最多 J64MAX 檔
+        self.j72 = set()      # 2026-11-30 14:12 七2 今天已進場的股票:一天最多 J11MAX(8)檔
         self.j5 = set()       # 2026-11-05 判五今天已進場的股票:一天最多 J5MAX 檔
         self.j4 = set()       # 2026-10-31 判四今天已進場(推了、或雲端已有,超額的不算)的股票:一天最多 T4MAX 檔
         self._cq = []; self._cq_lock = threading.Lock(); self._cq_th = None   # 2026-11-20 雲端排隊(使用者「改1234」 2)
@@ -1331,7 +1348,7 @@ class Engine:
                 j = json.loads(self.state_f.read_text(encoding="utf-8"))
                 self.pos = {tuple(k.split("|")): v for k, v in j.get("pos", {}).items()}
                 self.emitted = set(tuple(x) for x in j.get("emitted", []))
-                self.j4 = set(j.get("j4", [])); self.j5 = set(j.get("j5", [])); self.j63 = set(j.get("j63", [])); self.j12 = set(j.get("j12", [])); self.j8 = set(j.get("j8", [])); self.j9 = set(j.get("j9", [])); self.j64 = set(j.get("j64", [])); self.j65 = set(j.get("j65", [])); self.j66 = set(j.get("j66", [])); self.entn = {tuple(x) for x in j.get("entn", [])}; self.vrv_at = j.get("vrv_at") or None
+                self.j4 = set(j.get("j4", [])); self.j5 = set(j.get("j5", [])); self.j63 = set(j.get("j63", [])); self.j12 = set(j.get("j12", [])); self.j8 = set(j.get("j8", [])); self.j9 = set(j.get("j9", [])); self.j64 = set(j.get("j64", [])); self.j72 = set(j.get("j72", [])); self.j65 = set(j.get("j65", [])); self.j66 = set(j.get("j66", [])); self.entn = {tuple(x) for x in j.get("entn", [])}; self.vrv_at = j.get("vrv_at") or None
                 self.drag = set(j.get("drag", []))
                 self.closed = j.get("closed", []); self.lat = j.get("lat", [])
                 self.emitted |= {(x[0], x[1], x[2]) for x in j.get("seen", []) if len(x) == 4 and x[3] == "entry"}   # 舊版狀態檔
@@ -1431,6 +1448,7 @@ class Engine:
         self.vrv_noshort = bool(getattr(rs_env, "IRON_VRV_NOSHORT", False))   # 2026-11-27 ⑨ 觸發後不開新空單(私人庫有才生效)
         self.j66max = int(getattr(rs_env, "JRSMAX", 0) or 0); self.j66sys = int(getattr(rs_env, "JRS_SYSMAX", J66SYS) if getattr(rs_env, "JRS_SYSMAX", None) is not None else J66SYS)   # 2026-11-29 #45 六6
         self.j65max = int(getattr(rs_env, "JPVMAX", 0) or 0)   # 2026-11-28 #36 六5 一天上限(私人庫 rs_env.JPVMAX)
+        self.j72max = int(getattr(rs_env, "J11MAX", 0) or 0)   # 2026-11-30 14:12 七2 一天最多 J11MAX(8)檔(私人庫有才限制)
         self.j64max = int(getattr(rs_env, "J64MAX", 0) or 0)   # 2026-11-27 六4:私人庫 rs_env 有 J64MAX(判別式聊天合進 main 後)才限制;舊版 = 不限
         self.j5max = int(getattr(rs_env, "J5MAX", J5MAX))   # 2026-11-05 判五一天上限(私人庫 rs_env.J5MAX;apply 裡沒有 rs_env 這個名字)
         self.br_rs = {"一", "一2", "二", "五", "六", "六3", "八", "九", "十", "三2", "六5"}   # 2026-11-28 #36 六5 看寬度(PVBR)   # 2026-11-21 使用者「B」:看寬度 / 名單平均的判別式
@@ -1490,7 +1508,7 @@ class Engine:
 
     def save(self):
         if not self.state_f: return
-        try: write_atomic(self.state_f, json.dumps({"emitted": sorted(self.emitted), "j4": sorted(self.j4), "j5": sorted(self.j5), "j63": sorted(getattr(self, "j63", set())), "j12": sorted(getattr(self, "j12", set())), "j8": sorted(getattr(self, "j8", set())), "j9": sorted(getattr(self, "j9", set())), "j64": sorted(getattr(self, "j64", set())), "j65": sorted(getattr(self, "j65", set())), "j66": sorted(getattr(self, "j66", set())), "entn": sorted(getattr(self, "entn", set())), "vrv_at": getattr(self, "vrv_at", None), "drag": sorted(self.drag), "closed": self.closed, "lat": self.lat, "pos": {"|".join(k): v for k, v in self.pos.items()}, "ver": RULES["ver"]}, ensure_ascii=False))
+        try: write_atomic(self.state_f, json.dumps({"emitted": sorted(self.emitted), "j4": sorted(self.j4), "j5": sorted(self.j5), "j63": sorted(getattr(self, "j63", set())), "j12": sorted(getattr(self, "j12", set())), "j8": sorted(getattr(self, "j8", set())), "j9": sorted(getattr(self, "j9", set())), "j64": sorted(getattr(self, "j64", set())), "j72": sorted(getattr(self, "j72", set())), "j65": sorted(getattr(self, "j65", set())), "j66": sorted(getattr(self, "j66", set())), "entn": sorted(getattr(self, "entn", set())), "vrv_at": getattr(self, "vrv_at", None), "drag": sorted(self.drag), "closed": self.closed, "lat": self.lat, "pos": {"|".join(k): v for k, v in self.pos.items()}, "ver": RULES["ver"]}, ensure_ascii=False))
         except Exception as e: log("!! 狀態檔寫不進去", e)
 
     def push(self, it):
@@ -1656,6 +1674,7 @@ class Engine:
                 if mc and rs == "五" and not re.search(r"·\s*超額\s*·", it.get("body", "")): self.j5.add(mc.group(1))
                 if mc and rs == "八" and not re.search(r"·\s*超額\s*·", it.get("body", "")): self.j8.add(mc.group(1))   # 2026-11-14 判八一天上限從雲端接回
                 if mc and rs == "六4" and not re.search(r"·\s*超額\s*·", it.get("body", "")): self.j64.add(mc.group(1))
+                if mc and rs == "七2" and not re.search(r"·\s*超額\s*·", it.get("body", "")): self.__dict__.setdefault("j72", set()).add(mc.group(1))   # 2026-11-30 七2 一天 8 檔
                 if mc and rs == "六6" and not re.search(r"·\s*超額\s*·", it.get("body", "")): self.__dict__.setdefault("j66", set()).add(mc.group(1))   # 2026-11-29 #45
                 if mc and mt and rs != "六6" and not re.search(r"·\s*超額\s*·", it.get("body", "")): self.__dict__.setdefault("entn", set()).add((rs, mc.group(1), mt.group(1)))   # 2026-11-29 #45 現行已進筆數從雲端接回
                 if mc and rs == "六5" and not re.search(r"·\s*超額\s*·", it.get("body", "")): self.j65.add(mc.group(1))   # 2026-11-28 #36   # 2026-11-27 六4 一天上限從雲端接回
@@ -1694,6 +1713,11 @@ class Engine:
         nm = self.names.get(code, code); j = JUDGE[rs]
         pl = (ex - p["px"]) / p["px"] * 100 * p["side"]; plTxt = f" {pl:+.1f}%"
         side = "做多" if p["side"] > 0 else "做空"; frm = f"{side} {p['t']} 進 {p['px']:.2f} → "
+        if not p.get("fc") and not p.get("over"):   # 2026-11-30 中環 2323(使用者「加碼一張後並沒有更改 11.50 點位」):判別式部位被手動加碼、中繼改元三接管(real_ent man)
+            try:   #   → 這筆原判別式的平倉通知標「· 已強平 ·」(和強平過一樣:永久版 App 不顯示不響、中繼不理、看盤版照常),中繼照元三自己的停利停損管
+                if any(int(r.get("man") or 0) and int(r.get("d") or 0) == int(p["side"]) for r in self.real_ent().get(code, [])):
+                    p["fc"] = 1; log(f"{j} {code} 已被手動加碼改元三(中繼接管)→ 原判別式的平倉通知只給看盤版")
+            except Exception: pass
         if not phantom and "反轉平" in str(why) and (not getattr(self, "vrv_at", None) or tm < self.vrv_at):   # 2026-11-27 使用者「解鎖 改」:⑨ 觸發 → 當天之後不開新空單
             self.vrv_at = tm; log(f"⑨ 反轉平 {tm} 觸發 → 今天之後不再開新空單(私人庫 rs_env IRON_VRV_NOSHORT 開著才擋,現在 {'開' if getattr(self, 'vrv_noshort', False) else '關'})")
         if phantom:   # 2026-10-29 稽核 #2:已推的進場在重算裡不見了(形成中那根變了)→ 一定要叫中繼平掉,不然部位沒人管
@@ -1710,10 +1734,32 @@ class Engine:
         if y: it["prev"] = y
         ok = self.push(it)
         if ok:   # 2026-11-10 15:01(實際時間)使用者「金額對不上」(明細虛擬 +4,934、檢討 +2,961):「訊號重算消失」的平倉(群創 +1,260、富喬 +713)明細有算、檢討沒算 → 一起算進檢討
-            try: self.closed.append({"rs": j, "code": code, "name": nm, "side": p["side"], "t": p["t"], "e": p["px"], "xt": tm, "x": ex, "lots": p.get("lots") or 1, "over": bool(p.get("over")), "why": "訊號消失" if phantom else exit_text(why)})
+            try: self.closed.append({"rs": j, "code": code, "name": nm, "side": p["side"], "t": p["t"], "e": p["px"], "xt": tm, "x": ex, "lots": int(p.get("vlots", p.get("lots") or 1)), "nofund": not p.get("over") and int(p.get("vlots", p.get("lots") or 1)) < 1, "over": bool(p.get("over")), "why": "訊號消失" if phantom else exit_text(why)})
             except Exception: pass
             threading.Thread(target=self.push_vdone, daemon=True).start()   # 2026-11-13 雲端虛擬明細(唯一來源)
         return ok
+
+    def vfund_lots(self, code, side, px, over):
+        """2026-11-30 11:39 使用者「虛擬也要受500萬限制」:虛擬張數照回測 alloc 同一套額度(Stock-logic backtest/tools/alloc.py alloc):
+           額度 = 500 萬 − 今天累計成交(進場金額 + 已平倉出場金額)− 持倉漲停預留(張數 × 昨收漲停價 × 1000);
+           每張用 委託價(進場價讓 2 檔)+ 漲停價;張數 = 分級(照 max(進場價, 委託價))縮到放得下;1 張都放不下 / 超額 = 0(虛擬不算)"""
+        if over: return 0
+        try:
+            def _tk(v): return 0.01 if v < 10 else 0.05 if v < 50 else 0.1 if v < 100 else 0.5 if v < 500 else 1 if v < 1000 else 5
+            def _lu(c, e):
+                y = float(self.prev.get(c) or e); x = y * 1.1; t = _tk(x); return math.floor(x / t + 1e-9) * t
+            P = float(px)
+            for _ in range(2): P = round(P + _tk(P) if side > 0 else P - _tk(P - 1e-9), 2)
+            lots = lots_mode(max(float(px), P), self.cap)[0]
+            amt = sum((float(c["e"]) + float(c["x"])) * int(c.get("vlots", c.get("lots") or 0)) * 1000 for c in self.closed if not c.get("over") and not c.get("nofund"))
+            opn = [(c_, q) for (r_, c_), q in self.pos.items() if not q.get("over") and int(q.get("vlots", q.get("lots") or 0)) > 0]
+            amt += sum(float(q["px"]) * int(q.get("vlots", q.get("lots") or 0)) * 1000 for c_, q in opn)
+            hold = sum(int(q.get("vlots", q.get("lots") or 0)) * _lu(c_, float(q["px"])) * 1000 for c_, q in opn)
+            tot = _f(re.sub(r"[^\d.]", "", str(CLOUD_SET.get("amt", ""))), 0) * 10000 or 5000000.0
+            fit = int((min(tot, 5000000.0) - amt - hold) // ((P + _lu(code, float(px))) * 1000))
+            return max(0, min(int(lots), fit))
+        except Exception as e:
+            log("虛擬額度算不出來(照通知張數)", repr(e)[:80]); return lots_mode(px, self.cap)[0]
 
     @staticmethod
     def raw123(rows, i, d):
@@ -1740,7 +1786,7 @@ class Engine:
            手機 / 電腦版的虛擬明細、燈號、監控區已交易都讀這一份,不再自己算(fin = 收盤後最後一份)"""
         if self.dry: return
         try:
-            L = [{**c, "net": vnet(c["side"], float(c["e"]), float(c["x"]), int(c["lots"]))} for c in list(self.closed) if not c.get("over")]
+            L = [{**c, "net": vnet(c["side"], float(c["e"]), float(c["x"]), int(c["lots"]))} for c in list(self.closed) if not c.get("over") and not c.get("nofund")]   # 2026-11-30 額度放不下的不算
             r = http(worker_url("vdone=push"), {"d": self.day, "list": L, "fin": bool(fin)}, key=True)
             if not r.get("ok"): log("[虛擬明細] 推雲端被拒", r)
         except Exception as e: log("[虛擬明細] 推雲端失敗", repr(e))
@@ -1750,7 +1796,7 @@ class Engine:
         net = vnet
         L = []; L7 = []; L6 = []   # 2026-11-09 觀察版判七另外算 → 15:28 判七解凍上線,和其他判別式一起算(L7 留空);2026-11-10 觀察版判六另外算(L6)
         for c in self.closed:
-            if c.get("over"): continue
+            if c.get("over") or c.get("nofund"): continue   # 2026-11-30 虛擬 500 萬額度放不下的不算
             L.append({**c, "net": net(c["side"], float(c["e"]), float(c["x"]), int(c["lots"]))})   # 2026-11-11 00:20 判六上線:和其他判別式一起算(L6 留空)
         byj = {}
         for c in L:
@@ -1855,11 +1901,14 @@ class Engine:
             try:   # 2026-11-07 收盤檢討:進場通知比訊號那根 K 收完晚幾秒
                 n_ = now_tw(); self.lat.append(round((n_.hour * 3600 + n_.minute * 60 + n_.second) - (int(tm[:2]) * 3600 + int(tm[3:5]) * 60 + 60)))
             except Exception: pass
-            self.pos[(rs, code)] = {"side": d["side"], "t": tm, "px": px, "lots": qty, "text": d["text"], "over": over, "tp": round(tp, 2), "sl": round(sl, 2), "ver": RULES.get("ver", "")}   # 2026-11-10 記停利 / 停損 / 規則版本(訊號因資料微調消失時續抱用)
+            _vl = self.vfund_lots(code, d["side"], px, over)   # 2026-11-30 虛擬也受 500 萬額度
+            if not over and _vl < 1: log(f"{JUDGE.get(rs, rs)} {code} {tm} 虛擬:今天 500 萬額度放不下 → 虛擬不算(通知照發)")
+            self.pos[(rs, code)] = {"side": d["side"], "t": tm, "px": px, "lots": qty, "vlots": _vl, "text": d["text"], "over": over, "tp": round(tp, 2), "sl": round(sl, 2), "ver": RULES.get("ver", "")}   # 2026-11-10 記停利 / 停損 / 規則版本(訊號因資料微調消失時續抱用)
             if rs == "四" and not over: self.j4.add(code)
             if rs == "五" and not over: self.j5.add(code)
             if rs == "八" and not over: self.j8.add(code)
             if rs == "六4" and not over: self.j64.add(code)
+            if rs == "七2" and not over: self.__dict__.setdefault("j72", set()).add(code)   # 2026-11-30 七2 一天 8 檔
             if rs == "六5" and not over: self.j65.add(code)   # 2026-11-28 #36
             if rs == "六6" and not over: self.__dict__.setdefault("j66", set()).add(code)   # 2026-11-29 #45
             if rs != "六6" and not over: self.__dict__.setdefault("entn", set()).add((rs, code, tm))   # 2026-11-29 #45 現行判別式今天已進(六6 只在 ≤ J66SYS 筆時做)
@@ -1876,7 +1925,7 @@ class Engine:
         # 2026-11-07 19:52 使用者「加速 程式運行跟進場訊息」:不可能再發進場、也沒持倉的不算 —— 強平過的股票;判四 / 判五今天檔數已滿、又不是已進過的股票
         #   (對帳那邊本來就不會發,算了也白算);ENGINE_SKIP_IDLE=0 全部照算
         skip_on = CFG.get("ENGINE_SKIP_IDLE", "1") == "1"
-        full = {"四": len(self.j4) >= int(_f(self.envs.get("四", {}).get("T4MAX"), T4MAX)), "五": len(self.j5) >= getattr(self, "j5max", J5MAX), "六3": len(self.j63) >= getattr(self, "j63max", J63MAX), "一2": len(getattr(self, "j12", set())) >= getattr(self, "j12max", J12MAX), "八": len(getattr(self, "j8", set())) >= getattr(self, "j8max", J8MAX), "九": len(getattr(self, "j9", set())) >= getattr(self, "j9max", J9MAX), "六4": getattr(self, "j64max", 0) > 0 and len(getattr(self, "j64", set())) >= self.j64max, "六5": getattr(self, "j65max", 0) > 0 and len(getattr(self, "j65", set())) >= self.j65max, "六6": getattr(self, "j66max", 0) > 0 and len(getattr(self, "j66", set())) >= self.j66max}
+        full = {"四": len(self.j4) >= int(_f(self.envs.get("四", {}).get("T4MAX"), T4MAX)), "五": len(self.j5) >= getattr(self, "j5max", J5MAX), "六3": len(self.j63) >= getattr(self, "j63max", J63MAX), "一2": len(getattr(self, "j12", set())) >= getattr(self, "j12max", J12MAX), "八": len(getattr(self, "j8", set())) >= getattr(self, "j8max", J8MAX), "九": len(getattr(self, "j9", set())) >= getattr(self, "j9max", J9MAX), "六4": getattr(self, "j64max", 0) > 0 and len(getattr(self, "j64", set())) >= self.j64max, "六5": getattr(self, "j65max", 0) > 0 and len(getattr(self, "j65", set())) >= self.j65max, "六6": getattr(self, "j66max", 0) > 0 and len(getattr(self, "j66", set())) >= self.j66max, "七2": getattr(self, "j72max", 0) > 0 and len(getattr(self, "j72", set())) >= self.j72max}
         pri = list(getattr(self, "rs_pri", None) or RS_PRIORITY)
         for rs in sorted(RS_ALL, key=lambda x: pri.index(x) if x in pri else 99):   # 2026-11-10 同一分鐘同一檔:勝率高的判別式先算、先發
             e_ = self.envs.get(rs); gone = e_ is None
@@ -1906,7 +1955,7 @@ class Engine:
             for c in self.codes:
                 if only is not None and (rs, c) not in only: continue
                 if (idle or gone) and (rs, c) not in self.pos: continue
-                if skip_on and only is None and (rs, c) not in self.pos and (c in self.fclosed or (full.get(rs) and c not in (self.j4 if rs == "四" else self.j63 if rs == "六3" else self.j12 if rs == "一2" else self.j8 if rs == "八" else self.j9 if rs == "九" else self.j64 if rs == "六4" else self.j65 if rs == "六5" else getattr(self, "j66", set()) if rs == "六6" else self.j5))): continue
+                if skip_on and only is None and (rs, c) not in self.pos and (c in self.fclosed or (full.get(rs) and c not in (self.j4 if rs == "四" else self.j63 if rs == "六3" else self.j12 if rs == "一2" else self.j8 if rs == "八" else self.j9 if rs == "九" else self.j64 if rs == "六4" else self.j65 if rs == "六5" else getattr(self, "j66", set()) if rs == "六6" else getattr(self, "j72", set()) if rs == "七2" else self.j5))): continue
                 # 2026-11-10 13:35(實際時間)使用者「修」:今天還沒有任何成交(元大第一根 K 還沒出來,例:11/10 中華電 2412、3605 09:02 才第一筆)的股票先不算 ——
                 #   原本模擬器找不到今天的 K 會退到 Yahoo 備用檔(引擎沒有)→ FileNotFoundError,log 出現假的「錯誤 14/462」;沒成交本來就不會有訊號
                 if self.last_hm and c not in self.last_hm and (rs, c) not in self.pos:
@@ -1937,11 +1986,14 @@ class Engine:
         except Exception: return {}
 
     def order12(self, it, upto):
-        """2026-11-21 判一急彈空(一2):同一輪會新進場的判一急彈空先留著,這輪其他結果交回完後,照(進場那根、量比大的先)交回(一天 5 檔名額給量比大的)"""
-        # 2026-11-21 使用者「全改」(檢查 E3):原本整個留到這輪最後 → 同一檔同一分鐘排在一2 後面的判別式(三 四 二 八 九 十…)反而先發、搶走這檔。
-        #   改成:交回結果裡碰到「排在一2 後面的判別式的新進場」時,先把留著的一2 照量比排好交回(新進場本來就照原本順序交回,見 _compute_group blocked)
-        pri = list(getattr(self, "rs_pri", None) or RS_PRIORITY); k12 = pri.index("一2") if "一2" in pri else len(pri)
+        """2026-11-30 14:14 🔓→🔒 使用者「解鎖 改」:同一輪會是新進場的結果先留著,這輪其他結果(平倉、沒訊號)照舊算完就交回;
+           這輪最後把新進場照 (進場那根, −和加權相關度 corr60, 判別式順序 RS_PRIORITY, 引擎計算順序, 代碼) 交回 —— 相關度高的先發、先拿額度 / 檔數名額
+           (Stock-logic alloc.py QK 同一套;原本只有判一急彈空 一2 照量比排、其他照計算順序,2026-11-21 版本見 git 歷史)"""
+        pri = list(getattr(self, "rs_pri", None) or RS_PRIORITY)
         rank = lambda rs: pri.index(rs) if rs in pri else len(pri) + 1
+        cidx = {c: i for i, c in enumerate(getattr(self, "codes", []) or [])}
+        try: ix = self.ix_map() or {}
+        except Exception: ix = {}
         buf = []
         def is_new(r):
             if r[3] or (r[1], r[0]) in self.pos: return None
@@ -1949,14 +2001,13 @@ class Engine:
                 tr, ot = sim_trades(parse_events(r[2], r[1]), upto); return (tr, ot) if ot is not None else None
             except Exception: return None
         for r in it:
-            if r[1] == "一2":
-                x = is_new(r)
-                if x: buf.append((x[1], -float((x[0][x[1]][0] or {}).get("vr") or 0), r)); continue
-            elif buf and rank(r[1]) > k12 and is_new(r):
-                for _, _, b in sorted(buf, key=lambda x: (x[0], x[1])): yield b
-                buf = []
+            x = is_new(r)
+            if x:
+                try: cr = corr60(r[0], x[1], ix)
+                except Exception: cr = 0.0
+                buf.append(((x[1], -cr, rank(r[1]), cidx.get(r[0], 99999), r[0]), r)); continue
             yield r
-        for _, _, r in sorted(buf, key=lambda x: (x[0], x[1])): yield r
+        for _, r in sorted(buf, key=lambda z: z[0]): yield r
 
     CAPPED = ("四", "五", "六3", "八", "九", "一2")   # 一天有檔數上限的判別式(2026-11-21 起所有判別式的新進場都照原本順序交回,見 blocked)
 
@@ -2110,6 +2161,8 @@ class Engine:
             self.emitted.add(ek); log(f"判六(強勢){code} {open_tm} 今天六6 已 {len(getattr(self, 'j66', set()))} 檔(到上限)→ 不發"); return n
         elif rs == "六5" and getattr(self, "j65max", 0) > 0 and code not in self.j65 and len(self.j65) >= self.j65max:   # 2026-11-28 #36 六5 一天最多 JPVMAX 檔、先到先做
             self.emitted.add(ek); log(f"判六(強回){code} {open_tm} 今天六5 已 {len(self.j65)} 檔(到上限)→ 不發"); return n
+        elif rs == "七2" and getattr(self, "j72max", 0) > 0 and code not in self.__dict__.setdefault("j72", set()) and len(self.j72) >= self.j72max:   # 2026-11-30 14:12 七2 一天最多 J11MAX 檔、先到先做(超額不佔)
+            self.emitted.add(ek); log(f"判七(極端){code} {open_tm} 今天七2 已 {len(self.j72)} 檔(到上限)→ 不發"); return n
         elif rs == "六4" and getattr(self, "j64max", 0) > 0 and code not in self.j64 and len(self.j64) >= self.j64max:   # 2026-11-27 六4 一天最多 J64MAX 檔、先到先做
             self.emitted.add(ek); log(f"判六(恐慌翻紅){code} {open_tm} 今天六4 已 {len(self.j64)} 檔(到上限)→ 不發"); return n
         elif rs == "八" and code not in self.j8 and len(self.j8) >= getattr(self, "j8max", J8MAX):   # 2026-11-14 判八一天最多 J8MAX 檔
@@ -2556,7 +2609,7 @@ class Engine:
         try: http(worker_url("engine=push"), {"d": self.day, "hm": now_tw().strftime("%H:%M"), "on": 1 if on else 0, "n": len(self.codes),
                                                "msg": (fl + " " if fl else "") + msg + f" 規則{RULES['ver']}", "ver": RULES["ver"], "stale": 1 if RULES["stale"] else 0, "vrv9": getattr(self, "vrv_at", None) or "",   # 2026-11-27 ⑨ 當天第一次反轉平時間(手機 vrv9At 讀)
                                                # 2026-11-21 使用者「改 1」:今天各有上限的判別式已進的股票(超額不算),手機在電腦在線 / 剛離線時以這份為準(Worker ?engine=get 的 caps)
-                                               "caps": {k: sorted(v) for k, v in (("四", self.j4), ("五", self.j5), ("六3", self.j63), ("八", getattr(self, "j8", set())), ("九", getattr(self, "j9", set())), ("一2", getattr(self, "j12", set())), ("六4", getattr(self, "j64", set())), ("六5", getattr(self, "j65", set())), ("六6", getattr(self, "j66", set())))}, "entN": len(getattr(self, "entn", set()))}, key=True, timeout=10)
+                                               "caps": {k: sorted(v) for k, v in (("四", self.j4), ("五", self.j5), ("六3", self.j63), ("八", getattr(self, "j8", set())), ("九", getattr(self, "j9", set())), ("一2", getattr(self, "j12", set())), ("六4", getattr(self, "j64", set())), ("六5", getattr(self, "j65", set())), ("六6", getattr(self, "j66", set())), ("七2", getattr(self, "j72", set())))}, "entN": len(getattr(self, "entn", set()))}, key=True, timeout=10)
         except Exception as e: log("心跳推不上", e)
 
 

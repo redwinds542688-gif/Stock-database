@@ -331,3 +331,26 @@ assert [(x[0], x[1]) for x in _ev72] == [("09:31", "entry"), ("10:05", "exit")] 
 _ev72b = E.parse_events("  09:31 判七2(極端日) 加權 +3.10% → 進場空 11.25 ×3張\n  10:12 創高平 出 11.30", "七2")
 assert _ev72b[1][0] == "10:12" and E.exit_text(_ev72b[1][2]["why"]) == "創高平"
 print("七2 浮平 / 創高平 出場通知 OK")
+
+# 2026-11-30 虛擬也受 500 萬額度(alloc 同一套):放不下 → 0 張(虛擬不算),縮張
+_ve = object.__new__(E.Engine); _ve.cap = 150000; _ve.prev = {"A": 50.0, "B": 50.0, "C": 50.0}; _ve.closed = []; _ve.pos = {}
+E.CLOUD_SET.clear(); E.CLOUD_SET["lot_mode"] = "3"
+assert _ve.vfund_lots("A", -1, 50.0, False) == 3
+assert _ve.vfund_lots("A", -1, 50.0, True) == 0   # 超額不算
+_ve.closed = [{"e": 600.0, "x": 600.0, "lots": 4}]   # 累計成交 480 萬 → 剩 20 萬:每張 (49.9 + 55) × 1000 → 1 張
+assert _ve.vfund_lots("B", -1, 50.0, False) == 1, _ve.vfund_lots("B", -1, 50.0, False)
+_ve.pos = {("七2", "C"): {"px": 50.0, "lots": 3, "vlots": 3}}   # 再開著 3 張(進場 15 萬 + 漲停預留 16.5 萬)→ 放不下
+assert _ve.vfund_lots("B", -1, 50.0, False) == 0
+E.CLOUD_SET.clear()
+print("虛擬 500 萬額度 OK")
+
+# 2026-11-30 中環 2323:中繼記手動接管(real_ent man)→ 原判別式的平倉通知標「· 已強平 ·」(永久版 App 不顯示、中繼不理)
+_me = object.__new__(E.Engine); _me.names = {}; _me.prev = {}; _me.day = "2026-11-30"; _me.closed = []; _me.dry = True; _me.sent_items = []
+_me.real_ent = lambda: {"2323": [{"d": -1, "e": 11.26, "t": "09:31", "man": 1}]}
+_me.push = lambda it: (_me.sent_items.append(it), True)[1]; _me.key_of = lambda c, t, r: "k"; _me.push_vdone = lambda fin=False: None
+_pp = {"side": -1, "t": "09:31", "px": 11.25, "lots": 22, "vlots": 3}
+_me.push_exit("七2", "2323", _pp, "10:24", 11.5, "停損 2%", "10:24")
+assert "· 已強平 ·" in _me.sent_items[-1]["body"] + " ", _me.sent_items[-1]
+_me.real_ent = lambda: {}; _pp2 = {"side": -1, "t": "09:31", "px": 11.25, "lots": 22, "vlots": 3}
+_me.push_exit("七2", "2324", _pp2, "10:24", 11.5, "停損 2%", "10:24"); assert "已強平" not in _me.sent_items[-1]["body"]
+print("手動接管 → 原判別式平倉通知只給看盤版 OK")

@@ -1671,6 +1671,7 @@ class Trader:
                 if p.get("tp"): p["tp"] = px_tick(p["entry"] * p["tp"] / e0, p["entry"])   # 2026-11-22 取到升降單位
                 if p.get("sl"): p["sl"] = self.cap_sl(p["code"], p["dir"], p["judge"], px_tick(p["entry"] * p["sl"] / e0, p["entry"]))
             self.log(f"[交易] {p['judge']} {code} 元大手動同方向成交 {lots} 張(委託 {order_no})→ 併進程式部位,共 {tot} 張 均價 {p['entry']:.2f} 停利 {p['tp']} 停損 {p['sl']}")
+            if p.get("judge0") and p.get("judge") in (MANUAL, FORCED): self.real_ent_save(p)   # 2026-11-30 中環 2323:告訴引擎這檔已手動接管(新均價 / 停利停損)
             if p.get("y3_card") and p.get("judge") == MANUAL:
                 # 2026-11-10 13:37(實際時間)使用者「改」:元三進場卡發出後同一張 / 另一張同方向又成交(友達 10:22 卡寫 2 張、實際 8 張)
                 #   → 用同一個鍵(同一分鐘 + 同標題去掉數字)重寫那張卡:總張數、新均價、新停利停損;Worker 同鍵覆蓋,不會多一張
@@ -2223,6 +2224,10 @@ class Trader:
                     self.ref_ask(code); cur.add((code, "昨收"))
                     self._miss_note(code, "昨收", f"② 離昨收 ±{mm:g}% 強平" + ("、手動 / 強制進場 ① 範圍檢查" if p.get("_iron_retry") else ""), ts, t900)
                 age = self.px_age(code)
+                if age is not None and age >= self.miss_s and ts - (getattr(self, "_quiet", {}).get(code) or 0) < 90:   # 2026-11-30 證交所確認這段沒成交(冷門股)→ 不推缺價、恢復也不推
+                    if getattr(self, "_quiet_noted", {}).get(code) != hm[:4]:
+                        self.__dict__.setdefault("_quiet_noted", {})[code] = hm[:4]; self.log(f"[交易] {code} 元大 {age:.0f} 秒沒逐筆,證交所確認這段沒有成交(不是斷線)→ 不推缺價通知")
+                    age = -1   # 不推
                 if age is None or age >= self.miss_s:
                     cur.add((code, "即時價"))
                     self._miss_note(code, "即時價", "停利 / 停損 / ② / ⑥ 移平 / ④ 總平(都要現價)", ts, t900, since=(ts - age) if age is not None else None,
@@ -3213,7 +3218,7 @@ class Trader:
            真實部位的元大成交均價記到 engine_data/real_ent.json(今天、代碼 → 方向 / 均價 / 成交時間 / 判別式),電腦引擎算鐵律 ④ 總平時用它;
            整天保留(平倉後也留著,引擎重算不會又退回訊號價);只是給引擎讀,中繼自己的平倉判斷不變"""
         try:
-            if not p.get("entry") or p.get("judge") in (MANUAL, FORCED): return
+            if not p.get("entry") or (p.get("judge") in (MANUAL, FORCED) and not p.get("judge0")): return   # 2026-11-30 判別式部位被手動加碼改元三(有 judge0)照記,標 man
             d = self.now().strftime("%Y-%m-%d"); f = self.re_file
             try: js = json.loads(f.read_text(encoding="utf-8")) if f.exists() else {}
             except Exception: js = {}
@@ -3224,9 +3229,12 @@ class Trader:
             dr, e, t = int(p["dir"]), round(float(p["entry"]), 4), (p.get("t0") or self.hm())[:5]
             m = lambda x: int(x[:2]) * 60 + int(x[3:5])
             hit = next((r for r in reversed(L) if r.get("d") == dr and r.get("t") and abs(m(t) - m(r["t"])) < 20), None)
+            man = 1 if p.get("judge") in (MANUAL, FORCED) and p.get("judge0") else 0   # 2026-11-30 中環 2323:手動加碼改元三 → 引擎 / 手機不再發原判別式的停利停損通知(中繼自己照元三管)
             if hit:
-                if hit.get("e") == e: return
+                if hit.get("e") == e and int(hit.get("man") or 0) == man and hit.get("sl") == p.get("sl"): return
                 hit["e"] = e; hit["j"] = p.get("judge")
+                if man: hit.update({"man": 1, "j0": p.get("judge0"), "sl": p.get("sl"), "tp": p.get("tp")})
+            elif man: L.append({"d": dr, "e": e, "t": t, "j": p.get("judge"), "man": 1, "j0": p.get("judge0"), "sl": p.get("sl"), "tp": p.get("tp")})
             else: L.append({"d": dr, "e": e, "t": t, "j": p.get("judge")})
             day[p["code"]] = L; f.parent.mkdir(parents=True, exist_ok=True); tmp = f.with_suffix(".tmp")
             tmp.write_text(json.dumps({d: day}, ensure_ascii=False), encoding="utf-8"); os.replace(tmp, f)
@@ -3382,6 +3390,11 @@ class Trader:
         if not last: return None, None
         try: return last, n_.replace(hour=int(last[:2]), minute=int(last[3:5]), second=0, microsecond=0).timestamp() + 120   # 下一根該寫好的時間(last 那根收完 + 1 分鐘)起算缺
         except Exception: return None, None
+
+    def mis_quiet(self, code, t=""):
+        """2026-11-30 中繼問證交所即時行情:有回應但沒有新成交(z = -)→ 記下確認時間(90 秒內缺價不推:冷門股真的沒交易,不是訂閱斷)"""
+        try: self.__dict__.setdefault("_quiet", {})[str(code)] = self.now().timestamp()
+        except Exception: pass
 
     def px_age(self, code):
         """2026-11-26 缺資料改擋:這檔最後一筆即時價是幾秒前(沒記過回 None)"""

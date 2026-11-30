@@ -1534,7 +1534,11 @@ class Bridge:
                 # 2026-11-26 使用者「全改」(稽核 10):只餵真的成交價;原本這 5 秒沒成交就用最佳買賣價中間(不是成交,可能誤觸停利停損 / ② / 移平)→ 拿掉,沒成交就不餵
                 if a.get("y") and not (self.quotes.meta.get(code) or {}).get("y"):
                     with self.quotes.lock: self.quotes.meta.setdefault(code, {"n": "", "ex": ex, "y": None})["y"] = float(a["y"])
-            except Exception: z = 0.0
+            except Exception: z = 0.0; a = {}
+            if not z > 0 and a and (a.get("t") or a.get("v")):   # 2026-11-30 使用者「同這種 又重新接上k也不用通知」:證交所有回應、這段時間沒有成交 → 是真的沒交易(不是斷線),告訴 trader 先不推缺價
+                try:
+                    if self.trader and hasattr(self.trader, "mis_quiet"): self.trader.mis_quiet(code, str(a.get("t") or ""))
+                except Exception: pass
             if z > 0:
                 if not g["noted"]: g["noted"] = True; log(f"[交易] !! {code} 持倉 {age if age < 999 else '一直'} 秒沒收到元大逐筆 → 改用證交所即時價盯(停利 / 停損 / ② / 移平照常)")
                 if self.trader: self.trader.on_tick(code, z)
@@ -2193,8 +2197,8 @@ class Bridge:
         if v and _cached: log(f"多空上限:雲端讀不到,用電腦存的最後一次 {v:,}(雲端恢復會再讀)")
         if v: self.trader.master_cap = v
         if v and not _cached: self.cap_ok_day = time.strftime("%Y-%m-%d", time.gmtime(time.time() + 8 * 3600))   # 2026-11-20:用電腦存的不算「今天讀到了」,雲端恢復還會再讀   # 2026-11-11 22:35 使用者「改 1 2 3 4 5」 4:讀到了(今天)
-        if self.trader.cap <= 0: return
-        if v and v != self.trader.cap:
+        # 2026-11-30 16:41 使用者原則「中繼必須服從主導機的設定」:原本 TRADE_CAP=0(固定張數)這裡就整段 return → 張數按鈕 / 投資金額 / 禁止入場 / 全部平倉也一起不跟;改成只有多空上限不動
+        if v and v != self.trader.cap and self.trader.cap > 0:
             log(f"多空上限 {self.trader.cap:,} → {v:,}(5861 主導機)"); self.trader.cap = v
         try:   # 2026-11-18 00:26 🔓→🔒 鐵律 ⑤(使用者「解鎖 改 都改」):主帳號的分級下單照主導機選的(App 設定:1 能買幾張 / 2 只買 1 張 / 3 分級縮;trader.lots_for 和夥伴同一套);沒設 = 1
             import trader as _tr
