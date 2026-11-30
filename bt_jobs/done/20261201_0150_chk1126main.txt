@@ -1,0 +1,33 @@
+完成 chk1126main|2026-12-01 02:08:16|耗時 2.9 分|stock-logic main 0b4fca9e|結果:桌面 bt_out/jobs/chk1126main/
+
+最後 150 行紀錄:
+工作 20261201_0150_chk1126main.json 開始 2026-12-01 02:05:26
+{
+ "name": "chk1126main",
+ "branch": "main",
+ "cwd": "backtest/tools",
+ "cmds": [
+  "git log --oneline -1; python3 mk_allsig.py | tail -1",
+  "cd ../chk && python3 phone_sim_cmp.py --rs 六 --live 2026-11-26 --pub $HOME/bt/Stock-database 2>&1 | tail -14"
+ ],
+ "outputs": [],
+ "timeout_min": 30
+}
+
+stock-logic main 0b4fca9e
+
+$ git log --oneline -1; python3 mk_allsig.py | tail -1
+0b4fca9e review:虛擬 2.5 萬停進重寫、主導$ real 15 萬版
+規則指紋 變了的判別式: (沒有)
+(結束碼 0,0 秒)
+
+$ cd ../chk && python3 phone_sim_cmp.py --rs 六 --live 2026-11-26 --pub $HOME/bt/Stock-database 2>&1 | tail -14
+手機 vs 模擬器 2026-11-26 (盤後實際資料)
+判六: 比 118 檔(模擬器 43 筆)不一樣 1
+⑧ 台指期 11-26:比 2172 個情況 不一樣 0
+判六 11-26 信昌電 6173
+  手機 進 ['10:39多', '11:00空'] 出 ['11:50', '13:20']
+  模擬 進 ['10:39多'] 出 ['13:20']
+合計 118 檔,不一樣 1
+(結束碼 0,168 秒)
+
