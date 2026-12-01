@@ -22,6 +22,16 @@ from trader import JUDGES_ALL, IRON_AMOUNT, IRON_CAP_MAX   # 自動當沖夥伴�
 from quotes import QuoteBook
 from http.server import ThreadingHTTPServer, BaseHTTPRequestHandler
 from urllib.parse import urlparse, parse_qs
+
+
+def replace_retry(tmp, dst, tries=8):
+    """2026-12-01 使用者「異常 修正」:Windows 上引擎 / 其他程式剛好在讀目標檔時 os.replace 會被拒(PermissionError / WinError 5、32;
+       12/01 加權 ix_live 寫檔失敗 4 次、台指期 10:11 PermissionError)→ 短暫重試(合計約 1.4 秒),還是不行才往外丟"""
+    for i in range(tries):
+        try: os.replace(tmp, dst); return
+        except PermissionError:
+            if i == tries - 1: raise
+            time.sleep(0.05 * (i + 1))
 # 2026-10-27 12:40 推 Worker 一整天 HTTP 403:Python 預設的連線身分「Python-urllib」可能被 Cloudflare 擋 → 所有連線一律帶一般瀏覽器的 User-Agent
 _op = urllib.request.build_opener()
 _op.addheaders = [("User-Agent", "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/130.0 Safari/537.36 YuantaBridge")]
@@ -859,7 +869,10 @@ class Bridge:
                 if b is None: bars[hm] = [px, px, px, px, 0]
                 else: b[1] = max(b[1], px); b[2] = min(b[2], px); b[3] = px
                 if not getattr(self, "_tf_ok", False): self._tf_ok = True; log(f"[台指期·期交所] 收得到:{best[0]} {hm} {px}")
-                self.fut_flush()
+                try: self.fut_flush()
+                except Exception as e:   # 2026-12-01 使用者「異常 修正」:寫檔失敗另外記(原本混在「抓不到」裡、第 2~29 次不記,10:11 之後寫沒寫成看不出來)
+                    self._tf_werr = getattr(self, "_tf_werr", 0) + 1
+                    if self._tf_werr in (1, 10) or self._tf_werr % 100 == 0: log(f"[台指期] 1 分 K 寫檔失敗(第 {self._tf_werr} 次,下一輪再寫)", repr(e)[:160])
             except Exception as e:
                 self._tf_err = getattr(self, "_tf_err", 0) + 1
                 if self._tf_err in (1, 30) or self._tf_err % 300 == 0: log(f"[台指期·期交所] 抓不到(第 {self._tf_err} 次)", repr(e)[:160])
@@ -933,7 +946,7 @@ class Bridge:
                 if getattr(self, "_yix_v", None): _ex["yv"] = dict(sorted(self._yix_v.items()))
                 if getattr(self, "_yix_vs", None): _ex["yvs"] = dict(sorted(self._yix_vs.items()))
             if getattr(self, "_ix_day", None) == day and getattr(self, "_ix_v", None): _ex["mv"] = dict(sorted(self._ix_v.items()))
-            tmp.write_text(json.dumps({"y": y, "m": dict(sorted(m.items())), "src": {"元大": len(ym), "證交所補": len(m) - len(ym)}, **_ex}, ensure_ascii=False), encoding="utf-8"); os.replace(tmp, f / f"{day}.json")
+            tmp.write_text(json.dumps({"y": y, "m": dict(sorted(m.items())), "src": {"元大": len(ym), "證交所補": len(m) - len(ym)}, **_ex}, ensure_ascii=False), encoding="utf-8"); replace_retry(tmp, f / f"{day}.json")
             try: self.ix_push(day)
             except Exception as e: log("[加權·元大] 推雲端失敗", repr(e)[:100])
             done = self.__dict__.setdefault("_ix_cmp", set())
@@ -974,7 +987,9 @@ class Bridge:
                 if self._ix_err in (1, 30) or self._ix_err % 300 == 0: log(f"[加權·證交所] 抓不到(第 {self._ix_err} 次)", repr(e)[:160])
             finally:
                 try: self.ix_write(n.strftime("%Y-%m-%d"))   # 2026-11-26 證交所抓不到也要把元大那份寫出去
-                except Exception as e: log("[加權] 寫檔失敗", e)
+                except Exception as e:
+                    self._ixw_err = getattr(self, "_ixw_err", 0) + 1
+                    if self._ixw_err in (1, 10) or self._ixw_err % 100 == 0: log(f"[加權] 寫檔失敗(第 {self._ixw_err} 次,重試後仍被拒,下一輪再寫)", e)
         threading.Thread(target=run, daemon=True).start()
 
     def fut_pick(self):
@@ -1029,7 +1044,7 @@ class Bridge:
             with open(tmp, "w", encoding="utf-8") as fh:
                 fh.write("date,time,open,high,low,close,volume\n")
                 for r in rows: fh.write(f"{day},{r[0]},{r[1]},{r[2]},{r[3]},{r[4]},{r[5]}\n")
-            os.replace(tmp, f / f"{day}.csv")
+            replace_retry(tmp, f / f"{day}.csv")
             # 2026-11-17 15:55 使用者「5 可以」(台指期資料拆開):合併那份照舊給引擎;另外各來源各存一份 + 每分鐘用哪個來源,出問題查得出是哪邊斷
             try:
                 sm = {hm: "接回" for hm in self._fut_old}
@@ -1057,14 +1072,14 @@ class Bridge:
             with open(tmp, "w", encoding="utf-8") as fh:
                 fh.write("date,time,open,high,low,close,volume\n")
                 for hm, v in rows: fh.write(f"{day},{hm}," + ",".join(str(x) for x in list(v)[:5]) + "\n")
-            os.replace(tmp, d / f"{day}_{nm}.csv")
+            replace_retry(tmp, d / f"{day}_{nm}.csv")
         rows = [(hm, w) for hm, w in sorted(smap.items()) if hm < cur]
         if rows:
             tmp = d / f"{day}_來源.csv.tmp"
             with open(tmp, "w", encoding="utf-8") as fh:
                 fh.write("date,time,src\n")
                 for hm, w in rows: fh.write(f"{day},{hm},{w}\n")
-            os.replace(tmp, d / f"{day}_來源.csv")
+            replace_retry(tmp, d / f"{day}_來源.csv")
 
     def fut_save(self, day):
         """收工:等到 13:46(台指期 13:45 收盤)→ 存本機 + 推 Worker 一次"""
@@ -1634,7 +1649,7 @@ class Bridge:
                     with open(f, encoding="utf-8") as fh: old = [r for r in __import__("csv").DictReader(fh) if r["date"] not in dd]
                 lines = ["date,time,open,high,low,close,volume\n"] + [f"{r['date']},{r['time']},{r['open']},{r['high']},{r['low']},{r['close']},{r['volume']}\n" for r in old]
                 for d in sorted(dd): lines += [f"{a},{b},{o},{h},{l},{c},{v}\n" for a, b, o, h, l, c, v in dd[d]]
-                tmp = f.with_suffix(".tmp"); tmp.write_text("".join(lines), encoding="utf-8"); os.replace(tmp, f)
+                tmp = f.with_suffix(".tmp"); tmp.write_text("".join(lines), encoding="utf-8"); replace_retry(tmp, f)
             prev_days = sorted(d for d in got if d < day); prev = got[prev_days[-1]][-1][5] if prev_days else (self.quotes.meta.get(code) or {}).get("y")
             try:   # 2026-11-26 使用者「鴻海 富喬 沒有漲跌幅」:臨時訂閱的股票報價沒有昨收 → 用前一天最後一根補(元大清盤參考價來了會蓋過)
                 # 2026-11-26 使用者「全改」(稽核 10):先問證交所的昨收(ensure_ref,mis 的 y 是真的參考價);問不到才用前一天最後一根 1 分 K 收盤
@@ -1663,7 +1678,7 @@ class Bridge:
             if xj.get("day") != day: xj = {"day": day, "codes": []}
             xj["codes"] = [s for s in xj["codes"] if s.get("code") != code] + [{"code": code, "name": name if name and name != code else code, "market": "tpex" if otc else "twse",
                            "close": prev, "prev": prev, "date": prev_days[-1] if prev_days else "", "daytrade": dtf, "short_first": sff, "extra": 1, "at": now_tw().strftime("%H:%M")}]
-            tmp = xf.with_suffix(".tmp"); tmp.write_text(json.dumps(xj, ensure_ascii=False), encoding="utf-8"); os.replace(tmp, xf)
+            tmp = xf.with_suffix(".tmp"); tmp.write_text(json.dumps(xj, ensure_ascii=False), encoding="utf-8"); replace_retry(tmp, xf)
             n_k = sum(len(r) for r in got.values())
             log(f"[名單外] {code} 加入今天的監控名單:補 {len(got)} 天 {n_k} 根元大 1 分 K(今天 {len(got.get(day, []))} 根),昨收 {prev}")
             threading.Thread(target=self.push_extra_k, args=(code, got), daemon=True).start()
@@ -2986,7 +3001,7 @@ class Bridge:
                         _rf = {c: m["yref"] for c, m in list(self.quotes.meta.items()) if m.get("yref")}
                         if _rf and _rf != getattr(self, "_ref_last", None):
                             self._ref_last = dict(_rf); _p = Path(os.environ.get("ENGINE_DIR", HERE / "engine_data")) / f"ref_{day}.json"
-                            _p.parent.mkdir(parents=True, exist_ok=True); _t = _p.with_suffix(".tmp"); _t.write_text(json.dumps(_rf), encoding="utf-8"); os.replace(_t, _p)
+                            _p.parent.mkdir(parents=True, exist_ok=True); _t = _p.with_suffix(".tmp"); _t.write_text(json.dumps(_rf), encoding="utf-8"); replace_retry(_t, _p)
                     except Exception as e: log("參考價寫檔失敗", e)
                     # 2026-11-12 22:06 使用者「那就改用元大參考價來算」:參考價也推一份到 Worker(?yref=push,變了才推、5 分鐘最多一次),14:30 存進 GitHub 給回測當昨收
                     try:
