@@ -1,0 +1,2 @@
+{"name": "yixvol", "branch": "main", "cwd": "backtest/tools", "timeout_min": 5,
+ "cmds": ["cd $HOME/bt/Stock-database && git pull -q origin main; python3 tools/probe/yixvol_cmp.py /mnt/c/Yuanta/bridge/engine_data/ix_live $HOME/bt/Stock-database/kline_index/MKTVOL; grep -h 'DealVol' /mnt/c/Yuanta/bridge/log/bridge_2026-1*.log 2>/dev/null | tail -5"]}
