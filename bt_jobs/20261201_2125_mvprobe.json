@@ -1,0 +1,2 @@
+{"name": "mvprobe", "branch": "main", "cwd": "backtest/tools", "timeout_min": 5,
+ "cmds": ["cd /mnt/c/Yuanta/bridge && ls engine_data/ix_live | tail -5 && python3 -c \"import json;j=json.load(open('engine_data/ix_live/2026-12-01.json',encoding='utf-8'));mv=j.get('mv') or {};ks=sorted(mv);print('mv 分鐘數',len(ks));[print(k,mv[k]) for k in ks[:5]+ks[25:35]+ks[-5:]]\"; ls kline_mktvol | tail -3"]}
