@@ -1,0 +1,20 @@
+{
+ "name": "mv63b",
+ "branch": "fix-1201-mv63",
+ "cwd": "backtest/tools",
+ "cmds": [
+  "git log --oneline -1; python3 mk_allsig.py | tail -1",
+  "for rs in 八 三2 十 七2 六3; do python3 allsig.py $rs 2>&1 | grep -v '^⚠' | tail -1 | cut -c1-60; done",
+  "python3 alloc.py 2>&1 | grep -v '^⚠' | tail -26",
+  "cd ../chk && python3 phone_sim_cmp.py --rs 七 --live 2026-12-01 --pub $HOME/bt/Stock-database 2>&1 | tail -14",
+  "cd ../chk && python3 phone_sim_cmp.py --rs 六 --live 2026-12-01 --pub $HOME/bt/Stock-database 2>&1 | tail -14",
+  "cd ../chk && python3 phone_sim_cmp.py --rs 十 --live 2026-12-01 --pub $HOME/bt/Stock-database 2>&1 | tail -14",
+  "cd ../chk && python3 phone_sim_cmp.py 2>&1 | tail -30"
+ ],
+ "outputs": [
+  "table/*.json",
+  "table/*.fp",
+  "../chk/phone_sim_proof/*.txt"
+ ],
+ "timeout_min": 300
+}
