@@ -992,6 +992,33 @@ class Bridge:
                     if self._ixw_err in (1, 10) or self._ixw_err % 100 == 0: log(f"[加權] 寫檔失敗(第 {self._ixw_err} 次,重試後仍被拒,下一輪再寫)", e)
         threading.Thread(target=run, daemon=True).start()
 
+    def mktvol_poll(self):
+        """2026-12-01 21:5x 判七2「大盤量比 < 0.95 不做」(使用者「二個都 解鎖 改」)要盤中大盤每分鐘量:MIS tse_t00 的 v 實測是空的,
+           改試證交所 MI_5MINS(每 5 秒委託成交統計,twse_mktvol.fetch 同一份格式)。09:01~13:35 每 60 秒抓今天一次,拿到就寫本機 kline_mktvol/<日期>.csv
+           (prefetch ④ 同一個資料夾、同格式);先當觀察:記錄盤中拿不拿得到、落後幾分鐘,不影響下單"""
+        if FAMILY or CFG.get("MKTVOL_LIVE", "1") != "1": return
+        n = now_tw(); hm = n.strftime("%H:%M")
+        if n.weekday() >= 5 or not ("09:01" <= hm <= "13:35") or time.time() - getattr(self, "_mv_at", 0) < 60: return
+        self._mv_at = time.time()
+        def run():
+            day = n.strftime("%Y-%m-%d")
+            try:
+                import twse_mktvol as M
+                rows = M.fetch(day)
+                if not rows:
+                    self._mv_none = getattr(self, "_mv_none", 0) + 1
+                    if self._mv_none in (1, 30) or self._mv_none % 60 == 0: log(f"[大盤量·盤中] 證交所 MI_5MINS 今天還沒有資料(第 {self._mv_none} 次)")
+                    return
+                d = HERE / "kline_mktvol"; d.mkdir(exist_ok=True)
+                txt = "time,vol,amt,trades,buy_n,buy_q,sell_n,sell_q,cum_vol,cum_amt\n" + "".join(",".join(str(x) for x in r) + "\n" for r in rows)
+                tmp = d / f".{day}.{threading.get_ident()}.tmp"; tmp.write_text(txt, encoding="utf-8"); os.replace(tmp, d / f"{day}.csv")
+                if not getattr(self, "_mv_ok", False) or n.minute % 10 == 0:
+                    self._mv_ok = True; log(f"[大盤量·盤中] MI_5MINS 收得到 {len(rows)} 分鐘,最後 {rows[-1][0]}(現在 {hm})")
+            except Exception as e:
+                self._mv_err = getattr(self, "_mv_err", 0) + 1
+                if self._mv_err in (1, 30) or self._mv_err % 60 == 0: log(f"[大盤量·盤中] 抓不到(第 {self._mv_err} 次)", repr(e)[:160])
+        threading.Thread(target=run, daemon=True).start()
+
     def fut_pick(self):
         """2026-11-17 16:13 使用者「哪一個穩定就固定哪一個 另外一個當備援」(11/17 TXFK6 / TXF1 逐筆一樣多,原本誰多用誰 → 來源一直跳):
            固定用近月明確代號(例 TXFK6,和期交所 TXFK6-F 同一個);它沒資料或比別的代號落後超過 2 分鐘 → 才改用別的代號(TXF1 等)"""
@@ -2919,6 +2946,8 @@ class Bridge:
                 try: self.fut_poll()   # ⑧ 備援 2:電腦直接問期交所台指期(每 10 秒,08:44~13:46)
                 except Exception: pass
                 try: self.ix_poll()   # 2026-11-18 21:05 加權指數直接問證交所(每 5 秒,09:00~13:31)
+                except Exception: pass
+                try: self.mktvol_poll()   # 2026-12-01 判七2 大盤量比:盤中試抓證交所每分鐘量(觀察)
                 except Exception: pass
                 if self.pending_sub:                                     # 手機強制進場的股票補訂閱(在主執行緒呼叫元大元件)
                     subs, self.pending_sub = self.pending_sub, []
