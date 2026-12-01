@@ -1,0 +1,107 @@
+完成 mv63|2026-12-01 22:58:55|耗時 68.5 分|stock-logic fix-1201-mv63 465949d8|結果:桌面 bt_out/jobs/mv63/
+
+最後 150 行紀錄:
+工作 mv63.json 開始 2026-12-01 21:50:31
+{
+ "name": "mv63",
+ "branch": "fix-1201-mv63",
+ "cwd": "backtest/tools",
+ "cmds": [
+  "git log --oneline -1; python3 mk_allsig.py | tail -1",
+  "for rs in 八 三2 十 七2 六3; do python3 allsig.py $rs 2>&1 | grep -v '^⚠' | tail -1 | cut -c1-60; done",
+  "python3 alloc.py 2>&1 | grep -v '^⚠' | tail -26",
+  "cd ../chk && python3 phone_sim_cmp.py --rs 七 --live 2026-12-01 --pub $HOME/bt/Stock-database 2>&1 | tail -14",
+  "cd ../chk && python3 phone_sim_cmp.py --rs 六 --live 2026-12-01 --pub $HOME/bt/Stock-database 2>&1 | tail -14",
+  "cd ../chk && python3 phone_sim_cmp.py --rs 十 --live 2026-12-01 --pub $HOME/bt/Stock-database 2>&1 | tail -14",
+  "cd ../chk && python3 phone_sim_cmp.py 2>&1 | tail -30"
+ ],
+ "outputs": [
+  "table/*.json",
+  "table/*.fp",
+  "../chk/phone_sim_proof/*.txt"
+ ],
+ "timeout_min": 300
+}
+
+stock-logic fix-1201-mv63 465949d8
+
+$ git log --oneline -1; python3 mk_allsig.py | tail -1
+465949d8 七2 大盤量比 < 0.95 不做(EXMVR,MKTVOL)、判六3 加權 − 09:30 < −1.5% 不追空(T63DX)— 使用者 12/01 21:1x「二個都 解鎖 改」
+規則指紋 變了的判別式: 六 六3 五 七 一 一2 三 三2 四 二 八 九 十 七2 七3 六4 六5 七4 衝回 九2 多D 九3 衝回2 跌3空 六6 六7
+(結束碼 0,0 秒)
+
+$ for rs in 八 三2 十 七2 六3; do python3 allsig.py $rs 2>&1 | grep -v '^⚠' | tail -1 | cut -c1-60; done
+八 檔天 130 版本 390 超出 0 → /home/redwi/bt/stock-logic/backtest/t
+三2 檔天 57 版本 173 超出 0 → /home/redwi/bt/stock-logic/backtest/t
+十 檔天 877 版本 8449 超出 0 → /home/redwi/bt/stock-logic/backtest/
+七2 檔天 100 版本 200 超出 0 → /home/redwi/bt/stock-logic/backtest/
+六3 檔天 130 版本 260 超出 0 → /home/redwi/bt/stock-logic/backtest/
+(結束碼 0,387 秒)
+
+$ python3 alloc.py 2>&1 | grep -v '^⚠' | tail -26
+現行 系統 440 筆 +936,438 金額勝率 91.4% 輸的天 2/37
+   (參考:進出各滑 1 檔 +749,951 金額勝率 86.5%)
+  判六     6 筆    +11,487  89.1%
+  判六3   44 筆    +84,983  92.1%
+  判五    12 筆    +23,780  98.4%
+  判七     9 筆    +24,130  98.9%
+  判一     2 筆       +634  70.2%
+  判一2   43 筆    +91,349  87.7%
+  判四    19 筆    +33,100  90.8%
+  判二    29 筆    +50,388  91.0%
+  判九    10 筆    +20,297  92.4%
+  判八    16 筆    +35,669  97.9%
+  判十    65 筆   +171,728  91.7%
+  判三    10 筆    +15,549  81.7%
+  判三2   30 筆    +54,930  96.9%
+  判七2   31 筆    +42,317  90.7%
+  判七3   66 筆   +185,049  91.9%
+  判六4    5 筆    +13,836  96.3%
+  判六5   15 筆    +21,549  86.7%
+  判六6   23 筆    +32,880  81.9%
+  判六7    5 筆    +22,783 100.0%
+總表範圍外(不確定) 0 []
+(結束碼 0,89 秒)
+
+$ cd ../chk && python3 phone_sim_cmp.py --rs 七 --live 2026-12-01 --pub $HOME/bt/Stock-database 2>&1 | tail -14
+手機 vs 模擬器 2026-12-01 (盤後實際資料)
+判七: 比 109 檔(模擬器 17 筆)不一樣 0
+⑧ 台指期 12-01:比 2172 個情況 不一樣 0
+合計 109 檔,不一樣 0
+(結束碼 0,158 秒)
+
+$ cd ../chk && python3 phone_sim_cmp.py --rs 六 --live 2026-12-01 --pub $HOME/bt/Stock-database 2>&1 | tail -14
+手機 vs 模擬器 2026-12-01 (盤後實際資料)
+判六: 比 109 檔(模擬器 23 筆)不一樣 0
+⑧ 台指期 12-01:比 2172 個情況 不一樣 0
+合計 109 檔,不一樣 0
+(結束碼 0,171 秒)
+
+$ cd ../chk && python3 phone_sim_cmp.py --rs 十 --live 2026-12-01 --pub $HOME/bt/Stock-database 2>&1 | tail -14
+手機 vs 模擬器 2026-12-01 (盤後實際資料)
+判十: 比 109 檔(模擬器 3 筆)不一樣 0
+⑧ 台指期 12-01:比 2172 個情況 不一樣 0
+合計 109 檔,不一樣 0
+(結束碼 0,143 秒)
+
+$ cd ../chk && python3 phone_sim_cmp.py 2>&1 | tail -30
+手機 vs 模擬器 2026-11-06,2026-11-10,2026-11-12 (d25 凍結資料)
+判一: 比 331 檔(模擬器 35 筆)不一樣 0
+判二: 比 331 檔(模擬器 11 筆)不一樣 0
+判三: 比 331 檔(模擬器 6 筆)不一樣 0
+判四: 比 331 檔(模擬器 11 筆)不一樣 0
+判五: 比 331 檔(模擬器 0 筆)不一樣 0
+判六: 比 331 檔(模擬器 43 筆)不一樣 0
+判七: 比 331 檔(模擬器 68 筆)不一樣 0
+判八: 比 331 檔(模擬器 41 筆)不一樣 0
+判九: 比 331 檔(模擬器 20 筆)不一樣 0
+判十: 比 331 檔(模擬器 90 筆)不一樣 0
+⑧ 台指期 11-06:比 2172 個情況 不一樣 0
+⑧ 台指期 11-10:比 2172 個情況 不一樣 0
+⑧ 台指期 11-12:比 2172 個情況 不一樣 0
+⚠ 這些判別式這幾天模擬器 0 筆,進出場邏輯沒比到(要另外挑有交易的日子比):判五
+合計 3310 檔,不一樣 0
+全部一致,已寫 .phone_sim_ok(可以推)
+已寫比對證明 backtest/chk/phone_sim_proof/3e1f3888f768….txt(要提交)
+(結束碼 0,3147 秒)
+
