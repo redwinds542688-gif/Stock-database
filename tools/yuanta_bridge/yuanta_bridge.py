@@ -979,6 +979,13 @@ class Bridge:
                 self._ix_m[hm] = px
                 try: self.__dict__.setdefault("_ix_v", {})[hm] = str(q.get("v") or "")   # 2026-11-27 #23 ④:證交所 tse_t00 的 v(累計成交量 / 金額?盤後看)
                 except Exception: pass
+                try:   # 2026-12-02 00:3x 判七2 大盤量比盤中來源:tse_t00 的 m = 大盤累計成交張數(12/01 13:30 = 12,488,900,和證交所盤後 MI_5MINS cum_vol 一字不差)
+                    _mc = float(str(q.get("m") or "").replace(",", "") or 0); _tt = str(q.get("t") or "")
+                    if _mc > 0 and len(_tt) >= 8:
+                        _k = int(_tt[:2]) * 60 + int(_tt[3:5]) + (1 if _tt[6:8] != "00" else 0); _lb = f"{_k // 60:02d}:{_k % 60:02d}"   # 和 twse_mktvol 同一個分鐘標法(09:01 = 09:00:00~09:01:00)
+                        if getattr(self, "_mvc_day", None) != day: self._mvc_day = day; self._mvc = {}
+                        self._mvc[_lb] = max(_mc, self._mvc.get(_lb, 0))
+                except Exception: pass
                 try: self._ix_y = float(y) or self._ix_y
                 except Exception: pass
                 if not getattr(self, "_ix_ok", False): self._ix_ok = True; log(f"[加權·證交所] 收得到:{hm} {px}(昨收 {self._ix_y})")
@@ -986,11 +993,40 @@ class Bridge:
                 self._ix_err = getattr(self, "_ix_err", 0) + 1
                 if self._ix_err in (1, 30) or self._ix_err % 300 == 0: log(f"[加權·證交所] 抓不到(第 {self._ix_err} 次)", repr(e)[:160])
             finally:
+                try: self.mktvol_write(n.strftime("%Y-%m-%d"))   # 2026-12-02 判七2 大盤量比:盤中大盤每分鐘量給模擬器
+                except Exception: pass
                 try: self.ix_write(n.strftime("%Y-%m-%d"))   # 2026-11-26 證交所抓不到也要把元大那份寫出去
                 except Exception as e:
                     self._ixw_err = getattr(self, "_ixw_err", 0) + 1
                     if self._ixw_err in (1, 10) or self._ixw_err % 100 == 0: log(f"[加權] 寫檔失敗(第 {self._ixw_err} 次,重試後仍被拒,下一輪再寫)", e)
         threading.Thread(target=run, daemon=True).start()
+
+    def mktvol_write(self, day):
+        """2026-12-02 00:3x 判七2 大盤量比(使用者「現在就試」):證交所即時行情 tse_t00 的 m(大盤累計成交張數)每分鐘最後值相減 = 每分鐘量,
+           寫成 ENGINE_DIR/kline_index/MKTVOL/<今天>.csv(和 Stock-database kline_index/MKTVOL 同欄位;模擬器 sim_day 讀 REPO_DIR/kline_index/MKTVOL);
+           前幾天:本機 kline_mktvol/(prefetch ④ / 收盤後 MI_5MINS,完整版)複製過去。10 秒最多寫一次;只寫資料,不影響下單"""
+        if time.time() - getattr(self, "_mvw_at", 0) < 10: return
+        self._mvw_at = time.time()
+        try:
+            od = Path(os.environ.get("ENGINE_DIR", HERE / "engine_data")) / "kline_index" / "MKTVOL"; od.mkdir(parents=True, exist_ok=True)
+            if getattr(self, "_mvcp_day", None) != day:   # 一天一次:前面的日子用完整版
+                self._mvcp_day = day; n = 0
+                for f in sorted((HERE / "kline_mktvol").glob("20*.csv"))[-15:]:
+                    if f.stem >= day: continue
+                    dst = od / f.name; b = f.read_bytes()
+                    if not dst.exists() or dst.read_bytes() != b: dst.write_bytes(b); n += 1
+                log(f"[大盤量] 前幾天大盤每分鐘量複製給模擬器 {n} 天(共 {len(list(od.glob('20*.csv')))} 天)")
+            c = dict(getattr(self, "_mvc", {}) if getattr(self, "_mvc_day", None) == day else {})
+            if len(c) < 2: return
+            rows = []; prev = 0.0 if min(c) <= "09:01" else None   # 從開盤就收到:第一分鐘量 = 累計(和 MI_5MINS 09:01 一樣);中途才開 → 第一分鐘沒有量,不寫
+            for k in sorted(c):
+                if prev is not None: rows.append(f"{k},{int(max(0, c[k] - prev))},,,,,,,{int(c[k])},\n")
+                prev = c[k]
+            tmp = od / f".{day}.{threading.get_ident()}.tmp"; tmp.write_text("time,vol,amt,trades,buy_n,buy_q,sell_n,sell_q,cum_vol,cum_amt\n" + "".join(rows), encoding="utf-8"); os.replace(tmp, od / f"{day}.csv")
+            if not getattr(self, "_mvw_ok", False): self._mvw_ok = True; log(f"[大盤量·盤中] 證交所即時累計張數收得到:{sorted(c)[-1]} 累計 {int(c[sorted(c)[-1]]):,} 張")
+        except Exception as e:
+            self._mvw_err = getattr(self, "_mvw_err", 0) + 1
+            if self._mvw_err in (1, 30) or self._mvw_err % 300 == 0: log(f"[大盤量] 寫檔失敗(第 {self._mvw_err} 次)", repr(e)[:160])
 
     def mktvol_poll(self):
         """2026-12-01 21:5x 判七2「大盤量比 < 0.95 不做」(使用者「二個都 解鎖 改」)要盤中大盤每分鐘量:MIS tse_t00 的 v 實測是空的,
