@@ -1,0 +1,2 @@
+{"name": "txf1124", "branch": "main", "cwd": "backtest/tools", "timeout_min": 3,
+ "cmds": ["cd /mnt/c/Yuanta/bridge && ls -la kline_futures/TXF/ | grep 2026-11-2; python3 -c \"import csv,gzip,base64,io\nf='kline_futures/TXF/2026-11-24.csv'\nr=list(csv.DictReader(open(f,encoding='utf-8')))\nprint('根數',len(r),'總量',sum(float(x.get('volume') or 0) for x in r),'第一',r[0] if r else None,'最後',r[-1] if r else None)\nprint('B64', base64.b64encode(gzip.compress(open(f,'rb').read())).decode())\""]}
