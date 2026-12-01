@@ -1,0 +1,74 @@
+完成 add1201|2026-12-01 15:33:25|耗時 13.0 分|stock-logic main 43b9a3b3|結果:桌面 bt_out/jobs/add1201/
+
+最後 150 行紀錄:
+工作 add1201.json 開始 2026-12-01 15:20:29
+{
+ "name": "add1201",
+ "branch": "main",
+ "cwd": "backtest/tools",
+ "cmds": [
+  "git log --oneline -1",
+  "for rs in 六 六3 五 七 一 一2 四 二 九 八 十 三 三2 七2 七3 六4 六5 六6 六7; do python3 allsig.py $rs 2>&1 | grep -v '^⚠' | tail -1 | cut -c1-60; done",
+  "python3 alloc.py 2>&1 | grep -v '^⚠' | tail -26"
+ ],
+ "outputs": [
+  "table/*.json",
+  "table/*.fp"
+ ],
+ "timeout_min": 120
+}
+
+切分支前把擋路的未版控檔搬到 /home/redwi/bt/untracked_bak/20261201_152032
+stock-logic main 43b9a3b3
+
+$ git log --oneline -1
+43b9a3b3 breadth_src:補 12/01 元大寬度 / 名單平均(139 檔、266 分鐘)
+(結束碼 0,0 秒)
+
+$ for rs in 六 六3 五 七 一 一2 四 二 九 八 十 三 三2 七2 七3 六4 六5 六6 六7; do python3 allsig.py $rs 2>&1 | grep -v '^⚠' | tail -1 | cut -c1-60; done
+六 檔天 34 版本 68 超出 0 → /home/redwi/bt/stock-logic/backtest/too
+六3 檔天 145 版本 290 超出 0 → /home/redwi/bt/stock-logic/backtest/
+五 檔天 90 版本 180 超出 0 → /home/redwi/bt/stock-logic/backtest/to
+七 檔天 31 版本 62 超出 0 → /home/redwi/bt/stock-logic/backtest/too
+一 檔天 16 版本 32 超出 0 → /home/redwi/bt/stock-logic/backtest/too
+一2 檔天 297 版本 1247 超出 0 → /home/redwi/bt/stock-logic/backtest
+四 檔天 101 版本 202 超出 0 → /home/redwi/bt/stock-logic/backtest/t
+二 檔天 98 版本 196 超出 0 → /home/redwi/bt/stock-logic/backtest/to
+九 檔天 606 版本 1392 超出 0 → /home/redwi/bt/stock-logic/backtest/
+八 檔天 144 版本 432 超出 0 → /home/redwi/bt/stock-logic/backtest/t
+十 檔天 877 版本 8450 超出 0 → /home/redwi/bt/stock-logic/backtest/
+三 檔天 51 版本 104 超出 0 → /home/redwi/bt/stock-logic/backtest/to
+三2 檔天 66 版本 200 超出 0 → /home/redwi/bt/stock-logic/backtest/t
+七2 檔天 139 版本 278 超出 0 → /home/redwi/bt/stock-logic/backtest/
+七3 檔天 141 版本 282 超出 0 → /home/redwi/bt/stock-logic/backtest/
+六4 檔天 8 版本 16 超出 0 → /home/redwi/bt/stock-logic/backtest/too
+六5 檔天 59 版本 337 超出 0 → /home/redwi/bt/stock-logic/backtest/t
+六6 檔天 118 版本 650 超出 0 → /home/redwi/bt/stock-logic/backtest/
+六7 檔天 12 版本 12 超出 0 → /home/redwi/bt/stock-logic/backtest/to
+(結束碼 0,676 秒)
+
+$ python3 alloc.py 2>&1 | grep -v '^⚠' | tail -26
+現行 系統 458 筆 +903,818 金額勝率 89.4% 輸的天 2/36
+   (參考:進出各滑 1 檔 +712,851 金額勝率 84.0%)
+  判六     5 筆    +11,256  88.9%
+  判六3   50 筆    +83,326  89.3%
+  判五    12 筆    +21,733  98.3%
+  判七     9 筆    +24,130  98.9%
+  判一     2 筆       +634  70.2%
+  判一2   43 筆    +91,349  87.7%
+  判四    19 筆    +33,100  90.8%
+  判二    29 筆    +49,515  90.9%
+  判九    10 筆    +20,297  92.4%
+  判八    20 筆    +33,327  89.8%
+  判十    81 筆   +173,948  87.8%
+  判三     8 筆    +20,018  99.9%
+  判三2   31 筆    +44,015  89.8%
+  判七2   29 筆    +35,481  84.7%
+  判七3   66 筆   +185,049  91.9%
+  判六4    5 筆    +13,836  96.3%
+  判六5   11 筆     +9,695  69.3%
+  判六6   23 筆    +30,326  80.1%
+  判六7    5 筆    +22,783 100.0%
+總表範圍外(不確定) 0 []
+(結束碼 0,91 秒)
+
