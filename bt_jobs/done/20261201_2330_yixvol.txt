@@ -1,0 +1,46 @@
+完成 yixvol|2026-12-02 00:05:30|耗時 0.1 分|stock-logic main 1275b339|結果:桌面 bt_out/jobs/yixvol/
+
+最後 150 行紀錄:
+工作 20261201_2330_yixvol.json 開始 2026-12-02 00:05:27
+{
+ "name": "yixvol",
+ "branch": "main",
+ "cwd": "backtest/tools",
+ "timeout_min": 5,
+ "cmds": [
+  "cd $HOME/bt/Stock-database && git pull -q origin main; python3 tools/probe/yixvol_cmp.py /mnt/c/Yuanta/bridge/engine_data/ix_live $HOME/bt/Stock-database/kline_index/MKTVOL; grep -h 'DealVol' /mnt/c/Yuanta/bridge/log/bridge_2026-1*.log 2>/dev/null | tail -5"
+ ]
+}
+
+stock-logic main 1275b339
+
+$ cd $HOME/bt/Stock-database && git pull -q origin main; python3 tools/probe/yixvol_cmp.py /mnt/c/Yuanta/bridge/engine_data/ix_live $HOME/bt/Stock-database/kline_index/MKTVOL; grep -h 'DealVol' /mnt/c/Yuanta/bridge/log/bridge_2026-1*.log 2>/dev/null | tail -5
+== 2026-11-24 ix_live 欄位: ['m', 'y']
+  ix_live 沒有 yv / yvs
+== 2026-11-25 ix_live 欄位: ['m', 'y']
+  ix_live 沒有 yv / yvs
+== 2026-11-26 ix_live 欄位: ['m', 'y']
+  ix_live 沒有 yv / yvs
+== 2026-11-27 ix_live 欄位: ['m', 'src', 'y']
+  ix_live 沒有 yv / yvs
+== 2026-11-30 ix_live 欄位: ['m', 'mv', 'src', 'y', 'yv', 'yvs']
+  09:00 元大 yv(最後一筆)=0.0 yvs(合計)=0.0 | 證交所 09:00 vol=None cum=None amt=None cum_amt=None | 09:01 vol=236997 cum=236997
+  09:01 元大 yv(最後一筆)=0.0 yvs(合計)=0.0 | 證交所 09:01 vol=236997 cum=236997 amt=34131.0 cum_amt=34131.0 | 09:02 vol=103494 cum=340491
+  09:02 元大 yv(最後一筆)=0.0 yvs(合計)=0.0 | 證交所 09:02 vol=103494 cum=340491 amt=10694.0 cum_amt=44825.0 | 09:03 vol=289934 cum=630425
+  09:03 元大 yv(最後一筆)=0.0 yvs(合計)=0.0 | 證交所 09:03 vol=289934 cum=630425 amt=18295.0 cum_amt=63120.0 | 09:04 vol=157388 cum=787813
+  09:30 元大 yv(最後一筆)=0.0 yvs(合計)=0.0 | 證交所 09:30 vol=63627 cum=2992814 amt=4184.0 cum_amt=214481.0 | 09:31 vol=88383 cum=3081197
+  09:31 元大 yv(最後一筆)=0.0 yvs(合計)=0.0 | 證交所 09:31 vol=88383 cum=3081197 amt=5325.0 cum_amt=219806.0 | 09:32 vol=63278 cum=3144475
+  09:32 元大 yv(最後一筆)=0.0 yvs(合計)=0.0 | 證交所 09:32 vol=63278 cum=3144475 amt=3228.0 cum_amt=223034.0 | 09:33 vol=61030 cum=3205505
+  09:33 元大 yv(最後一筆)=0.0 yvs(合計)=0.0 | 證交所 09:33 vol=61030 cum=3205505 amt=3846.0 cum_amt=226880.0 | 09:34 vol=73208 cum=3278713
+  13:28 元大 yv(最後一筆)=0.0 yvs(合計)=0.0 | 證交所 13:28 vol=0 cum=10511004 amt=0.0 cum_amt=724131.0 | 13:29 vol=0 cum=10511004
+  13:29 元大 yv(最後一筆)=0.0 yvs(合計)=0.0 | 證交所 13:29 vol=0 cum=10511004 amt=0.0 cum_amt=724131.0 | 13:30 vol=1610388 cum=12121392
+  13:30 元大 yv(最後一筆)=0.0 yvs(合計)=0.0 | 證交所 13:30 vol=1610388 cum=12121392 amt=271466.0 cum_amt=995597.0 | 13:31 vol=None cum=None
+Traceback (most recent call last):
+  File "/home/redwi/bt/Stock-database/tools/probe/yixvol_cmp.py", line 23, in <module>
+    print(f'  yvs vs 證交所 vol:{len(ks)} 分鐘 相關 {cov / (va * vb):.3f} 比例中位 {S.median([x / y for x, y in zip(a, b)]):.4f}')
+                                                     ~~~~^~~~~~~~~~~
+ZeroDivisionError: float division by zero
+11-30 09:00:05 [加權·元大] 第一筆 DealVol = 0.0(#23 大盤量:看是不是累計)
+12-01 09:00:05 [加權·元大] 第一筆 DealVol = 0.0(#23 大盤量:看是不是累計)
+(結束碼 0,1 秒)
+
