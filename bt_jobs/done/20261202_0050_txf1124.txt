@@ -1,0 +1,31 @@
+完成 txf1124|2026-12-02 00:50:33|耗時 0.1 分|stock-logic main ad70ffc3|結果:桌面 bt_out/jobs/txf1124/
+
+最後 150 行紀錄:
+工作 20261202_0050_txf1124.json 開始 2026-12-02 00:50:31
+{
+ "name": "txf1124",
+ "branch": "main",
+ "cwd": "backtest/tools",
+ "timeout_min": 3,
+ "cmds": [
+  "cd /mnt/c/Yuanta/bridge && ls -la kline_futures/TXF/ | grep 2026-11-2; python3 -c \"import csv,gzip,base64,io\nf='kline_futures/TXF/2026-11-24.csv'\nr=list(csv.DictReader(open(f,encoding='utf-8')))\nprint('根數',len(r),'總量',sum(float(x.get('volume') or 0) for x in r),'第一',r[0] if r else None,'最後',r[-1] if r else None)\nprint('B64', base64.b64encode(gzip.compress(open(f,'rb').read())).decode())\""
+ ]
+}
+
+stock-logic main ad70ffc3
+
+$ cd /mnt/c/Yuanta/bridge && ls -la kline_futures/TXF/ | grep 2026-11-2; python3 -c "import csv,gzip,base64,io
+f='kline_futures/TXF/2026-11-24.csv'
+r=list(csv.DictReader(open(f,encoding='utf-8')))
+print('根數',len(r),'總量',sum(float(x.get('volume') or 0) for x in r),'第一',r[0] if r else None,'最後',r[-1] if r else None)
+print('B64', base64.b64encode(gzip.compress(open(f,'rb').read())).decode())"
+-rwxrwxrwx 1 redwi redwi 16238 Nov 20 13:46 2026-11-20.csv
+-rwxrwxrwx 1 redwi redwi 16254 Nov 23 13:46 2026-11-23.csv
+-rwxrwxrwx 1 redwi redwi  9155 Nov 24 13:46 2026-11-24.csv
+-rwxrwxrwx 1 redwi redwi 16250 Nov 25 13:46 2026-11-25.csv
+-rwxrwxrwx 1 redwi redwi 16192 Nov 26 13:46 2026-11-26.csv
+-rwxrwxrwx 1 redwi redwi 16168 Nov 27 13:46 2026-11-27.csv
+根數 173 總量 18204.0 第一 {'date': '2026-11-24', 'time': '08:45', 'open': '40124.0', 'high': '40254.0', 'low': '40024.0', 'close': '40024.0', 'volume': '1326'} 最後 {'date': '2026-11-24', 'time': '13:44', 'open': '40324.0', 'high': '40324.0', 'low': '40324.0', 'close': '40324.0', 'volume': '10'}
+B64 H4sIANj6DmsC/52Z224UMQyG75F4ky2KT5mkb4NgRSu1FIkCr89kJiy787eKnatolPnG8SG21/v18+v59Pr4fD69/Dh/Pz08fns4Pb38OX15evl5Pv1+efr1fP74gRPnO6I71lMq92onTcT6Ka0r274mvl5JOAOWt+26v5bbKrXm3LGyrmYK1HJNlU7VTi3cngsDVS6761FzuXq7PUujjICqbXehXTHdFSK1/Vk2mZKOlO273N+SnZJlXy2tKxcDii67K8X9ZNxlJ94o0Mt42+2U7lagWvtX2jMVsLzJttsd1vWh2vXaHWYoSy/fXNfcaeqUlXf0su3t3QqS+sly16tuXhak8ra720xop7n8+0qTzRktv2y7pVOlU/0rmw0lLUCVbZc61fUp3CnbKJRVL7uNqv3tfkJqMtnqLVXv0//dde0euJy4W14KYHT9+pvr8aasEA+ho+FXSIYQoVY6hhJANoRQUB7bAZhlfDgCqAwhBqbGGUpDBvxKPME43AqMTugz4VRyOBUPN+EgnjA2U9xwPDY23HDOE3LKBFMnboOMDUcCEM1I4rhbZRynGZhlQk6Nm1tT/Gw6YzidMJxq/D6oTcjJE0YYOwgiTicSsI0dhOXYKH4443j0mMQNZzO12MZeFQgFc6QsRYOPHWuolCPTJaj8VoNuotQbtECH0ZhxODAB5LiwCSCJJuIGjSNCMkA2YbscrHuNcSRihBzhoABNRIOjPWNgKNrONGgcDQswGswojRm7lSAWHA0aWqHGD+foz8BDHC6WDXJYAW55uENrTJlgJiwnNpEXVOJu1YmYc7QMhIImrOCo5chQ3AieUo6Cwj+sG6TxjOqp5ShoHNwVboSjlBcoYY5SbpC7HZWcDrMMIk8tp8P4rlEU7QgbFP1N3hiZYDSaIslTyrkC5AgIhBzFPBFQnuaOgXKUc/Cto56/ATkCYoHg80xpBCzomNMoHtCRlBeA4lmZPJ3AG/Z7Kyq4pOvZ54JhQTdj2cuolG4OyBDt7zQecpP+wO7vtB58nZUq+Pid5kNuEgwoxo5eD9RyzJTQx6zhtoA8zRGjJXK0f12ZJTgrbEyJy5Fwz0Kehgpys0SH041ZJs5W44xjpgS2dvRtUAd1Ig7ibRt5mhzwj6PHgctgEzHq6HAOctjTdNCRoSUuR1Jcjlhcjk7oozohJ0/Icdy5w7+fK2XRAWtjNH46WybkTEScp6U+hLa45k8GUDjHiasnPDKeYU0CSOOCHHMKNJ2jFjNKCqc58ZRiAWbCRfFUIp6/dwQsJxKe9omnGBdgHFciQQQ5/uJhBkiiU/oG+Ub7fwHyLpSYwyMAAA==
+(結束碼 0,0 秒)
+
