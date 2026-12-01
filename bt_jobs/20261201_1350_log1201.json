@@ -1,0 +1,2 @@
+{"name": "log1201", "branch": "main", "cwd": "backtest/tools", "timeout_min": 10,
+ "cmds": ["cd /mnt/c/Yuanta/bridge && cat VERSION && for f in log/bridge_2026-12-01.log; do echo \"== $f\"; grep -a -E '自動更新|主導機設定|分級下單|多空上限|max_loss|kill_loss|浮平|\\[交易\\] (進場|不進場|出場|平倉)|成交' \"$f\" | head -90; done; echo '== engine'; grep -a -E '規則版本|⑨ 量能|停損加量能|\\[通知\\]' log/engine_2026-12-01.log | head -80; true"]}
