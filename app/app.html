@@ -5,6 +5,7 @@
   自己的 App 用 owner 鑰匙經 Worker 載入 judge.js;看盤版(viewer.html)沒有。交接先讀 交接說明.md。
   ★ 2026-11-03 20:01 使用者「現在所有圖完善 鎖定 不可修改」:K 線圖 / 指標二 / 乖離圖 / 壓力圖 / 漲跌圖 / 轉折圖(含價格刻度、十字線、資訊列、縮放、切換箭頭、線色)全部鎖定,使用者明確說「解鎖」或「改」才可以動;改別的功能也不可以影響到圖(交接說明.md 規矩 8)。
   變更紀錄(2026-10-29 搬家以後,只寫畫面 / 功能,規則細節寫在 Stock-logic):
+  · 2026-12-01 12:44 按鍵「噠」聲:按鈕 / 分頁 / 燈 / 喇叭等手指一按下就響一聲短促敲擊聲(手機、電腦都有;不跟通知靜音、音量照媒體音量;K 線圖、滾輪、股票清單不響)(使用者「按鍵要有 噠 的聲音」)
   · 2026-12-01 11:21 持倉提示「小心 / 反轉」要連續成立 3 分鐘才顯示,沒滿顯示續抱;快平照舊馬上(使用者「小心往後延 反轉也要後延」)
   · 2026-12-01 11:17 持倉提示「買盤回來 / 賣盤出來」改成 OBV 反向 ≥ 最近 10 根總量 20% 才算(使用者「這樣 怎麼在小心」→「改」:世紀橫盤 OBV 小負就亮小心)
   · 2026-12-01 09:56 K 圖沒操作 2 分鐘自動回清單:暫時拿掉(使用者「那麼這個兩分鐘暫時拿掉」;程式留著,要恢復說一聲)
@@ -702,7 +703,7 @@ try{ if (localStorage.getItem('mysh.rw') !== '20261130v'){ ['mysh.backfill', 'my
   }catch(_){}
 }catch(e){} })();
 </script>
-  <meta name="app-build" content="202612011153">   <!-- 網頁版本戳(年月日時分);App 用它判斷下載的網頁是不是比內建的舊 -->
+  <meta name="app-build" content="202612011247">   <!-- 網頁版本戳(年月日時分);App 用它判斷下載的網頁是不是比內建的舊 -->
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="theme-color" content="#12151C">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -8419,6 +8420,19 @@ document.addEventListener('click', ev => { try{ const b = ev.target && ev.target
 const WSND = { ctx: null };
 const wsCtx = () => { try{ if (!WSND.ctx){ const C = window.AudioContext || window.webkitAudioContext; if (!C) return null; WSND.ctx = new C(); } if (WSND.ctx.state === 'suspended') WSND.ctx.resume(); return WSND.ctx; }catch(e){ return null; } };
 ['pointerdown', 'keydown'].forEach(t => document.addEventListener(t, () => { if (!window.Android) wsCtx(); }, {capture: true, passive: true}));
+/* 2026-12-01 12:44 使用者「按鍵要有 噠 的聲音」:按下任何按鍵(按鈕、分頁、燈、喇叭…)手指一按下就「噠」一聲(短促的敲擊聲,手機 / 電腦都有);
+   不跟通知的靜音(手機通知預設靜音,跟著會變成都不響);音量照手機的媒體音量;K 線圖、滾輪、股票清單不響;手機背景服務那份網頁不響 */
+const CLICK_SEL = 'button, [role="button"], .vbtn, .lamp, .acb, .lotb, .wtab';
+function clickSnd(){ try{ if ((window.Android && Android.isService && Android.isService())) return; const c = wsCtx(); if (!c) return;
+  const go = () => { const t = c.currentTime + 0.005, n = Math.floor(c.sampleRate * 0.025), buf = c.createBuffer(1, n, c.sampleRate), d = buf.getChannelData(0);
+    for (let i = 0; i < n; i++) d[i] = (Math.random() * 2 - 1) * Math.exp(-i / (c.sampleRate * 0.0035));   // 很短的敲擊雜音
+    const src = c.createBufferSource(), bp = c.createBiquadFilter(), g = c.createGain(); src.buffer = buf; bp.type = 'bandpass'; bp.frequency.value = 2600; bp.Q.value = 1.2; g.gain.value = 0.9;
+    src.connect(bp); bp.connect(g); g.connect(c.destination); src.start(t);
+    const o = c.createOscillator(), og = c.createGain(); o.type = 'sine'; o.frequency.setValueAtTime(1500, t); o.frequency.exponentialRampToValueAtTime(700, t + 0.03);   // 加一點「噠」的音頭
+    og.gain.setValueAtTime(0.0001, t); og.gain.exponentialRampToValueAtTime(0.18, t + 0.002); og.gain.exponentialRampToValueAtTime(0.0001, t + 0.04); o.connect(og); og.connect(c.destination); o.start(t); o.stop(t + 0.05); };
+  if (c.state === 'running') go(); else c.resume().then(go).catch(() => {}); }catch(e){} }
+window.clickSnd = clickSnd;
+document.addEventListener('pointerdown', ev => { try{ if (ev.button > 0) return; const t = ev.target; if (!t || !t.closest || !t.closest(CLICK_SEL) || t.closest('#chartTop,#chartMid,#chartBot,.tv-lightweight-charts')) return; clickSnd(); }catch(e){} }, {capture: true, passive: true});
 function webSnd(kind, title){ try{
   if (window.Android || sndMuted() || !kind || kind === 'warn' || kind === 'sys') return; const c = wsCtx(); if (!c || c.state !== 'running') return;
   const tone = (f, t0, d, v = 0.22, type = 'sine') => { const o = c.createOscillator(), g = c.createGain(); o.type = type; o.frequency.value = f; o.connect(g); g.connect(c.destination);
