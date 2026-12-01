@@ -5,6 +5,7 @@
   自己的 App 用 owner 鑰匙經 Worker 載入 judge.js;看盤版(viewer.html)沒有。交接先讀 交接說明.md。
   ★ 2026-11-03 20:01 使用者「現在所有圖完善 鎖定 不可修改」:K 線圖 / 指標二 / 乖離圖 / 壓力圖 / 漲跌圖 / 轉折圖(含價格刻度、十字線、資訊列、縮放、切換箭頭、線色)全部鎖定,使用者明確說「解鎖」或「改」才可以動;改別的功能也不可以影響到圖(交接說明.md 規矩 8)。
   變更紀錄(2026-10-29 搬家以後,只寫畫面 / 功能,規則細節寫在 Stock-logic):
+  · 2026-12-01 11:21 持倉提示「小心 / 反轉」要連續成立 3 分鐘才顯示,沒滿顯示續抱;快平照舊馬上(使用者「小心往後延 反轉也要後延」)
   · 2026-12-01 11:17 持倉提示「買盤回來 / 賣盤出來」改成 OBV 反向 ≥ 最近 10 根總量 20% 才算(使用者「這樣 怎麼在小心」→「改」:世紀橫盤 OBV 小負就亮小心)
   · 2026-12-01 09:56 K 圖沒操作 2 分鐘自動回清單:暫時拿掉(使用者「那麼這個兩分鐘暫時拿掉」;程式留著,要恢復說一聲)
   · 2026-12-01 09:49 K 圖沒操作自動回清單:1 分鐘 → 2 分鐘(使用者「改成兩分鐘」)
@@ -5202,6 +5203,15 @@ function holdHintOne(p, bars){
   if (nk && nr <= 0.01) return {k: 3, w: '離' + NM[nk] + '不遠'};
   return {k: 4, w: d < 0 ? '還在跌、賣壓還在' : '還在漲、買盤還在'};
 }
+/* 2026-12-01 11:21 使用者「小心往後延 反轉也要後延」:小心 / 反轉要連續成立 HINT_DELAY(3 分鐘)才顯示,還沒滿 → 顯示續抱;快平照舊馬上顯示。
+   小心計時 = 「小心或反轉」連續成立多久;反轉計時 = 「反轉」連續成立多久(反轉沒滿 3 分鐘但小心滿了 → 顯示小心) */
+const HINT_DELAY = 180000; HINT.since = new Map();
+function holdHintDelay(code, h){ const now = Date.now(), S = HINT.since.get(code) || {}; if (!h){ HINT.since.delete(code); return h; }
+  const k = h.k; S.t3 = (k === 2 || k === 3) ? (S.t3 || now) : 0; S.t2 = k === 2 ? (S.t2 || now) : 0; S.h3 = k === 3 ? h : (S.h3 || null); HINT.since.set(code, S);
+  if (k !== 2 && k !== 3) return h;
+  if (k === 2 && now - S.t2 >= HINT_DELAY) return h;
+  if (now - S.t3 >= HINT_DELAY) return k === 3 ? h : {k: 3, w: (S.h3 && S.h3.w) || h.w};
+  return {k: 4, w: '觀察中(' + h.w + ',未滿 3 分鐘)'}; }
 async function holdHintCalc(){
   if (HINT.busy) return; HINT.busy = true;
   try{ const T = window.__tpos, out = new Map(), td = taipeiYmd();
@@ -5209,7 +5219,7 @@ async function holdHintCalc(){
     for (const p of P){ const code = String(p.code);
       try{ let H = HINT.h.get(code); if (!H || H.d !== td){ let b = []; try{ b = await loadMinuteBars(code, null, {noStore: true}) || []; }catch(e){} H = {d: td, b}; HINT.h.set(code, H); }
         try{ await loadTodayBars(code); }catch(e){}
-        const all = mergeLive(code, H.b, true) || [], h = holdHintOne(p, all.slice(-60)); if (h) out.set(code, h); }catch(e){} }
+        const all = mergeLive(code, H.b, true) || [], h = holdHintDelay(code, holdHintOne(p, all.slice(-60))); if (h) out.set(code, h); }catch(e){} }
     HINT.m = out; holdHintPaint(); }
   catch(e){} finally{ HINT.busy = false; } }
 function holdHintPaint(){ try{ document.querySelectorAll('#bands .row').forEach(row => { const px = row.querySelector('.px'); if (!px) return; const old = px.querySelector('.hn'), h = row.querySelector('.posline .pos.long, .posline .pos.short, .posline .pos.ph, .posline .pos.attn, .posline .pos.rebound') ? HINT.m.get(String(row.dataset.code)) : null;   /* 2026-11-30 10:39 使用者「大聯大 下面的 續抱 小心..沒有了」:持倉掛了預掛平倉單時列上寫「預掛中」→ 也顯示(只有元大真的有部位才有提示,預掛進場還沒成交的不會有) */   /* 2026-11-24 18:02 顯示檢查:提示只給標「做多中 / 做空中」的列(收盤後電腦還回部位、列上已不是做多中時不顯示,兩邊不打架) */
