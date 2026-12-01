@@ -2393,6 +2393,10 @@ class Engine:
         c = self.__dict__.get("_txrel_p")
         if c and c[0] == self.day and ((c[1] and c[2] and (len(c) < 5 or c[4])) or time.time() - c[3] < 300): return c[1], c[2]   # 加權昨收還不是證交所那份 → 5 分鐘後再試
         tp = ip = None; d0 = dt.date.fromisoformat(self.day)
+        # 2026-12-01 11:00 使用者「解鎖 改」:⑧ 強弱的台指期昨收改用前一交易日 ≤ TXRELPT(13:30)最後一根(私人庫 rs_env IRON_TXREL_PT → env TXRELPT;沒有 = 照舊 13:45)
+        #   原因:11/30 13:30→13:44 期貨又拉 +0.48% → 12/01 強弱整天偏弱、六6 被擋 89 次;加權昨收本來就是 13:30
+        pt = next((str(e_.get("TXRELPT")) for e_ in (self.envs or {}).values() if e_.get("TXRELPT")), "13:45")
+        if not re.match(r"^\d\d:\d\d$", pt): pt = "13:45"
         try: ip = float(self.ix_live().get("y") or 0) or None   # 2026-11-18 21:05 證交所給的加權昨收(官方收盤,和模擬器 kline_index 13:30 那根同一個;Worker ixbars 有時只到 13:29)
         except Exception: ip = None
         for i in range(1, 8):
@@ -2402,12 +2406,12 @@ class Engine:
                 try:
                     with open(HERE / "kline_futures" / "TXF" / f"{d}.csv", encoding="utf-8") as fh:
                         for r in csv.DictReader(fh):
-                            if r.get("date") == d and "08:45" <= r["time"] <= "13:45": m[r["time"]] = float(r["close"])
+                            if r.get("date") == d and "08:45" <= r["time"] <= pt: m[r["time"]] = float(r["close"])
                 except Exception: pass
                 if not m:
                     try:
                         for b in ((http(worker_url(f"fbars={d}"), timeout=6) or {}).get("bars") or []):
-                            if "08:45" <= str(b[0]) <= "13:45": m[str(b[0])] = float(b[4])
+                            if "08:45" <= str(b[0]) <= pt: m[str(b[0])] = float(b[4])
                     except Exception: pass
                 if m: tp = m[max(m)]
             if ip is None:

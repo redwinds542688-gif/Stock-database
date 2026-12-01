@@ -376,3 +376,15 @@ print("六7 強者恆強 解析 OK")
 _t8 = object.__new__(E.Engine); _t8.envs = {"六7": {"MODE": "mom", "M8": "0", "TXSYNC": "60"}}
 assert _t8.tx_ok("六7", "3691", "10:00", 1) is True
 print("六7 M8=0 不套 ⑧ 進場 OK")
+
+# 2026-12-01 ⑧ 強弱的台指期昨收:env 有 TXRELPT(13:30)→ 前一交易日 ≤ 13:30 最後一根;沒有 → 照舊 13:45
+import tempfile as _tf12, pathlib as _pl12
+_H12 = _pl12.Path(_tf12.mkdtemp()); (_H12 / "kline_futures" / "TXF").mkdir(parents=True)
+(_H12 / "kline_futures" / "TXF" / "2026-11-30.csv").write_text("date,time,open,high,low,close,volume\n2026-11-30,13:29,1,1,1,41000,1\n2026-11-30,13:30,1,1,1,41085,1\n2026-11-30,13:44,1,1,1,41282,1\n", encoding="utf-8")
+_HERE0 = E.HERE; E.HERE = _H12
+_tr = object.__new__(E.Engine); _tr.day = "2026-12-01"; _tr.ix_live = lambda day=None: {"y": 41119.55}
+_tr.envs = {"六6": {"TXRELPT": "13:30"}}; assert _tr.txrel_prev() == (41085.0, 41119.55), _tr.txrel_prev()
+_tr2 = object.__new__(E.Engine); _tr2.day = "2026-12-01"; _tr2.ix_live = lambda day=None: {"y": 41119.55}; _tr2.envs = {"六6": {}}
+assert _tr2.txrel_prev() == (41282.0, 41119.55)
+E.HERE = _HERE0
+print("⑧ 強弱 台指期昨收 TXRELPT 13:30 OK")
