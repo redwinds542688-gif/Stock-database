@@ -323,6 +323,14 @@
 "date": ""
 },
 {
+"code": "2412",
+"name": "2412",
+"market": "",
+"close": 166.5,
+"prev": 166.5,
+"date": ""
+},
+{
 "code": "2413",
 "name": "環科",
 "market": "twse",
@@ -475,6 +483,14 @@
 "date": ""
 },
 {
+"code": "2646",
+"name": "2646",
+"market": "",
+"close": 18.5,
+"prev": 18.5,
+"date": ""
+},
+{
 "code": "3006",
 "name": "晶豪科",
 "market": "twse",
@@ -539,6 +555,14 @@
 "date": ""
 },
 {
+"code": "3221",
+"name": "3221",
+"market": "",
+"close": 39.6,
+"prev": 39.6,
+"date": ""
+},
+{
 "code": "3231",
 "name": "緯創",
 "market": "twse",
@@ -571,6 +595,14 @@
 "date": ""
 },
 {
+"code": "3374",
+"name": "3374",
+"market": "",
+"close": 330.5,
+"prev": 330.5,
+"date": ""
+},
+{
 "code": "3450",
 "name": "聯鈞",
 "market": "twse",
@@ -592,6 +624,22 @@
 "market": "twse",
 "close": 15.75,
 "prev": 15.75,
+"date": ""
+},
+{
+"code": "3624",
+"name": "3624",
+"market": "",
+"close": 93.0,
+"prev": 93.0,
+"date": ""
+},
+{
+"code": "3691",
+"name": "3691",
+"market": "",
+"close": 125.0,
+"prev": 125.0,
 "date": ""
 },
 {
@@ -715,6 +763,22 @@
 "date": ""
 },
 {
+"code": "5351",
+"name": "5351",
+"market": "",
+"close": 94.1,
+"prev": 94.1,
+"date": ""
+},
+{
+"code": "5457",
+"name": "5457",
+"market": "",
+"close": 30.1,
+"prev": 30.1,
+"date": ""
+},
+{
 "code": "5469",
 "name": "瀚宇博",
 "market": "twse",
@@ -816,6 +880,14 @@
 "market": "tpex",
 "close": 69.0,
 "prev": 69.0,
+"date": ""
+},
+{
+"code": "6190",
+"name": "6190",
+"market": "",
+"close": 73.6,
+"prev": 73.6,
 "date": ""
 },
 {
