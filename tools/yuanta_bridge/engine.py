@@ -2714,7 +2714,12 @@ def live():
                 pre["done"].add(hm); t0 = time.time()
                 # 2026-11-21 使用者「全改」(檢查 E2):預判要在下一分鐘第 2 秒前算完才有用 —— 照上次花的時間,這分鐘剩的時間不夠就不做(不拖到下一輪)
                 if n.second + n.microsecond / 1e6 + float(pre.get("dur") or 0) * 1.1 > 61.5:
-                    log(f"預判 {hm} 跳過:現在第 {n.second} 秒,上次預判 {float(pre.get('dur') or 0):.1f} 秒,來不及在下一分鐘第 2 秒前算完"); continue
+                    log(f"預判 {hm} 跳過:現在第 {n.second} 秒,上次預判 {float(pre.get('dur') or 0):.1f} 秒,來不及在下一分鐘第 2 秒前算完")
+                    # 2026-12-01 使用者「異常 修正」:12/01 11:05 預判慢了一次(18.5 秒)→ 之後都跳過、dur 永遠不更新,11:06~13:23 預判全停(138 次)。
+                    #   跳過後改用最近 3 輪整輪的時間當估計(整輪和預判算的是同一批),下一分鐘再試;真的又慢,照原本「算完已過第 3 秒連 2 次 / 超過上限」今天不再預判
+                    try: pre["dur"] = min(float(pre.get("dur") or 0), max(eng.rounds[-3:]))
+                    except Exception: pre["dur"] = 0
+                    continue
                 try:
                     lb_ = local_bars()
                     if lb_:
