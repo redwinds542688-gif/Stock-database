@@ -360,6 +360,17 @@ assert "· 已強平 ·" in _me.sent_items[-1]["body"] + " ", _me.sent_items[-1]
 _me.real_ent = lambda: {}; _pp2 = {"side": -1, "t": "09:31", "px": 11.25, "lots": 22, "vlots": 3}
 _me.push_exit("七2", "2324", _pp2, "10:24", 11.5, "停損 2%", "10:24"); assert "已強平" not in _me.sent_items[-1]["body"]
 print("手動接管 → 原判別式平倉通知只給看盤版 OK")
+# 2026-12-02 資通 2471:判一 10:01 中繼沒進場(今天已虧到上限)→ 13:20 平倉通知標「· 未進場」(自己的 App 不跳、Worker 給看盤版時拿掉)
+_me.noent_add({"title": "資通 2471 做空未進場 73.60", "body": "10:01 空 · 停利 69.10 停損 75.10 · 2張 · 急彈空 · 未進場:今天已虧到 30 · 判一"})
+_me.push_exit("一2", "2471", {"side": -1, "t": "10:01", "px": 73.6, "lots": 2, "vlots": 2}, "13:20", 72.9, "13:20", "13:21")
+assert _me.sent_items[-1]["body"].endswith("· 2張 · 未進場 · 判一"), _me.sent_items[-1]
+_me.push_exit("一2", "2471", {"side": -1, "t": "09:30", "px": 72.6, "lots": 2, "vlots": 2}, "09:40", 75.3, "硬停", "09:40")
+assert "未進場" not in _me.sent_items[-1]["body"], _me.sent_items[-1]
+_ie = object.__new__(E.Engine); _ie.fclosed = set(); _ie.cloud_in = {}; _ie.cloud_out = {}; _ie.j4 = set(); _ie.j5 = set()
+try: _ie._ingest([{"kind": "short", "title": "資通 2471 做空未進場 73.60", "body": "10:01 空 · 2張 · 未進場:今天已虧到 30 · 判一"}])
+except Exception: pass
+assert ("判一", "2471", "10:01") in getattr(_ie, "noent", set()), getattr(_ie, "noent", None)
+print("沒進場那筆的平倉通知標未進場(重開從雲端接回)OK")
 
 # 2026-11-30 18:28 六4 創低平:模擬器「創低平 出」→ 平倉通知「創低平」
 _ev64n = E.parse_events("  09:34 判六4(恐慌翻紅) 加權今低 -8.99%、反彈 1.74%、股今低 -10.00%、現 +1.48% → 進場多 23.95 ×10張\n  10:02 創低平 出 23.80", "六4")

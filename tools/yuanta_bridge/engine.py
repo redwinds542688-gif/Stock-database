@@ -1637,10 +1637,22 @@ class Engine:
                         t2 = it["title"].replace("進場", "未進場", 1)
                         b2 = re.sub(r"(\s*·\s*判[一二三四五六七八九十])\s*$", f" · 未進場{':' + why if why else ''}\\1", it["body"])
                         log(f"[通知] 中繼沒進場({why or '?'})→ 推「{t2}」")
+                        self.noent_add(it)   # 2026-12-02 13:26 使用者「既然沒進場 哪來出場」→「修正 改」:這筆之後的出場通知也標「未進場」
                         return {**it, "title": t2, "body": b2}
             except Exception as e: log("讀進場結果檔失敗", e); return it
             if time.time() >= end: log(f"[通知] 等不到中繼的進場結果({w:g} 秒),照原樣推:{it['title']}"); return it
             time.sleep(0.2)
+
+    def noent_add(self, it):
+        """2026-12-02 13:26 使用者「既然沒進場 哪來出場」→「修正 改」(資通 2471 判一 10:01 沒進場,13:20 出場又跳):
+           中繼沒進場的那筆記下(判別式, 代碼, 訊號那根),push_exit 平倉通知內容判別式前加「 · 未進場」——
+           自己的 App 不跳不響、進場欄不顯示(本來就擋「· 未進場」),Worker 給看盤版 / 夥伴時拿掉(NOENT_RE,虛擬交易照常一進一出)"""
+        try:
+            mj = re.search(r"·\s*(判[一二三四五六七八九十])\s*$", it.get("body", "")); mc = re.search(r"\b(\d{4,6}[A-Z]*)\b", it.get("title", "")); mt = re.match(r"\s*(\d\d:\d\d)", it.get("body", ""))
+            if mj and mc and mt:
+                if not hasattr(self, "noent"): self.noent = set()
+                self.noent.add((mj.group(1), mc.group(1), mt.group(1)))
+        except Exception: pass
 
     def key_of(self, code, title, rs):
         return code + "|" + re.sub(r"[0-9.,+−%↑↓\s⚠✅-]", "", title) + "|" + JUDGE[rs]
@@ -1678,6 +1690,7 @@ class Engine:
             if "反轉平" in it.get("title", "") + it.get("body", ""):   # 2026-11-27 ⑨ 觸發後不開新空單:當天 ⑨ 第一次的時間從雲端接回(重開也記得)
                 mt0 = re.search(r"(\d\d:\d\d)", it.get("body", "")) or re.match(r"(\d\d:\d\d)", str(it.get("t", "")))
                 if mt0 and (not getattr(self, "vrv_at", None) or mt0.group(1) < self.vrv_at): self.vrv_at = mt0.group(1)
+            if it.get("kind") in ("long", "short") and "未進場" in it.get("title", ""): self.noent_add(it)   # 2026-12-02 重開也記得哪幾筆沒進場
             if it.get("kind") in ("long", "short"):
                 mc = re.search(r"\b(\d{4,6})\b", it.get("title", "")); mt = re.match(r"\s*(\d\d:\d\d)", it.get("body", ""))
                 if mc and mt: self.cloud_in[(rs, mc.group(1), mt.group(1))] = it
@@ -1739,7 +1752,8 @@ class Engine:
             elif text == "停利": title, kind = f"✅ {nm} {code} 停利{plTxt}", "profit"
             elif text == "OBV": title, kind = f"✅ {nm} {code} OBV 反轉提早停利{plTxt} 立即平倉", "profit"
             else: title, kind = f"{nm} {code} 出場{plTxt}:{text}", "exit"
-        body = f"{tm} {frm}現價 {ex:.2f} · {'超額' if p.get('over') else str(p['lots']) + '張'}{' · 已強平' if p.get('fc') and not p.get('over') else ''} · {j}"   # 2026-10-30 超額的部位平倉也標「超額」
+        ne = (j, code, str(p.get("t") or "")) in getattr(self, "noent", ()) and not p.get("over") and not p.get("fc")   # 2026-12-02 中繼沒進場那筆 → 「· 未進場」
+        body = f"{tm} {frm}現價 {ex:.2f} · {'超額' if p.get('over') else str(p['lots']) + '張'}{' · 已強平' if p.get('fc') and not p.get('over') else ''}{' · 未進場' if ne else ''} · {j}"   # 2026-10-30 超額的部位平倉也標「超額」
         it = {"d": self.day, "t": at, "title": title, "body": body, "kind": kind, "key": self.key_of(code, title, rs), "pos": f"{j}|{code}|{p['t']}"}
         y = self.prev.get(code)
         if y: it["prev"] = y
