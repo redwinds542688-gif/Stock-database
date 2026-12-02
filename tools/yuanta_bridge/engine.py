@@ -1813,7 +1813,7 @@ class Engine:
             lots = max(1, int(self.V_CAP // (pk * 1000)))
             amt = sum((float(c["e"]) + float(c["x"])) * int(c.get("lots") or 0) * 1000 for c in self.closed if not c.get("over") and not c.get("nofund"))
             opn = [(c_, q) for (r_, c_), q in self.pos.items() if not q.get("over") and int(q.get("vlots", q.get("lots") or 0) or 0) > 0]
-            if len(opn) >= 4: return 0   # 2026-12-02 19:51 🔓→🔒 鐵律 ⑩(使用者「解鎖 改」):同時最多 4 檔,虛擬也一樣(超過的虛擬不算,通知照發)
+            # 2026-12-02 21:3x 使用者「虛擬也不受四筆管束 只受資金500萬/多空上限25萬/停進/全平 限制」:鐵律 ⑩ 同時最多 4 檔只管程式真單(中繼 trader),虛擬不套(原本這裡 len(opn) >= 4 → 0)
             amt += sum(float(q["px"]) * int(q.get("vlots", q.get("lots") or 0)) * 1000 for c_, q in opn)
             hold = sum(int(q.get("vlots", q.get("lots") or 0)) * _lu(c_, float(q["px"])) * 1000 for c_, q in opn)
             fit = int((self.V_AMOUNT - amt - hold) // ((P + _lu(code, float(px))) * 1000))
