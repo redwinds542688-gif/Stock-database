@@ -44,8 +44,8 @@
 },
 {
 "code": "1416",
-"name": "1416",
-"market": "",
+"name": "廣豐",
+"market": "twse",
 "close": 14.6,
 "prev": 14.6,
 "date": ""
@@ -92,8 +92,8 @@
 },
 {
 "code": "1714",
-"name": "1714",
-"market": "",
+"name": "和桐",
+"market": "twse",
 "close": 13.55,
 "prev": 13.55,
 "date": ""
@@ -164,8 +164,8 @@
 },
 {
 "code": "2305",
-"name": "2305",
-"market": "",
+"name": "全友",
+"market": "twse",
 "close": 37.3,
 "prev": 37.3,
 "date": ""
@@ -364,8 +364,8 @@
 },
 {
 "code": "2455",
-"name": "2455",
-"market": "",
+"name": "全新",
+"market": "twse",
 "close": 347.0,
 "prev": 347.0,
 "date": ""
@@ -424,6 +424,14 @@
 "market": "twse",
 "close": 59.7,
 "prev": 59.7,
+"date": ""
+},
+{
+"code": "2485",
+"name": "兆赫",
+"market": "twse",
+"close": 34.85,
+"prev": 34.85,
 "date": ""
 },
 {
@@ -596,8 +604,8 @@
 },
 {
 "code": "3231",
-"name": "3231",
-"market": "",
+"name": "緯創",
+"market": "twse",
 "close": 167.5,
 "prev": 167.5,
 "date": ""
@@ -868,8 +876,8 @@
 },
 {
 "code": "6108",
-"name": "6108",
-"market": "",
+"name": "競國",
+"market": "twse",
 "close": 40.4,
 "prev": 40.4,
 "date": ""
@@ -1060,8 +1068,8 @@
 },
 {
 "code": "6456",
-"name": "6456",
-"market": "",
+"name": "GIS-KY",
+"market": "twse",
 "close": 64.8,
 "prev": 64.8,
 "date": ""
