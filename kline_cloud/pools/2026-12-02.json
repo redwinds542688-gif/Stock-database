@@ -43,6 +43,14 @@
 "date": ""
 },
 {
+"code": "1416",
+"name": "1416",
+"market": "",
+"close": 14.6,
+"prev": 14.6,
+"date": ""
+},
+{
 "code": "1504",
 "name": "東元",
 "market": "twse",
@@ -80,6 +88,14 @@
 "market": "twse",
 "close": 43.9,
 "prev": 43.9,
+"date": ""
+},
+{
+"code": "1714",
+"name": "1714",
+"market": "",
+"close": 13.55,
+"prev": 13.55,
 "date": ""
 },
 {
@@ -144,6 +160,14 @@
 "market": "twse",
 "close": 94.8,
 "prev": 94.8,
+"date": ""
+},
+{
+"code": "2305",
+"name": "2305",
+"market": "",
+"close": 37.3,
+"prev": 37.3,
 "date": ""
 },
 {
@@ -339,6 +363,14 @@
 "date": ""
 },
 {
+"code": "2455",
+"name": "2455",
+"market": "",
+"close": 347.0,
+"prev": 347.0,
+"date": ""
+},
+{
 "code": "2464",
 "name": "盟立",
 "market": "twse",
@@ -424,6 +456,14 @@
 "market": "twse",
 "close": 254.0,
 "prev": 254.0,
+"date": ""
+},
+{
+"code": "2609",
+"name": "2609",
+"market": "",
+"close": 55.4,
+"prev": 55.4,
 "date": ""
 },
 {
@@ -547,6 +587,22 @@
 "date": ""
 },
 {
+"code": "3221",
+"name": "3221",
+"market": "",
+"close": 39.6,
+"prev": 39.6,
+"date": ""
+},
+{
+"code": "3231",
+"name": "3231",
+"market": "",
+"close": 167.5,
+"prev": 167.5,
+"date": ""
+},
+{
 "code": "3260",
 "name": "威剛",
 "market": "tpex",
@@ -603,6 +659,22 @@
 "date": ""
 },
 {
+"code": "3624",
+"name": "3624",
+"market": "",
+"close": 93.0,
+"prev": 93.0,
+"date": ""
+},
+{
+"code": "3691",
+"name": "3691",
+"market": "",
+"close": 125.0,
+"prev": 125.0,
+"date": ""
+},
+{
 "code": "3701",
 "name": "大眾控",
 "market": "twse",
@@ -616,6 +688,14 @@
 "market": "twse",
 "close": 81.3,
 "prev": 81.3,
+"date": ""
+},
+{
+"code": "3704",
+"name": "3704",
+"market": "",
+"close": 33.85,
+"prev": 33.85,
 "date": ""
 },
 {
@@ -739,6 +819,14 @@
 "date": ""
 },
 {
+"code": "5351",
+"name": "5351",
+"market": "",
+"close": 94.1,
+"prev": 94.1,
+"date": ""
+},
+{
 "code": "5457",
 "name": "宣德",
 "market": "tpex",
@@ -779,6 +867,14 @@
 "date": ""
 },
 {
+"code": "6108",
+"name": "6108",
+"market": "",
+"close": 40.4,
+"prev": 40.4,
+"date": ""
+},
+{
 "code": "6112",
 "name": "邁達特",
 "market": "twse",
@@ -811,11 +907,27 @@
 "date": ""
 },
 {
+"code": "6148",
+"name": "6148",
+"market": "",
+"close": 50.4,
+"prev": 50.4,
+"date": ""
+},
+{
 "code": "6152",
 "name": "百一",
 "market": "twse",
 "close": 18.1,
 "prev": 18.1,
+"date": ""
+},
+{
+"code": "6153",
+"name": "6153",
+"market": "",
+"close": 12.4,
+"prev": 12.4,
 "date": ""
 },
 {
@@ -840,6 +952,14 @@
 "market": "tpex",
 "close": 72.3,
 "prev": 72.3,
+"date": ""
+},
+{
+"code": "6190",
+"name": "6190",
+"market": "",
+"close": 73.6,
+"prev": 73.6,
 "date": ""
 },
 {
@@ -939,6 +1059,14 @@
 "date": ""
 },
 {
+"code": "6456",
+"name": "6456",
+"market": "",
+"close": 64.8,
+"prev": 64.8,
+"date": ""
+},
+{
 "code": "6505",
 "name": "台塑化",
 "market": "twse",
@@ -976,6 +1104,14 @@
 "market": "twse",
 "close": 66.4,
 "prev": 66.4,
+"date": ""
+},
+{
+"code": "6925",
+"name": "6925",
+"market": "",
+"close": 129.0,
+"prev": 129.0,
 "date": ""
 },
 {
