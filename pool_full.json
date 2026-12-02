@@ -100,6 +100,12 @@
 "lots": 51813
 },
 {
+"code": "2324",
+"name": "仁寶",
+"market": "twse",
+"lots": 49408
+},
+{
 "code": "3715",
 "name": "定穎投控",
 "market": "twse",
@@ -116,12 +122,6 @@
 "name": "國巨*",
 "market": "twse",
 "lots": 44330
-},
-{
-"code": "2324",
-"name": "仁寶",
-"market": "twse",
-"lots": 38201
 },
 {
 "code": "6285",
@@ -584,6 +584,12 @@
 "name": "競國",
 "market": "twse",
 "lots": 7715
+},
+{
+"code": "3086",
+"name": "華義*",
+"market": "tpex",
+"lots": 7682
 },
 {
 "code": "8099",
