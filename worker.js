@@ -877,7 +877,7 @@ async function pushTier(env, s) {
 // 2026-11-21 使用者「全改」(檢查 b):電腦中繼的通知鍵是 yt|…;Hub 讀回來的列只有 _k = "HH:MM:yt|…"(沒有 key 欄),原本 startsWith("yt|") 永遠不中
 const isYt = x => /(^|:)yt\|/.test(String((x && (x._k || x.key)) || ""));
 const pushCanSee = (tier, x) => !!tier && !!x && (tier === "owner" ? (x.kind !== "sys" && x.kind !== "warn" && !/·\s*未進場/.test(String(x.body || "")))   // 2026-11-17 15:00 使用者「只有交易成功後 再顯示通知」:中繼沒進場的訊號(未進場:原因)不推給自己
-  : PUSH_KINDS.has(x.kind) && !REAL_RE.test(String(x.body || "")) && !isYt(x));
+  : PUSH_KINDS.has(x.kind) && !REAL_RE.test(String(x.body || "")) && !isYt(x) && !/·\s*未進場/.test(String(x.body || "")));   // 2026-12-02 13:28 使用者「改」:中繼沒進場那筆也不推給看盤版(進場、出場都不推)
 async function pushFanout(env, item) {
   let subs = []; try { subs = await hubOf(env).pushSubs(); } catch (e) { return; }
   // 2026-11-21 使用者「全改」(檢查 W1):原本推「最舊的 40 筆」,外人灌訂閱就把真的手機擠掉 → 有鑰匙的先(新到舊),再來免費的(新到舊);看不到這則的不算進 40 支
@@ -2342,7 +2342,10 @@ export default {
         // 2026-11-04 強平過的部位,引擎照算的虛擬出場(內容有「· 已強平 ·」):看盤版 / 免費照常看(拿掉「已強平」這幾個字,一進一出),永久版 App 自己藏
         const FCV = /\s*·\s*已強平(?=\s*·)/;
         // 2026-11-22 使用者選 A:不是自己(owner / 中繼)讀的 → 「未進場」通知改回原本的進場(unSkip,虛擬交易照常一進一出)
-        const mine = pushOk || ownerKI, scrub0 = a => mine || !Array.isArray(a) ? a : a.filter(x => !REAL.test(String((x && x.body) || "")) && !isYt(x)).map(x => FCV.test(String(x.body || "")) ? { ...x, body: String(x.body).replace(FCV, "") } : x).map(unSkip);
+        // 2026-12-02 13:28 使用者「沒進場 就不用出場通知」→ 問「看盤版 / 夥伴也不要?」→「改」:看盤的 App / 網頁讀通知時,中繼沒進場的那筆(進場卡標「未進場」、平倉卡標「· 未進場」)整筆拿掉(不留只有進場沒有出場的卡);
+        //   電腦程式(夥伴 / 家人中繼、引擎:Python)讀的照舊給(改回進場,夥伴照自己的帳戶下單、出場照常收到)
+        const progRd = /python|urllib|mysh-engine|bridge/i.test(request.headers.get("User-Agent") || "");
+        const mine = pushOk || ownerKI, scrub0 = a => mine || !Array.isArray(a) ? a : a.filter(x => !REAL.test(String((x && x.body) || "")) && !isYt(x) && (progRd || !/·\s*未進場/.test(String((x && x.body) || "")))).map(x => FCV.test(String(x.body || "")) ? { ...x, body: String(x.body).replace(FCV, "") } : x).map(unSkip);
         // 免費第 8~30 天:只留平倉的(kind loss / profit / exit)和配得上的進場(同代碼、同判別式、進場那根時間 = 平倉內容裡的「HH:MM 進」)
         const closedOnly = a => {
           if (!Array.isArray(a)) return a;
