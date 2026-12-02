@@ -370,6 +370,9 @@ _ie = object.__new__(E.Engine); _ie.fclosed = set(); _ie.cloud_in = {}; _ie.clou
 try: _ie._ingest([{"kind": "short", "title": "資通 2471 做空未進場 73.60", "body": "10:01 空 · 2張 · 未進場:今天已虧到 30 · 判一"}])
 except Exception: pass
 assert ("判一", "2471", "10:01") in getattr(_ie, "noent", set()), getattr(_ie, "noent", None)
+_me.noent_add({"title": "聯茂 6213 做多未進場 437.00", "body": "10:37 多 強回 · 超額 · 未進場:超額 · 判六"})
+_me.push_exit("六5", "6213", {"side": 1, "t": "10:37", "px": 437.0, "lots": 0, "vlots": 1, "over": 1}, "13:20", 446.5, "13:20", "13:20")
+assert _me.sent_items[-1]["body"].endswith("· 超額 · 未進場 · 判六"), _me.sent_items[-1]
 print("沒進場那筆的平倉通知標未進場(重開從雲端接回)OK")
 
 # 2026-11-30 18:28 六4 創低平:模擬器「創低平 出」→ 平倉通知「創低平」

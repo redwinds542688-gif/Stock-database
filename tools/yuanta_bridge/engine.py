@@ -1640,8 +1640,27 @@ class Engine:
                         self.noent_add(it)   # 2026-12-02 13:26 使用者「既然沒進場 哪來出場」→「修正 改」:這筆之後的出場通知也標「未進場」
                         return {**it, "title": t2, "body": b2}
             except Exception as e: log("讀進場結果檔失敗", e); return it
-            if time.time() >= end: log(f"[通知] 等不到中繼的進場結果({w:g} 秒),照原樣推:{it['title']}"); return it
+            if time.time() >= end:
+                log(f"[通知] 等不到中繼的進場結果({w:g} 秒),照原樣推:{it['title']}")
+                try: threading.Thread(target=self._late_verdict, args=(it, kk, f), daemon=True).start()   # 2026-12-02 13:38 晚到的結果:沒進場 → 之後的平倉通知照樣標「未進場」
+                except Exception: pass
+                return it
             time.sleep(0.2)
+
+    def _late_verdict(self, it, kk, f, wait=90):
+        """2026-12-02 13:38 使用者「都改 有真的進 才有出」:進場通知等中繼 3 秒沒結果先照原樣推了 → 背景再看 90 秒,中繼說沒進場就記下,這筆的平倉通知標「· 未進場」"""
+        end = time.time() + wait
+        while time.time() < end:
+            try:
+                if f.exists():
+                    for ln in f.read_text(encoding="utf-8").splitlines():
+                        if kk not in ln: continue
+                        v = json.loads(ln)
+                        if v.get("_k") != kk: continue
+                        if not v.get("ok"): self.noent_add(it); log(f"[通知] 中繼晚到的結果:{it.get('title', '')} 沒進場({v.get('why') or '?'})→ 之後的平倉通知標未進場")
+                        return
+            except Exception: return
+            time.sleep(1)
 
     def noent_add(self, it):
         """2026-12-02 13:26 使用者「既然沒進場 哪來出場」→「修正 改」(資通 2471 判一 10:01 沒進場,13:20 出場又跳):
@@ -1752,7 +1771,7 @@ class Engine:
             elif text == "停利": title, kind = f"✅ {nm} {code} 停利{plTxt}", "profit"
             elif text == "OBV": title, kind = f"✅ {nm} {code} OBV 反轉提早停利{plTxt} 立即平倉", "profit"
             else: title, kind = f"{nm} {code} 出場{plTxt}:{text}", "exit"
-        ne = (j, code, str(p.get("t") or "")) in getattr(self, "noent", ()) and not p.get("over") and not p.get("fc")   # 2026-12-02 中繼沒進場那筆 → 「· 未進場」
+        ne = (j, code, str(p.get("t") or "")) in getattr(self, "noent", ()) and not p.get("fc")   # 2026-12-02 中繼沒進場那筆 → 「· 未進場」(13:38 使用者「都改 有真的進 才有出」:超額的也標)
         body = f"{tm} {frm}現價 {ex:.2f} · {'超額' if p.get('over') else str(p['lots']) + '張'}{' · 已強平' if p.get('fc') and not p.get('over') else ''}{' · 未進場' if ne else ''} · {j}"   # 2026-10-30 超額的部位平倉也標「超額」
         it = {"d": self.day, "t": at, "title": title, "body": body, "kind": kind, "key": self.key_of(code, title, rs), "pos": f"{j}|{code}|{p['t']}"}
         y = self.prev.get(code)
