@@ -1,0 +1,46 @@
+完成 mvlive|2026-12-02 13:50:35|耗時 0.1 分|stock-logic main ebacda23|結果:桌面 bt_out/jobs/mvlive/
+
+最後 150 行紀錄:
+工作 20261202_1346_mvlive.json 開始 2026-12-02 13:50:31
+{
+ "name": "mvlive",
+ "branch": "main",
+ "cwd": "backtest/tools",
+ "timeout_min": 3,
+ "cmds": [
+  "cd /mnt/c/Yuanta/bridge && ls -la engine_data/kline_index/MKTVOL/ kline_mktvol/ | tail -8; grep -h '大盤量' log/bridge_2026-12-02.log 2>/dev/null | head -20; grep -h '大盤量' log/bridge_2026-12-02.log 2>/dev/null | tail -5; python3 -c \"import gzip,base64\nfor f in ['engine_data/kline_index/MKTVOL/2026-12-02.csv','kline_mktvol/2026-12-02.csv']:\n  try: print('B64',f,base64.b64encode(gzip.compress(open(f,'rb').read())).decode())\n  except Exception as e: print('沒有',f,e)\""
+ ]
+}
+
+stock-logic main ebacda23
+
+$ cd /mnt/c/Yuanta/bridge && ls -la engine_data/kline_index/MKTVOL/ kline_mktvol/ | tail -8; grep -h '大盤量' log/bridge_2026-12-02.log 2>/dev/null | head -20; grep -h '大盤量' log/bridge_2026-12-02.log 2>/dev/null | tail -5; python3 -c "import gzip,base64
+for f in ['engine_data/kline_index/MKTVOL/2026-12-02.csv','kline_mktvol/2026-12-02.csv']:
+  try: print('B64',f,base64.b64encode(gzip.compress(open(f,'rb').read())).decode())
+  except Exception as e: print('沒有',f,e)"
+-rwxrwxrwx 1 redwi redwi 19132 Nov 28 21:02 2026-11-20.csv
+-rwxrwxrwx 1 redwi redwi 19335 Nov 28 21:01 2026-11-23.csv
+-rwxrwxrwx 1 redwi redwi 18155 Nov 28 21:01 2026-11-24.csv
+-rwxrwxrwx 1 redwi redwi 19441 Nov 28 21:01 2026-11-25.csv
+-rwxrwxrwx 1 redwi redwi 18832 Nov 28 21:01 2026-11-26.csv
+-rwxrwxrwx 1 redwi redwi 18630 Nov 28 21:01 2026-11-27.csv
+-rwxrwxrwx 1 redwi redwi 18635 Nov 30 17:05 2026-11-30.csv
+-rwxrwxrwx 1 redwi redwi 18800 Dec  1 17:05 2026-12-01.csv
+12-02 09:00:00 [大盤量] 前幾天大盤每分鐘量複製給模擬器 15 天(共 15 天)
+12-02 09:00:05 [加權·元大] 第一筆 DealVol = 0.0(#23 大盤量:看是不是累計)
+12-02 09:01:00 [大盤量·盤中] 證交所 MI_5MINS 今天還沒有資料(第 1 次)
+12-02 09:02:09 [大盤量·盤中] 證交所即時累計張數收得到:09:02 累計 433,021 張
+12-02 09:30:13 [大盤量·盤中] 證交所 MI_5MINS 今天還沒有資料(第 30 次)
+12-02 10:00:29 [大盤量·盤中] 證交所 MI_5MINS 今天還沒有資料(第 60 次)
+12-02 11:01:11 [大盤量·盤中] 證交所 MI_5MINS 今天還沒有資料(第 120 次)
+12-02 12:01:50 [大盤量·盤中] 證交所 MI_5MINS 今天還沒有資料(第 180 次)
+12-02 13:02:28 [大盤量·盤中] 證交所 MI_5MINS 今天還沒有資料(第 240 次)
+12-02 09:30:13 [大盤量·盤中] 證交所 MI_5MINS 今天還沒有資料(第 30 次)
+12-02 10:00:29 [大盤量·盤中] 證交所 MI_5MINS 今天還沒有資料(第 60 次)
+12-02 11:01:11 [大盤量·盤中] 證交所 MI_5MINS 今天還沒有資料(第 120 次)
+12-02 12:01:50 [大盤量·盤中] 證交所 MI_5MINS 今天還沒有資料(第 180 次)
+12-02 13:02:28 [大盤量·盤中] 證交所 MI_5MINS 今天還沒有資料(第 240 次)
+B64 engine_data/kline_index/MKTVOL/2026-12-02.csv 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
+沒有 kline_mktvol/2026-12-02.csv [Errno 2] No such file or directory: 'kline_mktvol/2026-12-02.csv'
+(結束碼 0,0 秒)
+
