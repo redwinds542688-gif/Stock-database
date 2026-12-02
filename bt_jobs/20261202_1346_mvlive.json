@@ -1,0 +1,2 @@
+{"name": "mvlive", "branch": "main", "cwd": "backtest/tools", "timeout_min": 3,
+ "cmds": ["cd /mnt/c/Yuanta/bridge && ls -la engine_data/kline_index/MKTVOL/ kline_mktvol/ | tail -8; grep -h '大盤量' log/bridge_2026-12-02.log 2>/dev/null | head -20; grep -h '大盤量' log/bridge_2026-12-02.log 2>/dev/null | tail -5; python3 -c \"import gzip,base64\nfor f in ['engine_data/kline_index/MKTVOL/2026-12-02.csv','kline_mktvol/2026-12-02.csv']:\n  try: print('B64',f,base64.b64encode(gzip.compress(open(f,'rb').read())).decode())\n  except Exception as e: print('沒有',f,e)\""]}
