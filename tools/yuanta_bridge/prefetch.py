@@ -141,21 +141,26 @@ def daily_fetch(b, today, rec, codes):
             except Exception: last = ""
         if last >= today: continue
         a = (datetime.date.fromisoformat(last) + datetime.timedelta(days=1)).isoformat() if last else "2024-01-01"
-        sink = hk.Sink(c); b.kline_out = sink
-        b.api.GetKLine(yb.CFG["YT_ACCOUNT"], b.Y.KLineType(11), mkt_of(b, m), c, a.replace("-", "/"), today.replace("-", "/"))
-        t0 = time.time(); lastn = -1; still = 0.0
-        while time.time() - t0 < 15:
-            time.sleep(0.1); k = len(sink)
-            if k and k == lastn:
-                still += 0.1
-                if still >= 1.0: break
-            else: still = 0.0
-            lastn = k
-        b.kline_out = None
-        rows = []
-        for x in list(sink):
-            dd, _ = hk.ts_of(x[0])
-            if a <= dd <= today: rows.append([dd, x[1], x[2], x[3], x[4], int(round(float(x[5]) * mult))])
+        # 2026-12-02 20:2x 元大日 K「單次查詢最多1年」:2024-01-01 ~ 今天一次查會整段失敗(12/02 晚 258 次全錯)→ 切成每段 ≤ 360 天
+        rows = []; s0 = datetime.date.fromisoformat(a); end = datetime.date.fromisoformat(today)
+        while s0 <= end:
+            s1 = min(end, s0 + datetime.timedelta(days=359))
+            sink = hk.Sink(c); b.kline_out = sink
+            b.api.GetKLine(yb.CFG["YT_ACCOUNT"], b.Y.KLineType(11), mkt_of(b, m), c, s0.isoformat().replace("-", "/"), s1.isoformat().replace("-", "/"))
+            t0 = time.time(); lastn = -1; still = 0.0
+            while time.time() - t0 < 15:
+                time.sleep(0.1); k = len(sink)
+                if k and k == lastn:
+                    still += 0.1
+                    if still >= 1.0: break
+                else: still = 0.0
+                lastn = k
+            b.kline_out = None
+            for x in list(sink):
+                dd, _ = hk.ts_of(x[0])
+                if a <= dd <= today: rows.append([dd, x[1], x[2], x[3], x[4], int(round(float(x[5]) * mult))])
+            s0 = s1 + datetime.timedelta(days=1)
+            if s0 <= end: time.sleep(1.1)
         if rows:
             new = not f.exists()
             with open(f, "a", newline="", encoding="utf-8") as fh:
