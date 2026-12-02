@@ -1813,6 +1813,7 @@ class Engine:
             lots = max(1, int(self.V_CAP // (pk * 1000)))
             amt = sum((float(c["e"]) + float(c["x"])) * int(c.get("lots") or 0) * 1000 for c in self.closed if not c.get("over") and not c.get("nofund"))
             opn = [(c_, q) for (r_, c_), q in self.pos.items() if not q.get("over") and int(q.get("vlots", q.get("lots") or 0) or 0) > 0]
+            if len(opn) >= 4: return 0   # 2026-12-02 19:51 🔓→🔒 鐵律 ⑩(使用者「解鎖 改」):同時最多 4 檔,虛擬也一樣(超過的虛擬不算,通知照發)
             amt += sum(float(q["px"]) * int(q.get("vlots", q.get("lots") or 0)) * 1000 for c_, q in opn)
             hold = sum(int(q.get("vlots", q.get("lots") or 0)) * _lu(c_, float(q["px"])) * 1000 for c_, q in opn)
             fit = int((self.V_AMOUNT - amt - hold) // ((P + _lu(code, float(px))) * 1000))
