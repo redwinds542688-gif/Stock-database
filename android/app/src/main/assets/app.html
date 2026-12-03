@@ -5,6 +5,7 @@
   自己的 App 用 owner 鑰匙經 Worker 載入 judge.js;看盤版(viewer.html)沒有。交接先讀 交接說明.md。
   ★ 2026-11-03 20:01 使用者「現在所有圖完善 鎖定 不可修改」:K 線圖 / 指標二 / 乖離圖 / 壓力圖 / 漲跌圖 / 轉折圖(含價格刻度、十字線、資訊列、縮放、切換箭頭、線色)全部鎖定,使用者明確說「解鎖」或「改」才可以動;改別的功能也不可以影響到圖(交接說明.md 規矩 8)。
   變更紀錄(2026-10-29 搬家以後,只寫畫面 / 功能,規則細節寫在 Stock-logic):
+  · 2026-12-03 16:32 個股看盤燈號「🟡 小心」改名「🟡 破位」(使用者「改名叫 破位」:和監控區的「小心」條件不同,避免搞混);條件不變
   · 2026-12-03 12:05 進場卡:第四張下面的縫從 3~6px 改 1~4px;最後一次縮標題列後標題列高變了、或捲動時標題列換日期 / 資金變高變矮 → 卡片列高照最後的標題列重排(原本差幾 px,每輪重畫不一樣 → 上下抖)(使用者「卡片會上下抖動 第四張卡片下面的縫隙太大」)
   · 2026-12-02 13:38 引擎:超額(沒下單)那筆的平倉通知也標「· 未進場」;進場通知等中繼 3 秒沒結果先推的,背景再等 90 秒,中繼說沒進場 → 這筆平倉通知也標「未進場」(使用者「都改 有真的進 才有出」)
   · 2026-12-02 13:28 雲端:中繼沒進場的那筆(進場卡「未進場」、平倉卡「· 未進場」),看盤版 / 試用 / 免費的 App 和推播整筆不給(原本改回進場、一進一出照看);電腦程式(夥伴 / 家人中繼、引擎)讀的照舊(使用者「沒進場 就不用出場通知」→「改」)
@@ -709,7 +710,7 @@ try{ if (localStorage.getItem('mysh.rw') !== '20261130v'){ ['mysh.backfill', 'my
   }catch(_){}
 }catch(e){} })();
 </script>
-  <meta name="app-build" content="202612031626">   <!-- 網頁版本戳(年月日時分);App 用它判斷下載的網頁是不是比內建的舊 -->
+  <meta name="app-build" content="202612031632">   <!-- 網頁版本戳(年月日時分);App 用它判斷下載的網頁是不是比內建的舊 -->
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="theme-color" content="#12151C">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -9990,7 +9991,7 @@ try{ setTimeout(() => logicLoad(true), 0); setInterval(() => logicLoad(false), 6
     else { drawK([], 0, 0, kh, 0, 0); drawT([], 0, th); }
     status(flow ? R : [], sp);
   }
-  function lamp(R, flow, p, last, atU, atD){   // 續抱 / 小心 參考燈號(交接紀錄 12/03 15:56;只顯示、不下單、不改出場)
+  function lamp(R, flow, p, last, atU, atD){   // 續抱 / 破位 參考燈號(12/03 16:3x 使用者「改名叫 破位」,避免和監控區的「小心」搞混)(交接紀錄 12/03 15:56;只顯示、不下單、不改出場)
     const el = $('svLamp'); if (!(p && p.e) || window.VIEWER){ el.className = 'lamp'; el.textContent = ''; return; }
     const d = p.side, set = (c, t) => { el.className = 'lamp ' + c; el.textContent = t; };
     if (atU) return set('lu', '🔒 漲停鎖住'); if (atD) return set('ld', '🔒 跌停鎖住');
@@ -10000,7 +10001,7 @@ try{ setTimeout(() => logicLoad(true), 0); setInterval(() => logicLoad(false), 6
     for (let i = 0; i + 5 < R2.length; i++){ const v = R2[i][1], nx = R2.slice(i + 1, i + 6);
       if (d > 0 ? (v[1] >= 50 && v[1] >= 1.5 * v[0] && nx.every(x => x[1][6] >= v[6])) : (v[0] >= 50 && v[0] >= 1.5 * v[1] && nx.every(x => x[1][5] <= v[5]))){ ab = d > 0 ? v[6] : v[5]; abI = i + 5; } }
     if (ab){ for (let k = abI + 1; k < R2.length; k++){ const v = R2[k][1], big = (v[9] || []).filter(b => b[3] === -d).reduce((a, b) => a + b[2], 0);
-        if ((d > 0 ? v[7] < ab : v[7] > ab) && big >= 150) return set('care', `🟡 小心:${f2(ab)} ${d > 0 ? '支撐被大賣單跌破' : '壓力被大買單突破'}(回測約 7 成續抱較好,停損由程式處理)`); } }
+        if ((d > 0 ? v[7] < ab : v[7] > ab) && big >= 150) return set('care', `🟡 破位:${f2(ab)} ${d > 0 ? '支撐被大賣單跌破' : '壓力被大買單突破'}(回測約 7 成續抱較好,停損由程式處理)`); } }
     if (p.tp && last > 0 && (d > 0 ? p.tp - last : last - p.tp) / last <= 0.005) return set('ntp', `🔵 接近停利 ${f2(p.tp)}`);
     const r5 = R2.slice(-5), b5 = r5.reduce((a, x) => a + x[1][0], 0), s5 = r5.reduce((a, x) => a + x[1][1], 0), o5 = r5.length ? r5[0][1][4] : 0;
     if (o5 && (d > 0 ? s5 > b5 && (o5 - last) / o5 < 0.005 : b5 > s5 && (last - o5) / o5 < 0.005)) return set('hold', `🟢 續抱:${d > 0 ? '賣壓' : '買盤'}被吸收`);
