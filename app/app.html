@@ -709,7 +709,7 @@ try{ if (localStorage.getItem('mysh.rw') !== '20261130v'){ ['mysh.backfill', 'my
   }catch(_){}
 }catch(e){} })();
 </script>
-  <meta name="app-build" content="202612031337">   <!-- 網頁版本戳(年月日時分);App 用它判斷下載的網頁是不是比內建的舊 -->
+  <meta name="app-build" content="202612031355">   <!-- 網頁版本戳(年月日時分);App 用它判斷下載的網頁是不是比內建的舊 -->
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="theme-color" content="#12151C">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -9481,7 +9481,7 @@ window.bgTick = bgTick; window.BG = BG;
         fitLines('.tb.done'); if (!jsD) keepBack(); requestAnimationFrame(() => requestAnimationFrame(() => { fitLines('.tb.done'); if (jsD) go0(); else keepBack(); try{ box.dispatchEvent(new Event('scroll')); }catch(e){} }));   /* 11:45 排好列高後再回最上面,欄名那列不會被捲掉 */   // 2026-10-27 11:20 切到明細從最上面(今天)開始看;原本留著訊息欄的捲動位置,一打開就跳到前幾天(10/22)
    // 2026-10-27 04:20 明細字級 = 2 欄寬(一列 38 欄)
       }
-      box.querySelectorAll('.tb .r[data-code]').forEach(r => { r.addEventListener('click', () => openChart(r.dataset.code, r.dataset.name));
+      box.querySelectorAll('.tb .r[data-code]').forEach(r => { r.addEventListener('click', () => (window.openStockView ? openStockView(r.dataset.code, r.dataset.name) : openChart(r.dataset.code, r.dataset.name)));   /* 2026-12-03 當沖明細點股票 → 個股看盤 */
         if (window.NL_VIEW === 'pos') fmLongPress(r, () => window.DONE_VIRT ? (fmToast('現在看的是虛擬部位,不能強平;回明細切回「元大」再操作', 3000), null) : ({code: r.dataset.code, name: r.dataset.name, closeOnly: true})); });   /* 2026-11-13 12:10 虛擬模式不讓當沖長按強平(列的是電腦虛擬部位) */   // (判別式相關說明已移到私人庫)
       // 2026-10-27 05:40 使用者:「當沖 通知欄 有文字最大化嗎?」:這裡原本直接 return,下面的 fitAll(標題列放大)沒跑到 → 不 return,往下走(卡片相關的量測沒有卡片會自己略過)
     } else {
@@ -9510,6 +9510,7 @@ window.bgTick = bgTick; window.BG = BG;
       const arr = finish(prep(itemsFor(dd))).filter(o => !o._hide && (!window.LOG_RS || o.rs === window.LOG_RS));
       if (!arr.length) continue;
       html += (topDone ? sepOf(dd) : '') + arr.map((o, k) => cardHtml(o, allShown.length + k, dd)).join(''); topDone = true;   // 今天沒卡片時,最上面那天(前一天)的日期列也不顯示
+      for (const o of arr) try{ o.__d = dd; }catch(e){}   // 2026-12-03 個股看盤:卡片記哪一天(找今天的進場 / 停利停損)
       allShown.push(...arr); dayList.push(dd);
     }
     if (!dayList.length) dayList.push(d);   // 2026-11-06 09:07 使用者截圖「日期呢」:開盤中今天還沒有通知 → 日期框原本空白,改成照樣顯示今天
@@ -9674,7 +9675,7 @@ window.bgTick = bgTick; window.BG = BG;
       const c = (window.NL_ALL || shown)[+r.dataset.i]; if (!c) return; const code = c.code, name = c.name;   // 2026-10-20 data-i 是「顯示出來的卡」的序號;2026-10-27 含前幾天的(NL_ALL)
       // 2026-10-19 使用者:「長按該股票沒有動作」→ 卡片長按不再記「我有做」(原本長按 600ms 記多 / 空、再長按取消);點一下照舊開那檔的圖
       // 2026-11-01 使用者「在訊息欄點選判二訊息 則進去k圖時 直接切換成漲跌圖 … 點選判四訊息 則進入k圖時直接切換成轉折圖」→「其他進入 一律是k圖」:判二 → 漲跌圖、判四 → 轉折圖,其他 K 線圖
-      r.addEventListener('click', () => openChart(code, name, c.rs === '判二' ? 1 : c.rs === '判四' ? 2 : 0));
+      r.addEventListener('click', () => (window.openStockView ? openStockView(code, name) : openChart(code, name, c.rs === '判二' ? 1 : c.rs === '判四' ? 2 : 0)));   // 2026-12-03 使用者「在進場 / 當沖裡 點擊股票卡片 出現的是個股看盤 不再是K圖」
       if (r.dataset.day === today) fmLongPress(r, () => ({code, name}));   // 2026-10-28 今天的通知長按 = 強制模式(前幾天的沒反應)
     });
   }
@@ -9835,5 +9836,132 @@ window.__MAIN_OK = true; try{ window.__bm && __bm('main-end'); window.__stg && _
 try{ setTimeout(() => logicLoad(true), 0); setInterval(() => logicLoad(false), 60000); }catch(e){}   // 2026-10-29 18:19 開啟就載判一二三(owner 鑰匙),之後每 30 分鐘看一次有沒有新版
 </script>
 <div id="wiPanel"></div>
+<!-- 2026-12-03 使用者「在進場 / 當沖裡 點擊股票卡片 出現的是個股看盤 不再是K圖」:個股看盤(資料 = 中繼每分鐘逐筆彙總 Worker ?tflow=get;規格見 Stock-database 交接紀錄.md 12/03 10:55、11:1x;示意圖 app/design/個股看盤_富喬1203_手機.png) -->
+<style>
+#sv{position:fixed;inset:0;z-index:9000;background:#fff;color:#222;overflow-y:auto;display:none;font-family:inherit;-webkit-overflow-scrolling:touch}
+#sv.on{display:block}
+#sv .w{max-width:560px;margin:0 auto;padding:10px 14px 40px}
+#sv .top{display:flex;align-items:center;gap:8px}
+#sv .bk{font-size:22px;border:0;background:none;padding:4px 8px 4px 0;color:#555}
+#sv .nm{font-size:24px;font-weight:700;flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#sv .px{font-size:28px;font-weight:700}
+#sv .r2{display:flex;justify-content:space-between;margin-top:4px;font-size:16px}
+#sv .tpsl{color:#888;font-size:14px;margin-top:4px;min-height:18px}
+#sv .up{color:#d62728}#sv .dn{color:#2ca02c}#sv .gy{color:#888}
+#sv .bias{margin:10px 0;border:2px solid #ccc;border-radius:14px;padding:12px;text-align:center;font-size:22px;font-weight:700}
+#sv .bias.buy{border-color:#e03131;background:#fff0f0;color:#d62728}
+#sv .bias.sell{border-color:#2f9e44;background:#effaf1;color:#2ca02c}
+#sv canvas{width:100%;display:block}
+#sv h4{margin:14px 0 6px;font-size:17px}
+#sv .st div{margin:6px 0;font-size:15px}
+#sv .warn{margin:12px 0;border:2px solid #f08c00;background:#fff9db;border-radius:14px;padding:10px;text-align:center;color:#e8590c;font-size:15px;line-height:1.6}
+#sv .big{margin:10px 0;border:2px solid #ddd;background:#f4f5f7;border-radius:14px;padding:10px 12px;font-size:15px}
+#sv .big .hd{display:flex;justify-content:space-between}
+#sv .big .ls{display:none;margin-top:6px;max-height:260px;overflow:auto}
+#sv .big.open .ls{display:block}
+#sv .msg{color:#888;font-size:14px;text-align:center;margin:20px 0}
+</style>
+<div id="sv"><div class="w">
+  <div class="top"><button class="bk" id="svBack">◀</button><div class="nm" id="svNm"></div><div class="px" id="svPx"></div></div>
+  <div class="r2"><div id="svPos"></div><div id="svChg"></div></div>
+  <div class="tpsl" id="svTp"></div>
+  <div class="bias" id="svBias">—</div>
+  <canvas id="svK" height="560"></canvas>
+  <canvas id="svT" height="170"></canvas>
+  <h4>狀態</h4><div class="st" id="svSt"></div>
+  <div class="warn" id="svWarn"></div>
+  <div class="big" id="svBig"><div class="hd"><span id="svBig1">最近大單 —</span><span class="gy">展開 &gt;</span></div><div class="ls" id="svBigL"></div></div>
+  <div class="msg" id="svMsg"></div>
+</div></div>
+<script>
+(() => {
+  const $ = id => document.getElementById(id);
+  const S = { code: '', name: '', rows: [], last: '', timer: 0, pos: null, prev: 0 };
+  const today = () => new Date(Date.now() + 8 * 3600000).toISOString().slice(0, 10);
+  const tick = p => p < 10 ? 0.01 : p < 50 ? 0.05 : p < 100 ? 0.1 : p < 500 ? 0.5 : p < 1000 ? 1 : 5;
+  const f2 = v => (Math.round(v * 100) / 100).toString();
+  const cls = v => v > 0 ? 'up' : v < 0 ? 'dn' : 'gy';
+  function posOf(code){   // 今天這檔最後一筆進場卡(之後沒有出場卡 = 還在),停利 / 停損從卡片文字抓
+    try{ const L = (window.NL_ALL || []).filter(c => String(c.code) === String(code) && c.__d === today()); let p = null;
+      for (const c of L.slice().sort((a, b) => String(a.t || '').localeCompare(String(b.t || '')))){
+        const tx = (c.title || '') + ' ' + (c.body || '');
+        if (/進場/.test(c.title || '')){ const m = /進場\s*([\d.]+)/.exec(tx), n = /(\d+)\s*張/.exec(tx), tp = /停利\s*([\d.]+)/.exec(tx), sl = /停損\s*([\d.]+)/.exec(tx);
+          p = { side: /做多|多/.test(c.title) && !/做空/.test(c.title) ? 1 : -1, e: m ? +m[1] : 0, lots: n ? +n[1] : 0, tp: tp ? +tp[1] : 0, sl: sl ? +sl[1] : 0 }; }
+        else if (p && /出場|停利|停損|平倉|浮平|沒走|反轉平|創高平|創低平|總平|移平|急彈平|急殺平|大盤起跌|硬停/.test(c.title || '')) p = null; }
+      return p; }catch(e){ return null; } }
+  function prevOf(code){ try{ const s = (typeof SRC !== 'undefined' && SRC || []).find(x => String(x.code) === String(code)); if (!s) return 0; return s.date && s.date < today() ? +s.close : +(s.prev || s.close || 0); }catch(e){ return 0; } }
+  async function load(){
+    try{ const base = (typeof BASE !== 'undefined' && BASE.liveUrl || '').replace(/\/$/, ''); if (!base) { $('svMsg').textContent = '沒有雲端網址'; return; }
+      const r = await fetch(`${base}/?tflow=get&code=${S.code}&d=today&since=${S.last}&_=${Date.now()}`, {cache: 'no-store'}); const j = await r.json();
+      if (j && Array.isArray(j.rows)){ const have = new Map(S.rows.map(x => [x[0], x])); for (const x of j.rows) have.set(x[0], x); S.rows = [...have.values()].sort((a, b) => a[0].localeCompare(b[0])); if (S.rows.length) S.last = S.rows[Math.max(0, S.rows.length - 2)][0]; }   // 最後一分鐘下次再拿一次(晚到的成交)
+      draw(); }catch(e){ $('svMsg').textContent = '讀取失敗:' + e.message; } }
+  function support(R){   // 近 60 分內主動賣大單(≥20 張)累計 ≥ 300 張、之後 5 分收盤沒跌破的價位取最低;沒有 → 今低
+    const n = R.length, lo = Math.min(...R.map(x => x[1][6])); const from = Math.max(0, n - 60), acc = new Map();
+    for (let i = from; i < n; i++) for (const b of (R[i][1][9] || [])) if (b[3] < 0){ acc.set(b[1], (acc.get(b[1]) || 0) + b[2]); }
+    let best = 0; for (const [px, q] of acc) if (q >= 300){ const k = R.findIndex((x, i) => i >= from && (x[1][9] || []).some(b => b[1] === px && b[3] < 0)); const after = R.slice(k + 1, k + 6); if (!after.some(x => x[1][7] < px)) best = best ? Math.min(best, px) : px; }
+    return best || lo; }
+  function draw(){
+    const R = S.rows, n = R.length; $('svMsg').textContent = n ? '' : '今天還沒有逐筆資料(電腦中繼收盤中才有)';
+    const last = n ? R[n - 1][1][7] : 0, prev = S.prev, ch = prev && last ? last - prev : 0;
+    $('svPx').textContent = last ? f2(last) : '—'; $('svPx').className = 'px ' + cls(ch);
+    $('svChg').innerHTML = prev && last ? `<span class="${cls(ch)}">${ch >= 0 ? '+' : ''}${f2(ch)}  ${ch >= 0 ? '+' : ''}${(ch / prev * 100).toFixed(1)}%</span>` : '';
+    const p = S.pos; if (p && p.e){ const pl = Math.round((last - p.e) * p.side * p.lots * 1000); $('svPos').innerHTML = `${p.side > 0 ? '多' : '空'} ${p.lots} 張 @${f2(p.e)} <span class="${cls(pl)}">${pl >= 0 ? '+' : ''}${pl.toLocaleString()}</span>`; $('svTp').textContent = (p.tp ? `停利 ${f2(p.tp)}` : '') + (p.tp && p.sl ? ' • ' : '') + (p.sl ? `停損 ${f2(p.sl)}` : ''); }
+    else { $('svPos').textContent = ''; $('svTp').textContent = ''; }
+    if (!n){ $('svBias').textContent = '—'; $('svBias').className = 'bias'; return; }
+    const b3 = R.slice(-3).reduce((a, x) => a + x[1][0], 0), s3 = R.slice(-3).reduce((a, x) => a + x[1][1], 0), rt = s3 ? b3 / s3 : (b3 ? 9.9 : 1);
+    $('svBias').className = 'bias ' + (rt > 1 ? 'buy' : rt < 1 ? 'sell' : ''); $('svBias').textContent = rt >= 1 ? `偏買 ${rt.toFixed(1)} 倍(近 3 分)` : `偏賣 ${(1 / Math.max(rt, 0.01)).toFixed(1)} 倍(近 3 分)`;
+    const hi = Math.max(...R.map(x => x[1][5])), sp = support(R);
+    drawK(R, hi, sp); drawT(R); status(R, hi, sp);
+    $('svWarn').innerHTML = `⚠ 跌破 ${f2(sp)} + 大賣單 → 轉弱<br>站上 ${f2(hi)} → 突破`;
+    const bigs = []; for (const x of R) for (const b of (x[1][9] || [])) if (b[2] >= 50) bigs.push([x[0], b]);
+    const lb = bigs[bigs.length - 1]; $('svBig1').innerHTML = lb ? `最近大單 ${lb[0]} ${f2(lb[1][1])} ${lb[1][2]} 張 ${lb[1][3] > 0 ? '<span class="up">買▲</span>' : '<span class="dn">賣▼</span>'}` : '最近大單 —';
+    $('svBigL').innerHTML = bigs.slice(-60).reverse().map(([m, b]) => `<div>${m} ${f2(b[1])} ${b[2]} 張 ${b[3] > 0 ? '<span class="up">買▲</span>' : '<span class="dn">賣▼</span>'}</div>`).join('');
+  }
+  function canvasCtx(cv){ const dpr = window.devicePixelRatio || 1, w = cv.clientWidth || 360, h = +cv.getAttribute('height') / 2; cv.width = w * dpr; cv.height = h * dpr; cv.style.height = h + 'px'; const g = cv.getContext('2d'); g.setTransform(dpr, 0, 0, dpr, 0, 0); return [g, w, h]; }
+  function drawK(R, hi, sp){
+    const [g, w, h] = canvasCtx($('svK')), L = 40, T = 8, B = 18, n = Math.max(R.length, 30), p = S.pos;
+    let lo = Math.min(...R.map(x => x[1][6]), sp), up = Math.max(hi, p && p.tp ? p.tp : 0); if (p && p.e) { lo = Math.min(lo, p.e); up = Math.max(up, p.e); }
+    const pad = (up - lo) * 0.06 || 1; lo -= pad; up += pad; const y = v => T + (up - v) / (up - lo) * (h - T - B), cw = (w - L - 4) / n, x = i => L + i * cw + cw / 2;
+    g.clearRect(0, 0, w, h); g.strokeStyle = '#222'; g.lineWidth = 1; g.strokeRect(L, T, w - L - 4, h - T - B);
+    g.fillStyle = '#555'; g.font = '11px sans-serif'; g.textAlign = 'right'; for (let k = 0; k <= 4; k++){ const v = lo + (up - lo) * k / 4; g.fillText(f2(v), L - 3, y(v) + 4); }
+    const hl = (v, col, dash, lab) => { if (!(v > 0)) return; g.strokeStyle = col; g.setLineDash(dash); g.beginPath(); g.moveTo(L, y(v)); g.lineTo(w - 4, y(v)); g.stroke(); g.setLineDash([]); g.fillStyle = col; g.textAlign = 'right'; g.fillText(lab + ' ' + f2(v), w - 6, y(v) - 3); };
+    if (p && p.tp) hl(p.tp, '#e03131', [6, 4], '停利'); hl(hi, '#999', [2, 3], '今高'); if (p && p.e) hl(p.e, '#222', [8, 3, 2, 3], p.side > 0 ? '買' : '空'); hl(sp, '#1c7ed6', [6, 4], '支撐');
+    R.forEach((r, i) => { const [, , , , o, hh, ll, c] = r[1], col = c >= o ? '#d62728' : '#2ca02c'; g.strokeStyle = col; g.fillStyle = col; g.beginPath(); g.moveTo(x(i), y(hh)); g.lineTo(x(i), y(ll)); g.stroke();
+      const t = Math.min(y(o), y(c)), hb = Math.max(1.5, Math.abs(y(o) - y(c))); g.fillRect(x(i) - cw * 0.35, t, cw * 0.7, hb);
+      for (const b of (r[1][9] || [])) if (b[2] >= 100){ const s = Math.min(14, 5 + b[2] / 60), yy = b[3] > 0 ? y(hh) - 6 : y(ll) + 6; g.fillStyle = b[3] > 0 ? 'rgba(214,39,40,.5)' : 'rgba(44,160,44,.5)'; g.beginPath();
+        if (b[3] > 0){ g.moveTo(x(i), yy - s); g.lineTo(x(i) - s * .6, yy); g.lineTo(x(i) + s * .6, yy); } else { g.moveTo(x(i), yy + s); g.lineTo(x(i) - s * .6, yy); g.lineTo(x(i) + s * .6, yy); } g.fill(); } });
+    g.fillStyle = '#555'; g.textAlign = 'center'; R.forEach((r, i) => { if (/[03]0$/.test(r[0])) g.fillText(r[0], x(i), h - 4); });
+  }
+  function drawT(R){   // 近 3 分買賣傾斜:(主動買 − 主動賣) ÷ (主動買 + 主動賣),3 分滾動
+    const [g, w, h] = canvasCtx($('svT')), L = 40, n = Math.max(R.length, 30), cw = (w - L - 4) / n, mid = h / 2;
+    g.clearRect(0, 0, w, h); g.strokeStyle = '#222'; g.strokeRect(L, 2, w - L - 4, h - 4); g.beginPath(); g.moveTo(L, mid); g.lineTo(w - 4, mid); g.stroke();
+    g.fillStyle = '#555'; g.font = '11px sans-serif'; g.textAlign = 'right'; g.fillText('買', L - 4, 14); g.fillText('賣', L - 4, h - 6); g.textAlign = 'left'; g.fillStyle = '#999'; g.fillText('近 3 分買賣傾斜', L + 4, 14);
+    R.forEach((r, i) => { const a = R.slice(Math.max(0, i - 2), i + 1), b = a.reduce((s, x) => s + x[1][0], 0), s = a.reduce((q, x) => q + x[1][1], 0), v = b + s ? (b - s) / (b + s) : 0;
+      g.fillStyle = v >= 0 ? '#d62728' : '#2ca02c'; const hh = Math.abs(v) * (mid - 6); g.fillRect(L + i * cw + cw * .15, v >= 0 ? mid - hh : mid, cw * .7, hh); });
+  }
+  function status(R, hi, sp){   // 判別式聊天 11:1x 建議規則(顯示用,未驗證)
+    const out = [], n = R.length, last = R[n - 1][1][7];
+    for (let i = 0; i < n; i++){ const v = R[i][1], hiSoFar = Math.max(...R.slice(0, i + 1).map(x => x[1][5]));
+      if (v[0] >= 1000 && v[5] >= hiSoFar){ const k = R.slice(i + 1, i + 4); if (k.some(x => x[1][7] < v[4])) out.push(['dn', `${R[i][0]} 爆量 ${f2(v[5])} 被賣回,上方有壓`]); } }
+    let held = 0; for (const r of R){ const v = r[1]; if (v[6] <= sp + tick(sp) + 1e-9 && v[7] >= sp && (v[9] || []).some(b => b[3] > 0 && b[2] >= 100)) held++; }
+    if (held) out.unshift(['up', `${f2(sp)} 第 ${held} 次守住,大買單接`]);
+    const r5 = R.slice(-5), b5 = r5.reduce((a, x) => a + x[1][0], 0), s5 = r5.reduce((a, x) => a + x[1][1], 0), o5 = r5[0][1][4];
+    if (s5 >= 3 * b5 && b5 + s5 >= 500 && o5 && (o5 - last) / o5 < 0.01) out.push(['up', '賣壓被吸收']);
+    if (!out.length){ const r15 = R.slice(-15), b = r15.reduce((a, x) => a + x[1][0], 0), s = r15.reduce((a, x) => a + x[1][1], 0); out.push([b >= s ? 'up' : 'dn', `近 15 分 主動買 ${b.toLocaleString()} 張 / 主動賣 ${s.toLocaleString()} 張`]); }
+    $('svSt').innerHTML = out.slice(-2).map(([c, t]) => `<div class="${c}">● ${t}</div>`).join('');
+  }
+  window.openStockView = (code, name) => {
+    S.code = String(code); S.name = name || S.code; S.rows = []; S.last = ''; S.pos = posOf(code); S.prev = prevOf(code);
+    $('svNm').textContent = `${S.name} ${S.code}`; $('sv').classList.add('on'); $('sv').scrollTop = 0; draw(); load();
+    clearInterval(S.timer); S.timer = setInterval(() => { if ($('sv').classList.contains('on')){ S.pos = posOf(S.code); load(); } }, 60000);
+    try{ history.pushState({sv: 1}, ''); }catch(e){}
+  };
+  const close = () => { $('sv').classList.remove('on'); clearInterval(S.timer); };
+  $('svBack').onclick = () => { try{ if (history.state && history.state.sv) history.back(); else close(); }catch(e){ close(); } };
+  addEventListener('popstate', () => { if ($('sv').classList.contains('on')) close(); });
+  $('svBig').onclick = () => $('svBig').classList.toggle('open');
+})();
+</script>
+
 </body>
 </html>

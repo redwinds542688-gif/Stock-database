@@ -16,7 +16,7 @@
 import contextlib, math
 import hmac, json, os, re, sys, time, threading, urllib.request, urllib.error, datetime as dt
 from pathlib import Path
-from bars import BarBook
+from bars import BarBook, hm_of
 from trader import Trader, fetch_signals, fetch_cap
 from trader import JUDGES_ALL, IRON_AMOUNT, IRON_CAP_MAX   # 自動當沖夥伴版 §6.1 acfg_sync 夾鐵律上限用(只讀常數,不改 trader)
 from quotes import QuoteBook
@@ -560,6 +560,8 @@ class Bridge:
                     if ok:
                         self.n_ticks += 1; self.last_tick = time.time()
                         self.quotes.on_tick(code, now_tw().strftime("%Y%m%d"), t.bytHour, t.bytMin, t.bytSec, px, int(r.DealVol), float(r.BuyPrice), float(r.SellPrice))
+                        try: self.tf_add(code, t.bytHour, t.bytMin, t.bytSec, px, int(r.DealVol), float(r.BuyPrice), float(r.SellPrice))   # 2026-12-03 個股看盤
+                        except Exception: pass
                         if self.trader and px > 0: self.trader.on_tick(code, px)
                     if self.printer:
                         self.printer(f"{r.StkCode} {t.bytHour:02d}:{t.bytMin:02d}:{t.bytSec:02d}.{t.ushtMSec:03d} 序 {sn} 價 {r.DealPrice} 量 {r.DealVol} 內外 {flag}")
@@ -1000,6 +1002,54 @@ class Bridge:
                     self._ixw_err = getattr(self, "_ixw_err", 0) + 1
                     if self._ixw_err in (1, 10) or self._ixw_err % 100 == 0: log(f"[加權] 寫檔失敗(第 {self._ixw_err} 次,重試後仍被拒,下一輪再寫)", e)
         threading.Thread(target=run, daemon=True).start()
+
+    TF_BIG, TF_LIST = 20, 20   # 大單 ≥ 20 張(計數 + 逐筆留下來:手機算支撐用 ≥ 20 張主動賣累計、K 圖三角畫 ≥ 100、最近大單列 ≥ 50)
+    def tf_add(self, code, h, m, sec, px, vol, bid, ask):
+        """2026-12-03 使用者「在進場 / 當沖裡 點擊股票卡片 出現的是個股看盤」:逐筆壓成每分鐘彙總(和 1 分 K 同一個分鐘標法 hm_of)
+           主動買 = 成交價 ≥ 委賣價、主動賣 = 成交價 ≤ 委買價(中間價不算);每檔每分鐘 [主動買張, 主動賣張, 大單買筆, 大單賣筆, 開, 高, 低, 收, 總張, [[秒, 價, 張, ±1]…]]"""
+        if not (px > 0) or vol is None or vol <= 0: return
+        mm = hm_of(h, m); sd = 1 if ask > 0 and px >= ask - 1e-9 else -1 if bid > 0 and px <= bid + 1e-9 else 0
+        lk = self.__dict__.setdefault("_tf_lk", threading.Lock())
+        with lk:
+            day = now_tw().strftime("%Y-%m-%d")
+            if getattr(self, "_tf_day", None) != day: self._tf_day = day; self._tf = {}; self._tf_dirty = set(); self._tf_sent = set()
+            row = self._tf.setdefault(mm, {}); a = row.get(code)
+            if a is None: a = row[code] = [0, 0, 0, 0, px, px, px, px, 0, []]
+            if sd > 0: a[0] += vol
+            elif sd < 0: a[1] += vol
+            if vol >= self.TF_BIG and sd: a[2 if sd > 0 else 3] += 1
+            if vol >= self.TF_LIST and sd: a[9].append([int(sec), px, int(vol), sd])
+            a[5] = max(a[5], px); a[6] = min(a[6], px); a[7] = px; a[8] += vol
+            self._tf_dirty.add(mm)
+
+    def tf_push(self):
+        """收完的分鐘(< 現在這分鐘)有新的 / 晚到成交改過 → 整分鐘(全部股票一筆)推 Worker ?tflow=push(背景、不等;一分鐘約一次寫入)"""
+        if FAMILY or not CFG.get("PUSH_KEY") or CFG.get("TFLOW", "1") != "1": return
+        lk = self.__dict__.setdefault("_tf_lk", threading.Lock())
+        th = getattr(self, "_tf_th", None)
+        if th is not None and th.is_alive(): return
+        cur = now_tw().strftime("%H:%M")
+        with lk:
+            day = getattr(self, "_tf_day", None)
+            if not day: return
+            mins = sorted(x for x in getattr(self, "_tf_dirty", set()) if x < cur or cur > "13:31")
+            if not mins: return
+            snap = [(x, {c: list(v[:9]) + [list(v[9])] for c, v in self._tf.get(x, {}).items()}) for x in mins]
+            for x in mins: self._tf_dirty.discard(x)
+        def run():
+            bad = []
+            for x, data in snap:
+                try:
+                    rq = urllib.request.Request(CFG["WORKER_URL"].rstrip("/") + "/?tflow=push", data=json.dumps({"d": day, "m": x, "data": data}, separators=(",", ":")).encode(), method="POST",
+                                                headers={"Content-Type": "application/json", "X-Push-Key": CFG["PUSH_KEY"]})
+                    j = json.loads(urllib.request.urlopen(rq, timeout=8).read().decode("utf-8"))
+                    if not j.get("ok"): bad.append(x)
+                except Exception as e:
+                    bad.append(x); self._tf_pf = getattr(self, "_tf_pf", 0) + 1
+                    if self._tf_pf in (1, 30) or self._tf_pf % 300 == 0: log("[個股看盤] 逐筆彙總推雲端失敗", repr(e)[:120])
+            if bad:
+                with lk: self._tf_dirty.update(bad)   # 下一輪再推
+        self._tf_th = threading.Thread(target=run, daemon=True); self._tf_th.start()
 
     def mktvol_write(self, day):
         """2026-12-02 00:3x 判七2 大盤量比(使用者「現在就試」):證交所即時行情 tse_t00 的 m(大盤累計成交張數)每分鐘最後值相減 = 每分鐘量,
@@ -2984,6 +3034,8 @@ class Bridge:
                 try: self.ix_poll()   # 2026-11-18 21:05 加權指數直接問證交所(每 5 秒,09:00~13:31)
                 except Exception: pass
                 try: self.mktvol_poll()   # 2026-12-01 判七2 大盤量比:盤中試抓證交所每分鐘量(觀察)
+                except Exception: pass
+                try: self.tf_push()   # 2026-12-03 個股看盤:每分鐘逐筆彙總推雲端
                 except Exception: pass
                 if self.pending_sub:                                     # 手機強制進場的股票補訂閱(在主執行緒呼叫元大元件)
                     subs, self.pending_sub = self.pending_sub, []

@@ -532,6 +532,7 @@ export class Hub extends DurableObject {
     this.sql.exec("CREATE TABLE IF NOT EXISTS logs (d TEXT, k TEXT, t TEXT, item TEXT, PRIMARY KEY (d, k))");
     this.sql.exec("CREATE TABLE IF NOT EXISTS exited (d TEXT, pos TEXT, PRIMARY KEY (d, pos))");
     this.sql.exec("CREATE TABLE IF NOT EXISTS ybars (d TEXT, m TEXT, bars TEXT, PRIMARY KEY (d, m))");
+    this.sql.exec("CREATE TABLE IF NOT EXISTS tflow (d TEXT, m TEXT, data TEXT, PRIMARY KEY (d, m))");   // 2026-12-03 個股看盤:每分鐘全部名單股的逐筆彙總(中繼 ?tflow=push)
     this.sql.exec("CREATE TABLE IF NOT EXISTS kv (k TEXT PRIMARY KEY, v TEXT)");   // 2026-10-29 小東西(當沖額度)
     this.sql.exec("CREATE TABLE IF NOT EXISTS snaps (k TEXT PRIMARY KEY, v TEXT)");
     this.sql.exec("CREATE TABLE IF NOT EXISTS rl (k TEXT PRIMARY KEY, n INTEGER, t INTEGER)");   // 2026-11-21 使用者「全改」(檢查 W1/W2):限次數用(固定時間窗,一天後自動清掉)   // 2026-11-02 雲端 K 快照 bar: / bas:(原本 KV,KV 每日讀取額度被它用完)
@@ -658,6 +659,16 @@ export class Hub extends DurableObject {
     for (let i = 0; i < keys.length; i += 90) { const part = keys.slice(i, i + 90);
       for (const r of this.sql.exec(`SELECT k, v FROM snaps WHERE k IN (${part.map(() => "?").join(",")})`, ...part).toArray()) m.set(r.k, r.v); }
     return keys.map(k => m.has(k) ? m.get(k) : null);
+  }
+  // 2026-12-03 使用者「點股票卡片 出現的是個股看盤」:中繼每分鐘把名單全部股票的逐筆壓成 {代號: [主動買張, 主動賣張, 大單買筆, 大單賣筆, 開, 高, 低, 收, 總張, [[秒, 價, 張, ±1]…≥20 張]]},一分鐘一列
+  tflowPut(d, m, data) {
+    this.sql.exec("INSERT OR REPLACE INTO tflow (d, m, data) VALUES (?, ?, ?)", d, m, JSON.stringify(data));
+    if (m === "09:00") { const old = new Date(Date.parse(d + "T00:00:00Z") - 7 * 86400e3).toISOString().slice(0, 10); this.sql.exec("DELETE FROM tflow WHERE d < ?", old); }   // 留 7 天
+    return { ok: true };
+  }
+  tflowGet(d, code, since) {   // 只取那一檔(json_extract),手機每分鐘拉一次只拿新的分鐘
+    return this.sql.exec("SELECT m, json_extract(data, ?) AS v FROM tflow WHERE d = ? AND m > ? ORDER BY m", '$."' + String(code).replace(/[^0-9A-Za-z]/g, "") + '"', d, since || "").toArray()
+      .filter(r => r.v != null).map(r => [r.m, JSON.parse(r.v)]);
   }
   ybarDays() { return this.sql.exec("SELECT DISTINCT d FROM ybars ORDER BY d").toArray().map(r => r.d); }
   ybarGet(d, since) {
@@ -2061,6 +2072,27 @@ export default {
       for (const r of rows) { let o; try { o = JSON.parse(r.bars || "{}"); } catch (e) { continue; }
         for (const c in o) if (!want.length || want.includes(c)) (bars[c] = bars[c] || []).push([r.m, ...o[c]]); }
       return J({ d, src: "yuanta", last: rows.length ? rows[rows.length - 1].m : since, n: rows.length, bars });
+    }
+
+    // ── 2026-12-03 個股看盤:POST ?tflow=push(中繼,X-Push-Key,{d, m, data});GET ?tflow=get&code=&d=today|YYYY-MM-DD[&since=HH:MM] → {d, code, last, rows:[[HH:MM, [買, 賣, 大買, 大賣, 開, 高, 低, 收, 量, 大單…]]…]} ──
+    const tf = url.searchParams.get("tflow");
+    if (tf) {
+      if (!env || !env.HUB) return J({ error: "Worker 還沒綁定 Durable Object(HUB)" }, 503);
+      if (tf === "push") {
+        if (request.method !== "POST") return J({ error: "要用 POST" }, 405);
+        if (!env.YT_PUSH_KEY || request.headers.get("X-Push-Key") !== env.YT_PUSH_KEY) return J({ error: "金鑰不對" }, 403);
+        let b; try { b = await request.json(); } catch (e) { return J({ error: "JSON 格式錯誤" }, 400); }
+        if (!b || !/^\d{4}-\d{2}-\d{2}$/.test(b.d || "") || !/^\d{2}:\d{2}$/.test(b.m || "") || typeof b.data !== "object") return J({ error: "要有 d、m、data" }, 400);
+        await hubOf(env).tflowPut(b.d, b.m, b.data);
+        return J({ ok: true, n: Object.keys(b.data).length });
+      }
+      if (tf === "get") {
+        const d0 = url.searchParams.get("d") || "today", d = d0 === "today" ? ymdOf(twNow()) : d0, code = url.searchParams.get("code") || "", since = url.searchParams.get("since") || "";
+        if (!/^\d{4}-\d{2}-\d{2}$/.test(d) || !/^[0-9A-Za-z]{4,6}$/.test(code)) return J({ error: "要有 code、d(today 或 YYYY-MM-DD)" }, 400);
+        const rows = await hubOf(env).tflowGet(d, code, since);
+        return J({ d, code, last: rows.length ? rows[rows.length - 1][0] : since, rows });
+      }
+      return J({ error: "tflow 要是 push 或 get" }, 400);
     }
 
     // ── 元大即時價通道:POST ?yquote=register(中繼程式登記 cloudflared 通道網址);GET ?yquote=status ──
