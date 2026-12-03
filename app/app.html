@@ -1265,7 +1265,7 @@ try{ if (localStorage.getItem('mysh.rw') !== '20261130v'){ ['mysh.backfill', 'my
   #result .row .unit{font-family:var(--sans);font-size:calc(var(--uf3) * 1.35);color:var(--dim);text-align:left;padding:0 2px 0 1px}   /* 成交量和萬張不留空(24.81萬張) */
   #result .head div{font-size:calc(var(--uf3) * 1.4);text-align:right} #result .head .h-nm{text-align:left} #result .head .h-dot{text-align:left}
   #result .row .rank svg:not(.pdial){width:calc(var(--u3) * 1.9);height:calc(var(--u3) * 1.9 * 24 / 28)} #result .row .rank svg.pdial{left:0;height:min(calc(var(--u3) * 3.2), calc(100% - 4px))}   /* 指針 / 輸贏錶放得進 2 格,不壓到名稱 */
-  #result .row[data-side] .rank{position:relative;overflow:visible} #result .row[data-side] .rank::after{position:absolute;left:calc(var(--u3) * 1.55);top:2px;font-family:var(--sans);font-size:calc(var(--uf3) * 1.25);font-weight:700;line-height:1;z-index:2}
+  #result .row[data-side] .rank{position:relative;overflow:visible} #result .row[data-side] .rank::after{position:absolute;left:calc(var(--u3) * 1.55);top:2px;font-family:var(--sans);font-size:calc(var(--uf3) * 1.15);font-weight:700;line-height:1;z-index:2;border:1.5px solid currentColor;border-radius:3px;padding:1px 2px;background:#0F131B}   /* 2026-12-03 使用者「字框起來」 */
   #result .row[data-side="long"] .rank::after{content:'多';color:#FF3B3B} #result .row[data-side="short"] .rank::after{content:'空';color:#1DD75B}   /* 2026-12-03 使用者(截圖畫綠點)「在畫綠色那邊 顯示 多 或 空」:錶的右上角 */
   #result .head .lsrt[data-k="vol"]{padding-right:12px} #result .head .lsrt .srtA{flex:none}
   #result .head .lsrt, #result .head .h-chg{display:flex;justify-content:flex-end;align-items:center;overflow:visible;white-space:nowrap}
