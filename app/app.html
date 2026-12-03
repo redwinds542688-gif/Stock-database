@@ -709,7 +709,7 @@ try{ if (localStorage.getItem('mysh.rw') !== '20261130v'){ ['mysh.backfill', 'my
   }catch(_){}
 }catch(e){} })();
 </script>
-  <meta name="app-build" content="202612031409">   <!-- 網頁版本戳(年月日時分);App 用它判斷下載的網頁是不是比內建的舊 -->
+  <meta name="app-build" content="202612031427">   <!-- 網頁版本戳(年月日時分);App 用它判斷下載的網頁是不是比內建的舊 -->
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="theme-color" content="#12151C">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -7275,6 +7275,7 @@ function placeXVol(t){
 /* 2026-11-02 12:03 使用者(截圖:強制平倉視窗開著,又跳出「離開程式?」):返回鍵 / 返回手勢先關最上面那層(強制交易 / 鑰匙視窗、抓 bug 面板、公式小視窗、設定、K 圖),
    都沒有開才問要不要離開。App 1.5.53 起返回鍵先問 appBack();舊 App 只在 K 圖開著時呼叫 closeChart,所以 closeChart 也先關視窗 */
 window.appBack = () => { try{
+  { const sv = document.getElementById('sv'); if (sv && sv.classList.contains('on') && window.closeStockView){ closeStockView(); return 'closed'; } }   /* 2026-12-03 使用者「手機返回 或滑鼠右鍵 皆須回到主頁」:個股看盤開著 → 返回鍵 / 右鍵先關它 */
   if (window.__keyUL && window.__keyRelock){ __keyRelock(); return 'closed'; }   /* 2026-11-24 15:59 使用者「按返回或滑鼠右鍵 直接退回變成 灰色鑰匙 的狀態」:長按解鎖(白字)後按返回 / 右鍵 → 鎖回灰色 */
   const w = document.getElementById('fmWin'); if (w){ w.remove(); return 'closed'; }
   { const hp = document.getElementById('haltP'); if (hp){ hp.remove(); return 'closed'; } }   /* 2026-11-22 操作檢查:停止 / 解除進場的滑動框開著,返回鍵 / 右鍵先關它(原本直接把 App 退到背景,框還留著) */
@@ -9957,6 +9958,7 @@ try{ setTimeout(() => logicLoad(true), 0); setInterval(() => logicLoad(false), 6
     try{ history.pushState({sv: 1}, ''); }catch(e){}
   };
   const close = () => { $('sv').classList.remove('on'); clearInterval(S.timer); };
+  window.closeStockView = () => { close(); try{ if (history.state && history.state.sv) history.replaceState(null, ''); }catch(e){} };
   $('svBack').onclick = () => { try{ if (history.state && history.state.sv) history.back(); else close(); }catch(e){ close(); } };
   addEventListener('popstate', () => { if ($('sv').classList.contains('on')) close(); });
   $('svBig').onclick = () => $('svBig').classList.toggle('open');
