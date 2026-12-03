@@ -5,6 +5,8 @@
   自己的 App 用 owner 鑰匙經 Worker 載入 judge.js;看盤版(viewer.html)沒有。交接先讀 交接說明.md。
   ★ 2026-11-03 20:01 使用者「現在所有圖完善 鎖定 不可修改」:K 線圖 / 指標二 / 乖離圖 / 壓力圖 / 漲跌圖 / 轉折圖(含價格刻度、十字線、資訊列、縮放、切換箭頭、線色)全部鎖定,使用者明確說「解鎖」或「改」才可以動;改別的功能也不可以影響到圖(交接說明.md 規矩 8)。
   變更紀錄(2026-10-29 搬家以後,只寫畫面 / 功能,規則細節寫在 Stock-logic):
+  · 2026-12-03 23:04 全部字體(使用者「所有字體數字 都使用 最清楚的細字體 解鎖 改」):文字 / 數字 / K 圖等圖上的字一律從最細 200 改成細 300(思源黑體 Light、Roboto Mono Light,手機上最清楚的細字)
+  · 2026-12-03 23:04 監控區標題(使用者「好」):盤中左上大盤指針、「大盤 +x.xx%」、盤寬度「▲xx.xx% 成交價」(和上一分鐘比 ▲▼,小數兩位);盤後左上改顯示監控檔數、標題「股票」
   · 2026-12-03 22:40 監控區(使用者「漲跌 跟 成交價 交換位置」):欄位順序改成 股票 / 成交價 / 漲跌 / 成交量
   · 2026-12-03 22:38 監控區(使用者「漲跌 跟 成交價 太近」):漲跌和成交價中間的空格 1 格 → 2.5 格
   · 2026-12-03 21:17 監控區(使用者「再查一下監控區還有沒有卡的」):排序箭頭按下先亮、清單下一格再重排(4 倍降速按下到畫面 150~400ms → 20~30ms,連按只排最後一次);監控區提示字已不顯示 → 不再逐列量位置
@@ -673,7 +675,7 @@
 <meta charset="utf-8">
 <!-- 2026-11-27 00:06 使用者「E 改。所有文字跟數字都改」:全部文字、數字改最細(思源黑體 Noto Sans TC 200、數字等寬 Roboto Mono 200);字型照用到的字分批下載,載完前先用系統字 -->
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@200&family=Roboto+Mono:wght@200&display=swap" media="print" onload="this.media='all'">   <!-- 2026-11-28 字型表不擋開 App(背景載,載完才套用) -->
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@300&family=Roboto+Mono:wght@300&display=swap" media="print" onload="this.media='all'">   <!-- 2026-11-28 字型表不擋開 App(背景載,載完才套用) -->
 <script>try{ var __fr = function(){ try{ window.dispatchEvent(new Event('resize')); }catch(e){} }; if (document.fonts){ document.fonts.addEventListener('loadingdone', function(){ setTimeout(__fr, 60); }); document.fonts.ready.then(function(){ setTimeout(__fr, 60); }); } }catch(e){}   // 細字型載完 → 版面重排(字寬變了)</script>
 <script>
 /* 2026-11-25 判別式聊天轉達使用者「重寫 34天 主導$與虛擬 … 明天再分流」:手機本機舊的重算 / 明細 / 進場快取清一次(之後照雲端新檔重抓) */
@@ -724,7 +726,7 @@ try{ if (localStorage.getItem('mysh.rw') !== '20261130v'){ ['mysh.backfill', 'my
   }catch(_){}
 }catch(e){} })();
 </script>
-  <meta name="app-build" content="202612032240">   <!-- 網頁版本戳(年月日時分);App 用它判斷下載的網頁是不是比內建的舊 -->
+  <meta name="app-build" content="202612032304">   <!-- 網頁版本戳(年月日時分);App 用它判斷下載的網頁是不是比內建的舊 -->
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="theme-color" content="#12151C">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -1252,7 +1254,8 @@ try{ if (localStorage.getItem('mysh.rw') !== '20261130v'){ ['mysh.backfill', 'my
   .row .posline .pos.code{display:inline-block;min-width:3.7em} .row .posline .chgp{display:inline-block;min-width:4.6em;text-align:right;font-variant-numeric:tabular-nums}   /* 2026-11-19 02:17 使用者「漲跌幅 上下需對齊」:代碼和狀態標籤一樣寬、漲跌幅固定寬靠右 → 每列小數點對齊 */
   .row .px.lu, .row .px.ld{color:#fff!important;border-radius:4px;padding:0 4px;justify-self:end} .row .px.lu{background:#C8102E} .row .px.ld{background:#0E8F47}   /* 2026-11-11 漲停紅底、跌停綠底(和元大一樣) */
   .row .mv{text-align:center}
-  #listBr.br2{display:inline-flex;flex-direction:column;justify-content:center;vertical-align:middle;line-height:1.12;font-size:.5em!important;font-weight:700;letter-spacing:0} #listBr.br2 .brl{white-space:nowrap} #listBr.br2 .k{color:#C9D1E0;font-weight:600} #listBr.br2 b{font-weight:800}   /* 2026-11-26 股票後面:上台指期、下盤寬度,兩行小字 */
+  #result .head .h-dot .hcnt{display:inline-block;padding-left:4px;font-family:var(--sans);font-weight:300;color:var(--dim);font-size:calc(var(--uf3) * 1.3);line-height:1;white-space:nowrap}   /* 2026-12-03 盤後左上顯示監控檔數 */
+  #listBr.br2{display:inline-flex;flex-direction:column;justify-content:center;vertical-align:middle;line-height:1.12;font-size:.5em!important;font-weight:700;letter-spacing:0} #listBr.br2 .brl{white-space:nowrap}   #result .head #listBr.br2{flex-direction:row;align-items:baseline;gap:.5em;margin-left:.3em!important;font-size:.5em!important} #result .head .hbr{font-size:.5em;font-weight:700;margin-right:1.4em;white-space:nowrap;font-family:var(--sans)} #result .head .hbr:empty{display:none} #result .head .hbr b{font-family:var(--sans)!important;font-size:1.2em}   /* 2026-12-03 使用者「上下箭頭“100.00% 成交價”」:盤寬度貼在成交價字前面 */ #result .head #listBr.br2 .k{margin-right:.1em}   /* 2026-12-03 使用者「不要上下顯示 要前後顯示」:大盤 / 盤寬度 排一行 */ #listBr.br2 .k{color:#C9D1E0;font-weight:600} #listBr.br2 b{font-weight:800}   /* 2026-11-26 股票後面:上台指期、下盤寬度,兩行小字 */
   .row .px{position:relative;overflow:visible!important} .row.hh .px{top:-.42em}
   .row .px .hn{position:absolute;right:.8em;width:3.4em;top:100%;margin-top:1px;font-size:.6em;font-weight:800;display:inline-flex;align-items:center;justify-content:center;box-sizing:border-box;height:1.5em;line-height:1;padding:0 .5em;border-radius:5px;white-space:nowrap;letter-spacing:0;text-align:center}   /* 2026-11-24 15:13 使用者「以 續抱 底色為基 在這裡面 置中」:字在底色裡上下左右置中(拿掉字距,不再偏左;行高 1 + flex 置中,不再偏上) */
   .row .px .hn.hs{top:50%;right:6.6em;margin:0!important;transform:translateY(-50%)}   /* 2026-11-25 很矮的列:提示放價格左邊(固定位置,上下對齊;6 位數價格也不壓到) */
@@ -1262,9 +1265,9 @@ try{ if (localStorage.getItem('mysh.rw') !== '20261130v'){ ['mysh.backfill', 'my
   #result .grid{--u3:calc(var(--u) * 30 / 36);--uf3:calc(var(--uf) * 30 / 36);grid-template-columns:calc(var(--u3) * 2) calc(var(--u3) * 10) calc(var(--u3) * 1) calc(var(--u3) * 6) calc(var(--u3) * 2.5) calc(var(--u3) * 6) calc(var(--u3) * 1) minmax(calc(var(--u3) * 5), 1fr) max-content;font-size:calc(var(--fs, calc(var(--u) / 0.6)) * 30 / 36)}   /* 指針2 名稱10 空1 漲跌6 空1 成交價6 空1 成交量5 萬張4 = 36 格,一個數字一格 */
   #result .row .nm, #result.rows8 .row .nm{font-size:calc(var(--uf3) * 1.98 * var(--rk, 1));overflow:hidden;text-overflow:clip;white-space:nowrap;text-align:left}
   #result .row .posline{display:none}
-  #result .row .chg, #result .row .px, #result .row .vol{text-align:right;justify-self:stretch;font-size:var(--lnum, 1em);font-weight:200;letter-spacing:0;font-family:var(--sans);font-variant-numeric:tabular-nums}
-  #result.rows8 .row .nm, #result .row .nm{font-size:var(--lnm, calc(var(--uf3) * 1.98))!important;font-weight:200}
-  #result .row .unit{font-size:var(--lunit, calc(var(--uf3) * 1.35))!important;font-weight:200}
+  #result .row .chg, #result .row .px, #result .row .vol{text-align:right;justify-self:stretch;font-size:var(--lnum, 1em);font-weight:300;letter-spacing:0;font-family:var(--sans);font-variant-numeric:tabular-nums}
+  #result.rows8 .row .nm, #result .row .nm{font-size:var(--lnm, calc(var(--uf3) * 1.98))!important;font-weight:300}
+  #result .row .unit{font-size:var(--lunit, calc(var(--uf3) * 1.35))!important;font-weight:300}
   #result .row .chg{color:#C9D1E0} #result .row .chg.up{color:#FF3B3B} #result .row .chg.down{color:#1DD75B}
   #result .row .unit{font-family:var(--sans);font-size:calc(var(--uf3) * 1.35);color:var(--dim);text-align:left;padding:0 2px 0 1px}   /* 成交量和萬張不留空(24.81萬張) */
   #result .head div{font-size:calc(var(--uf3) * 1.4);text-align:right} #result .head .h-nm{text-align:left} #result .head .h-dot{text-align:left}
@@ -1436,7 +1439,7 @@ body:has(#sheet.open) #bugDot::before,body:has(#sheet.open) #bugDot::after{displ
 #bugDot.pc{background:#1DD75B;box-shadow:0 0 6px rgba(29,215,91,.8);animation:bgBlink 1.2s infinite}
 #bugDot.pcoff{background:#FF3B3B;box-shadow:0 0 6px rgba(255,59,59,.8)}
 /* 2026-11-27 00:06 使用者「E 改。所有文字跟數字都改」:全部文字、數字一律最細(含圖上的字) */
-html body, html body *{font-weight:200!important;font-synthesis:none}
+html body, html body *{font-weight:300!important;font-synthesis:none}   /* 2026-12-03 使用者「所有字體數字 都使用 最清楚的細字體 解鎖 改」:最細 200 → 細 300(Noto Sans TC Light / Roboto Mono Light,手機上最清楚的細字;含 K 圖等圖上的字) */
 body{font-family:var(--sans)}
 button,input,select,textarea{font-family:inherit}   /* 2026-11-27 按鈕預設不繼承字型(用系統 Arial / 一般粗細中文)→ 跟著變細 */
 .row .rank:has(> svg.pdial){position:relative} .row .rank svg.pdial{position:absolute;left:3px;top:50%;transform:translateY(-50%);height:min(calc(var(--uf) * 3.4), calc(100% - 4px));width:auto;aspect-ratio:30 / 48;margin:0;overflow:visible;border:0;padding:0;background:none}   /* 2026-11-29 20:43 使用者「查一下 所有顯示 都是自動適應…」:平板橫放 / 筆電 / 桌機上錶面把左欄撐到 140px 高,整列內容被擠到列外看不見 → 錶面改浮在左欄裡、不撐高度,高度最多到列高 */   /* 2026-11-27 10:10 使用者「監控區 切到 電腦版」:電腦版列比較矮 → 錶面高度跟著列高縮,不超出上下、左邊留一點不被框切 */   /* 2026-11-27 半邊錶面輸贏指針 */
@@ -1607,10 +1610,10 @@ button,input,select,textarea{font-family:inherit}   /* 2026-11-27 按鈕預設�
 
 <div id="result" class="hidden">
   <div class="grid head">
-    <div class="h-dot"><svg id="mkArrow" viewBox="0 0 28 24" overflow="visible" aria-label="大盤"><g id="mkNeedle" class="ndl"><polygon points="7.8,10.4 10.6,10.9 27.5,12 10.6,13.1 7.8,13.6" fill="currentColor"/><circle cx="4.6" cy="12" r="4.6" fill="currentColor"/><circle cx="4.6" cy="12" r="3.1" fill="#E9EDF3"/><circle cx="4.6" cy="12" r="1.3" fill="#8A93A3"/></g></svg></div>   <!-- 2026-10-27 12:30 使用者(手錶指針圖):「大盤指針 用這個」:圓軸心(外圈 = 指針顏色、白盤、中心小圓)+ 往右尖的針,繞軸心轉 -->   <!-- 2026-10-27 11:00 使用者:「用這種箭頭顯示大盤的漲跌」:10:45 的紅點換成箭頭,平盤白色朝右、漲紅往上翹(1% = 9°)、跌綠往下 -->
-    <div class="h-nm">股票<span id="listCnt" style="margin-left:.35em;opacity:.7"></span><span id="listBr" class="num" style="margin-left:.4em;font-size:.85em"></span></div>   <!-- 2026-11-10 09:24 使用者「在監控 66 後面加一個上漲家% 不取小數點 96.5 就顯示紅色96%」:大盤上漲家數比例(Worker ?breadth 最新一筆),無條件捨去;≥ 50% 紅、< 50% 綠 -->   <!-- 2026-10-30 00:00 使用者「在監控股票區最上面 股票的後面 顯示監控的股票數量」 -->
+    <div class="h-dot"><span id="listCnt0" class="hcnt" style="display:none"></span><svg id="mkArrow" viewBox="0 0 28 24" overflow="visible" aria-label="大盤"><g id="mkNeedle" class="ndl"><polygon points="7.8,10.4 10.6,10.9 27.5,12 10.6,13.1 7.8,13.6" fill="currentColor"/><circle cx="4.6" cy="12" r="4.6" fill="currentColor"/><circle cx="4.6" cy="12" r="3.1" fill="#E9EDF3"/><circle cx="4.6" cy="12" r="1.3" fill="#8A93A3"/></g></svg></div>   <!-- 2026-10-27 12:30 使用者(手錶指針圖):「大盤指針 用這個」:圓軸心(外圈 = 指針顏色、白盤、中心小圓)+ 往右尖的針,繞軸心轉 -->   <!-- 2026-10-27 11:00 使用者:「用這種箭頭顯示大盤的漲跌」:10:45 的紅點換成箭頭,平盤白色朝右、漲紅往上翹(1% = 9°)、跌綠往下 -->
+    <div class="h-nm"><span id="hNmTx">股票</span><span id="listCnt" style="margin-left:.35em;opacity:.7"></span><span id="listBr" class="num" style="margin-left:.4em;font-size:.85em"></span></div>   <!-- 2026-11-10 09:24 使用者「在監控 66 後面加一個上漲家% 不取小數點 96.5 就顯示紅色96%」:大盤上漲家數比例(Worker ?breadth 最新一筆),無條件捨去;≥ 50% 紅、< 50% 綠 -->   <!-- 2026-10-30 00:00 使用者「在監控股票區最上面 股票的後面 顯示監控的股票數量」 -->
     <div></div>
-    <div class="h-px lsrt" data-k="px">成交價<span class="srtA"><i class="u"></i><i class="d"></i></span></div>   <!-- 2026-11-04 23:03 使用者「成交價 右邊出現上下箭頭…」「成交量旁邊也是這樣的邏輯」:按一次高→低(上亮)、再按低→高(下亮)、再按恢復 -->
+    <div class="h-px lsrt" data-k="px"><span id="hBr" class="hbr"></span>成交價<span class="srtA"><i class="u"></i><i class="d"></i></span></div>   <!-- 2026-11-04 23:03 使用者「成交價 右邊出現上下箭頭…」「成交量旁邊也是這樣的邏輯」:按一次高→低(上亮)、再按低→高(下亮)、再按恢復 -->
     <div></div>
     <div class="h-chg lsrt" data-k="chg">漲跌<span class="srtA"><i class="u"></i><i class="d"></i></span></div>   <!-- 2026-12-03 使用者「漲跌 也要有 上下的排序箭頭」 -->
     <div></div>
@@ -2726,7 +2729,7 @@ window.fmShow = fmShow;
     let hi = Math.max(...bars.map(b => b.high), e), lo = Math.min(...bars.map(b => b.low), e); const pad = (hi - lo) * 0.06 || 0.1; hi += pad; lo -= pad;
     const X = i => L + (i + 0.5) * (W - L - R) / n, Y = v => T + (hi - v) / (hi - lo) * (PH - T), bw = Math.max(1, (W - L - R) / n * 0.7);
     const vmax = Math.max(...bars.map(b => b.volume || 0)) || 1;
-    g.strokeStyle = '#222'; g.lineWidth = 1; g.fillStyle = '#8C96AB'; g.font = '200 10px "Noto Sans TC",sans-serif';
+    g.strokeStyle = '#222'; g.lineWidth = 1; g.fillStyle = '#8C96AB'; g.font = '300 10px "Noto Sans TC",sans-serif';
     for (let k = 0; k <= 4; k++){ const v = lo + (hi - lo) * k / 4, y = Y(v); g.beginPath(); g.moveTo(L, y); g.lineTo(W - R, y); g.stroke(); g.fillText(v.toFixed(v < 50 ? 2 : 1), 1, y + 3); }
     if (split > 0 && split < n){ g.strokeStyle = '#666'; g.setLineDash([3, 3]); g.beginPath(); g.moveTo(X(split) - bw, T); g.lineTo(X(split) - bw, VB); g.stroke(); g.setLineDash([]); }
     if (iAl >= 0){ g.fillStyle = 'rgba(255,140,66,.25)'; g.fillRect(X(iAl) - bw, T, bw * 2, VB - T); }
@@ -2740,7 +2743,7 @@ window.fmShow = fmShow;
     { let pv = 0, vv = 0; line(bars.map((b, i) => { if (i < split) return null; pv += b.close * (b.volume || 0); vv += (b.volume || 0); return vv ? pv / vv : null; }), '#c8a2ff'); }   // 均價(VWAP,整天累積 = 最慢)改實線
     // 2026-11-07 13:58 使用者「進場點 拖輸點 123點 都要明顯標示出來」:點上畫記號,文字標籤放在固定的列(拖輸最上、進場第二列、①②③ 價格區底下)
     //   標籤左右錯開不重疊,用細線連到那根 K
-    g.font = '200 12px "Noto Sans TC",sans-serif';
+    g.font = '300 12px "Noto Sans TC",sans-serif';
     const lay = (items, y) => { items.sort((a, b) => a.x - b.x); let lastR = L;
       for (const it of items){ it.w = g.measureText(it.t).width + 10; it.bx = Math.max(lastR + 4, it.x - it.w / 2); lastR = it.bx + it.w; }
       let over = lastR - (W - R); if (over > 0) for (let k = items.length - 1; k >= 0; k--){ const it = items[k], lim = k ? items[k - 1].bx + items[k - 1].w + 4 : L; const sh = Math.min(over, it.bx - lim); it.bx -= over; if (k && it.bx < lim){ over = lim - it.bx; } else over = 0; }
@@ -2756,7 +2759,7 @@ window.fmShow = fmShow;
       const py = k => d > 0 ? Y(bars[k].low) : Y(bars[k].high);
       const pts = [[i1, '① 爆量 ' + hmOf(bars[i1].time), '#ff8c42'], [i3 - 1, '② 量縮 ' + hmOf(bars[i3 - 1].time), '#4fc3f7'], [i3, '③ 翻' + (d > 0 ? '多 ' : '空 ') + hmOf(bars[i3].time), '#c8a2ff']].filter((q, k) => k !== 1 || i3 - 1 > i1);
       // 2026-11-07 14:06 使用者「123 在k 圖 只要標示 不用詳細說明數值」:只畫 ①②③ 圓圈(① / ② 在那根下面、③ 在上面,上下錯開不重疊)
-      const badge = (x, y, n, col) => { g.fillStyle = col; g.beginPath(); g.arc(x, y, 9, 0, 7); g.fill(); g.strokeStyle = '#0f1115'; g.lineWidth = 1.5; g.stroke(); g.lineWidth = 1; g.fillStyle = '#0f1115'; g.font = '200 12px "Noto Sans TC",sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(n, x, y + 1); g.textAlign = 'left'; g.textBaseline = 'alphabetic'; };
+      const badge = (x, y, n, col) => { g.fillStyle = col; g.beginPath(); g.arc(x, y, 9, 0, 7); g.fill(); g.strokeStyle = '#0f1115'; g.lineWidth = 1.5; g.stroke(); g.lineWidth = 1; g.fillStyle = '#0f1115'; g.font = '300 12px "Noto Sans TC",sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(n, x, y + 1); g.textAlign = 'left'; g.textBaseline = 'alphabetic'; };
       const out = (k, far) => d > 0 ? Math.min(PH - 10, Y(bars[k].low) + (far ? 40 : 12)) : Math.max(T + 10, Y(bars[k].high) - (far ? 40 : 12)), inn = k => d > 0 ? Math.max(T + 10, Y(bars[k].high) - 13) : Math.min(PH - 10, Y(bars[k].low) + 13);
       pts.forEach(([k], q) => { const lbl = ['1', '2', '3'][pts.length === 2 && q === 1 ? 2 : q]; badge(X(k), lbl === '3' ? inn(k) : out(k, lbl === '2'), lbl, pts[q][2]); }); }
     const top = [];
@@ -2764,7 +2767,7 @@ window.fmShow = fmShow;
     const mid = [];
     if (iEnt >= 0){ dot(X(iEnt), Y(e), '#26c281', 6); mid.push({x: X(iEnt), py: Y(e), t: '進場 ' + (tEnt || '') + ' ' + (dir > 0 ? '多' : '空') + ' ' + e.toFixed(2), bg: '#26c281', fg: '#06261a'}); }
     if (top.length) lay(top, 3); if (mid.length) lay(mid, 3 + top.length * 22); 
-    g.fillStyle = '#8C96AB'; g.font = '200 10px "Noto Sans TC",sans-serif';
+    g.fillStyle = '#8C96AB'; g.font = '300 10px "Noto Sans TC",sans-serif';
     bars.forEach((b, i) => { const hm = hmOf(b.time); if (hm.endsWith(':00') || (i === split)) g.fillText(i === split ? '開盤' : hm, X(i) - 12, H - 2); });
   }
   async function show(x){
@@ -3058,7 +3061,7 @@ function fitBands(){ try{
 function listFit(rowH){ try{
   const r = el('result'); if (!r) return; const W = r.clientWidth || document.documentElement.clientWidth, cell = W / 36;
   const cv = listFit.cv || (listFit.cv = document.createElement('canvas')), g = cv.getContext('2d');
-  const wOf = (txt, fam) => { g.font = '200 100px ' + fam; return g.measureText(txt).width / 100; };   // 字級 1px 的寬
+  const wOf = (txt, fam) => { g.font = '300 100px ' + fam; return g.measureText(txt).width / 100; };   // 字級 1px 的寬
   const cs = getComputedStyle(document.documentElement), mono = cs.getPropertyValue('--mono') || 'monospace', sans = cs.getPropertyValue('--sans') || 'sans-serif';
   const fit = (cells, samples, fam) => Math.min(...samples.map(t => cells * cell * .97 / wOf(t, fam)));
   const hMax = rowH > 0 ? rowH * .62 : 1e9;
@@ -4748,22 +4751,30 @@ function mktAvgAt(t){   // 2026-11-05 判五:t 那分鐘(含)以前最近的名�
   let r = null; for (const [bt, v] of BREADTH.av){ if (bt > t) break; r = v; } return r;
 }
 window.mktAvgAt = mktAvgAt;
+setInterval(() => { try{ brBadge(); }catch(e){} }, 60000);   // 2026-12-03 開收盤時切換 指針 / 檔數
 function brBadge(){ try{ const el = document.getElementById('listBr'); if (!el) return;   // 2026-11-10 09:24 監控股票數後面的上漲家數 %
   // 09:36 使用者「那就盤中不要用顯示66 改顯示 上漲家 取小數點一位」:盤中藏檔數、只顯示上漲家數(小數一位、無條件捨去);盤後照舊顯示檔數
   const cn = document.getElementById('listCnt'), ses = typeof inSession === 'function' && inSession();
-  if (!ses){ if (cn) cn.style.display = ''; el.textContent = ''; el.classList.remove('br2'); return; }
+  /* 2026-12-03 使用者「盤後 指針位置顯示監控檔數 盤中顯示指針 原49位置 顯示大盤漲跌幅與大盤寬度」:盤後 → 左上大盤指針換成檔數、「股票」後面不放字;盤中 → 指針,「股票」後面兩行小字 大盤 / 盤寬度 */
+  const c0 = document.getElementById('listCnt0'), mk = document.getElementById('mkArrow');
+  if (!ses){ if (cn) cn.style.display = 'none'; el.textContent = ''; el.classList.remove('br2'); if (c0){ c0.textContent = cn ? cn.textContent : ''; c0.style.display = ''; } if (mk) mk.style.display = 'none'; { const tx = document.getElementById('hNmTx'); if (tx && tx.textContent !== '股票') tx.textContent = '股票'; } { const hb = document.getElementById('hBr'); if (hb) hb.innerHTML = ''; } return; }
+  if (c0) c0.style.display = 'none'; if (mk) mk.style.display = ''; { const tx = document.getElementById('hNmTx'); if (tx && tx.textContent !== '大盤') tx.textContent = '大盤'; }   // 2026-12-03 使用者「中文字 股票 改成 大盤」(盤中;後面就是大盤數字)
   txbPoll();
   const a = BREADTH.arr, ok = a && a.length && BREADTH.d === todayTW();
-  if (!ok){ el.textContent = ''; if (cn) cn.style.display = '';   // 09:35 使用者「還沒有顯示 上漲家」:還沒抓過今天的寬度 → 自己抓(最多每分鐘一次),不等 K 線那條路
+  if (!ok){ el.textContent = ''; { const hb = document.getElementById('hBr'); if (hb) hb.innerHTML = ''; } if (cn) cn.style.display = 'none';   // 09:35 使用者「還沒有顯示 上漲家」:還沒抓過今天的寬度 → 自己抓(最多每分鐘一次),不等 K 線那條路
     if (typeof liveOn === 'function' && liveOn() && Date.now() - (brBadge._at || 0) > 60000){ brBadge._at = Date.now(); loadBreadth(todayTW()).then(() => { if (BREADTH.arr.length && BREADTH.d === todayTW()) brBadge(); }).catch(() => {}); }
     return; }
   const v = +a[a.length - 1][1]; if (!isFinite(v)){ el.textContent = ''; return; }
-  const p = Math.floor(v * 1000 + 1e-9) / 10;
+  const p = Math.floor(v * 10000 + 1e-9) / 100;
+  /* 2026-12-03 使用者「大盤寬度前面 要有箭頭 上漲或下跌」:和上一分鐘比,寬度變大 ▲、變小 ▼、一樣不放 */
+  const v0 = a.length > 1 ? +a[a.length - 2][1] : NaN, bw = isFinite(v0) && Math.abs(v - v0) > 1e-9 ? (v > v0 ? '▲' : '▼') : '';   // 2026-12-03 使用者「顯示 ‘+10.00%  100.00%’」:盤寬度改小數兩位
   /* 2026-11-26 12:55 使用者「改」(看過圖):「股票」後面改兩行小字 —— 上:台指期漲跌幅(漲紅跌綠),下:盤寬度(≥50% 紅、<50% 綠) */
   /* 2026-11-30 09:31 使用者「兩個台指期的漲跌幅不一樣」:標題這裡原本只用每 60 秒抓一次的那一筆,大盤線圖用的是最新一分鐘 → 一律用兩邊裡最新的那一分鐘、同一個昨收算 */
-  let fp = TXB.pct; try{ const d_ = todayTW(); if (MKC.d === d_ && MKC.fyd === d_ && MKC.fy0 > 0){ const ks = Object.keys(MKC.fx || {}).filter(k => +MKC.fx[k] > 0).sort(); if (ks.length) fp = (+MKC.fx[ks[ks.length - 1]] / MKC.fy0 - 1) * 100; } }catch(e){}
+  const fp = (typeof IDX !== 'undefined' && IDX.pct != null && isFinite(IDX.pct)) ? IDX.pct : null;   // 2026-12-03 改顯示大盤(加權指數)漲跌幅,和左邊大盤指針同一個數(原本是台指期)
   const fs = fp == null ? '—' : `${fp > 0 ? '+' : ''}${fp.toFixed(2)}%`, fc = fp == null ? '#8C96AB' : fp > 0 ? '#FF3B3B' : fp < 0 ? '#1DD75B' : '#E6EAF2';
-  const h_ = `<span class="brl"><span class="k">台指期</span> <b style="color:${fc}">${fs}</b></span><span class="brl"><span class="k">盤寬度</span> <b style="color:${p >= 50 ? '#FF3B3B' : '#1DD75B'}">${p.toFixed(1)}%</b></span>`;
+  const h_ = `<span class="brl"><b style="color:${fc}">${fs}</b></span>`;
+  const hb_ = `<span class="brl"><b style="color:${p >= 50 ? '#FF3B3B' : '#1DD75B'}">${bw}${p.toFixed(2)}%</b></span>`;
+  { const hb = document.getElementById('hBr'); if (hb && hb.innerHTML !== hb_) hb.innerHTML = hb_; }   // 2026-12-03 使用者「上下箭頭“100.00% 成交價”」:盤寬度放在「成交價」字的前面
   if (el.innerHTML !== h_) el.innerHTML = h_; el.style.color = ''; el.classList.add('br2');
   if (cn) cn.style.display = 'none'; el.style.marginLeft = '.45em'; el.style.fontSize = '';
 }catch(e){} }
@@ -4905,7 +4916,7 @@ function mkcDraw(){ try{
           const sc = n * 1e6 + cover * 1e4 + dist * 10 + (by - top) / 100;
           if (!best || sc < best.sc) best = {bx, by, n, sc}; if (n === 0) break; } }
       return best || {bx: Math.max(L, Math.min(W - R - bw, cx + 10)), by: top}; };
-    const tw_ = (t) => { try{ const c = mkcDraw._c || (mkcDraw._c = document.createElement('canvas').getContext('2d')); c.font = '200 16px ' + getComputedStyle(document.body).fontFamily; return c.measureText(t).width; }catch(e){ return t.length * 10; } };
+    const tw_ = (t) => { try{ const c = mkcDraw._c || (mkcDraw._c = document.createElement('canvas').getContext('2d')); c.font = '300 16px ' + getComputedStyle(document.body).fontFamily; return c.measureText(t).width; }catch(e){ return t.length * 10; } };
     /* 17:06 使用者:「大盤」改「大盤指」,漲跌幅跌要綠色(漲紅、平白) */
     /* 17:09 使用者「台指期 跟 大盤指 誰多 誰就在上面」 */ const fUp = vf != null && vi != null && vf > vi;
     const pr = vi != null && MKC.y0 ? (vi / MKC.y0 - 1) * 100 : null, pct = pr == null ? '' : ` <tspan fill="${pr > 0 ? '#FF3B3B' : pr < 0 ? '#1DD75B' : '#E6EAF2'}">${pr > 0 ? '+' : ''}${pr.toFixed(2)}%</tspan>`;
@@ -5776,7 +5787,7 @@ function wiDevDraw(wp, r){
   const sy = (H - 8) / (hi - lo), yOf = v => 4 + (hi - v) * sy, pc = A.prevClose;
   // 左邊價格刻度(和 K 圖一樣:比昨收高紅、低綠、平白),刻度間距取好讀的檔位
   { const nice = [0.01, 0.02, 0.05, 0.1, 0.2, 0.25, 0.5, 1, 2, 5, 10, 20, 50]; let st = nice[nice.length - 1]; for (const v of nice){ if (v * sy >= 26){ st = v; break; } }
-    g.font = '200 11px "Roboto Mono",ui-monospace,monospace'; g.textAlign = 'right'; g.textBaseline = 'middle';
+    g.font = '300 11px "Roboto Mono",ui-monospace,monospace'; g.textAlign = 'right'; g.textBaseline = 'middle';
     if (isFinite(lo) && isFinite(hi) && (hi - lo) / st <= 200) for (let v = Math.ceil(lo / st) * st; v <= hi + 1e-9; v += st){   /* 2026-11-10 12:40 換股票那一刻範圍亂掉(格數上千萬)會卡死整頁 → 格數太多不畫刻度 */ const y = yOf(v); if (y < 6 || y > H - 6) continue;
       g.strokeStyle = '#1C1C1C'; g.beginPath(); g.moveTo(ox, Math.round(y) + 0.5); g.lineTo(W, Math.round(y) + 0.5); g.stroke();
       const vv = +v.toFixed(2); g.fillStyle = PX_AXIS_COL; /* 2026-11-01 使用者「都改成 黃字」→「把 黃色 換 藍色」 */ g.fillText(vv.toFixed(2), ox - 4, y); }
@@ -5800,7 +5811,7 @@ function wiDevDraw(wp, r){
       // 2026-10-27 20:05 使用者:「乖離圖也要跟k圖一樣 十字線碰到乖離均線與kb 要有點」:十字線那根在 Kb(黃虛線)、乖離均 10(紫線)上各畫一個實心點
       { const dot = (v, col) => { if (v == null || !isFinite(v)) return; const yy = yOf(v); g.beginPath(); g.arc(X, yy, 4.5, 0, Math.PI * 2); g.fillStyle = col; g.fill(); g.lineWidth = 1; g.strokeStyle = '#000'; g.stroke(); };
         if (PRESS){ dot(KAa[ci], '#FFE14D'); dot(PAVG(ci), '#B15CFF'); } else { dot(KBa[ci], '#FFE14D'); dot(PY(ci), '#B15CFF'); } }
-      const txt = KAa[ci].toFixed(2); g.font = '200 11px "Roboto Mono",ui-monospace,monospace';
+      const txt = KAa[ci].toFixed(2); g.font = '300 11px "Roboto Mono",ui-monospace,monospace';
       g.fillStyle = dl > 0 ? '#E0303F' : dl < 0 ? '#08A060' : '#FFFFFF'; g.fillRect(0, Y - 8, ox, 16);
       g.fillStyle = dl === 0 ? '#000' : '#FFF'; g.textAlign = 'right'; g.textBaseline = 'middle'; g.fillText(txt, ox - 4, Y); } }
   // 2026-10-29 00:21 使用者「乖離 怎麼沒有跟 ka kb 一樣的箭頭」:乖離、均 10 後面加和 Ka / Kb 一樣的粗箭頭(這根比前一根大 = 紅↑、小 = 綠↓、一樣不畫)
@@ -6581,7 +6592,7 @@ const CHART_THEME = {
    離線或預覽視窗載不到時,不能讓整支程式在啟動階段就停住。 */
 const chartOpts = () => ({
   layout:{background:{color:CHART_THEME.bg}, textColor:CHART_THEME.axisText, fontSize:11,
-          fontFamily:'ui-monospace,Menlo,monospace'},
+          fontFamily:'"Roboto Mono",ui-monospace,Menlo,monospace'},
   grid:{vertLines:{visible:false}, horzLines:{color:CHART_THEME.grid}},   // 2026-10-23 22:10 使用者:「背景 二條豎線 是什麼」→「拿掉」:垂直格線不畫(三張圖共用),橫線照舊
   leftPriceScale:{visible:true, borderColor:CHART_THEME.axis},     // 元大的價格刻度在左邊
   rightPriceScale:{visible:false},
@@ -8468,7 +8479,7 @@ async function scan(){
   render(top);                      // 畫面一律跟著條件更新
   LIST_CODES = top.map(s => s.code);
   try{ if (!KPRE.busy) setTimeout(() => { try{ kPrefetchAll(); }catch(e){} }, 800); }catch(e){}   // 2026-11-01 清單一出來就開始背景預抓 K(不用等 2 分鐘那輪)
-  { const lc = el('listCnt'); if (lc) lc.textContent = top.length; }   // 2026-10-30 00:00 標題「股票」後面顯示目前監控幾檔
+  { const lc = el('listCnt'); if (lc) lc.textContent = top.length; const l0 = el('listCnt0'); if (l0) l0.textContent = top.length; try{ brBadge(); }catch(e){} }   // 2026-10-30 00:00 標題「股票」後面顯示目前監控幾檔
   applyLiveToList();                // 盤中有即時價就蓋上去
   liveSnapshot();                   // 非交易時段:新進清單的股票補抓一次最新價(收盤價)
 
@@ -10164,7 +10175,7 @@ try{ setTimeout(() => logicLoad(true), 0); setInterval(() => logicLoad(false), 6
     return set('hold', '🟢 穩盤');
   }
   function canvasCtx(cv, h){ const dpr = window.devicePixelRatio || 1, w = cv.clientWidth || 360; cv.width = Math.round(w * dpr); cv.height = Math.round(h * dpr); cv.style.height = h + 'px'; const g = cv.getContext('2d'); g.setTransform(dpr, 0, 0, dpr, 0, 0); return [g, w, h]; }
-  const FS = () => (window.innerWidth >= 900 ? 13 : 12) + 'px sans-serif';
+  const FS = () => '300 ' + (window.innerWidth >= 900 ? 13 : 12) + 'px "Noto Sans TC",sans-serif';
   function drawK(R, hi, sp, hgt, up, dn, K){   // 2026-12-03 16:4x 使用者「把個股看盤 改成暗色系」:黑底,顏色和主畫面 K 線圖同一套(漲 #FF3B3B、跌 #1DD75B、Kb 黃、Ka 平盤白)
     const [g, w, h] = canvasCtx($('svK'), hgt), L = 48, T = 8, B = 20, n = Math.max(R.length, 30), p = S.pos;
     g.clearRect(0, 0, w, h); g.strokeStyle = '#666'; g.lineWidth = 1; g.strokeRect(L, T, w - L - 4, h - T - B); if (!R.length) return;
@@ -10184,7 +10195,7 @@ try{ setTimeout(() => logicLoad(true), 0); setInterval(() => logicLoad(false), 6
       const pc = +S.prev || 0, kc = c => !(pc > 0) ? '#999' : c > pc + 1e-9 ? '#FF3B3B' : c < pc - 1e-9 ? '#1DD75B' : '#E6E6E6';
       g.lineWidth = 1.8; g.strokeStyle = '#FFE14D'; g.beginPath(); let on = false; K.forEach((k, i) => { const v = k[1]; if (!(v > 0)) { on = false; return; } on ? g.lineTo(x(i), y(v)) : g.moveTo(x(i), y(v)); on = true; }); g.stroke();
       g.setLineDash([5, 3]); for (let i = 1; i < K.length; i++){ const v0 = K[i - 1][0], v1 = K[i][0]; if (!(v0 > 0 && v1 > 0)) continue; g.strokeStyle = kc(+R[i][1][7]); g.beginPath(); g.moveTo(x(i - 1), y(v0)); g.lineTo(x(i), y(v1)); g.stroke(); } g.setLineDash([]); g.lineWidth = 1;
-      const kl = K[K.length - 1]; g.font = 'bold ' + FS(); g.textAlign = 'left'; let xx = L + 5;
+      const kl = K[K.length - 1]; g.font = FS(); g.textAlign = 'left'; let xx = L + 5;
       for (const [lab, v, col] of [['Ka', kl[0], kc(+R[R.length - 1][1][7])], ['Kb', kl[1], '#FFE14D']]) if (v > 0){ const t = lab + ' ' + f2(v); g.fillStyle = 'rgba(0,0,0,.75)'; g.fillRect(xx - 2, T + 2, g.measureText(t).width + 4, 17); g.fillStyle = col; g.fillText(t, xx, T + 15); xx += g.measureText(t).width + 12; }
       g.font = FS(); }
     g.fillStyle = '#bbb'; R.forEach((r, i) => { if (/[03]0$/.test(r[0])){ const tw = g.measureText(r[0]).width / 2, xx = Math.min(Math.max(x(i), L + tw), w - 4 - tw); g.textAlign = 'center'; g.fillText(r[0], xx, h - 5); } });   // 14:40 最右邊的 13:30 不再被切掉
