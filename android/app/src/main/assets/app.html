@@ -5,6 +5,7 @@
   自己的 App 用 owner 鑰匙經 Worker 載入 judge.js;看盤版(viewer.html)沒有。交接先讀 交接說明.md。
   ★ 2026-11-03 20:01 使用者「現在所有圖完善 鎖定 不可修改」:K 線圖 / 指標二 / 乖離圖 / 壓力圖 / 漲跌圖 / 轉折圖(含價格刻度、十字線、資訊列、縮放、切換箭頭、線色)全部鎖定,使用者明確說「解鎖」或「改」才可以動;改別的功能也不可以影響到圖(交接說明.md 規矩 8)。
   變更紀錄(2026-10-29 搬家以後,只寫畫面 / 功能,規則細節寫在 Stock-logic):
+  · 2026-12-03 18:03 按鍵變順(使用者「很多按鍵按下去畫面沒有馬上跑 會遲疑 返回鍵也沒有立刻返回」;手機速度模擬實測):① 進場 / 資訊 / 明細 換頁改成按鍵先亮、下一格才換內容(按下到有反應 0.3~0.4 秒 → 0.05 秒內);② 明細背景每補到一天成交就整頁重畫 → 0.4 秒內的合成一次(第二次按明細 7.3 秒 → 1.5 秒,模擬手機速度);③ 比對時不再逼整頁立刻排版(改記外框大小);④ 進場 / 明細畫面外的卡片 / 列先不排版、捲到才算。返回鍵本來就要等手上的工作做完,工作變少就跟著變快
   · 2026-12-03 17:11 手機返回鍵 / 滑鼠右鍵也響一下按鍵聲(使用者「按鍵 返回也要有聲音」)
   · 2026-12-03 17:03 電腦中繼(使用者「改」):元大一有新成交回報,成交回報的 30 秒快取就作廢 —— 成交 2 秒後手機來問一定是重查的新資料(兩次查詢至少隔 1.5 秒),當沖 / 明細不用再等 30 秒
   · 2026-12-03 16:55 同步再查(使用者「再查看看 還有哪些沒有同步的」):個股看盤原本 60 秒才重問元大部位 → 收到平倉通知後 2 秒、8 秒也馬上重問(持倉列、拖曳桿跟著拿掉);監控區做多中 / 做空中、明細燈、當沖都吃同一份部位,跟著上一版一起變快
@@ -716,7 +717,7 @@ try{ if (localStorage.getItem('mysh.rw') !== '20261130v'){ ['mysh.backfill', 'my
   }catch(_){}
 }catch(e){} })();
 </script>
-  <meta name="app-build" content="202612031711">   <!-- 網頁版本戳(年月日時分);App 用它判斷下載的網頁是不是比內建的舊 -->
+  <meta name="app-build" content="202612031803">   <!-- 網頁版本戳(年月日時分);App 用它判斷下載的網頁是不是比內建的舊 -->
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="theme-color" content="#12151C">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -833,6 +834,8 @@ try{ if (localStorage.getItem('mysh.rw') !== '20261130v'){ ['mysh.backfill', 'my
   #notifLog .row.mine{outline:1px solid #FFD54F;outline-offset:-1px}   /* 長按記「我有做」 */
   /* 2026-10-17 18:30 三列卡片 */
   #notifLog .card{margin:3px 0;padding:2px 2px 1px;border-radius:0;cursor:pointer}
+  /* 2026-12-03 使用者「按鍵按下去畫面沒有馬上跑 會遲疑」:進場(10 天 500 多張卡)/ 明細(30 天 300 列)切過去時要一次排版全部(手機上 1~2 秒)→ 畫面外的卡片 / 列先不排版、不畫,捲到才算 */
+  #notifLog > .card, #notifLog > .dsep, #notifLog .tb > .r:not(.h), #notifLog .tb > .dsep{content-visibility:auto;contain-intrinsic-size:auto 64px}
   #notifLog .card:nth-child(n+12),#notifLog .dsep:nth-child(n+12){content-visibility:auto;contain-intrinsic-size:auto 60px}   /* 2026-11-10 14:55 平板開機卡頓:通知欄一次掛了 10 天約 350 張卡(7 千多個元素),每次量字級都要整欄排版;畫面外的卡先不排版(捲到才排),前 11 個照常 */
   #notifLog.snap{scroll-snap-type:none}   /* 2026-11-19 02:25 使用者「捲動 不順暢」→「滑不太動」:CSS 吸附讓甩動的慣性被吃掉 → 拿掉,改成停下來後才對齊到整列(rowSettle) */ #notifLog.snap .card,#notifLog.snap .dsep,#notifLog.snap .e845{scroll-snap-align:start}   /* 2026-11-06 08:45 空白那塊也是停點,不然被吸到下面 11/05 */
   #notifLog.snap .card,#notifLog.snap .dsep{border-top:0;border-bottom:1px solid rgba(255,255,255,.28)}   /* 2026-10-27 08:20 使用者:「通知訊息之間要有1px的間隔」:每一列(卡片、日期分隔列)底下一條 1px 的淡線隔開 */   /* 2026-10-27 07:00 五列制:一列一列停,最下面那列不切半 */   /* 2026-10-19 使用者:「通知訊息的外框都拿掉,有三種都拿掉」→ 白框、黃框、藍框全部取消 */
@@ -2174,7 +2177,7 @@ function tposPoll(force){
         try{ if (g.ok && __prevP){ const now_ = Date.now(), cur_ = new Set((g.pos || []).filter(q => +q.qty > 0).map(q => String(q.code))); let gone_ = 0;
           window.__posGone = window.__posGone || {}; const ga_ = String(g.at || ''); for (const q of __prevP) if (+q.qty > 0 && !cur_.has(String(q.code))){ window.__posGone[String(q.code)] = ga_ || '99:99:99'; gone_++; }   // 記電腦的時間(和成交回報同一個時鐘)
           for (const c of cur_) delete window.__posGone[c];
-          if (gone_){ tfillsPoll(true); if (window.NL_VIEW === 'pos' && window.nlRender) nlRender(); } } }catch(e){}
+          if (gone_){ tfillsPoll(true); if (window.NL_VIEW === 'pos' && window.nlRender) nlRenderSoon(); } } }catch(e){}
         // 2026-11-04 13:51 使用者「已經更新 當沖那邊還是顯示著有五檔未平倉」:收盤後電腦中繼自動更新重開、交易程式不再啟動(回 ok:false)→ 手機改列模擬、把沒交易的訊號當未平倉;
         //   拿到的元大部位存在手機(當天),13:20 以後問不到電腦就用最後一次的(13:20 已全部平倉 → 空的)
         try{ if (g.ok && g.enabled) localStorage.setItem('mysh.tpos.last', JSON.stringify({d: new Date(Date.now() + 8 * 3600000).toISOString().slice(0, 10), at: Date.now(), pos: g.pos || []})); }catch(e){}
@@ -2341,6 +2344,13 @@ function ignSet(){ return new Set([...(window.__IGN || []), ...(((window.__tpos 
 function ignFills(j){ try{ const IG = ignSet(); if (!j || !j.ok || !IG.size || !Array.isArray(j.rows)) return j; const out = Object.assign({}, j); const drop = j.rows.filter(r => IG.has(String(r.code)));
     if (!drop.length && !(Array.isArray(j.legs) && j.legs.some(g => IG.has(String(g.code))))) return j;
     out.rows = j.rows.filter(r => !IG.has(String(r.code))); if (Array.isArray(j.legs)) out.legs = j.legs.filter(g => !IG.has(String(g.code))); out.net = (+j.net || 0) - drop.reduce((a, r) => a + (+r.net || 0), 0); out.n = Math.max(0, (+j.n || 0) - drop.reduce((a, r) => a + (+r.n || 0), 0)); return out; }catch(e){ return j; } }
+/* 2026-12-03 使用者「按鍵按下去畫面沒有馬上跑」:背景問到的成交回報 / 前幾天補的成交,每到一份就整頁重畫(明細 30 天,手機一次 0.3~1 秒;剛按明細時接連好幾份 → 卡好幾秒)
+   → 0.4 秒內到的合成一次重畫 */
+function nlRenderSoon(){ try{ clearTimeout(window.__nlRS); window.__nlRS = setTimeout(() => { try{ if (window.nlRender) nlRender(); }catch(e){} }, 400); }catch(e){} }
+window.nlRenderSoon = nlRenderSoon;
+/* 2026-12-03 同上:切分頁時先讓按鍵亮起來(畫一格),下一格再換內容 —— 手指一放開就看到反應,不會像沒按到 */
+function nlRenderNext(){ try{ const t = window.__nlRN = (window.__nlRN || 0) + 1; requestAnimationFrame(() => setTimeout(() => { try{ if (t === window.__nlRN && window.nlRender) nlRender(); }catch(e){} }, 0)); }catch(e){ try{ nlRender(); }catch(_){} } }
+window.nlRenderNext = nlRenderNext;
 function tfillsPoll(force){
   try{
     if (!vTrade()) return;   // 2026-10-29 看盤版沒有電腦(明細照通知算)
@@ -2355,7 +2365,7 @@ function tfillsPoll(force){
             const dj = /^\d{4}-\d{2}-\d{2}$/.test(j.d || '') ? j.d : d;   // 2026-10-31 存在電腦回的那天(原本存在手機的今天)
             if (rows.length || j.n > 0) localStorage.setItem('mysh.yfills.' + dj, JSON.stringify({rows, legs, net: +j.net || 0, n: +j.n || 0, hm: j.at || ''}));
             const ks = Object.keys(localStorage).filter(k => k.startsWith('mysh.yfills.')).sort(); ks.slice(0, Math.max(0, ks.length - 12)).forEach(k => localStorage.removeItem(k)); } }catch(e){}
-        try{ if ((window.NL_VIEW === 'done' || window.NL_VIEW === 'pos') && window.nlRender) nlRender(); }catch(e){} })
+        try{ if ((window.NL_VIEW === 'done' || window.NL_VIEW === 'pos') && window.nlRender) nlRenderSoon(); }catch(e){} })
       .catch(e => { if (window.__tfills && window.__tfills.ok && window.__tfills.d === d && Date.now() - (window.__tfills.at || 0) < 5 * 60000) return; window.__tfills = {ok: false, msg: '電腦沒有回應', at: Date.now(), d}; });
   }catch(e){}
 }
@@ -2369,7 +2379,7 @@ function yfillsFix(dd){
     const F = window.__yfFix || (window.__yfFix = {}); if (F[dd] && Date.now() - F[dd] < 600000) return; F[dd] = Date.now();
     const E = window.__yfErr || (window.__yfErr = {});
     fetch(BASE.liveUrl.replace(/\/$/, '') + '/?trade=fills&d=' + dd + '&_=' + Date.now(), {cache: 'no-store', signal: AbortSignal.timeout(9000)}).then(r => r.json()).then(j => {
-      if (!(j && j.ok && Array.isArray(j.rows) && j.d === dd)){ E[dd] = (j && j.msg) || '電腦回的資料不完整'; try{ if (window.NL_VIEW === 'done' && window.nlRender) nlRender(); }catch(e){} return; }
+      if (!(j && j.ok && Array.isArray(j.rows) && j.d === dd)){ E[dd] = (j && j.msg) || '電腦回的資料不完整'; try{ if (window.NL_VIEW === 'done' && window.nlRender) nlRenderSoon(); }catch(e){} return; }
       /* 2026-11-29 00:15 使用者「還是沒有看到11/27」:手機本機空間滿了(K 線等快取)時存不進去 → 原本整個丟掉、每 10 分鐘重抓一次一直失敗;
          改成先放記憶體(這次開著就看得到),存不進去先清大盤圖快取再試一次;拿不到的原因寫在明細那一列 */
       const val = {rows: j.rows, legs: Array.isArray(j.legs) ? j.legs : null, net: +j.net || 0, n: +j.n || 0, hm: j.at || '', src: j.src || ''};
@@ -2377,7 +2387,7 @@ function yfillsFix(dd){
       let ok = false; try{ localStorage.setItem('mysh.yfills.' + dd, JSON.stringify(val)); ok = true; }catch(e){ try{ localStorage.removeItem('mysh.mkc'); localStorage.setItem('mysh.yfills.' + dd, JSON.stringify(val)); ok = true; }catch(e2){ E[dd + '#s'] = '手機空間不足,只放在這次開著的記憶體'; } }
       if (ok) localStorage.setItem('mysh.yfillsOk.' + dd, '1');
       try{ const ks = Object.keys(localStorage).filter(k => k.startsWith('mysh.yfillsOk.')).sort(); ks.slice(0, Math.max(0, ks.length - 12)).forEach(k => localStorage.removeItem(k)); }catch(e){}
-      try{ if (window.NL_VIEW === 'done' && window.nlRender) nlRender(); }catch(e){} }).catch(e => { E[dd] = (e && e.name === 'TimeoutError') ? '問電腦逾時' : '連不上(' + ((e && e.message) || '網路') + ')'; try{ if (window.NL_VIEW === 'done' && window.nlRender) nlRender(); }catch(_){} });
+      try{ if (window.NL_VIEW === 'done' && window.nlRender) nlRenderSoon(); }catch(e){} }).catch(e => { E[dd] = (e && e.name === 'TimeoutError') ? '問電腦逾時' : '連不上(' + ((e && e.message) || '網路') + ')'; try{ if (window.NL_VIEW === 'done' && window.nlRender) nlRenderSoon(); }catch(_){} });
   }catch(e){}
 }
 /* 2026-11-03 使用者「和益平倉為何分成三筆」→「改」:同一次平倉被元大拆成 45.45 / 45.50 / 45.55 三個價格成交,明細列成三列 →
@@ -3028,7 +3038,7 @@ window.fitBands = fitBands;
     try{ await scan(); } finally { FORCE_FRESH = false; }
   };
   let hold, held = false, lastTap = 0;
-  const showMsg = e => { if (held){ held = false; return; } e.preventDefault(); if (window.closeRsMenu) closeRsMenu(); if (window.LOG_RS || (window.NL_VIEW && window.NL_VIEW !== 'msg')){ window.LOG_RS = ''; window.NL_VIEW = 'msg'; window.__nlTouch = 0; if (window.nlRender) nlRender(); } const pnl = document.querySelector('.panel'); if (pnl) pnl.classList.remove('open'); if (window.hideInfo) hideInfo(); if (window.refreshToolbar) refreshToolbar(); };
+  const showMsg = e => { if (held){ held = false; return; } e.preventDefault(); if (window.closeRsMenu) closeRsMenu(); if (window.LOG_RS || (window.NL_VIEW && window.NL_VIEW !== 'msg')){ window.LOG_RS = ''; window.NL_VIEW = 'msg'; window.__nlTouch = 0; if (window.nlRender) nlRenderNext(); } const pnl = document.querySelector('.panel'); if (pnl) pnl.classList.remove('open'); if (window.hideInfo) hideInfo(); if (window.refreshToolbar) refreshToolbar(); };
   /* 2026-11-22 開盤中長按進場 = 停止所有進場 / 解除進場限制(滑動確認);收盤後長按照舊 = 重新讀取雲端資料 */
   const longAct = () => { let s_ = false; try{ s_ = inSession() && vTrade(); }catch(e){} if (s_){ try{ navigator.vibrate && navigator.vibrate(30); }catch(e){} entryHaltPanel(); } else reload(); };
   btn.addEventListener('touchstart', () => { hold = setTimeout(() => { held = true; btn.style.opacity = '.3'; setTimeout(() => { btn.style.opacity = ''; }, 200); longAct(); }, 700); }, {passive:true});
@@ -3171,9 +3181,9 @@ window.fitBands = fitBands;
         const z = Math.round(r.top) + '|' + Math.round(r.height); if (z !== lastZ){ lastZ = z; Android.gestureZone(Math.round(r.top), Math.round(r.height)); } }catch(e){} };
       setTimeout(zone, 800); setInterval(zone, 3000); addEventListener('resize', zone); }
     for (const e0 of ['cover', 'rsMenu', 'panel']){ const e = document.getElementById(e0) || document.querySelector('.' + e0); if (e){ e.addEventListener('touchstart', st, {passive: true, capture: true}); e.addEventListener('touchmove', mv, {passive: false}); e.addEventListener('touchend', en, {passive: true}); e.addEventListener('touchcancel', () => { window.__nlTouch = 0; if (pv){ const P = pv; pv = null; drag = false; t0 = 0; swiped = Date.now(); busy = true; requestAnimationFrame(() => { if (P.g) setT(P.g, 0, 200); if (P.el2) setT(P.el2, P.dir * P.W, 200); }); setTimeout(() => { if (P.el2) clearX(P.el2); if (P.nl) P.nl.style.visibility = ''; go(tab0); requestAnimationFrame(() => { if (P.g) P.g.remove(); busy = false; }); }, 230); return; } if (drag){ drag = false; const b = boxOf(tab0); setX(b, 0, 200); setTimeout(() => clearX(b), 220); } t0 = 0; }, {passive: true}); } } }
-  const setView = (v, rs) => { window.NL_SHOW30 = false;   /* 2026-11-24 16:04 使用者選 A:每日總覽離開再回來一律先回今天的明細(按分頁鍵切換就退出總覽) */
+  const setView = (v, rs) => { const chg_ = window.NL_VIEW !== v || (rs !== undefined && rs !== window.LOG_RS); window.NL_SHOW30 = false;   /* 2026-11-24 16:04 使用者選 A:每日總覽離開再回來一律先回今天的明細(按分頁鍵切換就退出總覽) */
     if (window.NL_VIEW === 'pos' && v !== 'pos' && window.usSeen) window.usSeen(); if (v !== 'pos'){ try{ document.getElementById('notifLog').classList.remove('usm'); }catch(e){} } window.NL_VIEW = v; if (window.usDot) setTimeout(window.usDot, 0); if (rs !== undefined) window.LOG_RS = rs; closeMenu(); window.__nlTouch = 0; if (v === 'msg' && window.NL_VIEW_PREV !== 'msg' && window.__linkDay) window.NL_GOTO = window.__linkDay; window.NL_VIEW_PREV = v;   /* 2026-11-06 日期聯動:回進場時跳到明細正在看的那天 */   /* 2026-11-03 22:43 使用者影片 13928(9~11 秒):按進場後還停在當沖約半秒才換 → 按鍵也算「手指在通知欄上」,重畫被延後 0.35 秒;換頁時立刻畫 */
-    const pnl = document.querySelector('.panel'); if (pnl) pnl.classList.remove('open'); hideInfo(); if (window.nlRender) nlRender(); refreshToolbar(); };
+    const pnl = document.querySelector('.panel'); if (pnl) pnl.classList.remove('open'); hideInfo(); refreshToolbar(); if (window.nlRender){ if (chg_) nlRenderNext(); else nlRender(); } };   // 2026-12-03 換頁:按鍵先亮、下一格才換內容
   window.nlSetView = setView;
   // 放開手指就動作(touchend),不等 click;同一次觸控的 click 擋掉(2026-10-18 的做法)
   const tapOn = (e, fn) => { if (!e) return; let at = 0;
@@ -8858,7 +8868,9 @@ window.bgTick = bgTick; window.BG = BG;
       box.addEventListener('scroll', mark, {passive: true}); box.addEventListener('touchstart', () => { window.__nlFinger = 1; mark(); }, {passive: true});
       ['touchend', 'touchcancel'].forEach(t => box.addEventListener(t, () => { window.__nlFinger = 0; mark(); }, {passive: true})); }
     if (force !== true && (window.__nlFinger || Date.now() - (window.__nlScrollAt || 0) < 800 || (force === 'bg' && window.__ls && (window.__ls.on || Date.now() - (window.__ls.t || 0) < 800)))){ if (force === 'bg') render.__pbg = 1; if (!render.__pend2){ render.__pend2 = setTimeout(function again(){ if (window.__nlFinger || Date.now() - (window.__nlScrollAt || 0) < 800 || (render.__pbg && window.__ls && (window.__ls.on || Date.now() - (window.__ls.t || 0) < 800))){ render.__pend2 = setTimeout(again, 300); return; } render.__pend2 = 0; const m_ = render.__pbg ? 'bg' : false; render.__pbg = 0; render(m_); }, 300); } return; }
-    const nlKey = () => (window.NL_VIEW || 'msg') + (window.NL_SHOW30 ? '|30' : '') + '|' + (box.parentElement ? box.parentElement.clientWidth + 'x' + box.parentElement.clientHeight : '') + '|' + innerWidth + 'x' + innerHeight;   // 視窗大小變了照樣重排
+    /* 2026-12-03 原本每次比對都讀外框寬高 → 剛換完內容時逼手機馬上把整頁(幾百列)排版一次(明細一次 1 秒多);改用 ResizeObserver 記外框大小,大小變了才重畫 */
+    if (!box.__nlRO && box.parentElement && window.ResizeObserver){ const pe = box.parentElement; box.__nlRO = new ResizeObserver(() => { const v = pe.clientWidth + 'x' + pe.clientHeight; if (v !== box.__nlPS){ const had = box.__nlPS != null; box.__nlPS = v; if (had) nlRenderSoon(); } }); box.__nlRO.observe(pe); }
+    const nlKey = () => (window.NL_VIEW || 'msg') + (window.NL_SHOW30 ? '|30' : '') + '|' + (box.__nlRO ? (box.__nlPS || '') : (box.parentElement ? box.parentElement.clientWidth + 'x' + box.parentElement.clientHeight : '')) + '|' + innerWidth + 'x' + innerHeight;   // 視窗大小變了照樣重排
     // 2026-11-13 12:29 使用者「檢查所有捲動 似乎不太順暢」:卡片裡的即時價(.nowp)每 5 秒都不同 → 每次都整欄重建 + 重量字級(手機上一次 0.1~0.5 秒,捲動就頓);
     //   比對時不看 .nowp 裡的數字(它由每 3 秒的小計時器自己更新),其他都一樣就不重建
     const nlNorm = H => H.replace(/(<span class="nowp"[^>]*>)[^<]*/g, '$1').replace(/(<span class="xpx"[^>]*>)<b class="xpv[^"]*"><b class="pxl">停損<\/b>[^<]*<\/b>/g, '$1');   /* 2026-11-20 平倉價的數字 / 顏色由每 3 秒的小計時器自己更新,比對時不看 */
