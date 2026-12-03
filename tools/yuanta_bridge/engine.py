@@ -1145,7 +1145,8 @@ def pool_rules(j, cap):
     return {"lo": max(_f(r.get("lo"), 10), cs("lo", _f(CFG.get("ENGINE_LO"), 10))),           # 滾輪「監控低價」(名單底線 10 元以下不會有)
             "hi": min(_f(r.get("hi"), 500), cs("hi", _f(CFG.get("ENGINE_HI"), 500))),           # 滾輪「監控高價」
             "amp": max(_f(r.get("min_amp"), 3.0), cs("amp", _f(CFG.get("ENGINE_AMP"), 3.0))),   # 滾輪「最低振幅」
-            "size": int(_f(r.get("size"), 130)), "cnt": _cnt_of(CLOUD_SET.get("cnt"), CFG.get("ENGINE_MAX_CODES")),   # 滾輪「監控檔數」(2026-11-20 加「不限」)
+            "size": int(_f(r.get("size"), 130)), "cnt": CNT_ALL,   # 2026-12-04 使用者「監控檔數 一律改為 不限」(原 _cnt_of(CLOUD_SET.get("cnt"), CFG.get("ENGINE_MAX_CODES")))
+              # 滾輪「監控檔數」(2026-11-20 加「不限」)
             "tick": _f(r.get("tick_max_pct"), 0.5), "excl": [str(x) for x in (r.get("exclude_industry") or ["17"])],
             "a5": _f(r.get("avg5_min_amp"), 3.0), "hits": r.get("avg5_min_hits"),
             # 2026-11-07 16:15 使用者加手機滾輪「最低張數 / 成交K棒 / 連續天數」(初始 6000 / 250 / 1):跟主導機設定,讀不到用初始值

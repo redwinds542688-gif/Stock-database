@@ -5,6 +5,7 @@
   自己的 App 用 owner 鑰匙經 Worker 載入 judge.js;看盤版(viewer.html)沒有。交接先讀 交接說明.md。
   ★ 2026-11-03 20:01 使用者「現在所有圖完善 鎖定 不可修改」:K 線圖 / 指標二 / 乖離圖 / 壓力圖 / 漲跌圖 / 轉折圖(含價格刻度、十字線、資訊列、縮放、切換箭頭、線色)全部鎖定,使用者明確說「解鎖」或「改」才可以動;改別的功能也不可以影響到圖(交接說明.md 規矩 8)。
   變更紀錄(2026-10-29 搬家以後,只寫畫面 / 功能,規則細節寫在 Stock-logic):
+  · 2026-12-04 00:26 設定頁「監控檔數」一律不限(滾輪藏起來;手機、電腦引擎都不截斷),原位置改「進場檔數」= 鐵律 ⑩ 同時進場上限 4~30 檔、預設 7(上滑減、下滑加;主導機存雲端,電腦中繼每分鐘讀)
   · 2026-12-04 00:18 標題列兩個數值上下置中(使用者「這二個數值 似乎沒有上下置中」):大盤漲跌幅 / 寬度的箭頭和數字各自置中,對齊「大盤」「成交價」字的中線
   · 2026-12-04 00:16 大盤寬度再往右(使用者「往右 貼近成交價 2px」):和「成交價」只隔 2px
   · 2026-12-04 00:15 大盤寬度往右靠(使用者「大盤寬度往右靠」):和「成交價」的間距縮小
@@ -738,7 +739,7 @@ try{ if (localStorage.getItem('mysh.rw') !== '20261130v'){ ['mysh.backfill', 'my
   }catch(_){}
 }catch(e){} })();
 </script>
-  <meta name="app-build" content="202612040018">   <!-- 網頁版本戳(年月日時分);App 用它判斷下載的網頁是不是比內建的舊 -->
+  <meta name="app-build" content="202612040026">   <!-- 網頁版本戳(年月日時分);App 用它判斷下載的網頁是不是比內建的舊 -->
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="theme-color" content="#12151C">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -1140,10 +1141,10 @@ try{ if (localStorage.getItem('mysh.rw') !== '20261130v'){ ['mysh.backfill', 'my
   .wheels > .wheel .scroller{height:40px!important} .wheels > .wheel .opt{height:20px!important;line-height:20px!important;font-size:12px!important} .wheels > .wheel .opt.on{font-size:18px!important} .wheels > .wheel .lbl{font-size:min(17px,calc((100vw - 28px) / 22))!important}   /* 2026-11-07 16:27 使用者「壓線了」:再矮一點 */ .subwheels .wheel .scroller{height:44px!important} .subwheels .wheel .opt{height:22px!important;line-height:22px!important} .subwheels .wheel .lbl{font-size:min(18px,calc((100vw - 28px) / 21))!important} 
   /* 2026-11-07 18:05 使用者「把第二列的底色改與第一列第三列略有不同」:第二排(監控檔數 / 手續折扣 / 多空上限)整排淡一點的底,左右補滿間隙 */
   /* 2026-11-07 18:35 使用者重新排列:左欄 監控低價 / 監控高價 / 監控檔數,中欄 最低振幅 / 成交K棒 / 最低張數,右欄 連續天數 / 多空上限 / 手續折扣 */
-  #loWheel{order:1} #ampWheel{order:2} #daysWheel{order:3} #hiWheel{order:4} #barsWheel{order:5} #capWheel{order:6} #cntWheel{order:7} #lotsWheel{order:8} #feeWheel{order:9}
+  #loWheel{order:1} #ampWheel{order:2} #daysWheel{order:3} #hiWheel{order:4} #barsWheel{order:5} #capWheel{order:6} #cntWheel{order:7} #posWheel{order:7} #lotsWheel{order:8} #feeWheel{order:9}
   /* 2026-11-18 00:46 使用者「一列四個共三列」+ 加 投資金額 / 禁止入場 / 全部平倉(浮輸:已平倉 + 帳面):第四欄 */
   .wheels > .wheel{flex:0 0 calc((100% - 24px) / 4)} .wheels > .wheel .lbl{font-size:min(15px,calc((100vw - 28px) / 26))!important}
-  #loWheel{order:1} #ampWheel{order:2} #daysWheel{order:3} #amtWheel{order:4} #hiWheel{order:5} #barsWheel{order:6} #capWheel{order:7} #stopWheel{order:8} #cntWheel{order:9} #lotsWheel{order:10} #feeWheel{order:11} #killWheel{order:12}
+  #loWheel{order:1} #ampWheel{order:2} #daysWheel{order:3} #amtWheel{order:4} #hiWheel{order:5} #barsWheel{order:6} #capWheel{order:7} #stopWheel{order:8} #cntWheel{order:9} #posWheel{order:9} #lotsWheel{order:10} #feeWheel{order:11} #killWheel{order:12}
   #stopWheel{background:#252C3B;box-shadow:-4px 0 0 #252C3B,5px 0 0 #252C3B} #capWheel{box-shadow:-4px 0 0 #252C3B,4px 0 0 #252C3B!important}
   #hiWheel,#barsWheel,#capWheel{background:#252C3B} #hiWheel{box-shadow:-5px 0 0 #252C3B,4px 0 0 #252C3B} #barsWheel{box-shadow:-4px 0 0 #252C3B,4px 0 0 #252C3B} #capWheel{box-shadow:-4px 0 0 #252C3B,5px 0 0 #252C3B}   /* 18:42 「左右邊框黃線在壓了」:只補到框線內 */
   /* 2026-11-30 21:14 使用者「投資金額 改第三列第三個 多空上限 改在第一列第四個 手續折扣改在第二列第三個」→「改」:第二排底色跟著換到手續折扣 */
@@ -1530,7 +1531,12 @@ button,input,select,textarea{font-family:inherit}   /* 2026-11-27 按鈕預設�
     <div class="scroller" id="wAmp"></div>
     <div class="hl"></div>
   </div>
-  <div class="wheel locked" id="cntWheel">
+  <div class="wheel locked" id="posWheel">   <!-- 2026-12-04 使用者「監控檔數 一律改為 不限 原位置 改成 進場檔數 目前是7」「這就是同時進場上限 區間是4-30 中繼必須也要讀取這個設定」 -->
+    <div class="lbl">進場檔數</div>
+    <div class="scroller" id="wPos"></div>
+    <div class="hl"></div>
+  </div>
+  <div class="wheel locked" id="cntWheel" style="display:none">
     <div class="lbl">監控檔數</div>
     <div class="scroller" id="wCnt"></div>
     <div class="hl"></div>
@@ -3654,13 +3660,14 @@ if (!saved.hi350 && String(saved.hi) === '300') saved.hi = '350';
 if (!saved.amp3 && String(saved.amp) === '4.0%') saved.amp = '3.0%';
 /* (判別式相關說明已移到私人庫) */
 if (!saved.cnt49) saved.cnt = '49';
+saved.cnt = '不限';   /* 2026-12-04 使用者「監控檔數 一律改為 不限」:滾輪藏起來、值固定不限(主導機照樣送雲端 cnt=不限,電腦引擎也不截斷) */
 /* 2026-10-28 18:29 使用者「改」(對元大明細 −3,371):手續折扣 3 折 → 2.5 折、證手費 → 0(券商沒另外收),舊存檔只搬一次 */
 if (!saved.fee25){ if (String(saved.disc) === '30%') saved.disc = '25%'; if (saved.exch != null) saved.exch = '0.00000%'; }
 /* 任何滾輪一撥動就立刻寫入,不等退出、不等關閉 */
 const saveFees = () => {
   const txt = JSON.stringify({
     hi: wHi.value, lo: wLo.value, amp: wAmp.value,
-    disc: wFee.value, cnt: wCnt.value, cap: wCap.value,
+    disc: wFee.value, cnt: wCnt.value, cap: wCap.value, pos: (() => { try{ return wPos.value; }catch(e){ return '7'; } })(),
     broker: wBroker.value, exch: wExch.value, tax: wTax.value,
     lots: wLots.value, bars: wBars.value, days: wDays.value,
     cnt100: true, hi350: true, amp3: true, cnt49: true, fee25: true, lo10: true,
@@ -3770,10 +3777,11 @@ let capSyncing = false;
 const capRole = () => { if (window.VIEWER) return vTrade() ? 'follow' : '';   /* 2026-11-08 14:22 使用者「電腦顯示58股」(手機 108):主人鑰匙的電腦看盤版當跟隨機,選股設定跟 5861 主導機(不能改) */ const k = (window.appKey && appKey.get()) || ''; return !k ? '' : k.includes('5861') ? 'master' : 'follow'; };
 const capUrl = q => BASE.liveUrl.replace(/\/$/, '') + '/?cap=' + q;
 /* 2026-11-02 09:24 使用者「改 所有設定下的數值 皆由主導機節制」:不只多空上限,設定面板 9 個滾輪(高價/低價/振幅/檔數/上限/折扣/券商/證交所/證交稅)都跟主導機一樣 */
-const CFGW = () => Object.assign({hi: wHi, lo: wLo, amp: wAmp, cnt: wCnt, cap: wCap, disc: wFee, broker: wBroker, exch: wExch, tax: wTax, lots: wLots, bars: wBars, days: wDays}, (() => { try{ return {amt: wAmt, stop: wStop, kill: wKill}; }catch(e){ return {}; } })());   /* 2026-11-18 加 投資金額 / 禁止入場 / 全部平倉 */   // 2026-11-07 加最低張數 / 成交K棒 / 連續天數(也由主導機節制、電腦照這組篩)
+const CFGW = () => Object.assign({hi: wHi, lo: wLo, amp: wAmp, cnt: wCnt, cap: wCap, disc: wFee, broker: wBroker, exch: wExch, tax: wTax, lots: wLots, bars: wBars, days: wDays}, (() => { try{ return {amt: wAmt, stop: wStop, kill: wKill, pos: wPos}; }catch(e){ return {}; } })());   /* 2026-11-18 加 投資金額 / 禁止入場 / 全部平倉 */   // 2026-11-07 加最低張數 / 成交K棒 / 連續天數(也由主導機節制、電腦照這組篩)
 const cfgSnap = () => { const o = {}; for (const [k, w] of Object.entries(CFGW())) o[k] = String(w.value); return o; };
 let cfgLast = null, cfgSent = null; const capPost = {};
 const cfgApply = o => { let ch = false; capSyncing = true;
+  if (o && o.cnt != null) o = Object.assign({}, o, {cnt: '不限'});   // 2026-12-04 監控檔數一律不限(雲端舊值 49 也不套)
   try{ for (const [k, w] of Object.entries(CFGW())) if (o[k] != null && String(w.value) !== String(o[k]) && w.setValue(String(o[k]))) ch = true; }finally{ capSyncing = false; }
   cfgLast = cfgSnap(); return ch; };
 function cfgSend(){
@@ -3815,6 +3823,9 @@ const wAmp = makeWheel('wAmp', buildVals(CFG.amp  && CFG.amp.range),
                        startVal('amp', '3.0%'), cfgGuard('amp', onFeeChange));
 const wCnt = makeWheel('wCnt', buildVals(CFG.cnt  && CFG.cnt.range),
                        startVal('cnt', 49), cfgGuard('cnt', onFeeChange), {loop: true});   // 2026-10-18 使用者:最多 99,99/89/…/19 循環
+/* 2026-12-04 使用者「原位置 改成 進場檔數 目前是7」「這就是同時進場上限 區間是4-30 中繼必須也要讀取這個設定」:鐵律 ⑩ 同時進場上限滾輪 4~30 檔(預設 7);
+   主導機存雲端 cap=set 的 set.pos,電腦中繼每分鐘讀 → trader.max_pos(只管程式真單;虛擬不套 ⑩) */
+const wPos = makeWheel('wPos', Array.from({length: 27}, (_, i) => String(30 - i))   /* 使用者「上滑 減 下滑 加」:由上往下 30→4,手指往上滑換到下面那格(變小) */, String(Math.min(30, Math.max(4, parseInt(startVal('pos', '7')) || 7))), cfgGuard('pos', onFeeChange));
 function capFund(){ const v = parseFloat((wCap && wCap.value) || '') * 10000; return v > 0 ? v : 250000; }   // 2026-11-08 20:22 維持 25 萬;2026-11-07 初始 35 → 25 萬   // (判別式相關說明已移到私人庫)
 const wCap = makeWheel('wCap', buildVals(CFG.cap  && CFG.cap.range),
                        startVal('cap', '25萬'), cfgGuard('cap', onCapChange));
@@ -4036,7 +4047,7 @@ document.querySelectorAll('.wheels > .wheel:not(#feeWheel)').forEach(w => {
 const wTax = makeWheel('wTax', buildVals(CFG.tax && CFG.tax.range),
                        startVal('tax', '0.15%'), cfgGuard('tax', onFeeChange));
 
-const WHEELS = [wHi, wLo, wAmp, wFee, wCnt, wCap, wLots, wBars, wDays, wBroker, wExch, wTax];
+const WHEELS = [wHi, wLo, wAmp, wFee, wCnt, wPos, wCap, wLots, wBars, wDays, wBroker, wExch, wTax];
 cfgLast = cfgSent = cfgSnap();
 setTimeout(capPull, 1500); setInterval(capPull, 60000); document.addEventListener('visibilitychange', () => { if (!document.hidden) capPull(); });
 

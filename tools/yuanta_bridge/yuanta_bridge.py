@@ -18,7 +18,7 @@ import hmac, json, os, re, sys, time, threading, urllib.request, urllib.error, d
 from pathlib import Path
 from bars import BarBook, hm_of
 from trader import Trader, fetch_signals, fetch_cap
-from trader import JUDGES_ALL, IRON_AMOUNT, IRON_CAP_MAX   # 自動當沖夥伴版 §6.1 acfg_sync 夾鐵律上限用(只讀常數,不改 trader)
+from trader import JUDGES_ALL, IRON_AMOUNT, IRON_CAP_MAX, IRON_MAX_POS_LO, IRON_MAX_POS_HI   # 自動當沖夥伴版 §6.1 acfg_sync 夾鐵律上限用(只讀常數,不改 trader)
 from quotes import QuoteBook
 from http.server import ThreadingHTTPServer, BaseHTTPRequestHandler
 from urllib.parse import urlparse, parse_qs
@@ -2354,13 +2354,20 @@ class Bridge:
                 if v and x is not None and abs(float(getattr(self.trader, attr, 0) or 0) - x) > 0.5:
                     log(f"{attr} {getattr(self.trader, attr, 0):,.0f} → {x:,.0f}(5861 主導機)"); setattr(self.trader, attr, x)
         except Exception as e: log("投資金額 / 停止進場 / 全部平倉讀取失敗(照舊)", e)
+        try:   # 2026-12-04 使用者「原位置 改成 進場檔數 目前是7」「這就是同時進場上限 區間是4-30 中繼必須也要讀取這個設定」:主導機 App「進場檔數」(雲端 set.pos)→ trader.max_pos(鐵律 ⑩ 同時進場上限);沒設 / 超出 4~30 → 照舊
+            import trader as _tr
+            ps = str((_tr.CLOUD_SET or {}).get("pos", "")).strip()
+            n = int(float(ps)) if re.fullmatch(r"\d+(\.0+)?", ps) else 0
+            if v and IRON_MAX_POS_LO <= n <= IRON_MAX_POS_HI and n != getattr(self.trader, "max_pos", 0):
+                log(f"同時進場上限(⑩)max_pos {getattr(self.trader, 'max_pos', 0)} → {n}(5861 主導機「進場檔數」)"); self.trader.max_pos = n
+        except Exception as e: log("進場檔數讀取失敗(照舊)", e)
         try:   # 2026-11-30 使用者「中繼必須遵照主導機 … 所有設定」:每天第一次讀到 / 有改,log 一行現在套用的整組(對照用)
             t = self.trader; import trader as _tr
             S = _tr.CLOUD_SET or {}
-            snap = (t.cap, getattr(t, "lot_mode", 0), t.max_amount, t.max_loss, t.kill_loss, S.get("disc"), S.get("broker"), S.get("exch"), S.get("tax"))
+            snap = (t.cap, getattr(t, "lot_mode", 0), t.max_amount, t.max_loss, t.kill_loss, S.get("disc"), S.get("broker"), S.get("exch"), S.get("tax"), getattr(t, "max_pos", 0))
             if v and getattr(self, "_cfg_snap", None) != snap:
                 self._cfg_snap = snap; lmn = {1: "能買幾張", 2: "只買1張", 3: "分級縮(15 萬分級 3/2/1)"}.get(snap[1], str(snap[1]))
-                log(f"【主導機設定】多空上限 {snap[0]:,}、張數 {lmn}、投資金額 {snap[2]:,.0f}、禁止入場 {snap[3]:,.0f}、全部平倉 {snap[4]:,.0f}、手續折扣 {snap[5]} 券商 {snap[6]} 證交所 {snap[7]} 證交稅 {snap[8]}" + (";(雲端讀不到,用電腦存的最後一次)" if _cached else ""))
+                log(f"【主導機設定】多空上限 {snap[0]:,}、張數 {lmn}、投資金額 {snap[2]:,.0f}、禁止入場 {snap[3]:,.0f}、全部平倉 {snap[4]:,.0f}、手續折扣 {snap[5]} 券商 {snap[6]} 證交所 {snap[7]} 證交稅 {snap[8]}、同時進場上限 {snap[9]} 檔" + (";(雲端讀不到,用電腦存的最後一次)" if _cached else ""))
         except Exception as e: log("主導機設定紀錄失敗", e)   # 以主導機為準(鐵律 ⑤ 一張上限 = 主導機多空上限,2026-11-11 22:24 使用者「針對 2項 改鐵律」:一張上限改以主導機多空上限為準,不再固定最多 25 萬)
 
     def acfg_sync(self):
