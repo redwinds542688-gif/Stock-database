@@ -709,7 +709,7 @@ try{ if (localStorage.getItem('mysh.rw') !== '20261130v'){ ['mysh.backfill', 'my
   }catch(_){}
 }catch(e){} })();
 </script>
-  <meta name="app-build" content="202612031429">   <!-- 網頁版本戳(年月日時分);App 用它判斷下載的網頁是不是比內建的舊 -->
+  <meta name="app-build" content="202612031431">   <!-- 網頁版本戳(年月日時分);App 用它判斷下載的網頁是不是比內建的舊 -->
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="theme-color" content="#12151C">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -9846,21 +9846,23 @@ try{ setTimeout(() => logicLoad(true), 0); setInterval(() => logicLoad(false), 6
 #sv .bk{font-size:22px;border:0;background:none;padding:4px 8px 4px 0;color:#555}
 #sv .nm{font-size:24px;font-weight:700;flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #sv .px{font-size:28px;font-weight:700}
-#sv .r2{display:flex;justify-content:space-between;margin-top:4px;font-size:16px}
-#sv .tpsl{color:#888;font-size:14px;margin-top:4px;min-height:18px}
+#sv .r2{display:flex;justify-content:space-between;margin-top:4px;font-size:16px;height:24px;line-height:24px}
+#sv{font-variant-numeric:tabular-nums}   /* 2026-12-03 使用者「格式 表格位置 都要固定」:每一塊固定高度,有沒有資料位置都不動 */
+#sv .tpsl{color:#888;font-size:14px;margin-top:4px;height:20px;line-height:20px}
 #sv .up{color:#d62728}#sv .dn{color:#2ca02c}#sv .gy{color:#888}
-#sv .bias{margin:10px 0;border:2px solid #ccc;border-radius:14px;padding:12px;text-align:center;font-size:22px;font-weight:700}
+#sv .bias{margin:10px 0;border:2px solid #ccc;border-radius:14px;padding:0 12px;height:56px;line-height:52px;box-sizing:border-box;text-align:center;font-size:22px;font-weight:700;white-space:nowrap;overflow:hidden}
 #sv .bias.buy{border-color:#e03131;background:#fff0f0;color:#d62728}
 #sv .bias.sell{border-color:#2f9e44;background:#effaf1;color:#2ca02c}
 #sv canvas{width:100%;display:block}
 #sv h4{margin:14px 0 6px;font-size:17px}
-#sv .st div{margin:6px 0;font-size:15px}
-#sv .warn{margin:12px 0;border:2px solid #f08c00;background:#fff9db;border-radius:14px;padding:10px;text-align:center;color:#e8590c;font-size:15px;line-height:1.6}
+#sv .st{height:62px;overflow:hidden}
+#sv .st div{margin:6px 0;font-size:15px;height:22px;line-height:22px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#sv .warn{margin:12px 0;border:2px solid #f08c00;background:#fff9db;border-radius:14px;padding:0 10px;height:68px;box-sizing:border-box;display:flex;flex-direction:column;justify-content:center;text-align:center;color:#e8590c;font-size:15px;line-height:1.6}
 #sv .big{margin:10px 0;border:2px solid #ddd;background:#f4f5f7;border-radius:14px;padding:10px 12px;font-size:15px}
-#sv .big .hd{display:flex;justify-content:space-between}
+#sv .big .hd{display:flex;justify-content:space-between;height:22px;line-height:22px;white-space:nowrap}
 #sv .big .ls{display:none;margin-top:6px;max-height:260px;overflow:auto}
 #sv .big.open .ls{display:block}
-#sv .msg{color:#888;font-size:14px;text-align:center;margin:20px 0}
+#sv .msg{color:#888;font-size:14px;text-align:center;margin:10px 0;height:20px;line-height:20px;overflow:hidden}
 </style>
 <div id="sv"><div class="w">
   <div class="top"><button class="bk" id="svBack">◀</button><div class="nm" id="svNm"></div><div class="px" id="svPx"></div></div>
@@ -9912,12 +9914,12 @@ try{ setTimeout(() => logicLoad(true), 0); setInterval(() => logicLoad(false), 6
     $('svChg').innerHTML = prev && last ? `<span class="${cls(ch)}">${ch >= 0 ? '+' : ''}${f2(ch)}  ${ch >= 0 ? '+' : ''}${(ch / prev * 100).toFixed(1)}%</span>` : '';
     const p = S.pos; if (p && p.e){ const pl = Math.round((last - p.e) * p.side * p.lots * 1000); $('svPos').innerHTML = `${p.side > 0 ? '多' : '空'} ${p.lots} 張 @${f2(p.e)} <span class="${cls(pl)}">${pl >= 0 ? '+' : ''}${pl.toLocaleString()}</span>`; $('svTp').textContent = (p.tp ? `停利 ${f2(p.tp)}` : '') + (p.tp && p.sl ? ' • ' : '') + (p.sl ? `停損 ${f2(p.sl)}` : ''); }
     else { $('svPos').textContent = ''; $('svTp').textContent = ''; }
-    if (!n || !flow){ $('svBias').textContent = flow || !n ? '—' : '沒有逐筆資料'; $('svBias').className = 'bias'; if (n){ const hi = Math.max(...R.map(x => x[1][5])), lo = Math.min(...R.map(x => x[1][6])); drawK(R.slice(-60), hi, lo); drawT([], 0); } $('svSt').innerHTML = ''; $('svWarn').innerHTML = ''; $('svWarn').style.display = 'none'; $('svBig1').textContent = '最近大單 —'; $('svBigL').innerHTML = ''; return; }
+    if (!n || !flow){ $('svBias').textContent = flow || !n ? '—' : '沒有逐筆資料'; $('svBias').className = 'bias'; if (n){ const hi = Math.max(...R.map(x => x[1][5])), lo = Math.min(...R.map(x => x[1][6])); drawK(R.slice(-60), hi, lo); drawT([], 0); } $('svSt').innerHTML = '<div class="gy">● —</div><div class="gy">● —</div>'; $('svWarn').innerHTML = '<span class="gy">—</span>'; $('svBig1').textContent = '最近大單 —'; $('svBigL').innerHTML = ''; return; }
     const b3 = R.slice(-3).reduce((a, x) => a + x[1][0], 0), s3 = R.slice(-3).reduce((a, x) => a + x[1][1], 0), rt = s3 ? b3 / s3 : (b3 ? 9.9 : 1);
     $('svBias').className = 'bias ' + (rt > 1 ? 'buy' : rt < 1 ? 'sell' : ''); const xs = v => v >= 10 ? '10 倍以上' : v.toFixed(1) + ' 倍'; $('svBias').textContent = rt >= 1 ? `偏買 ${xs(rt)}(近 3 分)` : `偏賣 ${xs(1 / Math.max(rt, 0.01))}(近 3 分)`;
     const hi = Math.max(...R.map(x => x[1][5])), sp = support(R);
     const RW = R.slice(-60); drawK(RW, hi, sp); drawT(R, RW.length); status(R, hi, sp);   // 圖只畫最近 60 分(示意圖那樣),今高 / 支撐 / 狀態用整天
-    $('svWarn').style.display = ''; $('svWarn').innerHTML = `⚠ 跌破 ${f2(sp)} + 大賣單 → 轉弱<br>站上 ${f2(hi)} → 突破`;
+    $('svWarn').innerHTML = `⚠ 跌破 ${f2(sp)} + 大賣單 → 轉弱<br>站上 ${f2(hi)} → 突破`;
     const bigs = []; for (const x of R) for (const b of (x[1][9] || [])) if (b[2] >= 50) bigs.push([x[0], b]);
     const lb = bigs[bigs.length - 1]; $('svBig1').innerHTML = lb ? `最近大單 ${lb[0]} ${f2(lb[1][1])} ${lb[1][2]} 張 ${lb[1][3] > 0 ? '<span class="up">買▲</span>' : '<span class="dn">賣▼</span>'}` : '最近大單 —';
     $('svBigL').innerHTML = bigs.slice(-60).reverse().map(([m, b]) => `<div>${m} ${f2(b[1])} ${b[2]} 張 ${b[3] > 0 ? '<span class="up">買▲</span>' : '<span class="dn">賣▼</span>'}</div>`).join('');
@@ -9953,7 +9955,7 @@ try{ setTimeout(() => logicLoad(true), 0); setInterval(() => logicLoad(false), 6
     const r5 = R.slice(-5), b5 = r5.reduce((a, x) => a + x[1][0], 0), s5 = r5.reduce((a, x) => a + x[1][1], 0), o5 = r5[0][1][4];
     if (s5 >= 3 * b5 && b5 + s5 >= 500 && o5 && (o5 - last) / o5 < 0.01) out.push(['up', '賣壓被吸收']);
     if (!out.length){ const r15 = R.slice(-15), b = r15.reduce((a, x) => a + x[1][0], 0), s = r15.reduce((a, x) => a + x[1][1], 0); out.push([b >= s ? 'up' : 'dn', `近 15 分 主動買 ${b.toLocaleString()} 張 / 主動賣 ${s.toLocaleString()} 張`]); }
-    $('svSt').innerHTML = out.slice(-2).map(([c, t]) => `<div class="${c}">● ${t}</div>`).join('');
+    const o2 = out.slice(-2); while (o2.length < 2) o2.push(['gy', '—']); $('svSt').innerHTML = o2.map(([c, t]) => `<div class="${c}">● ${t}</div>`).join('');   // 固定兩列
   }
   window.openStockView = (code, name) => {
     S.code = String(code); S.name = name || S.code; S.rows = []; S.last = ''; S.pos = posOf(code); S.prev = prevOf(code);
