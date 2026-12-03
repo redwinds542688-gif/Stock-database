@@ -5,6 +5,7 @@
   自己的 App 用 owner 鑰匙經 Worker 載入 judge.js;看盤版(viewer.html)沒有。交接先讀 交接說明.md。
   ★ 2026-11-03 20:01 使用者「現在所有圖完善 鎖定 不可修改」:K 線圖 / 指標二 / 乖離圖 / 壓力圖 / 漲跌圖 / 轉折圖(含價格刻度、十字線、資訊列、縮放、切換箭頭、線色)全部鎖定,使用者明確說「解鎖」或「改」才可以動;改別的功能也不可以影響到圖(交接說明.md 規矩 8)。
   變更紀錄(2026-10-29 搬家以後,只寫畫面 / 功能,規則細節寫在 Stock-logic):
+  · 2026-12-04 00:11 大盤寬度顏色(使用者「72.34% 用藍色顯示 上下箭頭一樣紅跟綠」):數字一律藍色,▲ 紅 / ▼ 綠
   · 2026-12-04 00:09 大盤寬度(使用者「大盤寬度呢」):過半夜換日後寬度被藏起來 → 盤外改顯示最近一個交易日的寬度,沒抓過就往前找
   · 2026-12-03 23:57 使用者「虛擬改成35000」:虛擬停進 2.5 萬 → 3.5 萬(500 萬 / 每筆 25 萬 / 3.5 萬停進 / 5 萬全平)
   · 2026-12-03 23:54 停進(使用者「停進 = 多空上限 × 10% … 我要改成14%」「5000 要改成一格 才有辦法調整到 21000」):設定的停止進場滾輪每格 0.5 萬 → 0.1 萬(0.5~3 萬);主導機沒設時中繼停進 = 多空 × 14%(15 萬 → 2.1 萬),全平照舊 × 20%;虛擬照舊寫死
@@ -733,7 +734,7 @@ try{ if (localStorage.getItem('mysh.rw') !== '20261130v'){ ['mysh.backfill', 'my
   }catch(_){}
 }catch(e){} })();
 </script>
-  <meta name="app-build" content="202612040009">   <!-- 網頁版本戳(年月日時分);App 用它判斷下載的網頁是不是比內建的舊 -->
+  <meta name="app-build" content="202612040011">   <!-- 網頁版本戳(年月日時分);App 用它判斷下載的網頁是不是比內建的舊 -->
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="theme-color" content="#12151C">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -4787,7 +4788,8 @@ function brBadge(){ try{ const el = document.getElementById('listBr'); if (!el) 
   const bw = isFinite(v0) ? (v > v0 ? '▲' : '▼') : '';   // 2026-12-03 使用者「顯示 ‘+10.00%  100.00%’」:盤寬度改小數兩位
   /* 2026-11-26 12:55 使用者「改」(看過圖):「股票」後面改兩行小字 —— 上:台指期漲跌幅(漲紅跌綠),下:盤寬度(≥50% 紅、<50% 綠) */
   /* 2026-11-30 09:31 使用者「兩個台指期的漲跌幅不一樣」:標題這裡原本只用每 60 秒抓一次的那一筆,大盤線圖用的是最新一分鐘 → 一律用兩邊裡最新的那一分鐘、同一個昨收算 */
-  const hb_ = `<span class="brl"><b style="color:${p >= 50 ? '#FF3B3B' : '#1DD75B'}">${bw}${p.toFixed(2)}%</b></span>`;
+  /* 2026-12-04 使用者「72.34% 用藍色顯示 上下箭頭一樣紅跟綠」:數字一律藍色,箭頭 ▲ 紅 / ▼ 綠 */
+  const hb_ = `<span class="brl"><b>${bw ? `<i style="font-style:normal;color:${bw === '▲' ? '#FF3B3B' : '#1DD75B'}">${bw}</i>` : ''}<i style="font-style:normal;color:#4DA3FF">${p.toFixed(2)}%</i></b></span>`;
   { const hb = document.getElementById('hBr'); if (hb && hb.innerHTML !== hb_) hb.innerHTML = hb_; }   // 2026-12-03 使用者「上下箭頭“100.00% 成交價”」:盤寬度放在「成交價」字的前面
   if (el.innerHTML !== h_) el.innerHTML = h_; el.style.color = ''; el.classList.add('br2');
   if (cn) cn.style.display = 'none'; el.style.marginLeft = '.45em'; el.style.fontSize = '';
