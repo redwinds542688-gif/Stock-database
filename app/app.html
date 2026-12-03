@@ -1596,7 +1596,7 @@ button,input,select,textarea{font-family:inherit}   /* 2026-11-27 按鈕預設�
     <div class="h-dot"><svg id="mkArrow" viewBox="0 0 28 24" overflow="visible" aria-label="大盤"><g id="mkNeedle" class="ndl"><polygon points="7.8,10.4 10.6,10.9 27.5,12 10.6,13.1 7.8,13.6" fill="currentColor"/><circle cx="4.6" cy="12" r="4.6" fill="currentColor"/><circle cx="4.6" cy="12" r="3.1" fill="#E9EDF3"/><circle cx="4.6" cy="12" r="1.3" fill="#8A93A3"/></g></svg></div>   <!-- 2026-10-27 12:30 使用者(手錶指針圖):「大盤指針 用這個」:圓軸心(外圈 = 指針顏色、白盤、中心小圓)+ 往右尖的針,繞軸心轉 -->   <!-- 2026-10-27 11:00 使用者:「用這種箭頭顯示大盤的漲跌」:10:45 的紅點換成箭頭,平盤白色朝右、漲紅往上翹(1% = 9°)、跌綠往下 -->
     <div class="h-nm">股票<span id="listCnt" style="margin-left:.35em;opacity:.7"></span><span id="listBr" class="num" style="margin-left:.4em;font-size:.85em"></span></div>   <!-- 2026-11-10 09:24 使用者「在監控 66 後面加一個上漲家% 不取小數點 96.5 就顯示紅色96%」:大盤上漲家數比例(Worker ?breadth 最新一筆),無條件捨去;≥ 50% 紅、< 50% 綠 -->   <!-- 2026-10-30 00:00 使用者「在監控股票區最上面 股票的後面 顯示監控的股票數量」 -->
     <div></div>
-    <div class="h-chg">漲跌</div>
+    <div class="h-chg lsrt" data-k="chg">漲跌<span class="srtA"><i class="u"></i><i class="d"></i></span></div>   <!-- 2026-12-03 使用者「漲跌 也要有 上下的排序箭頭」 -->
     <div></div>
     <div class="h-px lsrt" data-k="px">成交價<span class="srtA"><i class="u"></i><i class="d"></i></span></div>   <!-- 2026-11-04 23:03 使用者「成交價 右邊出現上下箭頭…」「成交量旁邊也是這樣的邏輯」:按一次高→低(上亮)、再按低→高(下亮)、再按恢復 -->
     <div></div>
@@ -2968,7 +2968,7 @@ function render(list){
   const HD = s => (s.pos || (window.__openSide && __openSide.has(s.code))) ? 0 : !rank.has(s.code) ? 3 : sigTag(s.code) === '未交易' ? 2 : 1;   // 2026-11-12 收盤後 未交易 排在 已交易 後面
   list = list.map((s, i) => [s, i]).sort((a, b) => (HD(a[0]) - HD(b[0])) || (R(a[0]) - R(b[0])) || (LV(b[0]) - LV(a[0])) || (a[1] - b[1])).map(x => x[0]);
   // 2026-11-04 23:03 使用者按成交價 / 成交量排序(LSORT.d 1 = 高→低、-1 = 低→高;沒按 = 原本的排序)
-  { const S = window.LSORT || {}; if (S.k){ const f = S.k === 'px' ? lsrtPx : LV; list = list.map((s, i) => [s, i]).sort((a, b) => ((f(b[0]) - f(a[0])) * S.d) || (a[1] - b[1])).map(x => x[0]); } }
+  { const S = window.LSORT || {}; if (S.k){ const f = S.k === 'px' ? lsrtPx : S.k === 'chg' ? (s => { const v = chgV(s.code, s.chg_pct); return v == null ? -1e9 : v; }) : LV; list = list.map((s, i) => [s, i]).sort((a, b) => ((f(b[0]) - f(a[0])) * S.d) || (a[1] - b[1])).map(x => x[0]); } }
 
   const bands = el('bands');
   const keepY = (() => { try{ return el('result').scrollTop; }catch(e){ return 0; } })();   // 2026-10-27 18:30 清單重排時位置不變(清空再填會先被拉回頂端)
@@ -5060,7 +5060,7 @@ function applyLiveToList(){
     if (unsorted && !(window.LSORT || {}).k && Date.now() - (window.LIST_RESORT_AT || 0) > 60000){ window.LIST_RESORT_AT = Date.now(); setTimeout(resortList, 0); }
   }catch(e){}
   // 2026-11-04 照成交價 / 成交量排序中:數字變了順序不對 → 重排(最多 10 秒一次)
-  try{ const S = window.LSORT || {}; if (S.k){ const vs = [...document.querySelectorAll('#bands .row')].map(row => { const r = LIVE.get(row.dataset.code); return r ? (S.k === 'px' ? +r.z || 0 : +r.v || 0) : null; }).filter(v => v != null);
+  try{ const S = window.LSORT || {}; if (S.k){ const vs = [...document.querySelectorAll('#bands .row')].map(row => { const r = LIVE.get(row.dataset.code); return r ? (S.k === 'px' ? +r.z || 0 : S.k === 'chg' ? (r.y > 0 && r.z > 0 ? (r.z / r.y - 1) * 100 : null) : +r.v || 0) : null; }).filter(v => v != null);
     if (vs.some((v, k) => k > 0 && (v - vs[k - 1]) * S.d > 0) && Date.now() - (window.LSORT_AT || 0) > 10000){ window.LSORT_AT = Date.now(); setTimeout(resortList, 0); } } }catch(e){}
 }
 
