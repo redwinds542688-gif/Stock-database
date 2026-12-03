@@ -4763,12 +4763,12 @@ function brBadge(){ try{ const el = document.getElementById('listBr'); if (!el) 
     if (typeof liveOn === 'function' && liveOn() && Date.now() - (brBadge._at || 0) > 60000){ brBadge._at = Date.now(); loadBreadth(todayTW()).then(() => { if (BREADTH.arr.length && BREADTH.d === todayTW()) brBadge(); }).catch(() => {}); }
     return; }
   const v = +a[a.length - 1][1]; if (!isFinite(v)){ el.textContent = ''; return; }
-  const p = Math.floor(v * 1000 + 1e-9) / 10;
+  const p = Math.floor(v * 10000 + 1e-9) / 100;   // 2026-12-03 使用者「顯示 ‘+10.00%  100.00%’」:盤寬度改小數兩位
   /* 2026-11-26 12:55 使用者「改」(看過圖):「股票」後面改兩行小字 —— 上:台指期漲跌幅(漲紅跌綠),下:盤寬度(≥50% 紅、<50% 綠) */
   /* 2026-11-30 09:31 使用者「兩個台指期的漲跌幅不一樣」:標題這裡原本只用每 60 秒抓一次的那一筆,大盤線圖用的是最新一分鐘 → 一律用兩邊裡最新的那一分鐘、同一個昨收算 */
   const fp = (typeof IDX !== 'undefined' && IDX.pct != null && isFinite(IDX.pct)) ? IDX.pct : null;   // 2026-12-03 改顯示大盤(加權指數)漲跌幅,和左邊大盤指針同一個數(原本是台指期)
   const fs = fp == null ? '—' : `${fp > 0 ? '+' : ''}${fp.toFixed(2)}%`, fc = fp == null ? '#8C96AB' : fp > 0 ? '#FF3B3B' : fp < 0 ? '#1DD75B' : '#E6EAF2';
-  const h_ = `<span class="brl"><b style="color:${fc}">${fs}</b></span><span class="brl"><b style="color:${p >= 50 ? '#FF3B3B' : '#1DD75B'}">${p.toFixed(1)}%</b></span>`;
+  const h_ = `<span class="brl"><b style="color:${fc}">${fs}</b></span><span class="brl"><b style="color:${p >= 50 ? '#FF3B3B' : '#1DD75B'}">${p.toFixed(2)}%</b></span>`;
   if (el.innerHTML !== h_) el.innerHTML = h_; el.style.color = ''; el.classList.add('br2');
   if (cn) cn.style.display = 'none'; el.style.marginLeft = '.45em'; el.style.fontSize = '';
 }catch(e){} }
