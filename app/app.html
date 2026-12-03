@@ -709,7 +709,7 @@ try{ if (localStorage.getItem('mysh.rw') !== '20261130v'){ ['mysh.backfill', 'my
   }catch(_){}
 }catch(e){} })();
 </script>
-  <meta name="app-build" content="202612031450">   <!-- 網頁版本戳(年月日時分);App 用它判斷下載的網頁是不是比內建的舊 -->
+  <meta name="app-build" content="202612031454">   <!-- 網頁版本戳(年月日時分);App 用它判斷下載的網頁是不是比內建的舊 -->
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="theme-color" content="#12151C">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -9860,6 +9860,11 @@ try{ setTimeout(() => logicLoad(true), 0); setInterval(() => logicLoad(false), 6
 #sv .bias.buy{border-color:#e03131;background:#fff0f0;color:#c92a2a}
 #sv .bias.sell{border-color:#2f9e44;background:#effaf1;color:#2b8a3e}
 #sv .bias.lu{border-color:#c92a2a}#sv .bias.ld{border-color:#2b8a3e}
+#sv .bias{position:relative;touch-action:pan-y;user-select:none;-webkit-user-select:none}
+#sv .bias .kn{position:absolute;left:4px;top:4px;width:46px;height:46px;border-radius:10px;background:#fff;border:2px solid currentColor;box-sizing:border-box;line-height:42px;font-style:normal;font-size:20px;display:none;touch-action:none;cursor:grab;z-index:2}
+#sv .bias.has .kn{display:block}#sv .bias.has .bt{padding-left:40px}
+#sv .bias.drag .bt{opacity:0}#sv .bias .tip{position:absolute;inset:0;display:none;font-size:18px}#sv .bias.drag .tip{display:block}#sv .bias.sending .bt{opacity:.35}   /* 2026-12-03 使用者「這裡既顯示圖一的資訊 也是一根強平拖曳桿」:有部位時左邊一顆 ▶,向右拖到底 = 強制平倉 */
+#sv .bias .er{position:absolute;left:0;right:0;bottom:-20px;font-size:13px;line-height:18px;color:#c92a2a;font-weight:400}
 #sv canvas{width:100%;display:block}
 #sv .stw h4{margin:14px 0 4px;font-size:18px}
 #sv .st{height:72px;overflow:hidden}
@@ -9879,7 +9884,7 @@ try{ setTimeout(() => logicLoad(true), 0); setInterval(() => logicLoad(false), 6
     <div class="r2"><div id="svPos"></div><div id="svChg"></div></div>
     <div class="tpsl" id="svTp"></div>
   </div>
-  <div class="bias" id="svBias">—</div>
+  <div class="bias" id="svBias"><i class="kn" id="svKn">▶</i><span class="bt" id="svBiasT">—</span><span class="tip">向右滑到底　強制平倉 ▶▶</span><span class="er" id="svErr"></span></div>
   <div class="kc"><canvas id="svK"></canvas><canvas id="svT"></canvas></div>
   <div class="stw"><h4>狀態</h4><div class="st" id="svSt"></div></div>
   <div class="warn" id="svWarn"></div>
@@ -9936,12 +9941,12 @@ try{ setTimeout(() => logicLoad(true), 0); setInterval(() => logicLoad(false), 6
     $('svBigL').innerHTML = bigs.slice(-60).reverse().map(([m, b]) => `<div>${m} ${f2(b[1])} ${b[2]} 張 ${b[3] > 0 ? '<span class="up">買▲</span>' : '<span class="dn">賣▼</span>'}</div>`).join('');
     const sp = flow && n ? support(R, last) : 0;
     // 偏買偏賣大框 / 警示:14:38 漲停鎖住 / 打開、跌停鎖住 / 打開優先
-    const bias = $('svBias');
-    if (atU){ bias.className = 'bias lu'; bias.textContent = '🔒 漲停鎖住'; }
-    else if (atD){ bias.className = 'bias ld'; bias.textContent = '🔒 跌停鎖住'; }
-    else if (!n || !flow){ bias.className = 'bias'; bias.textContent = !n ? '—' : '沒有逐筆資料'; }
+    const bias = $('svBias'), bt = $('svBiasT'), hasP = !!(p && p.e) && !window.VIEWER, kx = (hasP ? ' has' : '') + (bias.classList.contains('drag') ? ' drag' : '') + (bias.classList.contains('sending') ? ' sending' : '');
+    if (atU){ bias.className = 'bias lu' + kx; bt.textContent = '🔒 漲停鎖住'; }
+    else if (atD){ bias.className = 'bias ld' + kx; bt.textContent = '🔒 跌停鎖住'; }
+    else if (!n || !flow){ bias.className = 'bias' + kx; bt.textContent = !n ? '—' : '沒有逐筆資料'; }
     else { const b3 = R.slice(-3).reduce((a, x) => a + x[1][0], 0), s3 = R.slice(-3).reduce((a, x) => a + x[1][1], 0), rt = s3 ? b3 / s3 : (b3 ? 99 : 1), xs = v => v >= 10 ? '10 倍以上' : v.toFixed(1) + ' 倍';
-      bias.className = 'bias ' + (rt > 1 ? 'buy' : rt < 1 ? 'sell' : ''); bias.textContent = rt >= 1 ? `偏買 ${xs(rt)}(近 3 分)` : `偏賣 ${xs(1 / Math.max(rt, 0.01))}(近 3 分)`; }
+      bias.className = 'bias ' + (rt > 1 ? 'buy' : rt < 1 ? 'sell' : '') + kx; bt.textContent = rt >= 1 ? `偏買 ${xs(rt)}(近 3 分)` : `偏賣 ${xs(1 / Math.max(rt, 0.01))}(近 3 分)`; }
     const wn = $('svWarn');
     if (atU){ wn.className = 'warn lu'; wn.innerHTML = `🔒 漲停鎖住 ${f2(up)}`; }
     else if (atD){ wn.className = 'warn ld'; wn.innerHTML = `🔒 跌停鎖住 ${f2(dn)}`; }
@@ -9993,6 +9998,22 @@ try{ setTimeout(() => logicLoad(true), 0); setInterval(() => logicLoad(false), 6
       if (!out.length){ const r15 = R.slice(-15), b = r15.reduce((a, x) => a + x[1][0], 0), s = r15.reduce((a, x) => a + x[1][1], 0); out.push([b >= s ? 'up' : 'dn', `近 15 分 主動買 ${b.toLocaleString()} 張 / 主動賣 ${s.toLocaleString()} 張`]); } }
     const o2 = out.slice(-2); while (o2.length < 2) o2.push(['gy', '—']); $('svSt').innerHTML = o2.map(([c, t]) => `<div class="${c}"><i>●</i>${t}</div>`).join('');   // 固定兩列
   }
+  // 2026-12-03 使用者「這裡既顯示圖一的資訊 也是一根強平拖曳桿 … 苗頭不對 可以立即平倉的快速通道」:向右拖到底 = 強制平倉(和拖輸通知 / 長按強制平倉送同一個指令 ?trade=cmd act=close)
+  { const bias = $('svBias'), kn = $('svKn'); let dg = null, busy = false;
+    const Wd = () => bias.clientWidth - kn.offsetWidth - 8;
+    kn.addEventListener('pointerdown', ev => { if (busy || !bias.classList.contains('has')) return; dg = {x0: ev.clientX, dx: 0}; bias.classList.add('drag'); $('svErr').textContent = ''; try{ kn.setPointerCapture(ev.pointerId); }catch(e){} ev.preventDefault(); ev.stopPropagation(); });
+    kn.addEventListener('pointermove', ev => { if (!dg) return; dg.dx = Math.max(0, Math.min(Wd(), ev.clientX - dg.x0)); kn.style.transform = `translateX(${dg.dx}px)`; ev.preventDefault(); });
+    const end = async ev => { if (!dg) return; const done = dg.dx >= Wd() * 0.92; dg = null; kn.style.transform = ''; bias.classList.remove('drag'); if (!done || busy) return;
+      const api = typeof fmApi === 'function' ? fmApi() : ''; if (!api){ $('svErr').textContent = '沒有設定雲端網址,不能強制平倉'; return; }
+      const code = S.code, name = S.name, cmd = {act: 'close', code, id: code + '-sv-' + Date.now(), name};
+      try{ const pinV = fmPin.get(); if (pinV) cmd.pin = pinV; const y = fmPx(code).y; if (y > 0) cmd.ref = y; }catch(e){}
+      busy = true; bias.classList.add('sending'); $('svBiasT').textContent = '送出強制平倉中…';
+      let r = null; try{ const q = await fetch(api + 'cmd', {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify(cmd), signal: AbortSignal.timeout(12000)}); r = await q.json(); }catch(e){ r = {ok: false, msg: (window.fmCmdErr ? fmCmdErr(e) : e.message)}; }
+      busy = false; bias.classList.remove('sending'); draw();
+      if (!r || !r.ok){ $('svErr').textContent = (r && r.msg) || '沒有送出'; return; }
+      try{ fcAdd(code); }catch(e){} try{ fmToast(name + ' ' + (r.msg || '已送出強制平倉'), 3500); }catch(e){} $('svErr').textContent = '';
+      setTimeout(() => { S.pos = posOf(S.code); draw(); }, 4000); };
+    kn.addEventListener('pointerup', end); kn.addEventListener('pointercancel', () => { dg = null; kn.style.transform = ''; bias.classList.remove('drag'); }); }
   window.openStockView = (code, name) => {
     S.code = String(code); S.name = name || S.code; S.rows = []; S.last = ''; S.pos = posOf(code); S.prev = prevOf(code);
     $('svNm').textContent = `${S.name} ${S.code}`; $('svBig').classList.remove('open'); $('sv').classList.add('on'); $('sv').scrollTop = 0; draw(); load();
