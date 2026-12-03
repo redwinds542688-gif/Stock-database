@@ -1,0 +1,20 @@
+完成 tflowbf2|2026-12-03 14:12:36|耗時 2.0 分|stock-logic main c53402b1|結果:桌面 bt_out/jobs/tflowbf2/
+
+最後 150 行紀錄:
+工作 20261203_1440_tflowbf2.json 開始 2026-12-03 14:10:39
+{
+ "name": "tflowbf2",
+ "branch": "main",
+ "cwd": "backtest/tools",
+ "timeout_min": 10,
+ "cmds": [
+  "cd $HOME/bt/Stock-database && git pull -q origin main; python3 tools/probe/tflow_backfill.py /mnt/c/Yuanta/bridge 2026-12-03"
+ ]
+}
+
+stock-logic main c53402b1
+
+$ cd $HOME/bt/Stock-database && git pull -q origin main; python3 tools/probe/tflow_backfill.py /mnt/c/Yuanta/bridge 2026-12-03
+2026-12-03 分鐘 266 推成功 266 檔數 104
+(結束碼 0,115 秒)
+
