@@ -5,6 +5,7 @@
   自己的 App 用 owner 鑰匙經 Worker 載入 judge.js;看盤版(viewer.html)沒有。交接先讀 交接說明.md。
   ★ 2026-11-03 20:01 使用者「現在所有圖完善 鎖定 不可修改」:K 線圖 / 指標二 / 乖離圖 / 壓力圖 / 漲跌圖 / 轉折圖(含價格刻度、十字線、資訊列、縮放、切換箭頭、線色)全部鎖定,使用者明確說「解鎖」或「改」才可以動;改別的功能也不可以影響到圖(交接說明.md 規矩 8)。
   變更紀錄(2026-10-29 搬家以後,只寫畫面 / 功能,規則細節寫在 Stock-logic):
+  · 2026-12-03 18:13 K 圖(使用者「K圖也查一下」):手機開圖計時 247 次中位 0.19 秒、9 成 0.28 秒內;慢的(1.8~4.5 秒)都是手上沒有今天的 K 在等網路 → 有歷史 K 時最多等 0.6 秒就先畫,今天的到了再重畫(模擬網路慢 3 秒:0.78 秒就出圖);張數標籤量寬度改用畫布量字(不再逼整頁排版,模擬手機省約 1 秒)
   · 2026-12-03 18:03 按鍵變順(使用者「很多按鍵按下去畫面沒有馬上跑 會遲疑 返回鍵也沒有立刻返回」;手機速度模擬實測):① 進場 / 資訊 / 明細 換頁改成按鍵先亮、下一格才換內容(按下到有反應 0.3~0.4 秒 → 0.05 秒內);② 明細背景每補到一天成交就整頁重畫 → 0.4 秒內的合成一次(第二次按明細 7.3 秒 → 1.5 秒,模擬手機速度);③ 比對時不再逼整頁立刻排版(改記外框大小);④ 進場 / 明細畫面外的卡片 / 列先不排版、捲到才算。返回鍵本來就要等手上的工作做完,工作變少就跟著變快
   · 2026-12-03 17:11 手機返回鍵 / 滑鼠右鍵也響一下按鍵聲(使用者「按鍵 返回也要有聲音」)
   · 2026-12-03 17:03 電腦中繼(使用者「改」):元大一有新成交回報,成交回報的 30 秒快取就作廢 —— 成交 2 秒後手機來問一定是重查的新資料(兩次查詢至少隔 1.5 秒),當沖 / 明細不用再等 30 秒
@@ -717,7 +718,7 @@ try{ if (localStorage.getItem('mysh.rw') !== '20261130v'){ ['mysh.backfill', 'my
   }catch(_){}
 }catch(e){} })();
 </script>
-  <meta name="app-build" content="202612031803">   <!-- 網頁版本戳(年月日時分);App 用它判斷下載的網頁是不是比內建的舊 -->
+  <meta name="app-build" content="202612031813">   <!-- 網頁版本戳(年月日時分);App 用它判斷下載的網頁是不是比內建的舊 -->
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="theme-color" content="#12151C">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -7285,13 +7286,16 @@ function updateHiLo(){
 }
 
 /* 2026-10-21 使用者「點哪根 自己的量顯示在 k 圖虛線旁」:十字線那根 K 自己的量(張)貼在 K 圖虛線右邊(太靠右就放左邊) */
+/* 2026-12-03 使用者「K圖也查一下」:量「張數」標籤寬度原本讀 offsetWidth → 剛開圖時逼整頁馬上排版(模擬手機一次 1 秒);改用畫布量字寬 + 左右內距(不排版) */
+function xvW(e, tx){ try{ const c = xvW.c || (xvW.c = document.createElement('canvas').getContext('2d')); if (!xvW.f){ const cs = getComputedStyle(e); xvW.f = cs.font; xvW.p = (parseFloat(cs.paddingLeft) || 0) + (parseFloat(cs.paddingRight) || 0) + (parseFloat(cs.borderLeftWidth) || 0) + (parseFloat(cs.borderRightWidth) || 0); }
+  c.font = xvW.f; return Math.ceil(c.measureText(tx).width + xvW.p); }catch(_){ return e.offsetWidth; } }
 function placeXVol(t){
   const e = el('xVolLbl'); if (!e) return;
   const d = CUR && ((t && CUR.byTime.get(t)) || CUR.last);
   const x = (chart && d) ? chart.timeScale().timeToCoordinate(d.bar.time) : null;
   if (x == null) return e.classList.add('hidden');
   const tx = Math.round((d.bar.volume || 0) / 1000).toLocaleString('en-US') + '張';
-  if (e.__tx !== tx || e.classList.contains('hidden')){ e.textContent = tx; e.classList.remove('hidden'); e.__tx = tx; const W0 = e.__wlen || (e.__wlen = {}); e.__w = W0[tx.length] || (W0[tx.length] = e.offsetWidth); }   /* 2026-11-02 23:30 同樣字數的寬度只量一次(原本每換一根量一次 → 拖十字線每格強迫重排) */   /* 18:55 字沒變就不重量寬度(少一次整頁重排) */
+  if (e.__tx !== tx || e.classList.contains('hidden')){ e.textContent = tx; e.classList.remove('hidden'); e.__tx = tx; const W0 = e.__wlen || (e.__wlen = {}); e.__w = W0[tx.length] || (W0[tx.length] = xvW(e, tx)); }   /* 2026-11-02 23:30 同樣字數的寬度只量一次(原本每換一根量一次 → 拖十字線每格強迫重排) */   /* 18:55 字沒變就不重量寬度(少一次整頁重排) */
   const aw = chart.priceScale('left').width() || 0, px = aw + x, w = e.__w || e.offsetWidth, W = window.__ctW || (window.__ctW = el('chartTop').clientWidth);
   if (px < aw || px > W) return e.classList.add('hidden');   // 那根不在畫面裡
   e.style.left = (px + 4 + w > W ? px - 4 - w : px + 4) + 'px';
@@ -7412,7 +7416,12 @@ async function openChart(code, name, view = 0){
       if (nb.length) setTimeout(() => { nb.reduce((p, c) => p.then(() => loadMinuteBars(c, null, {noStore: true}).catch(() => {})), Promise.resolve()); }, 300); } }catch(e){}
   // 2026-10-23 15:20 使用者(「讀取一分k的時間又變好久 大概10秒」):手上已有這檔今天的 K(盯盤每 10 秒都在補)就直接拿來畫,不等這次的網路;新的回來再重畫一次(保留縮放)
   const cachedToday = TODAY_BARS.get(code);
-  const today = (cachedToday && cachedToday.bars && cachedToday.bars.length) ? cachedToday : await todayP;
+  /* 2026-12-03 使用者「K圖也查一下」:手機開圖計時 247 次中位 0.19 秒,慢的(1.8~4.5 秒)都是手上沒有今天的 K、在等網路 →
+     手上有歷史 K 時最多等 0.6 秒,還沒回來就先畫歷史(+ 即時拼的 K),今天的 K 到了再重畫一次(保留縮放,和上面「手上有就先畫」同一條路) */
+  let todayLate = false;
+  const today = (cachedToday && cachedToday.bars && cachedToday.bars.length) ? cachedToday
+    : (hist && hist.length) ? await Promise.race([todayP, new Promise(r => setTimeout(() => { todayLate = true; r({bars: [], err: ''}); }, 600))]) : await todayP;
+  if (todayLate) todayP.then(t2 => { if (t2 && BARS_CODE === code && el('sheet').classList.contains('open')) redrawLive(); }).catch(() => {});
   if (today === cachedToday) todayP.then(t2 => { if (t2 && t2 !== cachedToday && BARS_CODE === code && el('sheet').classList.contains('open')) redrawLive(); }).catch(() => {});
   // 2026-10-22 19:53 使用者(「改 就是要快」):收盤後問證交所最新價要 0.6~2.2 秒,原本等它回來才畫 → 先畫,價回來再重畫一次(保留縮放);
   //   手上完全沒有資料時才等它
