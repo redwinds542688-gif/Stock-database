@@ -1,0 +1,7 @@
+{
+  "name": "fake1201_1203",
+  "cwd": "backtest/tools",
+  "cmds": ["cd ~/bt/Stock-database && FAKE_SL=$HOME/bt/stock-logic python3 tools/wsl/fake_replay.py 2026-12-01 2026-12-02 2026-12-03"],
+  "outputs": [],
+  "timeout_min": 120
+}
