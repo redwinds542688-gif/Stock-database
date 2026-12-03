@@ -172,8 +172,8 @@
 },
 {
 "code": "2313",
-"name": "2313",
-"market": "",
+"name": "華通",
+"market": "twse",
 "close": 226.0,
 "prev": 226.0,
 "date": ""
@@ -284,8 +284,8 @@
 },
 {
 "code": "2367",
-"name": "2367",
-"market": "",
+"name": "燿華",
+"market": "twse",
 "close": 45.35,
 "prev": 45.35,
 "date": ""
@@ -348,8 +348,8 @@
 },
 {
 "code": "2413",
-"name": "2413",
-"market": "",
+"name": "環科",
+"market": "twse",
 "close": 58.6,
 "prev": 58.6,
 "date": ""
@@ -436,16 +436,16 @@
 },
 {
 "code": "2484",
-"name": "2484",
-"market": "",
+"name": "希華",
+"market": "twse",
 "close": 61.7,
 "prev": 61.7,
 "date": ""
 },
 {
 "code": "2485",
-"name": "2485",
-"market": "",
+"name": "兆赫",
+"market": "twse",
 "close": 36.25,
 "prev": 36.25,
 "date": ""
@@ -596,8 +596,8 @@
 },
 {
 "code": "3450",
-"name": "3450",
-"market": "",
+"name": "聯鈞",
+"market": "twse",
 "close": 305.0,
 "prev": 305.0,
 "date": ""
@@ -788,8 +788,8 @@
 },
 {
 "code": "6285",
-"name": "6285",
-"market": "",
+"name": "啟碁",
+"market": "twse",
 "close": 208.5,
 "prev": 208.5,
 "date": ""
@@ -820,8 +820,8 @@
 },
 {
 "code": "6672",
-"name": "6672",
-"market": "",
+"name": "騰輝電子-KY",
+"market": "twse",
 "close": 423.0,
 "prev": 423.0,
 "date": ""
@@ -876,8 +876,8 @@
 },
 {
 "code": "8039",
-"name": "8039",
-"market": "",
+"name": "台虹",
+"market": "twse",
 "close": 164.0,
 "prev": 164.0,
 "date": ""
