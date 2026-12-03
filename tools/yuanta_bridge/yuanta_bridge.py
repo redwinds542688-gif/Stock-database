@@ -2602,6 +2602,49 @@ class Bridge:
         except Exception: return True
         return (not r) or bool(r.get("stale", True)) or bool(r.get("err"))
 
+    def preopen_verify(self, tag):
+        """2026-12-04 使用者「選股的機制 在開盤前也要一再核實才可以」(判別式聊天轉):08:52、08:59 用當天最新資料核實監控名單,
+           沒過就推手機警示(不默默用舊資料):① 今天的資格複檢有結果、來源沒抓失敗(沒有 → 先當場重跑一次)② 名單 pool.json 是前一個交易日收盤後做的當天版、檔數正常
+           ③ 電腦引擎的監控名單是今天、照最新複檢選的,裡面沒有今天不能做的股票(處置 / 注意 / 不可當沖)"""
+        def _go():
+            bad, info, pd_ = [], [], ""
+            try:
+                import elig; day = now_tw().strftime("%Y-%m-%d")
+                r = elig.load_today()
+                if not r or r.get("err"):
+                    log(f"[核實 {tag}] 資格複檢{'沒有結果' if not r else '有來源抓失敗'} → 當場重跑"); r = elig.refresh(CFG, log=log) or elig.load_today()
+                if not r: bad.append("資格複檢沒有結果(處置 / 注意 / 當沖 / 先賣都沒核對)")
+                else:
+                    if r.get("err"): bad.append("資格複檢有來源抓失敗:" + ";".join(str(x)[:40] for x in r["err"][:3]))
+                    info.append(f"複檢 {r.get('hm', '')} 擋 處置{len(r.get('disposed', []))}/注意{len(r.get('attention', []))}/不可當沖{len(r.get('nodt', []))}/不可先賣{len(r.get('noshort', []))}")
+                # ② 名單當天版
+                exp = now_tw().date() - dt.timedelta(days=1)
+                while exp.weekday() >= 5 or is_holiday(exp.isoformat()): exp -= dt.timedelta(days=1)
+                try:
+                    pj = json.loads(gh_get("pool.json").decode("utf-8")); pd_ = str(pj.get("date", "")); npool = len(pj.get("pool") or [])
+                    if pd_ != exp.isoformat(): bad.append(f"名單 pool.json 是 {pd_ or '?'} 的(應該是 {exp.isoformat()} 收盤後做的)")
+                    if npool < 30: bad.append(f"名單只有 {npool} 檔")
+                    info.append(f"名單 {pd_} {npool} 檔(雲端複檢 {pj.get('elig_checked_at') or '還沒跑'})")
+                except Exception as e: bad.append(f"名單 pool.json 讀不到({str(e)[:50]})")
+                # ③ 引擎的監控名單
+                if self.engine is not None and self.engine.poll() is None:
+                    try:
+                        f = HERE / "engine_data" / "pool_today.json"; pt = json.loads(f.read_text(encoding="utf-8")); b_ = pt.get("built") or {}
+                        if b_.get("day") != day: bad.append("電腦引擎的監控名單不是今天選的")
+                        else:
+                            mon = [str(c) for c in (pt.get("mon") or [])]; car = set(map(str, b_.get("carried") or []))
+                            blk = [(c, elig.blocked(c)) for c in mon if c not in car and elig.blocked(c)]
+                            if blk: bad.append(f"電腦引擎監控名單裡有 {len(blk)} 檔今天不能做:" + "、".join(f"{c}({w})" for c, w in blk[:6]))
+                            if pt.get("date") and pd_ and str(pt.get("date")) != pd_: bad.append(f"電腦引擎用的名單是 {pt.get('date')} 的(雲端是 {pd_})")
+                            info.append(f"引擎監控 {len(mon)} 檔({b_.get('hm', '')} 選)")
+                    except Exception as e: bad.append(f"電腦引擎監控名單讀不到({str(e)[:50]})")
+            except Exception as e: bad.append(f"核實程式出錯 {e!r}"[:100])
+            if bad:
+                log(f"!! [核實 {tag}] 沒過:" + ";".join(bad) + " | " + ";".join(info))
+                self.phone_alert(f"⚠ 開盤前選股核實沒過({tag})", ";".join(bad)[:300] + " · 不合格的不監控不進場;請看電腦")
+            else: log(f"[核實 {tag}] 通過:" + ";".join(info))
+        threading.Thread(target=_go, daemon=True, name="preopen_verify").start()
+
     def elig_run(self, why):
         """開盤前資格複檢(elig.py)另開執行緒跑,不卡住行情;13:30 後啟動不用做"""
         if now_tw().strftime("%H:%M") >= "13:30" or now_tw().weekday() >= 5: return
@@ -3007,6 +3050,9 @@ class Bridge:
                     raise LoginRejected(self.login_fail)
                 hm_e = now_tw().strftime("%H:%M")
                 if hm_e in ("08:30", "08:44") and hm_e not in self.elig_done: self.elig_done.add(hm_e); self.elig_run(hm_e)
+                # 2026-12-04 使用者「選股的機制 在開盤前也要一再核實才可以」:08:52、08:59 核實監控名單(08:59 之後才開機 → 09:30 前補做一次);沒過推手機
+                if ("vf" + hm_e) not in self.elig_done and (hm_e in ("08:52", "08:59") or ("08:59" < hm_e < "09:30" and not any(x.startswith("vf") for x in self.elig_done))) and not is_holiday(now_tw().strftime("%Y-%m-%d")):
+                    self.elig_done.add("vf" + hm_e); self.preopen_verify(hm_e)
                 # 2026-10-31 使用者「增加一個開盤後檢查股票是否真能當沖的機制」→「改成需要才查」:09:01 照查(在判四最早進場前);
                 #   09:05 之後只有今天的複檢還沒抓到當天的可當沖名單(stale)或有抓失敗才繼續查,早上正常就不再查(資格盤中不會變,多抓反而可能抓到殘缺名單誤擋)
                 if hm_e not in self.elig_done and (hm_e == "09:01" or (hm_e in ("09:05", "09:15", "09:45", "10:30", "11:30", "12:30") and self.elig_need())):

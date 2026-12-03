@@ -161,7 +161,8 @@ def refresh(cfg=None, log=print, pool=None):
     log(f"[複檢] {d} {out['hm']} 名單 {len(codes)} 檔(名單日 {pool_date},可當沖名單日 {out['dt_date'] or '抓不到'}{' ⚠還不是今天' if out['stale'] else ''}):今天不能做 {len(bad)} 檔 " + " ".join(f"{c}{n}({w})" for c, n, w in bad) + (f" | 失敗:{'; '.join(errs)}" if errs else ""))
     try:
         dd = HERE / "engine_data"; dd.mkdir(parents=True, exist_ok=True)
-        (dd / f"elig_{d}.json").write_text(json.dumps(out, ensure_ascii=False), encoding="utf-8")
+        f_ = dd / f"elig_{d}.json"; t_ = f_.with_name(f_.name + ".tmp")   # 2026-12-04 先寫暫存再換:引擎看到檔案變了就重選名單,不能讀到寫一半的
+        t_.write_text(json.dumps(out, ensure_ascii=False), encoding="utf-8"); import os; os.replace(t_, f_)
     except Exception as e: log("[複檢] 存檔失敗", e)
     if cfg.get("WORKER_URL") and cfg.get("PUSH_KEY") and not str(cfg.get("ACCT_NAME", "")).strip():   # 2026-11-15 家人帳號只存本機,雲端那份由主帳號推
         try:

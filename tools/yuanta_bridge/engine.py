@@ -1263,7 +1263,8 @@ def build_universe(j, day, cap, held=(), noted=(), old_src=None):
         prev[c] = s.get("close") if str(s.get("date") or j.get("date", "")) < day else s.get("prev")
         mkts[c] = "otc" if str(s.get("market", "")).lower() in ("otc", "tpex") else "tse"
         canshort[c] = s.get("daytrade") == 1 and s.get("short_first") == 1   # 2026-10-29 不能當沖 / 不能先賣 → 模擬器帶 CANSHORT=0(空單只記錄)
-    out = dict(j); out["pool"] = [src[c] for c in src]   # 模擬器用代碼查昨收,換名單後不見的股票也要在裡面
+    out = dict(j); out["pool"] = [src[c] for c in src]
+    out["built"] = {"day": day, "hm": now_tw().strftime("%H:%M:%S"), "estamp": elig_stamp(day), "carried": list(carried)}   # 2026-12-04 開盤前核實:中繼看引擎這份監控名單是什麼時候、照哪份複檢選的   # 模擬器用代碼查昨收,換名單後不見的股票也要在裡面
     # 2026-11-17 15:10 使用者「不合選股邏輯的也一預掛就取消,合乎的才補進監控」→「好」:中繼看手動單要知道每檔為什麼沒在監控
     #   sel[代碼] = 不合選股邏輯的原因;"" = 合乎選股邏輯(只是名額 / 排名沒排到);mon = 現在監控的代碼;R = 價格範圍 / 一檔跳動 / 排除產業
     try:
@@ -1280,7 +1281,7 @@ def build_universe(j, day, cap, held=(), noted=(), old_src=None):
     except Exception as e: log("選股原因表失敗", repr(e))
     write_atomic(DATA / "pool_today.json", json.dumps(out, ensure_ascii=False))
     return {"codes": codes, "names": names, "prev": prev, "mkts": mkts, "canshort": canshort, "no_new": no_new, "src": src,
-            "stamp": f"{j.get('generated', '')}|{j.get('elig_checked_at', '')}", "why": why, "R": R, "j": j, "xstamp": extra_stamp()}
+            "stamp": f"{j.get('generated', '')}|{j.get('elig_checked_at', '')}", "why": why, "R": R, "j": j, "xstamp": extra_stamp(), "estamp": elig_stamp(day)}
 
 
 def extra_codes(day):
@@ -1290,6 +1291,14 @@ def extra_codes(day):
         return [s for s in (x.get("codes") or []) if s.get("code")] if x.get("day") == day else []
     except Exception:
         return []
+
+
+def elig_stamp(day):
+    """2026-12-04 使用者「選股的機制 在開盤前也要一再核實才可以」:中繼資格複檢檔(engine_data/elig_<日>.json)的戳記;變了 = 有新的複檢結果 → 監控名單馬上重選"""
+    try:
+        st = (HERE / "engine_data" / f"elig_{day}.json").stat(); return f"{st.st_mtime_ns}|{st.st_size}"
+    except Exception:
+        return ""
 
 
 def extra_stamp():
@@ -2813,11 +2822,16 @@ def live():
                     keys = ("hi", "lo", "amp", "cnt", "lots", "bars", "days"); old = {k: CLOUD_SET.get(k) for k in keys}
                     c2 = cloud_cap(eng.cap)
                     if c2 != eng.cap: log(f"多空上限 {eng.cap:,} → {c2:,}(5861 主導機)"); eng.cap = cap = c2
-                    if {k: CLOUD_SET.get(k) for k in keys} != old:
+                    # 2026-12-04 使用者「選股的機制 在開盤前也要一再核實才可以」:08:50 / 08:58 也重讀雲端最新名單(盤前複檢後)、看中繼資格複檢檔有沒有新的,有變就重選
+                    nj_ = fetch_pool_json(day); why_ = []
+                    if nj_ is not None and f"{nj_.get('generated', '')}|{nj_.get('elig_checked_at', '')}" != eng.uni["stamp"]: why_.append("雲端名單更新"); eng.uni["j"] = nj_; j = nj_
+                    if elig_stamp(day) != eng.uni.get("estamp", ""): why_.append("資格複檢有新結果")
+                    if {k: CLOUD_SET.get(k) for k in keys} != old: why_.append("主導機選股設定改了")
+                    if why_:
                         held, noted = eng.carried(); nu = build_universe(eng.uni.get("j") or j, day, cap, held, noted, eng.uni.get("src"))
                         add = [c for c in nu["codes"] if c not in eng.codes]
                         if add: prep_day(day, add)
-                        log(f"主導機選股設定改了({old} → { {k: CLOUD_SET.get(k) for k in keys} }):重選 {len(nu['codes'])} 檔,新增 {len(add)} 檔")
+                        log(f"開盤前核實 {hm}:{'、'.join(why_)}({old} → { {k: CLOUD_SET.get(k) for k in keys} }):重選 {len(nu['codes'])} 檔,新增 {len(add)} 檔,拿掉 {[c for c in eng.codes if c not in nu['codes']]},篩掉 {nu['why']}")
                         log(set_desc(eng.uni.get("j") or j, cap))
                         eng.set_universe(nu)
                 except Exception as e: log("開盤前讀主導機設定失敗", repr(e))
@@ -2829,13 +2843,19 @@ def live():
             try:
                 flags = []; off = []
                 # 2026-11-06 名單外股票:中繼補好 K 寫 extra_codes.json → 這一輪就加進來(不等 5 分鐘重讀名單)
-                if extra_stamp() != eng.uni.get("xstamp", ""):
+                if extra_stamp() != eng.uni.get("xstamp", "") or elig_stamp(day) != eng.uni.get("estamp", ""):   # 2026-12-04 資格複檢有新結果(09:01 / 09:05 盤中複檢)→ 這一輪就重選,不等 09:06 / 5 分鐘
                     try:
                         held, noted = eng.carried(); nu = build_universe(eng.uni.get("j") or {"pool": list(eng.uni["src"].values())}, day, cap, held, noted, eng.uni["src"])
                         add = [c for c in nu["codes"] if c not in eng.codes]
                         if add: log(f"名單外股票加入:{add}(中繼已補 K)")
+                        try:
+                            pk_ = [c for c in add if not (nu["src"].get(c) or {}).get("extra")]   # 複檢放行回來的名單股要先補 K(名單外的中繼已補)
+                            if pk_: prep_k(day, pk_)
+                        except Exception as e: log("複檢放行股票補 K 失敗", repr(e))
+                        gone_ = [c for c in eng.codes if c not in nu["codes"]]
+                        if gone_ or nu["no_new"] != eng.uni.get("no_new"): log(f"資格複檢 / 名單外更新:拿掉 {gone_},只算平倉 {sorted(nu['no_new'])},篩掉 {nu['why']}")
                         eng.set_universe(nu)
-                    except Exception as e: log("名單外股票加入失敗", repr(e))
+                    except Exception as e: log("名單外股票加入 / 複檢重選失敗", repr(e))
                 # 2026-11-07 使用者「看看還有什麼會拖慢速度的」:寬度 / 名單平均(Worker ?breadth)和雲端通知對帳(?log=get)原本排在等到 K 之後一個一個做 → 一開始就在背景同時做,開算前等它們做完
                 _bg = {}
                 def _bg_br():   # 2026-11-21 使用者「改」(3):背景只抓雲端(不寫檔),寫檔由主程式決定用哪一份
