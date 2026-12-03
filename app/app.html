@@ -1268,8 +1268,10 @@ try{ if (localStorage.getItem('mysh.rw') !== '20261130v'){ ['mysh.backfill', 'my
   #result .row[data-side] .rank{position:relative;overflow:visible} #result .row[data-side] .rank::after{position:absolute;left:calc(var(--u3) * 1.55);top:2px;font-family:var(--sans);font-size:calc(var(--uf3) * 1.15);font-weight:700;line-height:1;z-index:2;border:1.5px solid currentColor;border-radius:3px;padding:1px 2px;background:#0F131B}   /* 2026-12-03 使用者「字框起來」 */
   #result .row[data-side="long"] .rank::after{content:'多';color:#FF3B3B} #result .row[data-side="short"] .rank::after{content:'空';color:#1DD75B}   /* 2026-12-03 使用者(截圖畫綠點)「在畫綠色那邊 顯示 多 或 空」:錶的右上角 */
   #result .row .px .hn{display:none!important} #result .row .px{top:0!important}   /* 2026-12-03 19:13 持倉提示定案(交接紀錄):續抱 / 小心 / 反轉 / 快平 四個字取消 */
-  #result .row.hbreak{background:#c4a1ff!important;box-shadow:inset 0 0 0 2px #e9dcff;border-radius:8px}   /* 同上:持倉被往不利方向衝破支撐 / 壓力 → 整列淺紫底、字改深色;多空標籤、輸贏錶照舊;不閃 */
-  #result .row.hbreak .nm, #result .row.hbreak .chg, #result .row.hbreak .px:not(.lu):not(.ld), #result .row.hbreak .vol, #result .row.hbreak .unit{color:#151515!important}
+  #result .row.hbreak:not(.hnear){background:#c4a1ff!important;box-shadow:inset 0 0 0 2px #e9dcff;border-radius:8px}   /* 同上:持倉被往不利方向衝破支撐 / 壓力 → 整列淺紫底、字改深色;多空標籤、輸贏錶照舊;不閃 */
+  #result .row.hbreak .nm, #result .row.hbreak .chg, #result .row.hbreak .px:not(.lu):not(.ld), #result .row.hbreak .vol, #result .row.hbreak .unit, #result .row.hnear .nm, #result .row.hnear .chg, #result .row.hnear .px:not(.lu):not(.ld), #result .row.hnear .vol, #result .row.hnear .unit{color:#151515!important}
+  #result .row.hnear{box-shadow:inset 0 0 0 2px #e9dcff;border-radius:8px;animation:hnBlink 1s steps(1) infinite}   /* 2026-12-03 使用者「突破這樣顯示 接近停損就閃爍」:持倉離停損 / 移平 / 強平 ≤0.5%(原「快平」條件)→ 整列淺紫底閃爍(淺紫 ↔ 近白),字維持深色看得清楚 */
+  @keyframes hnBlink{0%{background:#c4a1ff}50%{background:#f4efff}}
   #result .head .lsrt[data-k="vol"]{padding-right:12px} #result .head .lsrt .srtA{flex:none}
   #result .head .lsrt, #result .head .h-chg{display:flex;justify-content:flex-end;align-items:center;overflow:visible;white-space:nowrap}
   .row .unit{color:var(--faint);text-align:right;font-size:.8em;padding-right:2px;box-sizing:border-box}   /* 2026-10-27 10:00 右邊「萬」同樣留 2px,黃框壓不到 */
@@ -5304,6 +5306,7 @@ async function holdHintCalc(){
 function holdHintPaint(){ try{ document.querySelectorAll('#bands .row').forEach(row => { const px = row.querySelector('.px'); if (!px) return; const old = px.querySelector('.hn'), h = row.querySelector('.posline .pos.long, .posline .pos.short, .posline .pos.ph, .posline .pos.attn, .posline .pos.rebound') ? HINT.m.get(String(row.dataset.code)) : null;   /* 2026-11-30 10:39 使用者「大聯大 下面的 續抱 小心..沒有了」:持倉掛了預掛平倉單時列上寫「預掛中」→ 也顯示(只有元大真的有部位才有提示,預掛進場還沒成交的不會有) */   /* 2026-11-24 18:02 顯示檢查:提示只給標「做多中 / 做空中」的列(收盤後電腦還回部位、列上已不是做多中時不顯示,兩邊不打架) */
     if (!px.querySelector('.pxv')){ const t = px.textContent; px.textContent = ''; const sp = document.createElement('span'); sp.className = 'pxv'; sp.textContent = t; px.appendChild(sp); }
     row.classList.toggle('hh', !!h);
+    row.classList.toggle('hnear', !!h && h.k === 1);
     if (!h){ if (old) old.remove(); return; }
     const c = 'hn h' + h.k, t = HINT_T[h.k]; if (old){ if (old.className !== c) old.className = c; if (old.textContent !== t) old.textContent = t; old.title = h.w; }
     else px.insertAdjacentHTML('beforeend', hintTag(row.dataset.code));
