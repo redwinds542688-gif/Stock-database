@@ -1609,7 +1609,7 @@ button,input,select,textarea{font-family:inherit}   /* 2026-11-27 按鈕預設�
 <div id="result" class="hidden">
   <div class="grid head">
     <div class="h-dot"><span id="listCnt0" class="hcnt" style="display:none"></span><svg id="mkArrow" viewBox="0 0 28 24" overflow="visible" aria-label="大盤"><g id="mkNeedle" class="ndl"><polygon points="7.8,10.4 10.6,10.9 27.5,12 10.6,13.1 7.8,13.6" fill="currentColor"/><circle cx="4.6" cy="12" r="4.6" fill="currentColor"/><circle cx="4.6" cy="12" r="3.1" fill="#E9EDF3"/><circle cx="4.6" cy="12" r="1.3" fill="#8A93A3"/></g></svg></div>   <!-- 2026-10-27 12:30 使用者(手錶指針圖):「大盤指針 用這個」:圓軸心(外圈 = 指針顏色、白盤、中心小圓)+ 往右尖的針,繞軸心轉 -->   <!-- 2026-10-27 11:00 使用者:「用這種箭頭顯示大盤的漲跌」:10:45 的紅點換成箭頭,平盤白色朝右、漲紅往上翹(1% = 9°)、跌綠往下 -->
-    <div class="h-nm">股票<span id="listCnt" style="margin-left:.35em;opacity:.7"></span><span id="listBr" class="num" style="margin-left:.4em;font-size:.85em"></span></div>   <!-- 2026-11-10 09:24 使用者「在監控 66 後面加一個上漲家% 不取小數點 96.5 就顯示紅色96%」:大盤上漲家數比例(Worker ?breadth 最新一筆),無條件捨去;≥ 50% 紅、< 50% 綠 -->   <!-- 2026-10-30 00:00 使用者「在監控股票區最上面 股票的後面 顯示監控的股票數量」 -->
+    <div class="h-nm"><span id="hNmTx">股票</span><span id="listCnt" style="margin-left:.35em;opacity:.7"></span><span id="listBr" class="num" style="margin-left:.4em;font-size:.85em"></span></div>   <!-- 2026-11-10 09:24 使用者「在監控 66 後面加一個上漲家% 不取小數點 96.5 就顯示紅色96%」:大盤上漲家數比例(Worker ?breadth 最新一筆),無條件捨去;≥ 50% 紅、< 50% 綠 -->   <!-- 2026-10-30 00:00 使用者「在監控股票區最上面 股票的後面 顯示監控的股票數量」 -->
     <div></div>
     <div class="h-px lsrt" data-k="px">成交價<span class="srtA"><i class="u"></i><i class="d"></i></span></div>   <!-- 2026-11-04 23:03 使用者「成交價 右邊出現上下箭頭…」「成交量旁邊也是這樣的邏輯」:按一次高→低(上亮)、再按低→高(下亮)、再按恢復 -->
     <div></div>
@@ -4755,20 +4755,22 @@ function brBadge(){ try{ const el = document.getElementById('listBr'); if (!el) 
   const cn = document.getElementById('listCnt'), ses = typeof inSession === 'function' && inSession();
   /* 2026-12-03 使用者「盤後 指針位置顯示監控檔數 盤中顯示指針 原49位置 顯示大盤漲跌幅與大盤寬度」:盤後 → 左上大盤指針換成檔數、「股票」後面不放字;盤中 → 指針,「股票」後面兩行小字 大盤 / 盤寬度 */
   const c0 = document.getElementById('listCnt0'), mk = document.getElementById('mkArrow');
-  if (!ses){ if (cn) cn.style.display = 'none'; el.textContent = ''; el.classList.remove('br2'); if (c0){ c0.textContent = cn ? cn.textContent : ''; c0.style.display = ''; } if (mk) mk.style.display = 'none'; return; }
-  if (c0) c0.style.display = 'none'; if (mk) mk.style.display = '';
+  if (!ses){ if (cn) cn.style.display = 'none'; el.textContent = ''; el.classList.remove('br2'); if (c0){ c0.textContent = cn ? cn.textContent : ''; c0.style.display = ''; } if (mk) mk.style.display = 'none'; { const tx = document.getElementById('hNmTx'); if (tx && tx.textContent !== '股票') tx.textContent = '股票'; } return; }
+  if (c0) c0.style.display = 'none'; if (mk) mk.style.display = ''; { const tx = document.getElementById('hNmTx'); if (tx && tx.textContent !== '大盤') tx.textContent = '大盤'; }   // 2026-12-03 使用者「中文字 股票 改成 大盤」(盤中;後面就是大盤數字)
   txbPoll();
   const a = BREADTH.arr, ok = a && a.length && BREADTH.d === todayTW();
   if (!ok){ el.textContent = ''; if (cn) cn.style.display = 'none';   // 09:35 使用者「還沒有顯示 上漲家」:還沒抓過今天的寬度 → 自己抓(最多每分鐘一次),不等 K 線那條路
     if (typeof liveOn === 'function' && liveOn() && Date.now() - (brBadge._at || 0) > 60000){ brBadge._at = Date.now(); loadBreadth(todayTW()).then(() => { if (BREADTH.arr.length && BREADTH.d === todayTW()) brBadge(); }).catch(() => {}); }
     return; }
   const v = +a[a.length - 1][1]; if (!isFinite(v)){ el.textContent = ''; return; }
-  const p = Math.floor(v * 10000 + 1e-9) / 100;   // 2026-12-03 使用者「顯示 ‘+10.00%  100.00%’」:盤寬度改小數兩位
+  const p = Math.floor(v * 10000 + 1e-9) / 100;
+  /* 2026-12-03 使用者「大盤寬度前面 要有箭頭 上漲或下跌」:和上一分鐘比,寬度變大 ▲、變小 ▼、一樣不放 */
+  const v0 = a.length > 1 ? +a[a.length - 2][1] : NaN, bw = isFinite(v0) && Math.abs(v - v0) > 1e-9 ? (v > v0 ? '▲' : '▼') : '';   // 2026-12-03 使用者「顯示 ‘+10.00%  100.00%’」:盤寬度改小數兩位
   /* 2026-11-26 12:55 使用者「改」(看過圖):「股票」後面改兩行小字 —— 上:台指期漲跌幅(漲紅跌綠),下:盤寬度(≥50% 紅、<50% 綠) */
   /* 2026-11-30 09:31 使用者「兩個台指期的漲跌幅不一樣」:標題這裡原本只用每 60 秒抓一次的那一筆,大盤線圖用的是最新一分鐘 → 一律用兩邊裡最新的那一分鐘、同一個昨收算 */
   const fp = (typeof IDX !== 'undefined' && IDX.pct != null && isFinite(IDX.pct)) ? IDX.pct : null;   // 2026-12-03 改顯示大盤(加權指數)漲跌幅,和左邊大盤指針同一個數(原本是台指期)
   const fs = fp == null ? '—' : `${fp > 0 ? '+' : ''}${fp.toFixed(2)}%`, fc = fp == null ? '#8C96AB' : fp > 0 ? '#FF3B3B' : fp < 0 ? '#1DD75B' : '#E6EAF2';
-  const h_ = `<span class="brl"><b style="color:${fc}">${fs}</b></span><span class="brl"><b style="color:${p >= 50 ? '#FF3B3B' : '#1DD75B'}">${p.toFixed(2)}%</b></span>`;
+  const h_ = `<span class="brl"><b style="color:${fc}">${fs}</b></span><span class="brl"><b style="color:${p >= 50 ? '#FF3B3B' : '#1DD75B'}">${bw}${p.toFixed(2)}%</b></span>`;
   if (el.innerHTML !== h_) el.innerHTML = h_; el.style.color = ''; el.classList.add('br2');
   if (cn) cn.style.display = 'none'; el.style.marginLeft = '.45em'; el.style.fontSize = '';
 }catch(e){} }
