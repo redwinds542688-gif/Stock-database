@@ -1258,8 +1258,10 @@ try{ if (localStorage.getItem('mysh.rw') !== '20261130v'){ ['mysh.backfill', 'my
   #result .grid{--u3:calc(var(--u) * 30 / 36);--uf3:calc(var(--uf) * 30 / 36);grid-template-columns:calc(var(--u3) * 2) calc(var(--u3) * 10) calc(var(--u3) * 1) calc(var(--u3) * 6) calc(var(--u3) * 1) calc(var(--u3) * 6) calc(var(--u3) * 1) calc(var(--u3) * 5) calc(var(--u3) * 4);font-size:calc(var(--fs, calc(var(--u) / 0.6)) * 30 / 36)}   /* 指針2 名稱10 空1 漲跌6 空1 成交價6 空1 成交量5 萬張4 = 36 格,一個數字一格 */
   #result .row .nm, #result.rows8 .row .nm{font-size:calc(var(--uf3) * 1.98 * var(--rk, 1));overflow:hidden;text-overflow:clip;white-space:nowrap;text-align:left}
   #result .row .posline{display:none}
-  #result .row .chg, #result .row .px, #result .row .vol{text-align:right;justify-self:stretch}
-  #result .row .chg{font-weight:700;color:#C9D1E0} #result .row .chg.up{color:#FF3B3B} #result .row .chg.down{color:#1DD75B}
+  #result .row .chg, #result .row .px, #result .row .vol{text-align:right;justify-self:stretch;font-size:var(--lnum, 1em);font-weight:200;letter-spacing:0;font-family:var(--sans);font-variant-numeric:tabular-nums}
+  #result.rows8 .row .nm, #result .row .nm{font-size:var(--lnm, calc(var(--uf3) * 1.98))!important;font-weight:200}
+  #result .row .unit{font-size:var(--lunit, calc(var(--uf3) * 1.35))!important;font-weight:200}
+  #result .row .chg{color:#C9D1E0} #result .row .chg.up{color:#FF3B3B} #result .row .chg.down{color:#1DD75B}
   #result .row .unit{font-family:var(--sans);font-size:calc(var(--uf3) * 1.35);color:var(--dim);text-align:left;padding-left:1px}   /* 成交量和萬張不留空(24.81萬張) */
   #result .head div{font-size:calc(var(--uf3) * 1.4);text-align:right} #result .head .h-nm{text-align:left} #result .head .h-dot{text-align:left}
   #result .head .lsrt, #result .head .h-chg{display:flex;justify-content:flex-end;align-items:center;overflow:visible;white-space:nowrap}
@@ -3030,7 +3032,23 @@ function fitBands(){ try{
   if ((rowH - 4) / need < 0.5){ r.classList.remove('rows8'); rows.forEach(x => { x.style.height = ''; x.style.removeProperty('--rk'); }); if (window.holdHintPaint) holdHintPaint(); return; }
   if (need > rowH - 4){ const rk = Math.max(.5, Math.floor((rowH - 4) / need * 100) / 100); rows.forEach(x => x.style.setProperty('--rk', rk)); }
   if (window.holdHintPaint) holdHintPaint();   // 2026-11-25 列高變了 → 持倉提示重新量(不被切)
+  listFit(rowH);
 }catch(e){} }
+/* 2026-12-03 使用者「在範圍裡 用細字體 顯示最大化」:監控區每一欄的字在自己的格數裡放到最大(細字):
+   名稱 10 格放 5 個字、漲跌 6 格放「10.00%」、成交價 6 格放「1085.0 / 274.50」、成交量 5 格放「123.5 / 24.92」、萬張 4 格;
+   三個數字欄用同一個字級(取最小的那個,上下大小一致),也不超過列高 */
+function listFit(rowH){ try{
+  const r = el('result'); if (!r) return; const W = r.clientWidth || document.documentElement.clientWidth, cell = W / 36;
+  const cv = listFit.cv || (listFit.cv = document.createElement('canvas')), g = cv.getContext('2d');
+  const wOf = (txt, fam) => { g.font = '200 100px ' + fam; return g.measureText(txt).width / 100; };   // 字級 1px 的寬
+  const cs = getComputedStyle(document.documentElement), mono = cs.getPropertyValue('--mono') || 'monospace', sans = cs.getPropertyValue('--sans') || 'sans-serif';
+  const fit = (cells, samples, fam) => Math.min(...samples.map(t => cells * cell * .97 / wOf(t, fam)));
+  const hMax = rowH > 0 ? rowH * .62 : 1e9;
+  const num = Math.min(fit(6, ['10.00%'], sans), fit(6, ['1085.0', '888.88'], sans), fit(5, ['123.5', '88.88'], sans), hMax);   // 數字改細的比例字(等寬字的小數點也占一整格,字放不大)
+  const nmF = Math.min(fit(10, ['大聯大投控'], sans), hMax), unF = Math.min(fit(4, ['萬張'], sans), num * .8);
+  r.style.setProperty('--lnum', num.toFixed(2) + 'px'); r.style.setProperty('--lnm', nmF.toFixed(2) + 'px'); r.style.setProperty('--lunit', unF.toFixed(2) + 'px');
+}catch(e){} }
+try{ document.fonts && document.fonts.ready.then(() => { try{ fitBands(); }catch(e){} }); document.fonts && document.fonts.addEventListener && document.fonts.addEventListener('loadingdone', () => { try{ fitBands(); }catch(e){} }); }catch(e){}
 window.fitBands = fitBands;
 
 /* 固定區高度會隨面板開合改變,佔位元素同步跟上,清單才不會被蓋住 */
