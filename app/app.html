@@ -5,6 +5,7 @@
   自己的 App 用 owner 鑰匙經 Worker 載入 judge.js;看盤版(viewer.html)沒有。交接先讀 交接說明.md。
   ★ 2026-11-03 20:01 使用者「現在所有圖完善 鎖定 不可修改」:K 線圖 / 指標二 / 乖離圖 / 壓力圖 / 漲跌圖 / 轉折圖(含價格刻度、十字線、資訊列、縮放、切換箭頭、線色)全部鎖定,使用者明確說「解鎖」或「改」才可以動;改別的功能也不可以影響到圖(交接說明.md 規矩 8)。
   變更紀錄(2026-10-29 搬家以後,只寫畫面 / 功能,規則細節寫在 Stock-logic):
+  · 2026-12-04 00:43 pool.json 重複讀徹底修好(使用者「這個要修好」):讀過的名單留在記憶體,重新篩選 / 名單外股票變動都不再上網;比對雲端名單兩次上網至少隔 60 秒。模擬開 App + 50 次觸發:修改前讀 21 次 → 現在 1 次
   · 2026-12-04 00:37 Cloudflare / GitHub 額度守門(使用者「讓worker 額度 跟cloudeflare 額度 不可以超額」「Github額度 也不能超額」):修掉每次重新篩選就讀一次 pool.json(12/03 一天 6.6 萬次);雲端額度快用完時自動放慢(同網址 10~60 秒內不重問)
   · 2026-12-04 00:26 設定頁「監控檔數」一律不限(滾輪藏起來;手機、電腦引擎都不截斷),原位置改「進場檔數」= 鐵律 ⑩ 同時進場上限 4~30 檔、預設 7(上滑減、下滑加;主導機存雲端,電腦中繼每分鐘讀)
   · 2026-12-04 00:18 標題列兩個數值上下置中(使用者「這二個數值 似乎沒有上下置中」):大盤漲跌幅 / 寬度的箭頭和數字各自置中,對齊「大盤」「成交價」字的中線
@@ -759,7 +760,7 @@ try{ if (localStorage.getItem('mysh.rw') !== '20261130v'){ ['mysh.backfill', 'my
   }catch(_){}
 }catch(e){} })();
 </script>
-  <meta name="app-build" content="202612040037">   <!-- 網頁版本戳(年月日時分);App 用它判斷下載的網頁是不是比內建的舊 -->
+  <meta name="app-build" content="202612040043">   <!-- 網頁版本戳(年月日時分);App 用它判斷下載的網頁是不是比內建的舊 -->
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="theme-color" content="#12151C">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -1893,8 +1894,20 @@ function entryAllowed(price, prevClose){
 /* 讀雲端 pool.json → 轉成程式內部格式(與 SNAPSHOT 相同) */
 let SRC_STAMP = '';                 // 2026-10-19 雲端 pool.json 的 generated|elig_checked_at,poolWatch() 用來看名單換了沒
 let POOL_PRE = null;                // poolWatch() 已經抓到的新 pool.json,交給 loadRemotePool() 直接用(不再抓一次)
+/* 2026-12-04 使用者「這個要修好」(12/03 手機一天讀 pool.json 6.6 萬次):讀過的 pool.json 留在記憶體;所有讀 pool.json 都走這裡 ——
+   一般重新篩選(換排序 / 設定 / 名單外股票)直接用記憶體那份,不上網;poolWatch 要比對雲端才上網,而且兩次上網至少隔 60 秒、同時只會有一個在讀 */
+let POOL_JSON = null, POOL_NET_AT = 0, POOL_NET_P = null; window.POOL_NET_N = 0;
+function poolJson(fresh){
+  if (POOL_JSON && (!fresh || Date.now() - POOL_NET_AT < 60000)) return Promise.resolve(POOL_JSON);
+  if (POOL_NET_P) return POOL_NET_P;
+  window.POOL_NET_N++;
+  POOL_NET_P = fetchText(`${REPO_RAW}/pool.json`, fresh ? String(Date.now()) : undefined, 20000)
+    .then(t => { const j = JSON.parse(t); POOL_JSON = j; POOL_NET_AT = Date.now(); return j; })
+    .finally(() => { POOL_NET_P = null; });
+  return POOL_NET_P;
+}
 async function loadRemotePool(){
-  const j = POOL_PRE || JSON.parse(await fetchText(`${REPO_RAW}/pool.json`)); POOL_PRE = null;
+  const j = POOL_PRE || await poolJson(false); POOL_PRE = null;   // 2026-12-04 改走記憶體那份(見 poolJson)
   SRC_STAMP = (j.generated || '') + '|' + (j.elig_checked_at || '');
   if (!j || !Array.isArray(j.pool) || !j.pool.length) throw new Error('pool.json 沒有資料');
   DISPOSED  = new Set(j.disposed  || []);
@@ -1943,7 +1956,7 @@ window.__EXTRA = null;
 async function extraWatch(){ try{ if (typeof BASE === 'undefined' || !BASE.liveUrl) return; const r = await fetch(`${BASE.liveUrl.replace(/\/$/, '')}/?extra=get&_=${Date.now()}`, {cache: 'no-store'}); const j = await r.json();
   const d = new Date(Date.now() + 8 * 3600000).toISOString().slice(0, 10); if (!j || j.d !== d || !Array.isArray(j.codes)) return;
   const k = j.codes.map(x => x.code).sort().join(','), k0 = window.__EXTRA && window.__EXTRA.d === d ? window.__EXTRA.codes.map(x => x.code).sort().join(',') : '';
-  window.__EXTRA = j; if (k && k !== k0 && (typeof SRC === 'undefined' || !SRC || j.codes.some(x => !SRC.some(s => s.code === String(x.code))))){ try{ SRC_STAMP = ''; POOL_WATCH.at = 0; await poolWatch(); }catch(e){} } }catch(e){} }
+  window.__EXTRA = j; if (k && k !== k0 && (typeof SRC === 'undefined' || !SRC || j.codes.some(x => !SRC.some(s => s.code === String(x.code))))){ try{ if (POOL_JSON){ POOL_PRE = POOL_JSON; POOL = null; SRC = null; await scan(); } else { SRC_STAMP = ''; POOL_WATCH.at = 0; await poolWatch(); } }catch(e){} } }catch(e){} }   // 2026-12-04 名單外股票有變:用記憶體裡的 pool.json 重算就好,不再上網重讀
 setTimeout(extraWatch, 5000); setInterval(extraWatch, 120000);
 // 2026-11-28 使用者「全改一致元大 證交所備援」(判別式任務 #28 ③):昨收以元大清盤參考價(中繼推的 ?yref,引擎 / 回測同一份)為準,證交所 y / 名單只當備援
 window.YREF = {d: '', m: {}};
@@ -8459,7 +8472,7 @@ async function poolWatch(){
   if (!every || POOL_WATCH.busy || Date.now() - POOL_WATCH.at < every * 60000) return 'skip';
   POOL_WATCH.at = Date.now(); POOL_WATCH.busy = true;
   try{
-    const j = JSON.parse(await fetchText(`${REPO_RAW}/pool.json`, String(Date.now()), 20000));   // 帶時間戳,無視快取
+    const j = await poolJson(true);   // 帶時間戳,無視快取(2026-12-04 改走 poolJson:兩次上網至少隔 60 秒)
     if (!j || !Array.isArray(j.pool) || !j.pool.length) return 'empty';
     const stamp = (j.generated || '') + '|' + (j.elig_checked_at || '');
     if (SRC_LIVE && SRC_STAMP && stamp === SRC_STAMP) return 'same';
