@@ -5,6 +5,7 @@
   自己的 App 用 owner 鑰匙經 Worker 載入 judge.js;看盤版(viewer.html)沒有。交接先讀 交接說明.md。
   ★ 2026-11-03 20:01 使用者「現在所有圖完善 鎖定 不可修改」:K 線圖 / 指標二 / 乖離圖 / 壓力圖 / 漲跌圖 / 轉折圖(含價格刻度、十字線、資訊列、縮放、切換箭頭、線色)全部鎖定,使用者明確說「解鎖」或「改」才可以動;改別的功能也不可以影響到圖(交接說明.md 規矩 8)。
   變更紀錄(2026-10-29 搬家以後,只寫畫面 / 功能,規則細節寫在 Stock-logic):
+  · 2026-12-03 23:54 停進(使用者「停進 = 多空上限 × 10% … 我要改成14%」「5000 要改成一格 才有辦法調整到 21000」):設定的停止進場滾輪每格 0.5 萬 → 0.1 萬(0.5~3 萬);主導機沒設時中繼停進 = 多空 × 14%(15 萬 → 2.1 萬),全平照舊 × 20%;虛擬照舊寫死
   · 2026-12-03 23:17 監控區標題列(使用者「文字數字 在這列 上下置中」):檔數 / 大盤 / 漲跌幅 / 盤寬度 / 成交價 / 漲跌 / 成交量全部上下置中(列上下留白 12 / 6 → 9 / 9)
   · 2026-12-03 23:14 監控檔數(使用者「如果監控超過100呢」):盤後左上檔數三位數時字縮小,不碰到「大盤」
   · 2026-12-03 23:12 盤寬度箭頭(使用者「大盤寬度前面的箭頭不見了」):最後幾分鐘一樣(收盤後)時往前找最近一次有變的那分鐘比,▲▼ 一直都在
@@ -730,7 +731,7 @@ try{ if (localStorage.getItem('mysh.rw') !== '20261130v'){ ['mysh.backfill', 'my
   }catch(_){}
 }catch(e){} })();
 </script>
-  <meta name="app-build" content="202612032317">   <!-- 網頁版本戳(年月日時分);App 用它判斷下載的網頁是不是比內建的舊 -->
+  <meta name="app-build" content="202612032354">   <!-- 網頁版本戳(年月日時分);App 用它判斷下載的網頁是不是比內建的舊 -->
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="theme-color" content="#12151C">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -3892,7 +3893,7 @@ addEventListener('resize', () => setTimeout(acctAlign, 100)); setTimeout(acctUI,
 /* 2026-11-18 00:46 使用者「投資金額 / 禁止入場 / 全部平倉 比照夥伴加入的滾動」→「照 浮輸 然後 改」:主導機設定、存雲端 cap=set 的 set.amt / stop / kill,電腦中繼開盤前讀(trader.max_amount / max_loss / kill_loss;都看 已平倉 + 帳面) */
 const wanV = (a, b, st) => { const o = []; for (let v = a; v <= b + 1e-9; v += st){ const x = Math.round(v * 10) / 10; o.push((Number.isInteger(x) ? String(x) : x.toFixed(1)) + '萬'); } return o; };
 const wAmt = makeWheel('wAmt', wanV(100, 500, 10), startVal('amt', '500萬'), cfgGuard('amt', onFeeChange));
-const wStop = makeWheel('wStop', wanV(0.5, 3, 0.5), startVal('stop', '2萬'), cfgGuard('stop', onFeeChange));
+const wStop = makeWheel('wStop', wanV(0.5, 3, 0.1), startVal('stop', '2.1萬'), cfgGuard('stop', onFeeChange));   // 2026-12-03 使用者「停進 = 多空上限 × 14% … 5000 要改成一格(1000)才有辦法調整到 21000」:每格 0.1 萬
 const wKill = makeWheel('wKill', wanV(1, 5, 0.5), startVal('kill', '5萬'), cfgGuard('kill', onFeeChange));
 function amtFund(){ const v = parseFloat((wAmt && wAmt.value) || '') * 10000; return v > 0 ? Math.min(v, 5000000) : 5000000; }
 window.amtFund = amtFund;
