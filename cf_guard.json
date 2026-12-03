@@ -1,0 +1,162 @@
+{
+ "at": "2026-12-04 00:34",
+ "month": "2026-12",
+ "period": [
+  "2026-12-01",
+  "2026-12-31",
+  "日曆月"
+ ],
+ "level": 1,
+ "rule": "推估 ≥90% 或已用 ≥60% → 1;已用 ≥85% → 2;≥97% → 3(關網址)",
+ "usage": {
+  "worker": {
+   "used": 294527,
+   "proj": 3605288,
+   "quota": 10000000,
+   "used_pct": 2.9,
+   "proj_pct": 36.1
+  },
+  "do": {
+   "used": 167082,
+   "proj": 1841805,
+   "quota": 1000000,
+   "used_pct": 16.7,
+   "proj_pct": 184.2
+  }
+ },
+ "subdomain_off": false,
+ "subdomain_enabled_now": true,
+ "action": "",
+ "top": {
+  "2026-12-04": {
+   "tot": 103,
+   "top": [
+    [
+     "key|log=get",
+     20
+    ],
+    [
+     "pc|gh:review/*",
+     13
+    ],
+    [
+     "pc|gh:tools/yuanta_bridge",
+     11
+    ],
+    [
+     "key|trade=fills",
+     6
+    ],
+    [
+     "pc|gh:",
+     5
+    ],
+    [
+     "key|trade=pos",
+     4
+    ],
+    [
+     "pc|gh:android/app",
+     4
+    ],
+    [
+     "key|cap=get",
+     3
+    ],
+    [
+     "key|yref",
+     2
+    ],
+    [
+     "key|log=days",
+     2
+    ],
+    [
+     "key|extra=get",
+     2
+    ],
+    [
+     "key|usmkt=get",
+     2
+    ],
+    [
+     "key|review=get",
+     2
+    ],
+    [
+     "key|acct=list",
+     2
+    ],
+    [
+     "key|gh:app/review_rebuilt.json?v=5987711",
+     2
+    ]
+   ]
+  },
+  "2026-12-03": {
+   "tot": 144450,
+   "top": [
+    [
+     "key|gh:pool.json",
+     66364
+    ],
+    [
+     "key|codes",
+     14830
+    ],
+    [
+     "key|log=get",
+     13145
+    ],
+    [
+     "key|breadth",
+     6562
+    ],
+    [
+     "key|trade=pos",
+     5545
+    ],
+    [
+     "pc|ybars=push",
+     4532
+    ],
+    [
+     "key|trade=fills",
+     3292
+    ],
+    [
+     "key|ybars",
+     3031
+    ],
+    [
+     "key|bars",
+     3006
+    ],
+    [
+     "free|log=get",
+     2085
+    ],
+    [
+     "key|fbars",
+     1934
+    ],
+    [
+     "key|codes=t00",
+     1508
+    ],
+    [
+     "key|quota=get",
+     1507
+    ],
+    [
+     "pc|log=get",
+     1492
+    ],
+    [
+     "key|engine=get",
+     1251
+    ]
+   ]
+  }
+ }
+}
