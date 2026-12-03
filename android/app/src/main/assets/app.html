@@ -5,6 +5,7 @@
   自己的 App 用 owner 鑰匙經 Worker 載入 judge.js;看盤版(viewer.html)沒有。交接先讀 交接說明.md。
   ★ 2026-11-03 20:01 使用者「現在所有圖完善 鎖定 不可修改」:K 線圖 / 指標二 / 乖離圖 / 壓力圖 / 漲跌圖 / 轉折圖(含價格刻度、十字線、資訊列、縮放、切換箭頭、線色)全部鎖定,使用者明確說「解鎖」或「改」才可以動;改別的功能也不可以影響到圖(交接說明.md 規矩 8)。
   變更紀錄(2026-10-29 搬家以後,只寫畫面 / 功能,規則細節寫在 Stock-logic):
+  · 2026-12-03 23:12 盤寬度箭頭(使用者「大盤寬度前面的箭頭不見了」):最後幾分鐘一樣(收盤後)時往前找最近一次有變的那分鐘比,▲▼ 一直都在
   · 2026-12-03 23:10 監控區標題(使用者「這些盤中盤後都顯示 只有指針盤後顯示監控檔數」):「大盤 +x.xx%」和盤寬度「▲xx.xx% 成交價」盤後也顯示(收盤的數字);只有左上 盤中大盤指針 / 盤後監控檔數
   · 2026-12-03 23:04 全部字體(使用者「所有字體數字 都使用 最清楚的細字體 解鎖 改」):文字 / 數字 / K 圖等圖上的字一律從最細 200 改成細 300(思源黑體 Light、Roboto Mono Light,手機上最清楚的細字)
   · 2026-12-03 23:04 監控區標題(使用者「好」):盤中左上大盤指針、「大盤 +x.xx%」、盤寬度「▲xx.xx% 成交價」(和上一分鐘比 ▲▼,小數兩位);盤後左上改顯示監控檔數、標題「股票」
@@ -727,7 +728,7 @@ try{ if (localStorage.getItem('mysh.rw') !== '20261130v'){ ['mysh.backfill', 'my
   }catch(_){}
 }catch(e){} })();
 </script>
-  <meta name="app-build" content="202612032310">   <!-- 網頁版本戳(年月日時分);App 用它判斷下載的網頁是不是比內建的舊 -->
+  <meta name="app-build" content="202612032312">   <!-- 網頁版本戳(年月日時分);App 用它判斷下載的網頁是不是比內建的舊 -->
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="theme-color" content="#12151C">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -4773,7 +4774,8 @@ function brBadge(){ try{ const el = document.getElementById('listBr'); if (!el) 
   const v = +a[a.length - 1][1]; if (!isFinite(v)) return;
   const p = Math.floor(v * 10000 + 1e-9) / 100;
   /* 2026-12-03 使用者「大盤寬度前面 要有箭頭 上漲或下跌」:和上一分鐘比,寬度變大 ▲、變小 ▼、一樣不放 */
-  const v0 = a.length > 1 ? +a[a.length - 2][1] : NaN, bw = isFinite(v0) && Math.abs(v - v0) > 1e-9 ? (v > v0 ? '▲' : '▼') : '';   // 2026-12-03 使用者「顯示 ‘+10.00%  100.00%’」:盤寬度改小數兩位
+  let v0 = NaN; for (let k = a.length - 2; k >= 0; k--){ const x = +a[k][1]; if (isFinite(x) && Math.abs(x - v) > 1e-9){ v0 = x; break; } }   // 2026-12-03 使用者「大盤寬度前面的箭頭不見了」:最後幾分鐘一樣(收盤後)→ 往前找到最近一次有變的那分鐘比,箭頭一直都在
+  const bw = isFinite(v0) ? (v > v0 ? '▲' : '▼') : '';   // 2026-12-03 使用者「顯示 ‘+10.00%  100.00%’」:盤寬度改小數兩位
   /* 2026-11-26 12:55 使用者「改」(看過圖):「股票」後面改兩行小字 —— 上:台指期漲跌幅(漲紅跌綠),下:盤寬度(≥50% 紅、<50% 綠) */
   /* 2026-11-30 09:31 使用者「兩個台指期的漲跌幅不一樣」:標題這裡原本只用每 60 秒抓一次的那一筆,大盤線圖用的是最新一分鐘 → 一律用兩邊裡最新的那一分鐘、同一個昨收算 */
   const hb_ = `<span class="brl"><b style="color:${p >= 50 ? '#FF3B3B' : '#1DD75B'}">${bw}${p.toFixed(2)}%</b></span>`;
