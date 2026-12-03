@@ -1266,6 +1266,8 @@ try{ if (localStorage.getItem('mysh.rw') !== '20261130v'){ ['mysh.backfill', 'my
   #result .head div{font-size:calc(var(--uf3) * 1.4);text-align:right} #result .head .h-nm{text-align:left} #result .head .h-dot{text-align:left}
   #result .row .rank svg:not(.pdial){width:calc(var(--u3) * 1.9);height:calc(var(--u3) * 1.9 * 24 / 28)} #result .row .rank svg.pdial{left:0;height:min(calc(var(--u3) * 3.2), calc(100% - 4px))}   /* 指針 / 輸贏錶放得進 2 格,不壓到名稱 */
   #result .row[data-side] .rank{position:relative;overflow:visible} #result .row[data-side] .rank::after{position:absolute;left:calc(var(--u3) * 1.55);top:2px;font-family:var(--sans);font-size:calc(var(--uf3) * 1.15);font-weight:700;line-height:1;z-index:2;border:1.5px solid currentColor;border-radius:3px;padding:1px 2px;background:#0F131B}   /* 2026-12-03 使用者「字框起來」 */
+  #result .row[data-ph] .rank{position:relative;overflow:visible} #result .row[data-ph] .rank::before{position:absolute;left:calc(var(--u3) * 1.55);bottom:2px;font-family:var(--sans);font-size:calc(var(--uf3) * 1.15);font-weight:700;line-height:1;z-index:2;border:1.5px solid currentColor;border-radius:3px;padding:1px 2px;background:#0F131B}   /* 2026-12-03 指針右下:預掛 → 預(藍,同預掛中底色)、加碼預掛 → 加(黃) */
+  #result .row[data-ph="預"] .rank::before{content:'預';color:#5AB8FF} #result .row[data-ph="加"] .rank::before{content:'加';color:#FFD24D}
   #result .row[data-side="long"] .rank::after{content:'多';color:#FF3B3B} #result .row[data-side="short"] .rank::after{content:'空';color:#1DD75B}   /* 2026-12-03 使用者(截圖畫綠點)「在畫綠色那邊 顯示 多 或 空」:錶的右上角 */
   #result .row .px .hn{display:none!important} #result .row .px{top:0!important}   /* 2026-12-03 19:13 持倉提示定案(交接紀錄):續抱 / 小心 / 反轉 / 快平 四個字取消 */
   #result .row.hbreak:not(.hnear){background:#c4a1ff!important;box-shadow:inset 0 0 0 2px #e9dcff;border-radius:8px}   /* 同上:持倉被往不利方向衝破支撐 / 壓力 → 整列淺紫底、字改深色;多空標籤、輸贏錶照舊;不閃 */
@@ -5206,6 +5208,7 @@ function pnlDial(pl, side){   // 2026-11-27 半邊錶面(viewBox 0 0 30 48):軸�
 }
 function rowNeedle(row, r){
   const nd = row && row.querySelector('.rank svg'); if (!nd || !r) return;
+  { const pk = window.NL_PHK && NL_PHK[row.dataset.code]; if (pk){ if (row.dataset.ph !== pk) row.dataset.ph = pk; } else if (row.dataset.ph) delete row.dataset.ph; }   // 2026-12-03 指針右下:預 / 加
   const op = window.__openPos && __openPos.get(row.dataset.code);
   if (op && op.entP > 0 && r.z > 0){
     // 2026-11-10 09:43(實際時間)使用者「既然是 -239 指針怎可以紅底」→「改」:指針改用扣手續費 / 證交稅後的淨輸贏 %(和當沖上面的輸贏同一條算法),底色跟淨額走
@@ -9145,8 +9148,12 @@ window.bgTick = bgTick; window.BG = BG;
     window.NL_SHOWN = {d, codes: shownCodes};   // 2026-10-19 給股票清單排序用:通知欄正在顯示的股票(新的在前)排最前面,不管有沒有平倉
     { const sig = [...new Set(NL_SHOWN.codes)].join(','); if (sig !== (window.NL_SIG || '')){ window.NL_SIG = sig; if (typeof scan === 'function' && LAST_LIST){ clearTimeout(window.NL_SCAN_T); window.NL_SCAN_T = setTimeout(() => { try{ scan(); }catch(e){} }, 300); } } }   // 通知欄裡的股票變了 → 清單重新產生(補進新的、拿掉超過上限的)
     // 2026-10-20 使用者:「反彈中跟請注意改顯示在監控欄位的股票下方監控中那邊」:每檔取最新一張還沒平倉的進場卡的反彈 / 注意狀態
-    { const stmap = {}; cards.forEach(o => { if (o.type !== 'entry' || o._hide || stmap[o.code]) return; if ((o.ph > 0 && !o.phNew && o._alert !== 'exit') || (o.phNew && o.phDone !== 'all')) stmap[o.code] = '預掛中';   /* 2026-11-20 12:06 使用者「世紀已經沒有預掛 監控區怎麼還顯示 預掛中」:加碼預掛成交完(卡片留著標成交)不算預掛中 */ else if (o._ws) stmap[o.code] = o._ws === 'rebound' ? '反彈中' : '請注意'; });   // 2026-11-10 11:26 使用者「改 但如果有預掛 就顯示預掛」:有預掛(平倉預掛 / 預掛新進場)→「預掛」優先
-      const sig2 = Object.entries(stmap).map(([c, v]) => c + v).sort().join(',');
+    { const stmap = {}; cards.forEach(o => { if (o.type !== 'entry' || o._hide || stmap[o.code]) return; if ((o.ph > 0 && !o.phNew && o._alert !== 'exit') || (o.phNew && o.phDone !== 'all')) stmap[o.code] = '預掛中';   /* 2026-11-20 12:06 使用者「世紀已經沒有預掛 監控區怎麼還顯示 預掛中」:加碼預掛成交完(卡片留著標成交)不算預掛中 */ else if (o._ws) stmap[o.code] = o._ws === 'rebound' ? '反彈中' : '請注意'; });
+      /* 2026-12-03 使用者「輸贏指針右上顯示多或空 那麼右下就顯示 預掛的 預 加碼 就顯示 加」:預掛中的那張進場卡是同方向加碼 → 加,其他預掛(預多 / 預空 / 預贖)→ 預 */
+      const phk = {}; cards.forEach(o => { if (o.type !== 'entry' || o._hide || phk[o.code] || stmap[o.code] !== '預掛中') return; if (!((o.ph > 0 && !o.phNew && o._alert !== 'exit') || (o.phNew && o.phDone !== 'all'))) return;
+        phk[o.code] = o.phNew && (o.phAdd || (() => { try{ return window.__openSide && window.__openSide.get(o.code) === o.side; }catch(e){ return false; } })()) ? '加' : '預'; });
+      window.NL_PHK = phk;   // 2026-11-10 11:26 使用者「改 但如果有預掛 就顯示預掛」:有預掛(平倉預掛 / 預掛新進場)→「預掛」優先
+      const sig2 = Object.entries(stmap).map(([c, v]) => c + v + (window.NL_PHK[c] || '')).sort().join(',');
       if (sig2 !== (window.NL_STSIG || '')){ window.NL_STSIG = sig2; window.NL_STATUS = stmap; if (typeof resortList === 'function'){ clearTimeout(window.NL_ST_T); window.NL_ST_T = setTimeout(resortList, 50); } }
       else window.NL_STATUS = stmap; }
     const lotsOf = o => { if (o.over) return 0; if (o.lots) return o.lots; { const q = +((((o.x || {}).body || '').match(/· (\d+)張/) || [])[1]) || 0; if (q > 0) return q; }   /* 2026-11-13 14:55(實際時間)使用者「金額不同」(虛擬明細 +12,482 vs 檢討 +10,431):虛擬張數改照電腦通知上寫的張數(鐵律 ⑤ 分級),原本用多空上限 ÷ 股價(廣豐 13 張、中鼎 4 張) */ const p = POSITIONS.get(o.code); if (p && p.qty) return p.qty; const ent = o.entP || o.price || 0; return ent ? Math.max(1, Math.floor(capFund() / (ent * 1000))) : 0; };   // (判別式相關說明已移到私人庫)
