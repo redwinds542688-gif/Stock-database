@@ -9886,6 +9886,18 @@ try{ setTimeout(() => logicLoad(true), 0); setInterval(() => logicLoad(false), 6
 #sv .big.open .ls{display:block}
 @media (max-height:740px) and (max-width:899px){ #sv .lamp{height:30px;line-height:26px;font-size:15px} #sv .top{height:36px} #sv .nm{font-size:21px} #sv .px{font-size:24px;height:34px;line-height:34px} #sv .bias{height:44px;line-height:40px;font-size:20px;margin:4px 0} #sv .bias .kn{width:36px;height:36px;line-height:32px;font-size:16px} #sv .stw h4{display:none} #sv .st{height:50px} #sv .st div{font-size:16px;height:25px;line-height:25px} #sv .warn{height:44px;margin:4px 0;font-size:14px;line-height:1.25} #sv .big .hd{height:18px;line-height:18px;font-size:13px} #sv .big .ls{height:150px} #sv .big .ls div{height:15px;line-height:15px;font-size:13px} }   /* 小螢幕(矮)也一頁放得下 */
 #sv .msg{color:#888;font-size:13px;text-align:center;margin:2px 0 0;height:18px;line-height:18px;overflow:hidden}
+/* 2026-12-03 16:4x 使用者「把個股看盤 改成暗色系」:黑底白字,紅綠和主畫面一樣(漲 #FF3B3B、跌 #1DD75B);下面整段蓋掉上面的淺色 */
+#sv{background:#000;color:#E6E6E6}
+#sv .bk{color:#bbb}#sv .tpsl{color:#aaa}#sv .up{color:#FF3B3B}#sv .dn{color:#1DD75B}#sv .gy{color:#888}
+#sv .lu{background:#D62828!important;color:#fff!important}#sv .ld{background:#109A48!important;color:#fff!important}
+#sv .bias{border-color:#444;background:#111}#sv .bias.buy{border-color:#FF3B3B;background:#2a0b0b;color:#FF5A5A}#sv .bias.sell{border-color:#1DD75B;background:#08261a;color:#1DD75B}
+#sv .bias .kn{background:#000}#sv .bias .er{color:#FF6B6B}
+#sv .lamp{color:#666}#sv .lamp.hold{background:#08261a;border-color:#1DD75B;color:#1DD75B}#sv .lamp.care{background:#2b2000;border-color:#F5A000;color:#FFC24D}#sv .lamp.ntp{background:#0a1d2e;border-color:#4FC3F7;color:#4FC3F7}#sv .lamp.nsl{background:#2a0b0b;border-color:#FF3B3B;color:#FF5A5A}#sv .lamp.lu{background:#D62828;border-color:#D62828;color:#fff}#sv .lamp.ld{background:#109A48;border-color:#109A48;color:#fff}
+#sv .warn{border-color:#F5A000;background:#2b2000;color:#FFC24D}
+@keyframes svBlinkD{0%,100%{background:#2b2000;color:#FFC24D;border-color:#F5A000}50%{background:#D62828;color:#fff;border-color:#D62828}}
+#sv .warn.blink{animation:svBlinkD 1s step-end infinite}#sv .warn.lu{background:#D62828;border-color:#D62828;color:#fff}#sv .warn.ld{background:#109A48;border-color:#109A48;color:#fff}
+#sv .big{border-color:#333;background:#111}#sv .big .ls div.rw .hbB{background:#4a1414}#sv .big .ls div.rw .hbS{background:#0d3d22}
+#sv .msg{color:#777}
 </style>
 <div id="sv"><div class="w">
   <div class="hdx">
@@ -10013,38 +10025,38 @@ try{ setTimeout(() => logicLoad(true), 0); setInterval(() => logicLoad(false), 6
   }
   function canvasCtx(cv, h){ const dpr = window.devicePixelRatio || 1, w = cv.clientWidth || 360; cv.width = Math.round(w * dpr); cv.height = Math.round(h * dpr); cv.style.height = h + 'px'; const g = cv.getContext('2d'); g.setTransform(dpr, 0, 0, dpr, 0, 0); return [g, w, h]; }
   const FS = () => (window.innerWidth >= 900 ? 13 : 12) + 'px sans-serif';
-  function drawK(R, hi, sp, hgt, up, dn, K){
+  function drawK(R, hi, sp, hgt, up, dn, K){   // 2026-12-03 16:4x 使用者「把個股看盤 改成暗色系」:黑底,顏色和主畫面 K 線圖同一套(漲 #FF3B3B、跌 #1DD75B、Kb 黃、Ka 平盤白)
     const [g, w, h] = canvasCtx($('svK'), hgt), L = 48, T = 8, B = 20, n = Math.max(R.length, 30), p = S.pos;
-    g.clearRect(0, 0, w, h); g.strokeStyle = '#222'; g.lineWidth = 1; g.strokeRect(L, T, w - L - 4, h - T - B); if (!R.length) return;
+    g.clearRect(0, 0, w, h); g.strokeStyle = '#666'; g.lineWidth = 1; g.strokeRect(L, T, w - L - 4, h - T - B); if (!R.length) return;
     let lo = Math.min(...R.map(x => x[1][6])), top = Math.max(...R.map(x => x[1][5]));
     const inR = v => v > 0 && v >= lo - (top - lo) * 0.6 && v <= top + (top - lo) * 0.6;   // 線離太遠就不撐開刻度
     for (const v of [hi, sp, p && p.tp, p && p.e, ...((K || []).flat())]) if (inR(v)) { lo = Math.min(lo, v); top = Math.max(top, v); }
     const pad = (top - lo) * 0.06 || 1; lo -= pad; top += pad; const y = v => T + (top - v) / (top - lo) * (h - T - B), cw = (w - L - 4) / n, x = i => L + i * cw + cw / 2;
-    g.fillStyle = '#444'; g.font = FS(); g.textAlign = 'right'; for (let k = 0; k <= 4; k++){ const v = lo + (top - lo) * k / 4; g.fillText(f2(v), L - 3, y(v) + 4); }
+    g.fillStyle = '#bbb'; g.font = FS(); g.textAlign = 'right'; for (let k = 0; k <= 4; k++){ const v = lo + (top - lo) * k / 4; g.fillText(f2(v), L - 3, y(v) + 4); }
     const hl = (v, col, dash, lab) => { if (!(v > lo && v < top)) return; g.strokeStyle = col; g.setLineDash(dash); g.beginPath(); g.moveTo(L, y(v)); g.lineTo(w - 4, y(v)); g.stroke(); g.setLineDash([]); g.fillStyle = col; g.textAlign = 'right'; g.fillText(lab + ' ' + f2(v), w - 6, y(v) - 3); };
-    if (p && p.tp) hl(p.tp, '#c92a2a', [6, 4], '停利'); if (Math.abs(hi - up) > 1e-6 && Math.abs(hi - dn) > 1e-6) hl(hi, '#888', [2, 3], '今高'); if (p && p.e) hl(p.e, '#222', [8, 3, 2, 3], p.side > 0 ? '買' : '空'); if (sp) hl(sp, '#1c7ed6', [6, 4], '支撐');   // 今高 = 漲停時只畫漲停線(2026-12-03 修:這段註解原本插在行中間,把後面的 買價 / 支撐 / 漲跌停線 都變成註解)
-    if (up) hl(up, '#c92a2a', [1, 0], '漲停'); if (dn) hl(dn, '#2b8a3e', [1, 0], '跌停');
-    R.forEach((r, i) => { const [, , , , o, hh, ll, c] = r[1], col = c >= o ? '#d62728' : '#2ca02c'; g.strokeStyle = col; g.fillStyle = col; g.beginPath(); g.moveTo(x(i), y(hh)); g.lineTo(x(i), y(ll)); g.stroke();
+    if (p && p.tp) hl(p.tp, '#FF6B6B', [6, 4], '停利'); if (Math.abs(hi - up) > 1e-6 && Math.abs(hi - dn) > 1e-6) hl(hi, '#888', [2, 3], '今高'); if (p && p.e) hl(p.e, '#E6E6E6', [8, 3, 2, 3], p.side > 0 ? '買' : '空'); if (sp) hl(sp, '#4FC3F7', [6, 4], '支撐');   // 今高 = 漲停時只畫漲停線(2026-12-03 修:這段註解原本插在行中間,把後面的 買價 / 支撐 / 漲跌停線 都變成註解)
+    if (up) hl(up, '#FF6B6B', [1, 0], '漲停'); if (dn) hl(dn, '#1DD75B', [1, 0], '跌停');
+    R.forEach((r, i) => { const [, , , , o, hh, ll, c] = r[1], col = c >= o ? '#FF3B3B' : '#1DD75B'; g.strokeStyle = col; g.fillStyle = col; g.beginPath(); g.moveTo(x(i), y(hh)); g.lineTo(x(i), y(ll)); g.stroke();
       const t = Math.min(y(o), y(c)), hb = Math.max(1.5, Math.abs(y(o) - y(c))); g.fillRect(x(i) - cw * 0.35, t, cw * 0.7, hb);
-      for (const b of (r[1][9] || [])) if (b[2] >= 100){ const s = Math.min(14, 5 + b[2] / 60), yy = b[3] > 0 ? y(hh) - 6 : y(ll) + 6; g.fillStyle = b[3] > 0 ? 'rgba(214,39,40,.5)' : 'rgba(44,160,44,.5)'; g.beginPath();
+      for (const b of (r[1][9] || [])) if (b[2] >= 100){ const s = Math.min(14, 5 + b[2] / 60), yy = b[3] > 0 ? y(hh) - 6 : y(ll) + 6; g.fillStyle = b[3] > 0 ? 'rgba(255,59,59,.6)' : 'rgba(29,215,91,.6)'; g.beginPath();
         if (b[3] > 0){ g.moveTo(x(i), yy - s); g.lineTo(x(i) - s * .6, yy); g.lineTo(x(i) + s * .6, yy); } else { g.moveTo(x(i), yy + s); g.lineTo(x(i) - s * .6, yy); g.lineTo(x(i) + s * .6, yy); } g.fill(); } });
     if (K && K.length){   // 2026-12-03 使用者「Ka用 紅綠白虛線 kb金黃實線」:Kb 金黃實線;Ka 虛線、每段照那分鐘收盤比昨收:漲紅、跌綠、平盤白(白底看不到 → 用淺灰)—— 和主畫面 Ka 同一套上色
-      const pc = +S.prev || 0, kc = c => !(pc > 0) ? '#999' : c > pc + 1e-9 ? '#d62728' : c < pc - 1e-9 ? '#2ca02c' : '#aaa';
-      g.lineWidth = 1.8; g.strokeStyle = '#e8a200'; g.beginPath(); let on = false; K.forEach((k, i) => { const v = k[1]; if (!(v > 0)) { on = false; return; } on ? g.lineTo(x(i), y(v)) : g.moveTo(x(i), y(v)); on = true; }); g.stroke();
+      const pc = +S.prev || 0, kc = c => !(pc > 0) ? '#999' : c > pc + 1e-9 ? '#FF3B3B' : c < pc - 1e-9 ? '#1DD75B' : '#E6E6E6';
+      g.lineWidth = 1.8; g.strokeStyle = '#FFE14D'; g.beginPath(); let on = false; K.forEach((k, i) => { const v = k[1]; if (!(v > 0)) { on = false; return; } on ? g.lineTo(x(i), y(v)) : g.moveTo(x(i), y(v)); on = true; }); g.stroke();
       g.setLineDash([5, 3]); for (let i = 1; i < K.length; i++){ const v0 = K[i - 1][0], v1 = K[i][0]; if (!(v0 > 0 && v1 > 0)) continue; g.strokeStyle = kc(+R[i][1][7]); g.beginPath(); g.moveTo(x(i - 1), y(v0)); g.lineTo(x(i), y(v1)); g.stroke(); } g.setLineDash([]); g.lineWidth = 1;
       const kl = K[K.length - 1]; g.font = 'bold ' + FS(); g.textAlign = 'left'; let xx = L + 5;
-      for (const [lab, v, col] of [['Ka', kl[0], kc(+R[R.length - 1][1][7])], ['Kb', kl[1], '#e8a200']]) if (v > 0){ const t = lab + ' ' + f2(v); g.fillStyle = 'rgba(255,255,255,.85)'; g.fillRect(xx - 2, T + 2, g.measureText(t).width + 4, 17); g.fillStyle = col; g.fillText(t, xx, T + 15); xx += g.measureText(t).width + 12; }
+      for (const [lab, v, col] of [['Ka', kl[0], kc(+R[R.length - 1][1][7])], ['Kb', kl[1], '#FFE14D']]) if (v > 0){ const t = lab + ' ' + f2(v); g.fillStyle = 'rgba(0,0,0,.75)'; g.fillRect(xx - 2, T + 2, g.measureText(t).width + 4, 17); g.fillStyle = col; g.fillText(t, xx, T + 15); xx += g.measureText(t).width + 12; }
       g.font = FS(); }
-    g.fillStyle = '#444'; R.forEach((r, i) => { if (/[03]0$/.test(r[0])){ const tw = g.measureText(r[0]).width / 2, xx = Math.min(Math.max(x(i), L + tw), w - 4 - tw); g.textAlign = 'center'; g.fillText(r[0], xx, h - 5); } });   // 14:40 最右邊的 13:30 不再被切掉
+    g.fillStyle = '#bbb'; R.forEach((r, i) => { if (/[03]0$/.test(r[0])){ const tw = g.measureText(r[0]).width / 2, xx = Math.min(Math.max(x(i), L + tw), w - 4 - tw); g.textAlign = 'center'; g.fillText(r[0], xx, h - 5); } });   // 14:40 最右邊的 13:30 不再被切掉
   }
   function drawT(R0, nw, hgt){   // 近 3 分買賣傾斜:(主動買 − 主動賣) ÷ (主動買 + 主動賣),3 分滾動(用整天算,只畫最後 nw 分)
     const off = R0.length - nw, R = R0.slice(off); const [g, w, h] = canvasCtx($('svT'), hgt), L = 48, n = Math.max(R.length, 30), cw = (w - L - 4) / n, mid = h / 2;
     g.clearRect(0, 0, w, h);
-    if (R.length){ const k0 = Math.max(0, R.length - 10); g.fillStyle = '#fff3bf'; g.fillRect(L + k0 * cw, 3, (R.length - k0) * cw, h - 6); }   // 2026-12-03 使用者「最近10分鐘 用底色不同標示出來 可以對應下面」:最後 10 根(= 下面表格那 10 分鐘)淡黃底
-    g.strokeStyle = '#222'; g.strokeRect(L, 2, w - L - 4, h - 4); g.beginPath(); g.moveTo(L, mid); g.lineTo(w - 4, mid); g.stroke();
-    g.fillStyle = '#444'; g.font = FS(); g.textAlign = 'right'; g.fillText('買', L - 4, 16); g.fillText('賣', L - 4, h - 6); g.textAlign = 'left'; g.fillStyle = '#888'; g.fillText('近 3 分買賣傾斜', L + 4, 16);
+    if (R.length){ const k0 = Math.max(0, R.length - 10); g.fillStyle = 'rgba(255,225,77,.16)'; g.fillRect(L + k0 * cw, 3, (R.length - k0) * cw, h - 6); }   // 2026-12-03 使用者「最近10分鐘 用底色不同標示出來 可以對應下面」:最後 10 根(= 下面表格那 10 分鐘)淡黃底
+    g.strokeStyle = '#666'; g.strokeRect(L, 2, w - L - 4, h - 4); g.beginPath(); g.moveTo(L, mid); g.lineTo(w - 4, mid); g.stroke();
+    g.fillStyle = '#bbb'; g.font = FS(); g.textAlign = 'right'; g.fillText('買', L - 4, 16); g.fillText('賣', L - 4, h - 6); g.textAlign = 'left'; g.fillStyle = '#888'; g.fillText('近 3 分買賣傾斜', L + 4, 16);
     R.forEach((r, i) => { const a = R0.slice(Math.max(0, off + i - 2), off + i + 1), b = a.reduce((s, x) => s + x[1][0], 0), s = a.reduce((q, x) => q + x[1][1], 0), v = b + s ? (b - s) / (b + s) : 0;
-      g.fillStyle = v >= 0 ? '#d62728' : '#2ca02c'; const hh = Math.abs(v) * (mid - 6); g.fillRect(L + i * cw + cw * .15, v >= 0 ? mid - hh : mid, cw * .7, hh); });
+      g.fillStyle = v >= 0 ? '#FF3B3B' : '#1DD75B'; const hh = Math.abs(v) * (mid - 6); g.fillRect(L + i * cw + cw * .15, v >= 0 ? mid - hh : mid, cw * .7, hh); });
   }
   function status(R, sp){   // 判別式聊天 11:1x 建議規則(顯示用,未驗證);14:38 使用者:只看最近 60 分內的事件
     const out = [], n = R.length;
