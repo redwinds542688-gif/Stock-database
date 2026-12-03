@@ -1008,7 +1008,7 @@ class Bridge:
         """2026-12-03 使用者「在進場 / 當沖裡 點擊股票卡片 出現的是個股看盤」:逐筆壓成每分鐘彙總(和 1 分 K 同一個分鐘標法 hm_of)
            主動買 = 成交價 ≥ 委賣價、主動賣 = 成交價 ≤ 委買價(中間價不算);每檔每分鐘 [主動買張, 主動賣張, 大單買筆, 大單賣筆, 開, 高, 低, 收, 總張, [[秒, 價, 張, ±1]…]]"""
         if not (px > 0) or vol is None or vol <= 0: return
-        mm = hm_of(h, m); sd = 1 if ask > 0 and px >= ask - 1e-9 else -1 if bid > 0 and px <= bid + 1e-9 else 0
+        mm = hm_of(h, m); sd = 1 if ask <= 0 < bid else -1 if bid <= 0 < ask else 1 if ask > 0 and px >= ask - 1e-9 else -1 if bid > 0 and px <= bid + 1e-9 else 0   # 漲停鎖(沒有委賣)= 主動買、跌停鎖(沒有委買)= 主動賣
         lk = self.__dict__.setdefault("_tf_lk", threading.Lock())
         with lk:
             day = now_tw().strftime("%Y-%m-%d")

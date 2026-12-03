@@ -14,7 +14,7 @@ for r in csv.DictReader(open(f'{B}/ticks_yuanta/{day}.csv', encoding='utf-8', er
     if int(r.get('flag') or 0) > 3 or sn < 0 or not (px > 0) or vol <= 0: continue
     if sn <= seen.get(code, 0): continue
     seen[code] = sn
-    mm = hm(t); sd = 1 if ask > 0 and px >= ask - 1e-9 else -1 if bid > 0 and px <= bid + 1e-9 else 0
+    mm = hm(t); sd = 1 if ask <= 0 < bid else -1 if bid <= 0 < ask else 1 if ask > 0 and px >= ask - 1e-9 else -1 if bid > 0 and px <= bid + 1e-9 else 0
     a = M.setdefault(mm, {}).get(code)
     if a is None: a = M[mm][code] = [0, 0, 0, 0, px, px, px, px, 0, []]
     if sd > 0: a[0] += vol

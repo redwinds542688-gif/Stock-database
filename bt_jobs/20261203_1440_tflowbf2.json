@@ -1,0 +1,2 @@
+{"name": "tflowbf2", "branch": "main", "cwd": "backtest/tools", "timeout_min": 10,
+ "cmds": ["cd $HOME/bt/Stock-database && git pull -q origin main; python3 tools/probe/tflow_backfill.py /mnt/c/Yuanta/bridge 2026-12-03"]}
