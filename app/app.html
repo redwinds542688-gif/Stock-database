@@ -3007,7 +3007,7 @@ function render(list){
       <div class="px ${cls}"><span class="pxv">${s.close > 0 ? s.close.toFixed(s.close >= 1000 ? 1 : 2) : '—'}</span>${hintTag(s.code)}</div>   <!-- 2026-11-21 01:23 使用者「改」(顯示檢查:監控區成交價欄 6 字,千元股「1083.00」7 字被切成 1083.0):1000 元以上一跳 5 元、小數永遠 .00 → 不顯示小數 -->   <!-- 2026-11-02 沒有價(不在今天名單、報價還沒到)顯示 —,不顯示 0.00 -->
       <div></div>
       <div class="vol">${vol}</div>
-      <div class="unit">萬張</div>`;
+      <div class="unit">萬</div>`;   <!-- 2026-12-03 使用者「萬張 改成 萬 就好」 -->
     { const c_ = a.querySelector('.chg'), v_ = chgV(s.code, s.chg_pct); if (c_) c_.className = 'chg' + (v_ == null ? '' : v_ > 0 ? ' up' : v_ < 0 ? ' down' : ''); }
     bands.appendChild(a);
   });
