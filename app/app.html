@@ -1255,15 +1255,16 @@ try{ if (localStorage.getItem('mysh.rw') !== '20261130v'){ ['mysh.backfill', 'my
   .row .px .hn.h1{background:none;color:#FF3B3B!important;animation:xpBlink .8s steps(2, start) infinite} .row .px .hn.h2{background:none;color:#FF8A1F!important} .row .px .hn.h3{background:none;color:#FFD23F!important} .row .px .hn.h4{background:none;color:#1DD75B!important} .row .px .hn.h1,.row .px .hn.h2,.row .px .hn.h3,.row .px .hn.h4{font-size:.7em}   /* 2026-11-27 09:50 使用者「續抱 小心 反轉 快平 把這些原底色改成字色 而底色取消」→「好 改」:沒有底色,字放大一點 */   /* 2026-11-24 持倉提示:快平紅閃 / 反轉橙 / 小心黃 / 續抱綠(成交價下面;15:16 使用者「上下筆要對齊」:每列同一個位置、同寬,對準 5 位數價格的中間) */
   .row .vol{color:var(--dim);text-align:right}
   /* 2026-12-03 19:50 使用者「監控區 卡片內容重新排列」:一列 = 漲跌指針 2 | 股票名稱 10(超過切斷)| 漲跌 6(10.00%)| 成交價 6 | 成交量 5 | 萬張;共 33 格(字跟著縮成 30/33) */
-  #result .grid{--u3:calc(var(--u) * 30 / 36);--uf3:calc(var(--uf) * 30 / 36);grid-template-columns:calc(var(--u3) * 2) calc(var(--u3) * 10) calc(var(--u3) * 1) calc(var(--u3) * 6) calc(var(--u3) * 1) calc(var(--u3) * 6) calc(var(--u3) * 1) calc(var(--u3) * 5) calc(var(--u3) * 4);font-size:calc(var(--fs, calc(var(--u) / 0.6)) * 30 / 36)}   /* 指針2 名稱10 空1 漲跌6 空1 成交價6 空1 成交量5 萬張4 = 36 格,一個數字一格 */
+  #result .grid{--u3:calc(var(--u) * 30 / 36);--uf3:calc(var(--uf) * 30 / 36);grid-template-columns:calc(var(--u3) * 2) calc(var(--u3) * 10) calc(var(--u3) * 1) calc(var(--u3) * 6) calc(var(--u3) * 1) calc(var(--u3) * 6) calc(var(--u3) * 1) minmax(calc(var(--u3) * 5), 1fr) max-content;font-size:calc(var(--fs, calc(var(--u) / 0.6)) * 30 / 36)}   /* 指針2 名稱10 空1 漲跌6 空1 成交價6 空1 成交量5 萬張4 = 36 格,一個數字一格 */
   #result .row .nm, #result.rows8 .row .nm{font-size:calc(var(--uf3) * 1.98 * var(--rk, 1));overflow:hidden;text-overflow:clip;white-space:nowrap;text-align:left}
   #result .row .posline{display:none}
   #result .row .chg, #result .row .px, #result .row .vol{text-align:right;justify-self:stretch;font-size:var(--lnum, 1em);font-weight:200;letter-spacing:0;font-family:var(--sans);font-variant-numeric:tabular-nums}
   #result.rows8 .row .nm, #result .row .nm{font-size:var(--lnm, calc(var(--uf3) * 1.98))!important;font-weight:200}
   #result .row .unit{font-size:var(--lunit, calc(var(--uf3) * 1.35))!important;font-weight:200}
   #result .row .chg{color:#C9D1E0} #result .row .chg.up{color:#FF3B3B} #result .row .chg.down{color:#1DD75B}
-  #result .row .unit{font-family:var(--sans);font-size:calc(var(--uf3) * 1.35);color:var(--dim);text-align:left;padding-left:1px}   /* 成交量和萬張不留空(24.81萬張) */
+  #result .row .unit{font-family:var(--sans);font-size:calc(var(--uf3) * 1.35);color:var(--dim);text-align:left;padding:0 2px 0 1px}   /* 成交量和萬張不留空(24.81萬張) */
   #result .head div{font-size:calc(var(--uf3) * 1.4);text-align:right} #result .head .h-nm{text-align:left} #result .head .h-dot{text-align:left}
+  #result .head .lsrt[data-k="vol"]{padding-right:6px}
   #result .head .lsrt, #result .head .h-chg{display:flex;justify-content:flex-end;align-items:center;overflow:visible;white-space:nowrap}
   .row .unit{color:var(--faint);text-align:right;font-size:.8em;padding-right:2px;box-sizing:border-box}   /* 2026-10-27 10:00 右邊「萬」同樣留 2px,黃框壓不到 */
   .up{color:var(--up)} .down{color:var(--down)} .flat{color:var(--text)}
