@@ -616,6 +616,7 @@ export class Hub extends DurableObject {
   logDays() {
     return this.sql.exec("SELECT DISTINCT d FROM logs").toArray().map(r => r.d);
   }
+  ybarPutMany(d, rows, merge) { for (const [m, bars] of rows) this.ybarPut(d, m, bars, merge); return rows.length; }   // 2026-12-04 一次存一整天(名單外回補)
   ybarPut(d, m, bars, merge) {
     // 2026-10-25 使用者「新進榜的股票 要回溯五天抓k」:桌機補抓新進榜股票的前 5 天,推上來時 merge = 1 → 和那一分鐘原本的股票合併,不覆蓋別檔
     if (merge) { const old = this.sql.exec("SELECT bars FROM ybars WHERE d = ? AND m = ?", d, m).toArray(); if (old.length) { try { bars = Object.assign(JSON.parse(old[0].bars || "{}"), bars); } catch (e) {} } }
@@ -2093,6 +2094,13 @@ const HANDLER = {
         if (!env.YT_PUSH_KEY) return J({ error: "Worker 沒有設定 YT_PUSH_KEY 密鑰" }, 503);
         if (request.headers.get("X-Push-Key") !== env.YT_PUSH_KEY) return J({ error: "金鑰不對" }, 403);
         let b; try { b = await request.json(); } catch (e) { return J({ error: "JSON 格式錯誤" }, 400); }
+        // 2026-12-04 使用者「再找找有沒有其他吃額度的怪物」:名單外股票回補 5 天 1 分 K 原本一分鐘一個請求(一檔約 1,350 次)→ 可以一次送一整天 rows:[[HH:MM,{代號:[o,h,l,c,v]}],…](一個 Worker 請求、一個 Hub 請求)
+        if (b && /^\d{4}-\d{2}-\d{2}$/.test(b.d || "") && Array.isArray(b.rows)) {
+          const rows = b.rows.filter(r => Array.isArray(r) && /^\d{2}:\d{2}$/.test(r[0] || "") && r[1] && typeof r[1] === "object").slice(0, 400);
+          if (!rows.length) return J({ error: "rows 是空的" }, 400);
+          await hubOf(env).ybarPutMany(b.d, rows, !!b.merge);
+          return J({ ok: true, rows: rows.length });
+        }
         if (!b || !/^\d{4}-\d{2}-\d{2}$/.test(b.d || "") || !/^\d{2}:\d{2}$/.test(b.m || "") || typeof b.bars !== "object") return J({ error: "要有 d(YYYY-MM-DD)、m(HH:MM)、bars" }, 400);
         await hubOf(env).ybarPut(b.d, b.m, b.bars, !!b.merge);   // 一分鐘一列(晚到的成交整分鐘重送覆蓋);2026-10-24 起存 Hub,不用 KV 寫入額度
         return J({ ok: true, n: Object.keys(b.bars).length });

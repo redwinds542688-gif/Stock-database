@@ -1867,6 +1867,15 @@ class Bridge:
         if not CFG.get("PUSH_KEY") or not CFG.get("WORKER_URL"): return
         ok = n = 0
         for d, rows in sorted(got.items()):
+            # 2026-12-04 使用者「再找找有沒有其他吃額度的怪物」:原本一分鐘一個請求(一檔 5 天約 1,350 次 Cloudflare 請求)→ 一天一個請求(rows);雲端不認得(舊版 Worker)才退回一分鐘一筆
+            try:
+                body = json.dumps({"d": d, "rows": [[hm, {code: [o, h, l, c, v]}] for _, hm, o, h, l, c, v in rows], "merge": 1}).encode()
+                req = urllib.request.Request(CFG["WORKER_URL"].rstrip("/") + "/?ybars=push", data=body, method="POST",
+                                             headers={"Content-Type": "application/json", "X-Push-Key": CFG["PUSH_KEY"], "User-Agent": "yuanta-bridge"})
+                if json.loads(urllib.request.urlopen(req, timeout=30).read().decode()).get("rows") == len(rows):
+                    ok += len(rows); n += len(rows); continue
+            except Exception as e:
+                log(f"[名單外] {code} {d} 一次推整天失敗,改一分鐘一筆", e)
             for _, hm, o, h, l, c, v in rows:
                 n += 1
                 body = json.dumps({"d": d, "m": hm, "bars": {code: [o, h, l, c, v]}, "merge": 1}).encode()

@@ -5,6 +5,7 @@
   自己的 App 用 owner 鑰匙經 Worker 載入 judge.js;看盤版(viewer.html)沒有。交接先讀 交接說明.md。
   ★ 2026-11-03 20:01 使用者「現在所有圖完善 鎖定 不可修改」:K 線圖 / 指標二 / 乖離圖 / 壓力圖 / 漲跌圖 / 轉折圖(含價格刻度、十字線、資訊列、縮放、切換箭頭、線色)全部鎖定,使用者明確說「解鎖」或「改」才可以動;改別的功能也不可以影響到圖(交接說明.md 規矩 8)。
   變更紀錄(2026-10-29 搬家以後,只寫畫面 / 功能,規則細節寫在 Stock-logic):
+  · 2026-12-04 01:05 省 Cloudflare 額度:電腦中繼回補名單外股票 5 天 1 分 K 改一天一個請求(原一分鐘一個,一檔約 1,350 次 → 5 次);雲端 Worker 加收整天格式
   · 2026-12-04 01:04 省 Cloudflare 額度(使用者「再找找有沒有其他吃額度的怪物」):① 通知:推播連著改每 60 秒保險問一次(原 15 秒),推播斷了每 5 秒(原一分鐘約 39 次);② 報價:Android 背景服務那份網頁不再重複抓(bgTick 已抓),App 退到背景時畫面那份不抓;③ K 線 / 元大 K / 寬度補畫:App 在背景改 5 分鐘一次(回到畫面馬上補)
   · 2026-12-04 00:44 pool.json 改直接讀 GitHub(使用者「怎麼不放在不用額度的地方」):公開庫直接讀,不經 Worker、不吃 Cloudflare 額度、不帶鑰匙;GitHub 讀不到才退回 Worker
   · 2026-12-04 00:43 pool.json 重複讀徹底修好(使用者「這個要修好」):讀過的名單留在記憶體,重新篩選 / 名單外股票變動都不再上網;比對雲端名單兩次上網至少隔 60 秒。模擬開 App + 50 次觸發:修改前讀 21 次 → 現在 1 次
@@ -762,7 +763,7 @@ try{ if (localStorage.getItem('mysh.rw') !== '20261130v'){ ['mysh.backfill', 'my
   }catch(_){}
 }catch(e){} })();
 </script>
-  <meta name="app-build" content="202612040104">   <!-- 網頁版本戳(年月日時分);App 用它判斷下載的網頁是不是比內建的舊 -->
+  <meta name="app-build" content="202612040105">   <!-- 網頁版本戳(年月日時分);App 用它判斷下載的網頁是不是比內建的舊 -->
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="theme-color" content="#12151C">
 <meta name="apple-mobile-web-app-capable" content="yes">
