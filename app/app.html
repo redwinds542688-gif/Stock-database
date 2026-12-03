@@ -2680,8 +2680,8 @@ window.fmShow = fmShow;
       const vh = (b.volume || 0) / vmax * (VB - VT); g.fillRect(x - bw / 2, VB - vh, bw, vh); });
     const line = (arr, col, dash) => { g.strokeStyle = col; g.lineWidth = 1.2; g.setLineDash(dash || []); g.beginPath(); let st = false; arr.forEach((v, i) => { if (v == null) return; st ? g.lineTo(X(i), Y(v)) : g.moveTo(X(i), Y(v)); st = true; }); g.stroke(); g.setLineDash([]); g.lineWidth = 1; };
     const ma = k => bars.map((_, i) => i < k - 1 ? null : bars.slice(i - k + 1, i + 1).reduce((a, b) => a + b.close, 0) / k);
-    line(ma(10), '#ffd166'); line(ma(28), '#4fc3f7');
-    { let pv = 0, vv = 0; line(bars.map((b, i) => { if (i < split) return null; pv += b.close * (b.volume || 0); vv += (b.volume || 0); return vv ? pv / vv : null; }), '#c8a2ff', [4, 3]); }
+    line(ma(10), '#ffd166', [4, 3]); line(ma(28), '#4fc3f7');   // 2026-12-03 使用者「所有的圖 快線都是虛線 慢線都是實線」:Ka(10)虛線、Kb(28)實線
+    { let pv = 0, vv = 0; line(bars.map((b, i) => { if (i < split) return null; pv += b.close * (b.volume || 0); vv += (b.volume || 0); return vv ? pv / vv : null; }), '#c8a2ff'); }   // 均價(VWAP,整天累積 = 最慢)改實線
     // 2026-11-07 13:58 使用者「進場點 拖輸點 123點 都要明顯標示出來」:點上畫記號,文字標籤放在固定的列(拖輸最上、進場第二列、①②③ 價格區底下)
     //   標籤左右錯開不重疊,用細線連到那根 K
     g.font = '200 12px "Noto Sans TC",sans-serif';
