@@ -8165,6 +8165,7 @@ function savePool(list){
       base: BASE,
       live: SRC_LIVE,
       srcDate: SRC_DATE,
+      stamp: SRC_STAMP,   // 2026-12-03 名單版本(generated|elig_checked_at)也存,讀回快取後 poolWatch 才認得「沒換」
       list,
     }));
   } catch (e) { /* 存不了就算了,下次重新產生 */ }
@@ -8176,7 +8177,7 @@ function loadPool(){
     if (!d || d.day !== new Date().toDateString()) return null;   // 只認當日
     if (JSON.stringify(d.base) !== JSON.stringify(BASE)) return null;
     if (!d.live) return null;              // 舊快照存檔不重用,強迫重抓
-    SRC_LIVE = true; SRC_DATE = d.srcDate || '';
+    SRC_LIVE = true; SRC_DATE = d.srcDate || ''; SRC_STAMP = d.stamp || SRC_STAMP;
     return Array.isArray(d.list) && d.list.length ? d.list : null;
   } catch (e) { return null; }
 }
@@ -8217,7 +8218,7 @@ async function buildPool(){
   SRC_LIVE = false;
   // 2026-10-23 15:30 使用者(「凡可以用紀錄解決速度的問題 通通改為紀錄後讀取」):今天稍早已經抓過、存在本機的名單先直接用(不等雲端),
   //   1.5 秒後叫 poolWatch 去雲端比對一次,名單有換(換日 / 資格複檢)就自動重載;盤中名單本來就不會變
-  { const cached = loadPool();
+  { const cached = POOL_PRE ? null : loadPool();   // 2026-12-03 使用者「手機讀 pool.json 次數偏多(上午 1.4 萬次)」:poolWatch 抓到新名單(POOL_PRE)時不能又走本機快取 —— 原本走快取 → 又排 poolWatch → 又判定「換了」→ 每 1.5 秒讀一次 pool.json 的無限迴圈
     if (cached){ POOL = cached; SRC = cached; try{ POOL_WATCH.at = 0; setTimeout(() => { poolWatch().catch(() => {}); }, 1500); }catch(e){} return POOL; } }
   try{
     setStatus('讀取雲端資料…');
