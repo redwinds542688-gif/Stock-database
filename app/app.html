@@ -1267,7 +1267,9 @@ try{ if (localStorage.getItem('mysh.rw') !== '20261130v'){ ['mysh.backfill', 'my
   #result .row .rank svg:not(.pdial){width:calc(var(--u3) * 1.9);height:calc(var(--u3) * 1.9 * 24 / 28)} #result .row .rank svg.pdial{left:0;height:min(calc(var(--u3) * 3.2), calc(100% - 4px))}   /* 指針 / 輸贏錶放得進 2 格,不壓到名稱 */
   #result .row[data-side] .rank{position:relative;overflow:visible} #result .row[data-side] .rank::after{position:absolute;left:calc(var(--u3) * 1.55);top:2px;font-family:var(--sans);font-size:calc(var(--uf3) * 1.15);font-weight:700;line-height:1;z-index:2;border:1.5px solid currentColor;border-radius:3px;padding:1px 2px;background:#0F131B}   /* 2026-12-03 使用者「字框起來」 */
   #result .row[data-side="long"] .rank::after{content:'多';color:#FF3B3B} #result .row[data-side="short"] .rank::after{content:'空';color:#1DD75B}   /* 2026-12-03 使用者(截圖畫綠點)「在畫綠色那邊 顯示 多 或 空」:錶的右上角 */
-  #result .row .px .hn.h1, #result .row .px .hn.h2, #result .row .px .hn.h3, #result .row .px .hn.h4{background:rgba(170,140,255,.30)!important;font-weight:700}   /* 2026-12-03 使用者「照原本的畫法 淺紫底」:快平 / 反轉 / 小心 / 續抱 回到 11/24 的圓角小框,底色淺紫,字色照舊 */
+  #result .row .px .hn{display:none!important} #result .row .px{top:0!important}   /* 2026-12-03 19:13 持倉提示定案(交接紀錄):續抱 / 小心 / 反轉 / 快平 四個字取消 */
+  #result .row.hbreak{background:#c4a1ff!important;box-shadow:inset 0 0 0 2px #e9dcff;border-radius:8px}   /* 同上:持倉被往不利方向衝破支撐 / 壓力 → 整列淺紫底、字改深色;多空標籤、輸贏錶照舊;不閃 */
+  #result .row.hbreak .nm, #result .row.hbreak .chg, #result .row.hbreak .px:not(.lu):not(.ld), #result .row.hbreak .vol, #result .row.hbreak .unit{color:#151515!important}
   #result .head .lsrt[data-k="vol"]{padding-right:12px} #result .head .lsrt .srtA{flex:none}
   #result .head .lsrt, #result .head .h-chg{display:flex;justify-content:flex-end;align-items:center;overflow:visible;white-space:nowrap}
   .row .unit{color:var(--faint);text-align:right;font-size:.8em;padding-right:2px;box-sizing:border-box}   /* 2026-10-27 10:00 右邊「萬」同樣留 2px,黃框壓不到 */
