@@ -6636,10 +6636,10 @@ function initChart(){
     const loop = () => { draw(); requestAnimationFrame(loop); }; requestAnimationFrame(loop);
     window.pxAxisRedraw = () => { memo = ''; draw(); };
   }catch(e){}
-  maLine = chart.addLineSeries({priceScaleId:'left', color:CHART_THEME.ma, lineWidth:1,   // 2026-10-20 線用最細的;顏色逐根依「收盤對昨收」上色(drawBars)
+  maLine = chart.addLineSeries({priceScaleId:'left', color:CHART_THEME.ma, lineWidth:1, lineStyle:2 /* 2026-12-03 使用者「Ka用 紅綠白虛線 kb金黃實線」(主畫面 K 線圖也一樣):Ka 改虛線,顏色照舊逐根 紅 / 綠 / 白 */,   // 2026-10-20 線用最細的;顏色逐根依「收盤對昨收」上色(drawBars)
                                 priceLineVisible:false, lastValueVisible:false, autoscaleInfoProvider: kRange});   // 2026-10-23 22:25 使用者:「切換還是價格線會上縮 可以完全不動嗎」
   // 2026-10-21 使用者:「加一條 k24」:均價 24(收盤 24 根平均,藍色、最細),跨日連續算(和元大的均價 24 一樣,開盤就有值;均價 10 照舊每天重算)
-  ma24Line = chart.addLineSeries({autoscaleInfoProvider: kRange, priceScaleId:'left', color:'#FFE14D' /* 2026-10-29 00:37 使用者「顏色統一 黃虛線」:Kb 和乖離圖的 Kb(0 線)一樣黃色虛線(原藍 #19D3F5) */, lineWidth:1, lineStyle:2, priceLineVisible:false, lastValueVisible:false, crosshairMarkerVisible:true});   // 2026-10-23 21:50 使用者:「Kb改成藍色虛線」(lineStyle 2 = 虛線)   // 2026-10-23 16:30 使用者:「指標一跟三 也與指標二一致」:十字線上 Kb 也有圓點   // 2026-10-23 10:24 使用者:「三圖Kb改藍色」(10:05 曾改粉紅)
+  ma24Line = chart.addLineSeries({autoscaleInfoProvider: kRange, priceScaleId:'left', color:'#FFE14D' /* 2026-10-29 00:37 使用者「顏色統一 黃虛線」:Kb 和乖離圖的 Kb(0 線)一樣黃色虛線(原藍 #19D3F5) */, lineWidth:1, lineStyle:0 /* 2026-12-03 使用者「kb金黃實線」:Kb 改實線(原黃虛線) */, priceLineVisible:false, lastValueVisible:false, crosshairMarkerVisible:true});   // 2026-10-23 21:50 使用者:「Kb改成藍色虛線」(lineStyle 2 = 虛線)   // 2026-10-23 16:30 使用者:「指標一跟三 也與指標二一致」:十字線上 Kb 也有圓點   // 2026-10-23 10:24 使用者:「三圖Kb改藍色」(10:05 曾改粉紅)
   // 2026-10-22 漲跌圖:rfLine 只用來掛多空點(線本身透明;14:10 使用者「取消白線」),rfChain = 黃色虛線連多空點
   rfLine = chart.addLineSeries({autoscaleInfoProvider: kRange, priceScaleId:'left', color:'rgba(0,0,0,0)', lineWidth:1, priceLineVisible:false, lastValueVisible:false, crosshairMarkerVisible:false, visible: RF_MODE});
   rfChain = chart.addLineSeries({autoscaleInfoProvider: kRange, priceScaleId:'left', color:'#FFD23F', lineWidth:1.5, lineStyle:2, priceLineVisible:false, lastValueVisible:false, crosshairMarkerVisible:false, visible: RF_MODE});
@@ -9988,7 +9988,9 @@ try{ setTimeout(() => logicLoad(true), 0); setInterval(() => logicLoad(false), 6
     else { wn.className = 'warn'; wn.innerHTML = '<span class="gy">—</span>'; }
     lamp(R, flow, p, last, atU, atD);
     const [kh, th] = sizes();
-    if (n){ const RW = R.slice(-60); drawK(RW, hiD, sp, kh, up, dn); drawT(flow ? R : [], flow ? RW.length : 0, th); }   // 圖只畫最近 60 分;今高用整天
+    if (n){ const RW = R.slice(-60), C = (S.hc || []).slice(); let lc = C.length ? C[C.length - 1] : 0; const K = [];
+      for (const r of R){ const c = +r[1][7] || lc; lc = c; C.push(c); const m = k => C.length >= k ? C.slice(-k).reduce((a, v) => a + v, 0) / k : 0; K.push([m(10), m(28)]); }
+      drawK(RW, hiD, sp, kh, up, dn, K.slice(-RW.length)); drawT(flow ? R : [], flow ? RW.length : 0, th); }   // 圖只畫最近 60 分;今高用整天
     else { drawK([], 0, 0, kh, 0, 0); drawT([], 0, th); }
     status(flow ? R : [], sp);
   }
@@ -10011,12 +10013,12 @@ try{ setTimeout(() => logicLoad(true), 0); setInterval(() => logicLoad(false), 6
   }
   function canvasCtx(cv, h){ const dpr = window.devicePixelRatio || 1, w = cv.clientWidth || 360; cv.width = Math.round(w * dpr); cv.height = Math.round(h * dpr); cv.style.height = h + 'px'; const g = cv.getContext('2d'); g.setTransform(dpr, 0, 0, dpr, 0, 0); return [g, w, h]; }
   const FS = () => (window.innerWidth >= 900 ? 13 : 12) + 'px sans-serif';
-  function drawK(R, hi, sp, hgt, up, dn){
+  function drawK(R, hi, sp, hgt, up, dn, K){
     const [g, w, h] = canvasCtx($('svK'), hgt), L = 48, T = 8, B = 20, n = Math.max(R.length, 30), p = S.pos;
     g.clearRect(0, 0, w, h); g.strokeStyle = '#222'; g.lineWidth = 1; g.strokeRect(L, T, w - L - 4, h - T - B); if (!R.length) return;
     let lo = Math.min(...R.map(x => x[1][6])), top = Math.max(...R.map(x => x[1][5]));
     const inR = v => v > 0 && v >= lo - (top - lo) * 0.6 && v <= top + (top - lo) * 0.6;   // 線離太遠就不撐開刻度
-    for (const v of [hi, sp, p && p.tp, p && p.e]) if (inR(v)) { lo = Math.min(lo, v); top = Math.max(top, v); }
+    for (const v of [hi, sp, p && p.tp, p && p.e, ...((K || []).flat())]) if (inR(v)) { lo = Math.min(lo, v); top = Math.max(top, v); }
     const pad = (top - lo) * 0.06 || 1; lo -= pad; top += pad; const y = v => T + (top - v) / (top - lo) * (h - T - B), cw = (w - L - 4) / n, x = i => L + i * cw + cw / 2;
     g.fillStyle = '#444'; g.font = FS(); g.textAlign = 'right'; for (let k = 0; k <= 4; k++){ const v = lo + (top - lo) * k / 4; g.fillText(f2(v), L - 3, y(v) + 4); }
     const hl = (v, col, dash, lab) => { if (!(v > lo && v < top)) return; g.strokeStyle = col; g.setLineDash(dash); g.beginPath(); g.moveTo(L, y(v)); g.lineTo(w - 4, y(v)); g.stroke(); g.setLineDash([]); g.fillStyle = col; g.textAlign = 'right'; g.fillText(lab + ' ' + f2(v), w - 6, y(v) - 3); };
@@ -10026,6 +10028,13 @@ try{ setTimeout(() => logicLoad(true), 0); setInterval(() => logicLoad(false), 6
       const t = Math.min(y(o), y(c)), hb = Math.max(1.5, Math.abs(y(o) - y(c))); g.fillRect(x(i) - cw * 0.35, t, cw * 0.7, hb);
       for (const b of (r[1][9] || [])) if (b[2] >= 100){ const s = Math.min(14, 5 + b[2] / 60), yy = b[3] > 0 ? y(hh) - 6 : y(ll) + 6; g.fillStyle = b[3] > 0 ? 'rgba(214,39,40,.5)' : 'rgba(44,160,44,.5)'; g.beginPath();
         if (b[3] > 0){ g.moveTo(x(i), yy - s); g.lineTo(x(i) - s * .6, yy); g.lineTo(x(i) + s * .6, yy); } else { g.moveTo(x(i), yy + s); g.lineTo(x(i) - s * .6, yy); g.lineTo(x(i) + s * .6, yy); } g.fill(); } });
+    if (K && K.length){   // 2026-12-03 使用者「Ka用 紅綠白虛線 kb金黃實線」:Kb 金黃實線;Ka 虛線、每段照那分鐘收盤比昨收:漲紅、跌綠、平盤白(白底看不到 → 用淺灰)—— 和主畫面 Ka 同一套上色
+      const pc = +S.prev || 0, kc = c => !(pc > 0) ? '#999' : c > pc + 1e-9 ? '#d62728' : c < pc - 1e-9 ? '#2ca02c' : '#aaa';
+      g.lineWidth = 1.8; g.strokeStyle = '#e8a200'; g.beginPath(); let on = false; K.forEach((k, i) => { const v = k[1]; if (!(v > 0)) { on = false; return; } on ? g.lineTo(x(i), y(v)) : g.moveTo(x(i), y(v)); on = true; }); g.stroke();
+      g.setLineDash([5, 3]); for (let i = 1; i < K.length; i++){ const v0 = K[i - 1][0], v1 = K[i][0]; if (!(v0 > 0 && v1 > 0)) continue; g.strokeStyle = kc(+R[i][1][7]); g.beginPath(); g.moveTo(x(i - 1), y(v0)); g.lineTo(x(i), y(v1)); g.stroke(); } g.setLineDash([]); g.lineWidth = 1;
+      const kl = K[K.length - 1]; g.font = 'bold ' + FS(); g.textAlign = 'left'; let xx = L + 5;
+      for (const [lab, v, col] of [['Ka', kl[0], kc(+R[R.length - 1][1][7])], ['Kb', kl[1], '#e8a200']]) if (v > 0){ const t = lab + ' ' + f2(v); g.fillStyle = 'rgba(255,255,255,.85)'; g.fillRect(xx - 2, T + 2, g.measureText(t).width + 4, 17); g.fillStyle = col; g.fillText(t, xx, T + 15); xx += g.measureText(t).width + 12; }
+      g.font = FS(); }
     g.fillStyle = '#444'; R.forEach((r, i) => { if (/[03]0$/.test(r[0])){ const tw = g.measureText(r[0]).width / 2, xx = Math.min(Math.max(x(i), L + tw), w - 4 - tw); g.textAlign = 'center'; g.fillText(r[0], xx, h - 5); } });   // 14:40 最右邊的 13:30 不再被切掉
   }
   function drawT(R0, nw, hgt){   // 近 3 分買賣傾斜:(主動買 − 主動賣) ÷ (主動買 + 主動賣),3 分滾動(用整天算,只畫最後 nw 分)
@@ -10066,8 +10075,13 @@ try{ setTimeout(() => logicLoad(true), 0); setInterval(() => logicLoad(false), 6
       try{ fcAdd(code); }catch(e){} try{ fmToast(name + ' ' + (r.msg || '已送出強制平倉'), 3500); }catch(e){} $('svErr').textContent = '';
       setTimeout(() => { S.pos = posOf(S.code); realPos().then(draw); }, 4000); };
     kn.addEventListener('pointerup', end); kn.addEventListener('pointercancel', () => { dg = null; kn.style.transform = ''; bias.classList.remove('drag'); }); }
+  /* 2026-12-03 使用者「把ka跟KB畫出來」:Ka = 最近 10 根 1 分 K 收盤平均、Kb = 28 根(和主畫面 K 圖同一套,跨日:開盤前幾分鐘借昨天的 K);只畫線、不影響燈號 / 下單 */
+  async function histC(code){ try{ const H = typeof HINT !== 'undefined' && HINT.h.get(code); let b = H && H.b && H.b.length ? H.b : null;
+      if (!b && typeof loadMinuteBars === 'function') b = await loadMinuteBars(code, null, {noStore: true}) || [];
+      const t0 = Date.UTC(...(d => [+d.slice(0, 4), +d.slice(5, 7) - 1, +d.slice(8, 10)])(new Date(Date.now() + 8 * 3600000).toISOString())) / 1000 - 8 * 3600;   // 今天 00:00(台灣)
+      const c = (b || []).filter(x => x.time < t0 && +x.close > 0).slice(-27).map(x => +x.close); if (S.code === code){ S.hc = c; draw(); } }catch(e){} }
   window.openStockView = (code, name) => {
-    S.code = String(code); S.name = name || S.code; S.rows = []; S.spKeep = 0; S.last = ''; S.pos = posOf(code); S.prev = prevOf(code); S.real = undefined; realPos().then(draw);
+    S.code = String(code); S.name = name || S.code; S.rows = []; S.spKeep = 0; S.last = ''; S.pos = posOf(code); S.prev = prevOf(code); S.real = undefined; S.hc = []; realPos().then(draw); histC(S.code);
     $('svNm').textContent = `${S.name} ${S.code}`; $('sv').classList.add('on'); $('sv').scrollTop = 0; draw(); load();
     clearInterval(S.timer); S.timer = setInterval(() => { if ($('sv').classList.contains('on')){ S.pos = posOf(S.code); realPos().then(load); } }, 60000);
     try{ history.pushState({sv: 1}, ''); }catch(e){}
