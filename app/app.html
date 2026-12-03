@@ -5,6 +5,7 @@
   自己的 App 用 owner 鑰匙經 Worker 載入 judge.js;看盤版(viewer.html)沒有。交接先讀 交接說明.md。
   ★ 2026-11-03 20:01 使用者「現在所有圖完善 鎖定 不可修改」:K 線圖 / 指標二 / 乖離圖 / 壓力圖 / 漲跌圖 / 轉折圖(含價格刻度、十字線、資訊列、縮放、切換箭頭、線色)全部鎖定,使用者明確說「解鎖」或「改」才可以動;改別的功能也不可以影響到圖(交接說明.md 規矩 8)。
   變更紀錄(2026-10-29 搬家以後,只寫畫面 / 功能,規則細節寫在 Stock-logic):
+  · 2026-12-03 12:05 進場卡:第四張下面的縫從 3~6px 改 1~4px;最後一次縮標題列後標題列高變了、或捲動時標題列換日期 / 資金變高變矮 → 卡片列高照最後的標題列重排(原本差幾 px,每輪重畫不一樣 → 上下抖)(使用者「卡片會上下抖動 第四張卡片下面的縫隙太大」)
   · 2026-12-02 13:38 引擎:超額(沒下單)那筆的平倉通知也標「· 未進場」;進場通知等中繼 3 秒沒結果先推的,背景再等 90 秒,中繼說沒進場 → 這筆平倉通知也標「未進場」(使用者「都改 有真的進 才有出」)
   · 2026-12-02 13:28 雲端:中繼沒進場的那筆(進場卡「未進場」、平倉卡「· 未進場」),看盤版 / 試用 / 免費的 App 和推播整筆不給(原本改回進場、一進一出照看);電腦程式(夥伴 / 家人中繼、引擎)讀的照舊(使用者「沒進場 就不用出場通知」→「改」)
   · 2026-12-02 13:26 電腦引擎:中繼沒進場的那筆(判別式 + 代碼 + 訊號那根),之後的平倉通知內容加「· 未進場」→ 自己的 App 不跳不響、進場欄不顯示;看盤版 / 夥伴由 Worker 拿掉照常看虛擬一進一出;引擎重開從雲端的「未進場」卡接回(使用者「既然沒進場 哪來出場」→「修正 改」)
@@ -708,7 +709,7 @@ try{ if (localStorage.getItem('mysh.rw') !== '20261130v'){ ['mysh.backfill', 'my
   }catch(_){}
 }catch(e){} })();
 </script>
-  <meta name="app-build" content="202612022345">   <!-- 網頁版本戳(年月日時分);App 用它判斷下載的網頁是不是比內建的舊 -->
+  <meta name="app-build" content="202612031209">   <!-- 網頁版本戳(年月日時分);App 用它判斷下載的網頁是不是比內建的舊 -->
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="theme-color" content="#12151C">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -9596,9 +9597,9 @@ window.bgTick = bgTick; window.BG = BG;
         const hd = box.querySelector('.hd'), hdH = hd ? hd.offsetHeight : 0;   // 2026-10-27 07:35 4px 空隙已併進標題 padding
         // 2026-10-27 11:20 使用者(截圖:「世紀下面的網紋是什麼」= 第 4 則卡片的上緣從剩下的幾 px 露出來):先把底邊還原再量,
         //   三列分不盡的餘數(含原本多扣的 3px)用通知欄自己的底邊吃掉,標題 + 3 列剛好填滿,下一則不會露出一條
-        box.style.bottom = ''; const H0 = box.clientHeight;
+        box.style.bottom = '1px'; const H0 = box.clientHeight; box.__hdH = hdH;   // 2026-12-03 12:05 使用者「卡片會上下抖動 第四張卡片下面的縫隙太大」:底邊從 3px 改 1px 起算(縫只剩 1~4px);記下這次用的標題列高,標題列之後又變高 / 變矮就重排(見 fitAll 尾)
         const rowH = Math.floor((H0 - hdH) / 4);   // 2026-11-19 02:01 使用者「通知欄 三筆改四筆」→「改 不要切到」(進場卡也是 4 張)
-        if (rowH > 20){ const rem = H0 - hdH - rowH * 4; if (rem > 0) box.style.bottom = (3 + rem) + 'px'; }   // 2026-10-27 08:05 使用者:「訊息 通知欄 分四列 文字最大化」→ 標題列 + 3 列 = 四列(原本五列);列變高,字級跟著放大
+        if (rowH > 20){ const rem = H0 - hdH - rowH * 4; if (rem > 0) box.style.bottom = (1 + rem) + 'px'; }   // 2026-10-27 08:05 使用者:「訊息 通知欄 分四列 文字最大化」→ 標題列 + 3 列 = 四列(原本五列);列變高,字級跟著放大
         if (rowH > 20){
           box.classList.add('snap'); box.style.scrollPaddingTop = hdH + 'px';
           const cards = box.querySelectorAll('.card'), seps = box.querySelectorAll('.dsep');
@@ -9660,9 +9661,10 @@ window.bgTick = bgTick; window.BG = BG;
     //   資金框 / 元大(虛擬)框一律放在日期格右邊固定距離(14px),數字只在右邊剩下的空間裡靠右,怎麼變都不會推動框
     const alignKey = () => { try{ const h = box.querySelector('.hd'), w = h && h.querySelector('.dwh'), k = h && h.querySelector('.cash .rlb, .vbtn'); if (!w || !k) return;
         k.style.marginLeft = '0px'; const x = w.getBoundingClientRect().right + 14 - k.getBoundingClientRect().left; k.style.marginLeft = Math.round(x) + 'px'; }catch(e){} };
-    let fitAll = () => { fit(); fitHd(); alignM30(); fitHdShrink(); alignM30(); fit(); fitHd(); alignM30(); fitHdShrink(); alignM30(); alignKey();   /* 2026-11-03 22:45 使用者「只是稍微變大」(影片 13928:換到進場 0.33 秒後卡片字放大一點):卡片列高 = (通知欄高 − 標題列高) ÷ 3,第一次量時標題列還沒縮到最終大小、比較高 → 卡片字偏小,0.3 秒後重量才放大。改成標題列定好後馬上再量一次卡片,第一次畫出來就是最終大小 */ try{ if (box.__fitL) box.__fitL(); }catch(e){} if (window.NL_GOTO) scrollToDay(window.NL_GOTO); };
+    let fitAll = () => { fit(); fitHd(); alignM30(); fitHdShrink(); alignM30(); fit(); fitHd(); alignM30(); fitHdShrink(); alignM30(); { const h_ = box.querySelector('.hd'); if (h_ && box.__hdH != null && h_.offsetHeight !== box.__hdH) fit(); } alignKey();   /* 2026-12-03 12:05 最後一次縮標題列後標題列高變了 → 卡片列高照最後的標題列高再排一次(原本差幾 px:第四張下面多一條縫、下一輪重畫又不一樣 → 上下抖) */   /* 2026-11-03 22:45 使用者「只是稍微變大」(影片 13928:換到進場 0.33 秒後卡片字放大一點):卡片列高 = (通知欄高 − 標題列高) ÷ 3,第一次量時標題列還沒縮到最終大小、比較高 → 卡片字偏小,0.3 秒後重量才放大。改成標題列定好後馬上再量一次卡片,第一次畫出來就是最終大小 */ try{ if (box.__fitL) box.__fitL(); }catch(e){} if (window.NL_GOTO) scrollToDay(window.NL_GOTO); };
     { const fa0 = fitAll; const e845 = () => { try{ const e = box.querySelector('.e845'); if (e){ const h = box.querySelector('.hd'); const mh = Math.max(80, box.clientHeight - (h ? h.offsetHeight : 0) - 2) + 'px'; if (e.style.minHeight !== mh){ e.style.minHeight = mh; if (window.NL_TOPDAY === e.dataset.day) box.scrollTop = 0; } }   /* 撐高後瀏覽器的捲動錨點會把畫面往下推到 11/05 → 看的是今天就拉回最上面 */ }catch(e){} };   // 08:45 空白那塊撐滿一整個通知欄高,前一天要往下捲 / 轉滾輪才看得到
       fitAll = () => { fa0(); e845(); }; }
+    try{ const h_ = box.querySelector('.hd'); if (h_ && window.ResizeObserver && !h_.__roF){ h_.__roF = new ResizeObserver(() => { if (box.__roR) return; box.__roR = requestAnimationFrame(() => { box.__roR = 0; try{ if ((!window.NL_VIEW || window.NL_VIEW === 'msg') && box.__hdH != null && h_.isConnected && h_.offsetHeight !== box.__hdH) fit(); }catch(e){} }); }); h_.__roF.observe(h_); } }catch(e){}   /* 2026-12-03 12:05 捲動時標題列換日期 / 資金數字,標題列高變了 → 卡片列高跟著重排(不然卡片和標題列對不齊、上下抖) */
     fitAll(); try{ if (document.fonts && document.fonts.ready && document.fonts.status !== 'loaded') document.fonts.ready.then(fitAll); }catch(e){} setTimeout(fitAll, 300);   /* 2026-11-28 字型早就載好時不用馬上再排一次(原本每次切分頁都整套多量一遍) */ setTimeout(() => { window.NL_GOTO = null; }, 400);
     const prev = el('nlPrev'), next = el('nlNext');
     { const pn = box.querySelector('.hd .pnl'); if (pn) pn.onclick = () => { window.NL_SHOW30 = !window.NL_SHOW30; render(true); }; }
