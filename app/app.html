@@ -1265,6 +1265,8 @@ try{ if (localStorage.getItem('mysh.rw') !== '20261130v'){ ['mysh.backfill', 'my
   #result .row .unit{font-family:var(--sans);font-size:calc(var(--uf3) * 1.35);color:var(--dim);text-align:left;padding:0 2px 0 1px}   /* 成交量和萬張不留空(24.81萬張) */
   #result .head div{font-size:calc(var(--uf3) * 1.4);text-align:right} #result .head .h-nm{text-align:left} #result .head .h-dot{text-align:left}
   #result .row .rank svg:not(.pdial){width:calc(var(--u3) * 1.9);height:calc(var(--u3) * 1.9 * 24 / 28)} #result .row .rank svg.pdial{left:0;height:min(calc(var(--u3) * 3.2), calc(100% - 4px))}   /* 指針 / 輸贏錶放得進 2 格,不壓到名稱 */
+  #result .row[data-side] .rank{position:relative;overflow:visible} #result .row[data-side] .rank::after{position:absolute;left:calc(var(--u3) * 1.55);top:2px;font-family:var(--sans);font-size:calc(var(--uf3) * 1.25);font-weight:700;line-height:1;z-index:2}
+  #result .row[data-side="long"] .rank::after{content:'多';color:#FF3B3B} #result .row[data-side="short"] .rank::after{content:'空';color:#1DD75B}   /* 2026-12-03 使用者(截圖畫綠點)「在畫綠色那邊 顯示 多 或 空」:錶的右上角 */
   #result .head .lsrt[data-k="vol"]{padding-right:12px} #result .head .lsrt .srtA{flex:none}
   #result .head .lsrt, #result .head .h-chg{display:flex;justify-content:flex-end;align-items:center;overflow:visible;white-space:nowrap}
   .row .unit{color:var(--faint);text-align:right;font-size:.8em;padding-right:2px;box-sizing:border-box}   /* 2026-10-27 10:00 右邊「萬」同樣留 2px,黃框壓不到 */
@@ -5193,8 +5195,7 @@ function pnlDial(pl, side){   // 2026-11-27 半邊錶面(viewBox 0 0 30 48):軸�
   const D = 9, a = Math.max(-90, Math.min(90, pl * D)) * Math.PI / 180, cx = 4, cy = 24, L = 19.5, b = 1.8, f = v => v.toFixed(2);
   const col = pl > 0 ? '#FF3B3B' : '#1DD75B', ux = Math.cos(a), uy = -Math.sin(a), px = -uy, py = ux, tx = cx - 2.6 * ux, ty = cy - 2.6 * uy;
   let tk = ''; for (const q of [-8, -6, -4, -2, 0, 2, 4, 6, 8]){ const t = q * D * Math.PI / 180, r1 = q === 0 ? 16 : 18.5; tk += `<line x1="${f(cx + r1 * Math.cos(t))}" y1="${f(cy - r1 * Math.sin(t))}" x2="${f(cx + 21.3 * Math.cos(t))}" y2="${f(cy - 21.3 * Math.sin(t))}" stroke="#8C96AB" stroke-width="${q === 0 ? 1.6 : 1}"/>`; }
-  // 2026-12-03 使用者「輸贏指針裡面顯示 多 或 空」:錶面裡寫「多」(紅)/「空」(綠),指針壓在字上面
-  const sd = side === 'long' ? `<text x="14.5" y="31.5" font-size="19" font-weight="700" text-anchor="middle" fill="#FF6B6B" style="font-family:var(--sans)">多</text>` : side === 'short' ? `<text x="14.5" y="31.5" font-size="19" font-weight="700" text-anchor="middle" fill="#2EE59D" style="font-family:var(--sans)">空</text>` : '';
+  const sd = '';   // 2026-12-03 「多 / 空」改寫在錶的右上角(見 #result .row[data-side] .rank::after)
   return `<path d="M${cx} 0.8 A23.2 23.2 0 0 1 ${cx} 47.2" fill="none" stroke="${col}" stroke-width="2"/>` + tk + sd
     + `<polygon points="${f(tx + px * b)},${f(ty + py * b)} ${f(cx + L * ux)},${f(cy + L * uy)} ${f(tx - px * b)},${f(ty - py * b)}" fill="${col}"/><circle cx="${cx}" cy="${cy}" r="2.8" fill="${col}"/>`;
 }
@@ -5210,8 +5211,9 @@ function rowNeedle(row, r){
     // 2026-11-27 00:33 使用者「改」(選 B + 金黃色指針):做多中 / 做空中的輸贏指針改成半邊錶面 —— 上半紅、下半綠,只亮目前那一半(另一半變暗)、弧形外框賺紅賠綠;
     //   扣費後淨賺 > 0 才算贏;每 1% 轉 9°、±10% 到頂 / 底;每 2% 一個刻度;金黃色指針由粗到細(原 2026-11-11 外框樣式)
     if (nd.__orig == null){ nd.__orig = nd.innerHTML; nd.__vb = nd.getAttribute('viewBox'); }
-    nd.setAttribute('viewBox', '0 0 30 48'); nd.innerHTML = pnlDial(pl, op.side); nd.classList.remove('pinv', 'plose'); nd.classList.add('pdial'); nd.style.color = ''; return;
+    if (row.dataset.side !== op.side) row.dataset.side = op.side; nd.setAttribute('viewBox', '0 0 30 48'); nd.innerHTML = pnlDial(pl, op.side); nd.classList.remove('pinv', 'plose'); nd.classList.add('pdial'); nd.style.color = ''; return;
   }
+  if (row.dataset.side) delete row.dataset.side;
   if (nd.__p === r.chgPct) return; nd.__p = r.chgPct; nd.classList.remove('pinv', 'plose', 'pdial');
   if (nd.__orig != null){ nd.innerHTML = nd.__orig; if (nd.__vb) nd.setAttribute('viewBox', nd.__vb); nd.__orig = null; }   // 2026-11-27 平倉了 → 換回原本的漲跌指針
   needleSet(nd, r.chgPct);
