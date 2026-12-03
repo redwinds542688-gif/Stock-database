@@ -9894,7 +9894,7 @@ try{ setTimeout(() => logicLoad(true), 0); setInterval(() => logicLoad(false), 6
 <script>
 (() => {
   const $ = id => document.getElementById(id);
-  const S = { code: '', name: '', rows: [], last: '', timer: 0, pos: null, prev: 0 };
+  const S = { code: '', name: '', rows: [], last: '', timer: 0, pos: null, prev: 0, real: undefined };   // real:元大實際部位(undefined = 還沒問到 / 問不到 → 用通知卡判斷)
   const today = () => new Date(Date.now() + 8 * 3600000).toISOString().slice(0, 10);
   const tick = p => p < 10 ? 0.01 : p < 50 ? 0.05 : p < 100 ? 0.1 : p < 500 ? 0.5 : p < 1000 ? 1 : 5;
   const limUp = y => { const r = y * 1.1, t = tick(r); return Math.round(Math.floor(r / t + 1e-6) * t * 100) / 100; };   // 台股漲停 = 昨收 × 1.1 往下取到檔位
@@ -9914,6 +9914,13 @@ try{ setTimeout(() => logicLoad(true), 0); setInterval(() => logicLoad(false), 6
   function liveOf(code){ try{ return (typeof LIVE !== 'undefined' && LIVE.get(String(code))) || null; }catch(e){ return null; } }
   function liveRows(code){   // 沒有逐筆彙總時,用手機自組的 1 分 K(LIVE_BARS)畫 K,買賣量當 0
     try{ const B = (typeof LIVE_BARS !== 'undefined' && LIVE_BARS.get(String(code))) || []; return B.map(b => [String(b.time).slice(-5), [0, 0, 0, 0, +b.open, +b.high, +b.low, +b.close, +(b.volume || 0), []]]); }catch(e){ return []; } }
+  async function realPos(){   // 元大實際部位(和拖輸通知同一個 ?trade=pos);拿到就用它的方向 / 張數 / 成本
+    try{ const api = typeof fmApi === 'function' ? fmApi() : ''; if (!api) return; const r = await fetch(api + 'pos&_=' + Date.now(), {cache: 'no-store', signal: AbortSignal.timeout(8000)}); const j = await r.json();
+      if (!j || !j.ok) return; const q = (j.pos || []).find(x => String(x.code) === S.code && +x.qty > 0);
+      S.real = q ? {side: +q.dir || 1, e: +q.entry || 0, lots: +q.qty} : null;
+      if (q){ const c = S.pos || {}; S.pos = {side: S.real.side, e: S.real.e || c.e || 0, lots: S.real.lots, tp: c.side === S.real.side ? c.tp : 0, sl: c.side === S.real.side ? c.sl : 0}; }
+      else if (S.pos) S.pos = null;   // 元大沒有部位 → 不顯示持倉、不給拖
+    }catch(e){} }
   async function load(){
     try{ const base = (typeof BASE !== 'undefined' && BASE.liveUrl || '').replace(/\/$/, ''); if (!base) { $('svMsg').textContent = '沒有雲端網址'; return; }
       const r = await fetch(`${base}/?tflow=get&code=${S.code}&d=today&since=${S.last}&_=${Date.now()}`, {cache: 'no-store'}); const j = await r.json();
@@ -9941,7 +9948,7 @@ try{ setTimeout(() => logicLoad(true), 0); setInterval(() => logicLoad(false), 6
     $('svBigL').innerHTML = bigs.slice(-60).reverse().map(([m, b]) => `<div>${m} ${f2(b[1])} ${b[2]} 張 ${b[3] > 0 ? '<span class="up">買▲</span>' : '<span class="dn">賣▼</span>'}</div>`).join('');
     const sp = flow && n ? support(R, last) : 0;
     // 偏買偏賣大框 / 警示:14:38 漲停鎖住 / 打開、跌停鎖住 / 打開優先
-    const bias = $('svBias'), bt = $('svBiasT'), hasP = !!(p && p.e) && !window.VIEWER, kx = (hasP ? ' has' : '') + (bias.classList.contains('drag') ? ' drag' : '') + (bias.classList.contains('sending') ? ' sending' : '');
+    const bias = $('svBias'), bt = $('svBiasT'), hasP = !window.VIEWER && (S.real !== undefined ? !!S.real : !!(p && p.e)),   /* 2026-12-03 使用者「如果手中沒有部位 沒有拖曳」:有問到元大實際部位就以它為準 */ kx = (hasP ? ' has' : '') + (bias.classList.contains('drag') ? ' drag' : '') + (bias.classList.contains('sending') ? ' sending' : '');
     if (atU){ bias.className = 'bias lu' + kx; bt.textContent = '🔒 漲停鎖住'; }
     else if (atD){ bias.className = 'bias ld' + kx; bt.textContent = '🔒 跌停鎖住'; }
     else if (!n || !flow){ bias.className = 'bias' + kx; bt.textContent = !n ? '—' : '沒有逐筆資料'; }
@@ -10012,12 +10019,12 @@ try{ setTimeout(() => logicLoad(true), 0); setInterval(() => logicLoad(false), 6
       busy = false; bias.classList.remove('sending'); draw();
       if (!r || !r.ok){ $('svErr').textContent = (r && r.msg) || '沒有送出'; return; }
       try{ fcAdd(code); }catch(e){} try{ fmToast(name + ' ' + (r.msg || '已送出強制平倉'), 3500); }catch(e){} $('svErr').textContent = '';
-      setTimeout(() => { S.pos = posOf(S.code); draw(); }, 4000); };
+      setTimeout(() => { S.pos = posOf(S.code); realPos().then(draw); }, 4000); };
     kn.addEventListener('pointerup', end); kn.addEventListener('pointercancel', () => { dg = null; kn.style.transform = ''; bias.classList.remove('drag'); }); }
   window.openStockView = (code, name) => {
-    S.code = String(code); S.name = name || S.code; S.rows = []; S.last = ''; S.pos = posOf(code); S.prev = prevOf(code);
+    S.code = String(code); S.name = name || S.code; S.rows = []; S.last = ''; S.pos = posOf(code); S.prev = prevOf(code); S.real = undefined; realPos().then(draw);
     $('svNm').textContent = `${S.name} ${S.code}`; $('svBig').classList.remove('open'); $('sv').classList.add('on'); $('sv').scrollTop = 0; draw(); load();
-    clearInterval(S.timer); S.timer = setInterval(() => { if ($('sv').classList.contains('on')){ S.pos = posOf(S.code); load(); } }, 60000);
+    clearInterval(S.timer); S.timer = setInterval(() => { if ($('sv').classList.contains('on')){ S.pos = posOf(S.code); realPos().then(load); } }, 60000);
     try{ history.pushState({sv: 1}, ''); }catch(e){}
   };
   const close = () => { $('sv').classList.remove('on'); clearInterval(S.timer); };
