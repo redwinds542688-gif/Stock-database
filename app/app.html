@@ -5,6 +5,7 @@
   自己的 App 用 owner 鑰匙經 Worker 載入 judge.js;看盤版(viewer.html)沒有。交接先讀 交接說明.md。
   ★ 2026-11-03 20:01 使用者「現在所有圖完善 鎖定 不可修改」:K 線圖 / 指標二 / 乖離圖 / 壓力圖 / 漲跌圖 / 轉折圖(含價格刻度、十字線、資訊列、縮放、切換箭頭、線色)全部鎖定,使用者明確說「解鎖」或「改」才可以動;改別的功能也不可以影響到圖(交接說明.md 規矩 8)。
   變更紀錄(2026-10-29 搬家以後,只寫畫面 / 功能,規則細節寫在 Stock-logic):
+  · 2026-12-04 00:14 大盤漲跌幅顏色(使用者「大盤漲跌幅 用黃色顯示 +-改成一樣箭頭 紅跟綠」):數字黃色,+/- 改 ▲ 紅 / ▼ 綠
   · 2026-12-04 00:11 大盤寬度顏色(使用者「72.34% 用藍色顯示 上下箭頭一樣紅跟綠」):數字一律藍色,▲ 紅 / ▼ 綠
   · 2026-12-04 00:09 大盤寬度(使用者「大盤寬度呢」):過半夜換日後寬度被藏起來 → 盤外改顯示最近一個交易日的寬度,沒抓過就往前找
   · 2026-12-03 23:57 使用者「虛擬改成35000」:虛擬停進 2.5 萬 → 3.5 萬(500 萬 / 每筆 25 萬 / 3.5 萬停進 / 5 萬全平)
@@ -734,7 +735,7 @@ try{ if (localStorage.getItem('mysh.rw') !== '20261130v'){ ['mysh.backfill', 'my
   }catch(_){}
 }catch(e){} })();
 </script>
-  <meta name="app-build" content="202612040011">   <!-- 網頁版本戳(年月日時分);App 用它判斷下載的網頁是不是比內建的舊 -->
+  <meta name="app-build" content="202612040014">   <!-- 網頁版本戳(年月日時分);App 用它判斷下載的網頁是不是比內建的舊 -->
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="theme-color" content="#12151C">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -4771,7 +4772,9 @@ function brBadge(){ try{ const el = document.getElementById('listBr'); if (!el) 
   { const tx = document.getElementById('hNmTx'); if (tx && tx.textContent !== '大盤') tx.textContent = '大盤'; }
   const fp = (typeof IDX !== 'undefined' && IDX.pct != null && isFinite(IDX.pct)) ? IDX.pct : null;   // 大盤(加權指數)漲跌幅,和左邊大盤指針同一個數
   const fs = fp == null ? '—' : `${fp > 0 ? '+' : ''}${fp.toFixed(2)}%`, fc = fp == null ? '#8C96AB' : fp > 0 ? '#FF3B3B' : fp < 0 ? '#1DD75B' : '#E6EAF2';
-  const h_ = `<span class="brl"><b style="color:${fc}">${fs}</b></span>`;
+  /* 2026-12-04 使用者「大盤漲跌幅 用黃色顯示 +-改成一樣箭頭 紅跟綠」:數字黃色、不帶正負號,前面 ▲ 紅(漲)/ ▼ 綠(跌),平盤不放 */
+  const ia = fp == null || fp === 0 ? '' : `<i style="font-style:normal;color:${fp > 0 ? '#FF3B3B' : '#1DD75B'}">${fp > 0 ? '▲' : '▼'}</i>`;
+  const h_ = `<span class="brl"><b>${ia}<i style="font-style:normal;color:${fp == null ? fc : '#FFD34D'}">${fp == null ? fs : Math.abs(fp).toFixed(2) + '%'}</i></b></span>`;
   if (el.innerHTML !== h_) el.innerHTML = h_; el.style.color = ''; el.classList.add('br2');
   if (ses) txbPoll();
   const a = BREADTH.arr, ok = a && a.length && (BREADTH.d === todayTW() || !ses);   /* 2026-12-04 00:08 使用者「大盤寬度呢」:過了半夜 todayTW 換成新的一天、寬度還是前一天 → 整個藏起來。盤外改顯示最近一個有資料的交易日 */
