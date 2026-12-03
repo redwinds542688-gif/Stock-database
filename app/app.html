@@ -9843,40 +9843,43 @@ try{ setTimeout(() => logicLoad(true), 0); setInterval(() => logicLoad(false), 6
   padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);box-sizing:border-box}
 #sv.on{display:block}
 /* 2026-12-03 14:33 使用者「自動適應 手機 電腦 平板 蘋果」:< 600 單欄;600~900 單欄放寬;≥ 900 兩欄(左 K 圖 + 傾斜條,右 摘要 / 狀態 / 警示 / 大單展開)。每一塊固定高度(14:2x「格式 表格位置 都要固定」) */
-#sv .w{max-width:560px;margin:0 auto;padding:10px 14px 40px;display:grid;grid-template-columns:1fr;grid-template-areas:"hd" "bias" "kc" "st" "warn" "big" "msg";column-gap:20px}
+#sv .w{max-width:560px;margin:0 auto;padding:6px 12px 4px;display:grid;grid-template-columns:1fr;grid-template-areas:"hd" "bias" "kc" "st" "warn" "big" "msg";column-gap:20px}
 @media (min-width:600px){ #sv .w{max-width:none;width:100%;box-sizing:border-box} }
-@media (min-width:900px){ #sv .w{grid-template-columns:minmax(0,1.6fr) minmax(320px,1fr);grid-template-areas:"kc hd" "kc bias" "kc st" "kc warn" "kc big" "msg msg";align-content:start} #sv .big .ls{display:block!important;max-height:none} #sv .big .hd .gy{display:none} }
+@media (min-width:900px){ #sv .w{grid-template-columns:minmax(0,1.6fr) minmax(320px,1fr);grid-template-areas:"kc hd" "kc bias" "kc st" "kc warn" "kc big" "msg msg";grid-template-rows:max-content max-content max-content max-content 1fr max-content;align-content:start} #sv .big{align-self:start} }
 #sv .hdx{grid-area:hd} #sv .bias{grid-area:bias} #sv .kc{grid-area:kc} #sv .stw{grid-area:st} #sv .warn{grid-area:warn} #sv .big{grid-area:big} #sv .msg{grid-area:msg}
-#sv .top{display:flex;align-items:center;gap:8px;height:46px;overflow:hidden}
+#sv .top{display:flex;align-items:center;gap:8px;height:42px;overflow:hidden}
 #sv .bk{font-size:24px;border:0;background:none;padding:4px 8px 4px 0;color:#555}
 #sv .nm{font-size:25px;font-weight:700;flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #sv .px{font-size:29px;font-weight:700;padding:0 6px;border-radius:6px;height:40px;line-height:40px;box-sizing:border-box}
-#sv .r2{display:flex;justify-content:space-between;margin-top:4px;font-size:17px;height:26px;line-height:26px}
+#sv .r2{display:flex;justify-content:space-between;margin-top:2px;font-size:17px;height:26px;line-height:26px}
 #sv .r2 .cg{padding:0 6px;border-radius:6px;display:inline-block;height:24px;line-height:24px}
-#sv .tpsl{color:#666;font-size:16px;margin-top:4px;height:22px;line-height:22px}
+#sv .tpsl{color:#666;font-size:16px;margin-top:0;height:22px;line-height:22px}
 #sv .up{color:#c92a2a}#sv .dn{color:#2b8a3e}#sv .gy{color:#888}
 #sv .lu{background:#c92a2a!important;color:#fff!important}#sv .ld{background:#2b8a3e!important;color:#fff!important}   /* 14:42 使用者「漲停 不是要紅底嗎」:漲停紅底白字、跌停綠底白字 */
-#sv .bias{margin:10px 0;border:2px solid #ccc;border-radius:14px;padding:0 12px;height:58px;line-height:54px;box-sizing:border-box;text-align:center;font-size:23px;font-weight:700;white-space:nowrap;overflow:hidden}
+#sv .bias{margin:6px 0;border:2px solid #ccc;border-radius:14px;padding:0 12px;height:54px;line-height:50px;box-sizing:border-box;text-align:center;font-size:23px;font-weight:700;white-space:nowrap;overflow:hidden}
 #sv .bias.buy{border-color:#e03131;background:#fff0f0;color:#c92a2a}
 #sv .bias.sell{border-color:#2f9e44;background:#effaf1;color:#2b8a3e}
 #sv .bias.lu{border-color:#c92a2a}#sv .bias.ld{border-color:#2b8a3e}
 #sv .bias{position:relative;touch-action:pan-y;user-select:none;-webkit-user-select:none}
-#sv .bias .kn{position:absolute;left:4px;top:4px;width:46px;height:46px;border-radius:10px;background:#fff;border:2px solid currentColor;box-sizing:border-box;line-height:42px;font-style:normal;font-size:20px;display:none;touch-action:none;cursor:grab;z-index:2}
+#sv .bias .kn{position:absolute;left:3px;top:3px;width:44px;height:44px;border-radius:10px;background:#fff;border:2px solid currentColor;box-sizing:border-box;line-height:40px;font-style:normal;font-size:20px;display:none;touch-action:none;cursor:grab;z-index:2}
 #sv .bias.has .kn{display:block}#sv .bias.has .bt{padding-left:40px}
 #sv .bias.drag .bt{opacity:0}#sv .bias .tip{position:absolute;inset:0;display:none;font-size:18px}#sv .bias.drag .tip{display:block}#sv .bias.sending .bt{opacity:.35}   /* 2026-12-03 使用者「這裡既顯示圖一的資訊 也是一根強平拖曳桿」:有部位時左邊一顆 ▶,向右拖到底 = 強制平倉 */
 #sv .bias .er{position:absolute;left:0;right:0;bottom:-20px;font-size:13px;line-height:18px;color:#c92a2a;font-weight:400}
 #sv canvas{width:100%;display:block}
-#sv .stw h4{margin:14px 0 4px;font-size:18px}
-#sv .st{height:72px;overflow:hidden}
-#sv .st div{margin:4px 0;font-size:18px;font-weight:700;height:30px;line-height:30px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}   /* 14:41 使用者「狀態 遠看不清楚」:放大、加粗、顏色加深 */
+#sv .stw h4{margin:4px 0 0;font-size:16px;height:22px;line-height:22px}
+#sv .st{height:60px;overflow:hidden}
+#sv .st div{margin:0;font-size:18px;font-weight:700;height:30px;line-height:30px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}   /* 14:41 使用者「狀態 遠看不清楚」:放大、加粗、顏色加深 */
 #sv .st i{font-style:normal;font-size:22px;vertical-align:-2px;margin-right:4px}
-#sv .warn{margin:12px 0;border:2px solid #f08c00;background:#fff9db;border-radius:14px;padding:0 10px;height:72px;box-sizing:border-box;display:flex;flex-direction:column;justify-content:center;text-align:center;color:#d9480f;font-size:17px;font-weight:600;line-height:1.6}
+#sv .warn{margin:6px 0;border:2px solid #f08c00;background:#fff9db;border-radius:14px;padding:0 10px;height:56px;box-sizing:border-box;display:flex;flex-direction:column;justify-content:center;text-align:center;color:#d9480f;font-size:16px;font-weight:600;line-height:1.35}
 #sv .warn.lu{background:#c92a2a;border-color:#c92a2a;color:#fff}#sv .warn.ld{background:#2b8a3e;border-color:#2b8a3e;color:#fff}
-#sv .big{margin:10px 0;border:2px solid #ddd;background:#f4f5f7;border-radius:14px;padding:10px 12px;font-size:16px}
-#sv .big .hd{display:flex;justify-content:space-between;height:24px;line-height:24px;white-space:nowrap}
-#sv .big .ls{display:none;margin-top:6px;max-height:300px;overflow:auto;line-height:1.7}
+#sv .big{margin:6px 0 0;border:2px solid #ddd;background:#f4f5f7;border-radius:14px;padding:4px 12px;font-size:15px}
+#sv .big .hd{display:flex;justify-content:space-between;height:22px;line-height:22px;white-space:nowrap;font-weight:700}
+#sv .big .ls{display:block;height:200px;overflow:hidden}   /* 2026-12-03 使用者「最近大單 只顯示最近10筆 … 務必一頁顯示 不必捲動」:固定 10 列、不用展開 */
+#sv .big .ls div{height:20px;line-height:20px;white-space:nowrap;overflow:hidden}
+#sv .big .ls div.rw{display:grid;grid-template-columns:3.2em 1fr 1fr 1.4em;column-gap:8px}#sv .big .ls div.rw span{text-align:right}#sv .big .ls div.rw span:first-child{text-align:left}#sv .big .ls div.rw span:last-child{text-align:center}   /* 寬度用滿:時間 / 買 / 賣 / 箭頭 四欄撐滿整列 */
 #sv .big.open .ls{display:block}
-#sv .msg{color:#888;font-size:15px;text-align:center;margin:10px 0;height:22px;line-height:22px;overflow:hidden}
+@media (max-height:740px) and (max-width:899px){ #sv .top{height:36px} #sv .nm{font-size:21px} #sv .px{font-size:24px;height:34px;line-height:34px} #sv .bias{height:44px;line-height:40px;font-size:20px;margin:4px 0} #sv .bias .kn{width:36px;height:36px;line-height:32px;font-size:16px} #sv .stw h4{display:none} #sv .st{height:50px} #sv .st div{font-size:16px;height:25px;line-height:25px} #sv .warn{height:44px;margin:4px 0;font-size:14px;line-height:1.25} #sv .big .hd{height:18px;line-height:18px;font-size:13px} #sv .big .ls{height:150px} #sv .big .ls div{height:15px;line-height:15px;font-size:13px} }   /* 小螢幕(矮)也一頁放得下 */
+#sv .msg{color:#888;font-size:13px;text-align:center;margin:2px 0 0;height:18px;line-height:18px;overflow:hidden}
 </style>
 <div id="sv"><div class="w">
   <div class="hdx">
@@ -9888,7 +9891,7 @@ try{ setTimeout(() => logicLoad(true), 0); setInterval(() => logicLoad(false), 6
   <div class="kc"><canvas id="svK"></canvas><canvas id="svT"></canvas></div>
   <div class="stw"><h4>狀態</h4><div class="st" id="svSt"></div></div>
   <div class="warn" id="svWarn"></div>
-  <div class="big" id="svBig"><div class="hd"><span id="svBig1">最近大單 —</span><span class="gy">展開 &gt;</span></div><div class="ls" id="svBigL"></div></div>
+  <div class="big" id="svBig"><div class="hd"><span>最近大單(≥ 50 張,每分鐘合計,最近 10 分)</span></div><div class="ls" id="svBigL"></div></div>
   <div class="msg" id="svMsg"></div>
 </div></div>
 <script>
@@ -9931,8 +9934,12 @@ try{ setTimeout(() => logicLoad(true), 0); setInterval(() => logicLoad(false), 6
     for (let i = from; i < n; i++) for (const b of (R[i][1][9] || [])) if (b[3] < 0) acc.set(b[1], (acc.get(b[1]) || 0) + b[2]);
     let best = 0; for (const [px, q] of acc) if (q >= 300 && px < last){ const k = R.findIndex((x, i) => i >= from && (x[1][9] || []).some(b => b[1] === px && b[3] < 0)); const after = R.slice(k + 1, k + 6); if (!after.some(x => x[1][7] < px)) best = best ? Math.min(best, px) : px; }
     return best; }
-  function sizes(){   // 14:33:圖高跟視窗走 —— K 圖約視窗高 45%(220~520),傾斜條約 K 圖 30%
-    const kh = Math.round(Math.max(220, Math.min(520, (window.innerHeight || 700) * 0.45))); return [kh, Math.round(kh * 0.3)]; }
+  function sizes(){   // 2026-12-03 使用者「整個資訊 向上壓縮 … 務必一頁顯示 不必捲動」:K 圖 + 傾斜條 = 視窗高扣掉其他區塊後剩下的(K 77%、傾斜條 23%)
+    try{ const sv = $('sv'), w = sv.querySelector('.w'), kc = sv.querySelector('.kc'), cs = getComputedStyle(sv), H = (window.innerHeight || 700) - (parseFloat(cs.paddingTop) || 0) - (parseFloat(cs.paddingBottom) || 0);
+      const wide = window.innerWidth >= 900, wh = w.getBoundingClientRect().height, kch = kc.getBoundingClientRect().height;
+      const other = wide ? (wh - Math.max(kch, w.getBoundingClientRect().height - kch) ) : wh - kch;
+      let avail = wide ? H - 16 - ($('svMsg').offsetHeight || 0) : H - other - 4; avail = Math.max(150, avail);
+      return [Math.round(avail * 0.77), Math.round(avail * 0.23) - 2]; }catch(e){ return [300, 90]; } }
   function draw(){
     const flow = S.rows.length > 0, R = flow ? S.rows : liveRows(S.code), n = R.length, L = liveOf(S.code);
     $('svMsg').textContent = flow ? '' : n ? '這檔電腦沒有訂閱逐筆,只顯示價格與 1 分 K(沒有主動買賣 / 大單)' : '這檔今天還沒有逐筆資料';
@@ -9941,11 +9948,12 @@ try{ setTimeout(() => logicLoad(true), 0); setInterval(() => logicLoad(false), 6
     const hiD = n ? Math.max(...R.map(x => x[1][5])) : 0, loD = n ? Math.min(...R.map(x => x[1][6])) : 0, openU = !atU && up && hiD >= up - 1e-9, openD = !atD && dn && loD > 0 && loD <= dn + 1e-9;
     $('svPx').textContent = last ? f2(last) : '—'; $('svPx').className = 'px ' + (atU ? 'lu' : atD ? 'ld' : cls(ch));
     $('svChg').innerHTML = prev && last ? `<span class="cg ${atU ? 'lu' : atD ? 'ld' : cls(ch)}">${ch >= 0 ? '+' : ''}${f2(ch)}  ${ch >= 0 ? '+' : ''}${(ch / prev * 100).toFixed(1)}%</span>` : '';
-    const p = S.pos; if (p && p.e){ const pl = Math.round((last - p.e) * p.side * p.lots * 1000); $('svPos').innerHTML = `${p.side > 0 ? '多' : '空'} ${p.lots} 張 @${f2(p.e)} <span class="${cls(pl)}">${pl >= 0 ? '+' : ''}${pl.toLocaleString()}</span>`; $('svTp').textContent = (p.tp ? `停利 ${f2(p.tp)}` : '') + (p.tp && p.sl ? ' • ' : '') + (p.sl ? `停損 ${f2(p.sl)}` : ''); }
+    const p = S.pos; if (p && p.e){ const pl = Math.round((last - p.e) * p.side * p.lots * 1000); $('svPos').innerHTML = `${p.side > 0 ? '做多' : '做空'} ${p.lots} 張 @${f2(p.e)} <span class="${cls(pl)}">${pl >= 0 ? '+' : ''}${pl.toLocaleString()}</span>`; $('svTp').textContent = (p.tp ? `停利 ${f2(p.tp)}` : '') + (p.tp && p.sl ? ' • ' : '') + (p.sl ? `停損 ${f2(p.sl)}` : ''); }
     else { $('svPos').textContent = ''; $('svTp').textContent = ''; }
     const bigs = []; for (const x of R) for (const b of (x[1][9] || [])) if (b[2] >= 50) bigs.push([x[0], b]);
-    const lb = bigs[bigs.length - 1]; $('svBig1').innerHTML = lb ? `最近大單 ${lb[0]} ${f2(lb[1][1])} ${lb[1][2]} 張 ${lb[1][3] > 0 ? '<span class="up">買▲</span>' : '<span class="dn">賣▼</span>'}` : '最近大單 —';
-    $('svBigL').innerHTML = bigs.slice(-60).reverse().map(([m, b]) => `<div>${m} ${f2(b[1])} ${b[2]} 張 ${b[3] > 0 ? '<span class="up">買▲</span>' : '<span class="dn">賣▼</span>'}</div>`).join('');
+    { const per = new Map(); for (const [m, b] of bigs){ const q = per.get(m) || [0, 0]; q[b[3] > 0 ? 0 : 1] += b[2]; per.set(m, q); }   // 2026-12-03 使用者「同一分鐘內 顯示 買多少 賣多少」:大單(≥ 50 張)每分鐘合計一列
+      const L10 = [...per.entries()].slice(-10).reverse().map(([m, q]) => `<div class="rw"><span>${m}</span><span class="up">買 ${q[0].toLocaleString()} 張</span><span class="dn">賣 ${q[1].toLocaleString()} 張</span><span class="${q[0] > q[1] ? 'up' : q[1] > q[0] ? 'dn' : 'gy'}">${q[0] > q[1] ? '▲' : q[1] > q[0] ? '▼' : ''}</span></div>`);
+      while (L10.length < 10) L10.push(L10.length ? '<div></div>' : '<div class="gy">—</div>'); $('svBigL').innerHTML = L10.join(''); }   // 固定 10 列
     const sp = flow && n ? support(R, last) : 0;
     // 偏買偏賣大框 / 警示:14:38 漲停鎖住 / 打開、跌停鎖住 / 打開優先
     const bias = $('svBias'), bt = $('svBiasT'), hasP = !window.VIEWER && (S.real !== undefined ? !!S.real : !!(p && p.e)),   /* 2026-12-03 使用者「如果手中沒有部位 沒有拖曳」:有問到元大實際部位就以它為準 */ kx = (hasP ? ' has' : '') + (bias.classList.contains('drag') ? ' drag' : '') + (bias.classList.contains('sending') ? ' sending' : '');
@@ -10023,7 +10031,7 @@ try{ setTimeout(() => logicLoad(true), 0); setInterval(() => logicLoad(false), 6
     kn.addEventListener('pointerup', end); kn.addEventListener('pointercancel', () => { dg = null; kn.style.transform = ''; bias.classList.remove('drag'); }); }
   window.openStockView = (code, name) => {
     S.code = String(code); S.name = name || S.code; S.rows = []; S.last = ''; S.pos = posOf(code); S.prev = prevOf(code); S.real = undefined; realPos().then(draw);
-    $('svNm').textContent = `${S.name} ${S.code}`; $('svBig').classList.remove('open'); $('sv').classList.add('on'); $('sv').scrollTop = 0; draw(); load();
+    $('svNm').textContent = `${S.name} ${S.code}`; $('sv').classList.add('on'); $('sv').scrollTop = 0; draw(); load();
     clearInterval(S.timer); S.timer = setInterval(() => { if ($('sv').classList.contains('on')){ S.pos = posOf(S.code); realPos().then(load); } }, 60000);
     try{ history.pushState({sv: 1}, ''); }catch(e){}
   };
@@ -10033,7 +10041,6 @@ try{ setTimeout(() => logicLoad(true), 0); setInterval(() => logicLoad(false), 6
   addEventListener('popstate', () => { if ($('sv').classList.contains('on')) close(); });
   let rz = 0; const re = () => { if (!$('sv').classList.contains('on')) return; cancelAnimationFrame(rz); rz = requestAnimationFrame(draw); };   // 14:33 視窗大小 / 轉橫直 → 重排重畫
   addEventListener('resize', re); addEventListener('orientationchange', () => setTimeout(re, 200));
-  $('svBig').onclick = () => $('svBig').classList.toggle('open');
 })();
 </script>
 
