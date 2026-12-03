@@ -709,7 +709,7 @@ try{ if (localStorage.getItem('mysh.rw') !== '20261130v'){ ['mysh.backfill', 'my
   }catch(_){}
 }catch(e){} })();
 </script>
-  <meta name="app-build" content="202612031512">   <!-- 網頁版本戳(年月日時分);App 用它判斷下載的網頁是不是比內建的舊 -->
+  <meta name="app-build" content="202612031521">   <!-- 網頁版本戳(年月日時分);App 用它判斷下載的網頁是不是比內建的舊 -->
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="theme-color" content="#12151C">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -9876,7 +9876,7 @@ try{ setTimeout(() => logicLoad(true), 0); setInterval(() => logicLoad(false), 6
 #sv .big .hd{display:flex;justify-content:space-between;height:22px;line-height:22px;white-space:nowrap;font-weight:700}
 #sv .big .ls{display:block;height:200px;overflow:hidden}   /* 2026-12-03 使用者「最近大單 只顯示最近10筆 … 務必一頁顯示 不必捲動」:固定 10 列、不用展開 */
 #sv .big .ls div{height:20px;line-height:20px;white-space:nowrap;overflow:hidden}
-#sv .big .ls div.rw{display:grid;grid-template-columns:3.2em 1fr 1fr 1.4em;column-gap:8px}#sv .big .ls div.rw span{text-align:right}#sv .big .ls div.rw span:first-child{text-align:left}#sv .big .ls div.rw span:last-child{text-align:center}   /* 寬度用滿:時間 / 買 / 賣 / 箭頭 四欄撐滿整列 */
+#sv .big .ls div.rw{display:grid;grid-template-columns:3.2em 1fr 1fr 1.4em;column-gap:10px}#sv .big .ls div.rw .c{display:flex;justify-content:space-between;padding:0 6px;border-radius:4px}#sv .big .ls div.rw .c b{font-weight:400}#sv .big .ls div.rw .c em{font-style:normal}#sv .big .ls div.rw .hbB{background:#ffd8d8}#sv .big .ls div.rw .hbS{background:#c9f0d2}   /* 買 / 賣 字固定在格子左邊上下對齊、張數靠右;有 ≥ 50 張大單的格子換底色 */#sv .big .ls div.rw span{text-align:right}#sv .big .ls div.rw span:first-child{text-align:left}#sv .big .ls div.rw span:last-child{text-align:center}   /* 寬度用滿:時間 / 買 / 賣 / 箭頭 四欄撐滿整列 */
 #sv .big.open .ls{display:block}
 @media (max-height:740px) and (max-width:899px){ #sv .top{height:36px} #sv .nm{font-size:21px} #sv .px{font-size:24px;height:34px;line-height:34px} #sv .bias{height:44px;line-height:40px;font-size:20px;margin:4px 0} #sv .bias .kn{width:36px;height:36px;line-height:32px;font-size:16px} #sv .stw h4{display:none} #sv .st{height:50px} #sv .st div{font-size:16px;height:25px;line-height:25px} #sv .warn{height:44px;margin:4px 0;font-size:14px;line-height:1.25} #sv .big .hd{height:18px;line-height:18px;font-size:13px} #sv .big .ls{height:150px} #sv .big .ls div{height:15px;line-height:15px;font-size:13px} }   /* 小螢幕(矮)也一頁放得下 */
 #sv .msg{color:#888;font-size:13px;text-align:center;margin:2px 0 0;height:18px;line-height:18px;overflow:hidden}
@@ -9891,7 +9891,7 @@ try{ setTimeout(() => logicLoad(true), 0); setInterval(() => logicLoad(false), 6
   <div class="kc"><canvas id="svK"></canvas><canvas id="svT"></canvas></div>
   <div class="stw"><h4>狀態</h4><div class="st" id="svSt"></div></div>
   <div class="warn" id="svWarn"></div>
-  <div class="big" id="svBig"><div class="hd"><span>最近大單(≥ 50 張,每分鐘合計,最近 10 分)</span></div><div class="ls" id="svBigL"></div></div>
+  <div class="big" id="svBig"><div class="hd"><span>最近 10 分鐘 主動買 / 主動賣(底色 = 有 50 張以上大單)</span></div><div class="ls" id="svBigL"></div></div>
   <div class="msg" id="svMsg"></div>
 </div></div>
 <script>
@@ -9951,8 +9951,9 @@ try{ setTimeout(() => logicLoad(true), 0); setInterval(() => logicLoad(false), 6
     const p = S.pos; if (p && p.e){ const pl = Math.round((last - p.e) * p.side * p.lots * 1000); $('svPos').innerHTML = `${p.side > 0 ? '做多' : '做空'} ${p.lots} 張 @${f2(p.e)} <span class="${cls(pl)}">${pl >= 0 ? '+' : ''}${pl.toLocaleString()}</span>`; $('svTp').textContent = (p.tp ? `停利 ${f2(p.tp)}` : '') + (p.tp && p.sl ? ' • ' : '') + (p.sl ? `停損 ${f2(p.sl)}` : ''); }
     else { $('svPos').textContent = ''; $('svTp').textContent = ''; }
     const bigs = []; for (const x of R) for (const b of (x[1][9] || [])) if (b[2] >= 50) bigs.push([x[0], b]);
-    { const per = new Map(); for (const [m, b] of bigs){ const q = per.get(m) || [0, 0]; q[b[3] > 0 ? 0 : 1] += b[2]; per.set(m, q); }   // 2026-12-03 使用者「同一分鐘內 顯示 買多少 賣多少」:大單(≥ 50 張)每分鐘合計一列
-      const L10 = [...per.entries()].slice(-10).reverse().map(([m, q]) => `<div class="rw"><span>${m}</span><span class="up">買 ${q[0].toLocaleString()} 張</span><span class="dn">賣 ${q[1].toLocaleString()} 張</span><span class="${q[0] > q[1] ? 'up' : q[1] > q[0] ? 'dn' : 'gy'}">${q[0] > q[1] ? '▲' : q[1] > q[0] ? '▼' : ''}</span></div>`);
+    { const big = new Map(); for (const [m, b] of bigs){ const q = big.get(m) || [0, 0]; q[b[3] > 0 ? 0 : 1] += b[2]; big.set(m, q); }   // 2026-12-03 使用者「不用大單 只要前10分鐘 有大單 特別標記即可」:最近 10 分鐘每分鐘主動買 / 主動賣(全部量),有 ≥ 50 張大單的那分鐘標 ★
+      const L10 = (flow ? R.slice(-10).reverse() : []).map(([m, v]) => { const g = big.get(m) || [0, 0];   // 有大單的那一格換底色(大買 → 買格、大賣 → 賣格)
+        return `<div class="rw"><span>${m}</span><span class="c up${g[0] ? ' hbB' : ''}"><b>買</b><em>${v[0].toLocaleString()} 張</em></span><span class="c dn${g[1] ? ' hbS' : ''}"><b>賣</b><em>${v[1].toLocaleString()} 張</em></span><span class="${v[0] > v[1] ? 'up' : v[1] > v[0] ? 'dn' : 'gy'}">${v[0] > v[1] ? '▲' : v[1] > v[0] ? '▼' : ''}</span></div>`; });
       while (L10.length < 10) L10.push(L10.length ? '<div></div>' : '<div class="gy">—</div>'); $('svBigL').innerHTML = L10.join(''); }   // 固定 10 列
     const sp = flow && n ? support(R, last) : 0;
     // 偏買偏賣大框 / 警示:14:38 漲停鎖住 / 打開、跌停鎖住 / 打開優先
