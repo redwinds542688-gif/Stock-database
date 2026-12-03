@@ -666,9 +666,10 @@ export class Hub extends DurableObject {
     if (m === "09:00") { const old = new Date(Date.parse(d + "T00:00:00Z") - 7 * 86400e3).toISOString().slice(0, 10); this.sql.exec("DELETE FROM tflow WHERE d < ?", old); }   // 留 7 天
     return { ok: true };
   }
-  tflowGet(d, code, since) {   // 只取那一檔(json_extract),手機每分鐘拉一次只拿新的分鐘
-    return this.sql.exec("SELECT m, json_extract(data, ?) AS v FROM tflow WHERE d = ? AND m > ? ORDER BY m", '$."' + String(code).replace(/[^0-9A-Za-z]/g, "") + '"', d, since || "").toArray()
-      .filter(r => r.v != null).map(r => [r.m, JSON.parse(r.v)]);
+  tflowGet(d, code, since) {   // 只取那一檔;手機每分鐘拉一次只拿新的分鐘(2026-12-03 json_extract 在 Hub 上會丟例外 → 整列讀出來在這裡挑)
+    const c = String(code).replace(/[^0-9A-Za-z]/g, ""), out = [];
+    for (const r of this.sql.exec("SELECT m, data FROM tflow WHERE d = ? AND m > ? ORDER BY m", d, since || "").toArray()) { try { const o = JSON.parse(r.data || "{}"); if (o[c]) out.push([r.m, o[c]]); } catch (e) {} }
+    return out;
   }
   ybarDays() { return this.sql.exec("SELECT DISTINCT d FROM ybars ORDER BY d").toArray().map(r => r.d); }
   ybarGet(d, since) {
