@@ -27,6 +27,7 @@ jobs:
           TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           AID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
           PUSH_KEY: ${{ secrets.YT_PUSH_KEY }}
+          GH_TOKEN: ${{ github.token }}
         run: python3 tools/cf_guard.py
       - name: 存檔
         run: |

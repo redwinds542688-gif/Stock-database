@@ -515,7 +515,7 @@ const CORS = {
   "Access-Control-Allow-Origin": "*",
   "Access-Control-Allow-Methods": "GET, POST, OPTIONS",
   "Access-Control-Allow-Headers": "*",
-  "Access-Control-Expose-Headers": "X-Free-End, X-Free-Stage, X-Free-Day",   // 2026-11-01 加 X-Free-Stage(results = 第 8~30 天只看平倉結果)、X-Free-Day(第幾天)   // 2026-10-30 免費 7 天到期的標記,手機(file:// 跨來源)要讀得到
+  "Access-Control-Expose-Headers": "X-Free-End, X-Free-Stage, X-Free-Day, X-Guard",   // 2026-12-04 X-Guard = Cloudflare 額度守門等級(手機據此放慢)   // 2026-11-01 加 X-Free-Stage(results = 第 8~30 天只看平倉結果)、X-Free-Day(第幾天)   // 2026-10-30 免費 7 天到期的標記,手機(file:// 跨來源)要讀得到
   "Cache-Control": "no-store",
 };
 
@@ -681,7 +681,18 @@ export class Hub extends DurableObject {
     return this.sql.exec("SELECT m, bars FROM ybars WHERE d = ? AND m >= ? ORDER BY m", d, since || "").toArray();
   }
 }
-const hubOf = env => env.HUB.get(env.HUB.idFromName("main"));
+const hubOf = env => {   // 2026-12-04 額度守門:順便記「哪個接口用了幾次 Hub(DO)」,?usage=get 裡的 do|xxx(DO 每月內含 100 萬次)
+  try { const C = globalThis.__reqcnt; if (C) { const k = "do|" + (globalThis.__ep || "?"); C.m[k] = (C.m[k] || 0) + 1; } } catch (e) {}
+  return env.HUB.get(env.HUB.idFromName("main"));
+};
+/* 2026-12-04 使用者「修改程式 讓worker 額度 跟cloudeflare 額度 不可以超額」:GitHub Actions 每小時算本期用量寫 cf_guard.json(tools/cf_guard.py),
+   這裡每 5 分鐘讀一次(GitHub 檔、Cache API 快取,不吃 KV / Hub):0 正常 / 1 省用 / 2 緊縮(只服務有鑰匙的)/ 3 停用(Actions 會關 workers.dev;排程也不做事) */
+async function guardLvl(env) {
+  const G = globalThis.__guard; if (G && Date.now() - G.at < 300e3) return G.v;
+  let v = G ? G.v : 0;
+  try { const r = await ghRaw(env, "cf_guard.json", GH_REF, 300); if (r && r.ok) { const j = await r.json(); v = j && j.month === ymdOf(twNow()).slice(0, 7) ? (+j.level || 0) : 0; } } catch (e) {}
+  globalThis.__guard = { v, at: Date.now() }; return v;
+}
 
 // ── 2026-10-29 14:50 鑰匙(使用者「如果 程式給別人用 但我要控制判123在手上」→「先做1.2.3」第 3 項):每個使用者一把,可關 ──
 //   KV key:<鑰匙> = {name, role: owner|viewer, on, made};keys:owners = "1" 表示已經有 owner 鑰匙(從此 ?log=add / ?log=del / ?trade=* 一律要 owner 鑰匙或中繼的 X-Push-Key)。
@@ -1063,8 +1074,9 @@ function reqCount(env, ctx, request, url) {
     let ep = url.pathname !== "/" ? url.pathname.split("/").slice(0, 2).join("/") : ([...sp.keys()].find(k => !["k", "dv", "_", "d", "mkt", "t"].includes(k)) || "(root)");
     if (ep === "gh") ep = "gh:" + String(sp.get("path") || "").replace(/^\/+/, "").split("/").slice(0, 2).join("/").replace(/\d{4}-\d\d-\d\d.*$/, "*").slice(0, 40);
     else if (sp.get(ep) && sp.get(ep).length <= 12 && !/^\d/.test(sp.get(ep))) ep += "=" + sp.get(ep);
-    const key = who + "|" + ep; C.m[key] = (C.m[key] || 0) + 1; C.n++;
-    if ((C.n >= 300 || Date.now() - C.at > 120e3) && env.HUB) { const d = C.m; C.m = {}; C.n = 0; C.at = Date.now();
+    const key = who + "|" + ep; C.m[key] = (C.m[key] || 0) + 1; C.n++; globalThis.__ep = ep;
+    const big = (globalThis.__guard && globalThis.__guard.v) >= 1;   // 2026-12-04 省用以上:統計少寫 Hub(滿 3000 次或 15 分鐘)
+    if ((C.n >= (big ? 3000 : 300) || Date.now() - C.at > (big ? 900e3 : 120e3)) && env.HUB) { const d = C.m; C.m = {}; C.n = 0; C.at = Date.now();
       const p = hubOf(env).kvInc("reqcount:" + ymdOf(twNow()), d).catch(() => {}); if (ctx && ctx.waitUntil) ctx.waitUntil(p); }
   } catch (e) {}
 }
@@ -1162,12 +1174,13 @@ async function famAcctNames(env, hub) {
   return out;
 }
 
-export default {
+const HANDLER = {
   // ── Cloudflare Cron Trigger 到點 → 叫 GitHub 跑對應的 workflow ──
   // Workers 免費方案整個帳號只能有 5 條 Cron(樂透的 Worker 已經用掉),所以這裡只用 1 條:
   //   5,20,30,45 0,1,6,8,12 * * MON-FRI  → 每天醒來 20 次,只在下面這幾個台灣時間真的去叫 GitHub,其他時候什麼都不做
   // 2026-10-19 起 Cron 改成每分鐘(* 0-6,8,12 * * MON-FRI):台灣 09:00~13:35 每分鐘存一次雲端 1 分K 快照;原本的六個時段照舊叫 GitHub
   async scheduled(event, env, ctx) {
+    try { if (await guardLvl(env) >= 3) { console.log("額度守門 3:排程不做事"); return; } } catch (e) {}   // 2026-12-04 額度守門
     env = kvCounted(env, ctx);
     const t = new Date(Date.now() + 8 * 3600e3);                      // 台灣時間
     const key = `${t.getUTCHours()}:${String(t.getUTCMinutes()).padStart(2, "0")}`;
@@ -1191,7 +1204,21 @@ export default {
       if (wd >= 1 && wd <= 5 && hm >= 14 * 60 + 5 && hm < 15 * 60 && snap !== "holiday" && env.HUB) { const r = await dailyArchive(env, ymdOf(t), false); if (!r.skip) console.log("每日備份 " + JSON.stringify(r)); } } catch (e) { console.log("每日備份失敗 " + e); }
   },
 
+  // 2026-12-04 使用者「讓worker 額度 跟cloudeflare 額度 不可以超額」:外層包一層 —— 每個回應帶 X-Guard(手機據此放慢);
+  //   等級 2(本期已用 ≥ 85%)沒鑰匙的請求(夥伴識別碼 / 公開轉送 / 無鑰匙)直接回 429,不碰 KV / Hub;中繼(X-Push-Key)、有鑰匙的手機照常
   async fetch(request, env, ctx) {
+    let lv = 0; try { lv = await guardLvl(env); } catch (e) {}
+    if (lv >= 2 && request.method !== "OPTIONS") {
+      const u = new URL(request.url);
+      if (!request.headers.get("X-Push-Key") && !request.headers.get("X-App-Key") && !u.searchParams.get("k") && !PWA_FILES[u.pathname])
+        return new Response(JSON.stringify({ error: "本月 Cloudflare 額度快用完,暫停沒有鑰匙的請求", guard: lv }), { status: 429, headers: { ...CORS, "Content-Type": "application/json; charset=utf-8", "X-Guard": String(lv), "Retry-After": "600" } });
+    }
+    const r = await HANDLER.fetchMain(request, env, ctx);
+    if (!r || r.status === 101 || r.webSocket) return r;
+    try { const h = new Headers(r.headers); h.set("X-Guard", String(lv)); return new Response(r.body, { status: r.status, statusText: r.statusText, headers: h }); } catch (e) { return r; }
+  },
+
+  async fetchMain(request, env, ctx) {
     env = kvCounted(env, ctx);   // 2026-11-02 使用者「做1,2」:算每天 KV 讀 / 寫 / list 次數(?kvping 看得到)
     if (request.method === "OPTIONS") return new Response(null, { headers: CORS });
 
@@ -2512,3 +2539,4 @@ export default {
     }
   },
 };
+export default HANDLER;

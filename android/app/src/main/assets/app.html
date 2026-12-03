@@ -5,6 +5,7 @@
   自己的 App 用 owner 鑰匙經 Worker 載入 judge.js;看盤版(viewer.html)沒有。交接先讀 交接說明.md。
   ★ 2026-11-03 20:01 使用者「現在所有圖完善 鎖定 不可修改」:K 線圖 / 指標二 / 乖離圖 / 壓力圖 / 漲跌圖 / 轉折圖(含價格刻度、十字線、資訊列、縮放、切換箭頭、線色)全部鎖定,使用者明確說「解鎖」或「改」才可以動;改別的功能也不可以影響到圖(交接說明.md 規矩 8)。
   變更紀錄(2026-10-29 搬家以後,只寫畫面 / 功能,規則細節寫在 Stock-logic):
+  · 2026-12-04 00:37 Cloudflare / GitHub 額度守門(使用者「讓worker 額度 跟cloudeflare 額度 不可以超額」「Github額度 也不能超額」):修掉每次重新篩選就讀一次 pool.json(12/03 一天 6.6 萬次);雲端額度快用完時自動放慢(同網址 10~60 秒內不重問)
   · 2026-12-04 00:26 設定頁「監控檔數」一律不限(滾輪藏起來;手機、電腦引擎都不截斷),原位置改「進場檔數」= 鐵律 ⑩ 同時進場上限 4~30 檔、預設 7(上滑減、下滑加;主導機存雲端,電腦中繼每分鐘讀)
   · 2026-12-04 00:18 標題列兩個數值上下置中(使用者「這二個數值 似乎沒有上下置中」):大盤漲跌幅 / 寬度的箭頭和數字各自置中,對齊「大盤」「成交價」字的中線
   · 2026-12-04 00:16 大盤寬度再往右(使用者「往右 貼近成交價 2px」):和「成交價」只隔 2px
@@ -691,6 +692,25 @@
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@300&family=Roboto+Mono:wght@300&display=swap" media="print" onload="this.media='all'">   <!-- 2026-11-28 字型表不擋開 App(背景載,載完才套用) -->
 <script>try{ var __fr = function(){ try{ window.dispatchEvent(new Event('resize')); }catch(e){} }; if (document.fonts){ document.fonts.addEventListener('loadingdone', function(){ setTimeout(__fr, 60); }); document.fonts.ready.then(function(){ setTimeout(__fr, 60); }); } }catch(e){}   // 細字型載完 → 版面重排(字寬變了)</script>
 <script>
+/* 2026-12-04 使用者「修改程式 讓worker 額度 跟cloudeflare 額度 不可以超額」:Cloudflare 額度守門(雲端每小時算,Worker 每個回應帶 X-Guard 等級)。
+   等級 ≥ 1(省用):同一個雲端網址(去掉防快取的 _=)10 秒內不重問,直接用上一次的結果;等級 ≥ 2(緊縮):60 秒。POST / 長輪詢 / 即時推播照舊不擋 */
+(function(){ try{
+  const of = window.fetch.bind(window), C = new Map(); window.CF_GUARD = 0;
+  const rd = r => { try{ const g = r.headers.get('X-Guard'); if (g != null && g !== ''){ const v = +g || 0; if (v !== window.CF_GUARD){ window.CF_GUARD = v; try{ if (v >= 1 && window.fmToast) fmToast(v >= 2 ? '雲端額度快用完:更新放慢到每分鐘' : '雲端額度省用模式:更新稍微放慢', 3000); }catch(e){} } } }catch(e){} return r; };
+  window.fetch = function(u, o){
+    try{
+      const s = typeof u === 'string' ? u : (u && u.url) || '';
+      if (s.indexOf('workers.dev') < 0) return of(u, o);
+      const m = String((o && o.method) || (u && u.method) || 'GET').toUpperCase(), lv = window.CF_GUARD | 0;
+      if (m !== 'GET' || lv < 1 || /[?&](ws=|log=wait)/.test(s)) return of(u, o).then(rd);
+      const key = s.replace(/([?&])_=[^&]*/g, '$1'), gap = lv >= 2 ? 60000 : 10000, now = Date.now(), c = C.get(key);
+      if (c && now - c.t < gap) return c.p.then(r => r.clone());
+      const p = of(u, o).then(rd); C.set(key, {t: now, p}); p.catch(() => C.delete(key));
+      if (C.size > 400){ for (const [k, v] of C) if (now - v.t > 60000) C.delete(k); }
+      return p.then(r => r.clone());
+    }catch(e){ return of(u, o); }
+  };
+}catch(e){} })();
 /* 2026-11-25 判別式聊天轉達使用者「重寫 34天 主導$與虛擬 … 明天再分流」:手機本機舊的重算 / 明細 / 進場快取清一次(之後照雲端新檔重抓) */
 try{ if (localStorage.getItem('mysh.rw') !== '20261130v'){ ['mysh.backfill', 'mysh.btfill', 'mysh.vdone', 'mysh.lve', 'mysh.pnlc'].forEach(k => localStorage.removeItem(k)); localStorage.setItem('mysh.rw', '20261130v'); } }catch(e){}   /* 2026-11-29 18:55 使用者「不是說11/26贏2萬多」:進場對照表子判別式名修正後,每天輸贏快取也清一次 */
 /* 2026-10-31 02:2x 開機自動回報(使用者:手機打開後監控股票清單空白、長按左上角燈也沒反應 → 主程式沒跑起來,電腦上重現不出來):
@@ -739,7 +759,7 @@ try{ if (localStorage.getItem('mysh.rw') !== '20261130v'){ ['mysh.backfill', 'my
   }catch(_){}
 }catch(e){} })();
 </script>
-  <meta name="app-build" content="202612040026">   <!-- 網頁版本戳(年月日時分);App 用它判斷下載的網頁是不是比內建的舊 -->
+  <meta name="app-build" content="202612040037">   <!-- 網頁版本戳(年月日時分);App 用它判斷下載的網頁是不是比內建的舊 -->
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="theme-color" content="#12151C">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -8395,7 +8415,7 @@ async function buildPool(){
   // 2026-10-23 15:30 使用者(「凡可以用紀錄解決速度的問題 通通改為紀錄後讀取」):今天稍早已經抓過、存在本機的名單先直接用(不等雲端),
   //   1.5 秒後叫 poolWatch 去雲端比對一次,名單有換(換日 / 資格複檢)就自動重載;盤中名單本來就不會變
   { const cached = POOL_PRE ? null : loadPool();   // 2026-12-03 使用者「手機讀 pool.json 次數偏多(上午 1.4 萬次)」:poolWatch 抓到新名單(POOL_PRE)時不能又走本機快取 —— 原本走快取 → 又排 poolWatch → 又判定「換了」→ 每 1.5 秒讀一次 pool.json 的無限迴圈
-    if (cached){ POOL = cached; SRC = cached; try{ POOL_WATCH.at = 0; setTimeout(() => { poolWatch().catch(() => {}); }, 1500); }catch(e){} return POOL; } }
+    if (cached){ POOL = cached; SRC = cached; try{ if (!POOL_WATCH.first){ POOL_WATCH.first = 1; POOL_WATCH.at = 0; } setTimeout(() => { poolWatch().catch(() => {}); }, 1500); }catch(e){} return POOL; } }   /* 2026-12-04 額度守門(12/03 一天 6.6 萬次 pool.json,佔 Worker 請求 46%):每次 scan 都把 POOL_WATCH.at 歸零 → 每次換排序 / 設定 / 通知名單一變就去雲端讀一次;改成只有開 App 第一次馬上比對,之後照 poolWatchEvery 的間隔(5~30 分) */
   try{
     setStatus('讀取雲端資料…');
     src = await loadRemotePool();          // 1. 雲端 pool.json

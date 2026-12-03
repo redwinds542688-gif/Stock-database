@@ -142,9 +142,20 @@ def main():
     try: cur = (req(su).get("result") or {}).get("enabled")
     except Exception as e: cur = None; print("讀不到 workers.dev 狀態", str(e)[:120])
 
+    # GitHub(使用者「Github額度 也不能超額」):公開庫 Actions 分鐘不計費;私人庫才有每月分鐘上限 → 這個庫變成私人就警告;
+    #   儲存庫大小 GitHub 建議 < 1 GB(超過 5 GB 會被要求縮小)→ ≥ 800 MB 警告
+    ghs = {}
+    try:
+        r = urllib.request.urlopen(urllib.request.Request("https://api.github.com/repos/" + os.environ.get("GITHUB_REPOSITORY", "redwinds542688-gif/Stock-database"),
+              headers={"Authorization": "Bearer " + os.environ.get("GH_TOKEN", ""), "User-Agent": "cf-guard/1"} if os.environ.get("GH_TOKEN") else {"User-Agent": "cf-guard/1"}), timeout=20)
+        j = json.load(r); mb = round((j.get("size") or 0) / 1024, 1)
+        ghs = {"repo_mb": mb, "private": bool(j.get("private")),
+               "warn": ("儲存庫變成私人:Actions 開始算分鐘數(每月有上限)" if j.get("private") else "") + (f" 儲存庫 {mb} MB ≥ 800 MB" if mb >= 800 else "")}
+    except Exception as e: ghs = {"err": str(e)[:80]}
+
     G = {"at": tw_now.strftime("%Y-%m-%d %H:%M"), "month": today[:7], "period": [p_start, p_end, p_src], "level": lv,
          "rule": f"推估 ≥{L1_PROJ:.0%} 或已用 ≥{L1_USED:.0%} → 1;已用 ≥{L2_USED:.0%} → 2;≥{L3_USED:.0%} → 3(關網址)",
-         "usage": res, "subdomain_off": sub, "subdomain_enabled_now": cur, "action": act, "top": top}
+         "usage": res, "subdomain_off": sub, "subdomain_enabled_now": cur, "action": act, "top": top, "github": ghs}
     gp.write_text(json.dumps(G, ensure_ascii=False, indent=1), encoding="utf-8")
 
     mon = {}
@@ -155,7 +166,8 @@ def main():
          f"## 守門:{nm}(等級 {lv},{G['at']} 更新;計費週期 {p_start}~{p_end} {p_src})",
          f"- Worker 已用 {res['worker']['used']:,}({res['worker']['used_pct']}%),推估月底 {res['worker']['proj']:,}({res['worker']['proj_pct']}%)",
          f"- DO 已用 {res['do']['used']:,}({res['do']['used_pct']}%),推估月底 {res['do']['proj']:,}({res['do']['proj_pct']}%)",
-         f"- 規則:{G['rule']}" + (f";{act}" if act else ""), "",
+         f"- 規則:{G['rule']}" + (f";{act}" if act else ""),
+         f"- GitHub:Stock-database {'私人' if ghs.get('private') else '公開'}庫(公開庫 Actions 分鐘不計費),大小 {ghs.get('repo_mb', '?')} MB(建議 < 1,000 MB)" + (f";⚠ {ghs['warn'].strip()}" if ghs.get("warn") else ""), "",
          "| 日期 | Worker 請求 | 錯誤 | Durable Object 請求 | 最忙的時段 |", "|---|---|---|---|---|"]
     for d, v in sorted(J.items(), reverse=True)[:60]:
         L.append(f"| {d} | {v['worker']:,} | {v['errors']:,} | {'' if v.get('do') is None else format(v['do'], ',')} | {'、'.join(v.get('top_hours') or [])} |")
