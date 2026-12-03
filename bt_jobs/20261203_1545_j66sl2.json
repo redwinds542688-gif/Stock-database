@@ -1,0 +1,11 @@
+{
+  "name": "j66sl2",
+  "cwd": "backtest/tools",
+  "cmds": [
+    "git log --oneline -1; grep -n 'JRS = ' ../chk/rs_env.py | cut -c1-120",
+    "for rs in 六6 六5 六7; do python3 allsig.py $rs 2>&1 | grep -v '^⚠' | tail -1 | cut -c1-80; done",
+    "python3 alloc.py 2>&1 | grep -v '^⚠' | tail -26"
+  ],
+  "outputs": ["table/六5.json", "table/六6.json", "table/六7.json"],
+  "timeout_min": 180
+}
