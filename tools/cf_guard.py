@@ -124,7 +124,7 @@ def main():
         for d in (today, (tw_now - dt.timedelta(days=1)).strftime("%Y-%m-%d")):
             try:
                 r = urllib.request.urlopen(urllib.request.Request(WURL + f"?usage=get&d={d}", headers={"X-Push-Key": K, "User-Agent": "cf-guard/1"}), timeout=20)
-                j = json.load(r); top[d] = {"tot": j.get("tot"), "top": (j.get("top") or [])[:15]}
+                j = json.load(r); top[d] = {"tot": j.get("tot"), "top": (j.get("top") or [])[:60]}
             except Exception as e: top[d] = {"err": str(e)[:80]}
 
     # 等級 3:關掉 workers.dev 網址;降回來就打開(只有這支程式關的才打開)
