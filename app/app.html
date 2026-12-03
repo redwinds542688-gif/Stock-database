@@ -5,6 +5,7 @@
   自己的 App 用 owner 鑰匙經 Worker 載入 judge.js;看盤版(viewer.html)沒有。交接先讀 交接說明.md。
   ★ 2026-11-03 20:01 使用者「現在所有圖完善 鎖定 不可修改」:K 線圖 / 指標二 / 乖離圖 / 壓力圖 / 漲跌圖 / 轉折圖(含價格刻度、十字線、資訊列、縮放、切換箭頭、線色)全部鎖定,使用者明確說「解鎖」或「改」才可以動;改別的功能也不可以影響到圖(交接說明.md 規矩 8)。
   變更紀錄(2026-10-29 搬家以後,只寫畫面 / 功能,規則細節寫在 Stock-logic):
+  · 2026-12-04 00:16 大盤寬度再往右(使用者「往右 貼近成交價 2px」):和「成交價」只隔 2px
   · 2026-12-04 00:15 大盤寬度往右靠(使用者「大盤寬度往右靠」):和「成交價」的間距縮小
   · 2026-12-04 00:14 大盤漲跌幅顏色(使用者「大盤漲跌幅 用黃色顯示 +-改成一樣箭頭 紅跟綠」):數字黃色,+/- 改 ▲ 紅 / ▼ 綠
   · 2026-12-04 00:11 大盤寬度顏色(使用者「72.34% 用藍色顯示 上下箭頭一樣紅跟綠」):數字一律藍色,▲ 紅 / ▼ 綠
@@ -736,7 +737,7 @@ try{ if (localStorage.getItem('mysh.rw') !== '20261130v'){ ['mysh.backfill', 'my
   }catch(_){}
 }catch(e){} })();
 </script>
-  <meta name="app-build" content="202612040015">   <!-- 網頁版本戳(年月日時分);App 用它判斷下載的網頁是不是比內建的舊 -->
+  <meta name="app-build" content="202612040016">   <!-- 網頁版本戳(年月日時分);App 用它判斷下載的網頁是不是比內建的舊 -->
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="theme-color" content="#12151C">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -1266,7 +1267,7 @@ try{ if (localStorage.getItem('mysh.rw') !== '20261130v'){ ['mysh.backfill', 'my
   .row .mv{text-align:center}
   #result .head .h-dot .hcnt{display:inline-block;padding-left:4px;font-family:var(--sans);font-weight:300;color:var(--dim);font-size:calc(var(--uf3) * 1.3);line-height:1;white-space:nowrap}   /* 2026-12-03 盤後左上顯示監控檔數 */
   #result .head .h-dot, #result .head .h-nm{display:flex;align-items:center;overflow:visible} #result .head .h-nm > span{display:inline-flex;align-items:center;line-height:1} #result .head .h-dot .hcnt{line-height:1} #result .head .hbr{display:inline-flex;align-items:center;line-height:1} #result .head .lsrt{line-height:1} #result .grid.head{padding-top:9px;padding-bottom:9px}   /* 2026-12-03 使用者「文字數字 在這列 上下置中」:標題列上 12 下 6 → 上下各 9,字和數字都對齊在列的正中間 */ #result .head .h-dot .hcnt.n3{font-size:calc(var(--uf3) * 0.95);padding-left:2px;letter-spacing:-.03em}   /* 2026-12-03 使用者「如果監控超過100呢」:三位數縮小,不碰到「大盤」 */
-  #listBr.br2{display:inline-flex;flex-direction:column;justify-content:center;vertical-align:middle;line-height:1.12;font-size:.5em!important;font-weight:700;letter-spacing:0} #listBr.br2 .brl{white-space:nowrap}   #result .head #listBr.br2{flex-direction:row;align-items:center;gap:.5em;margin-left:.3em!important;font-size:.5em!important} #result .head .hbr{font-size:.5em;font-weight:700;margin-right:.45em;white-space:nowrap;font-family:var(--sans)} #result .head .hbr:empty{display:none} #result .head .hbr b{font-family:var(--sans)!important;font-size:1.2em}   /* 2026-12-03 使用者「上下箭頭“100.00% 成交價”」:盤寬度貼在成交價字前面 */ /* 2026-12-04 使用者「大盤寬度往右靠」:和成交價的間距 1.4em → .45em */ #result .head #listBr.br2 .k{margin-right:.1em}   /* 2026-12-03 使用者「不要上下顯示 要前後顯示」:大盤 / 盤寬度 排一行 */ #listBr.br2 .k{color:#C9D1E0;font-weight:600} #listBr.br2 b{font-weight:800}   /* 2026-11-26 股票後面:上台指期、下盤寬度,兩行小字 */
+  #listBr.br2{display:inline-flex;flex-direction:column;justify-content:center;vertical-align:middle;line-height:1.12;font-size:.5em!important;font-weight:700;letter-spacing:0} #listBr.br2 .brl{white-space:nowrap}   #result .head #listBr.br2{flex-direction:row;align-items:center;gap:.5em;margin-left:.3em!important;font-size:.5em!important} #result .head .hbr{font-size:.5em;font-weight:700;margin-right:2px;white-space:nowrap;font-family:var(--sans)} #result .head .hbr:empty{display:none} #result .head .hbr b{font-family:var(--sans)!important;font-size:1.2em}   /* 2026-12-03 使用者「上下箭頭“100.00% 成交價”」:盤寬度貼在成交價字前面 */ /* 2026-12-04 使用者「大盤寬度往右靠」:和成交價的間距 1.4em → .45em;再「往右 貼近成交價 2px」→ 2px */ #result .head #listBr.br2 .k{margin-right:.1em}   /* 2026-12-03 使用者「不要上下顯示 要前後顯示」:大盤 / 盤寬度 排一行 */ #listBr.br2 .k{color:#C9D1E0;font-weight:600} #listBr.br2 b{font-weight:800}   /* 2026-11-26 股票後面:上台指期、下盤寬度,兩行小字 */
   .row .px{position:relative;overflow:visible!important} .row.hh .px{top:-.42em}
   .row .px .hn{position:absolute;right:.8em;width:3.4em;top:100%;margin-top:1px;font-size:.6em;font-weight:800;display:inline-flex;align-items:center;justify-content:center;box-sizing:border-box;height:1.5em;line-height:1;padding:0 .5em;border-radius:5px;white-space:nowrap;letter-spacing:0;text-align:center}   /* 2026-11-24 15:13 使用者「以 續抱 底色為基 在這裡面 置中」:字在底色裡上下左右置中(拿掉字距,不再偏左;行高 1 + flex 置中,不再偏上) */
   .row .px .hn.hs{top:50%;right:6.6em;margin:0!important;transform:translateY(-50%)}   /* 2026-11-25 很矮的列:提示放價格左邊(固定位置,上下對齊;6 位數價格也不壓到) */
