@@ -1,0 +1,58 @@
+完成 j66sl2|2026-12-03 15:45:11|耗時 4.6 分|stock-logic main fba01ce0|結果:桌面 bt_out/jobs/j66sl2/
+
+最後 150 行紀錄:
+工作 20261203_1545_j66sl2.json 開始 2026-12-03 15:40:40
+{
+ "name": "j66sl2",
+ "cwd": "backtest/tools",
+ "cmds": [
+  "git log --oneline -1; grep -n 'JRS = ' ../chk/rs_env.py | cut -c1-120",
+  "for rs in 六6 六5 六7; do python3 allsig.py $rs 2>&1 | grep -v '^⚠' | tail -1 | cut -c1-80; done",
+  "python3 alloc.py 2>&1 | grep -v '^⚠' | tail -26"
+ ],
+ "outputs": [
+  "table/六5.json",
+  "table/六6.json",
+  "table/六7.json"
+ ],
+ "timeout_min": 180
+}
+
+stock-logic main fba01ce0
+
+$ git log --oneline -1; grep -n 'JRS = ' ../chk/rs_env.py | cut -c1-120
+fba01ce0 總表加入 2026-12-03(每日排程)
+481:JRS = "MODE=rsx CAP=250000 RSD=2 RVWN=1 RIXA=0.6 RIX30=0.2 RSL=2 RTP=5"   # 2026-12-03 14:20 🔓→🔒 使用者「先 解鎖 改」:六6 停損 1
+(結束碼 0,0 秒)
+
+$ for rs in 六6 六5 六7; do python3 allsig.py $rs 2>&1 | grep -v '^⚠' | tail -1 | cut -c1-80; done
+六6 檔天 144 版本 775 超出 0 → /home/redwi/bt/stock-logic/backtest/tools/table/六6.json
+六5 檔天 74 版本 414 超出 0 → /home/redwi/bt/stock-logic/backtest/tools/table/六5.json
+六7 檔天 12 版本 12 超出 0 → /home/redwi/bt/stock-logic/backtest/tools/table/六7.json
+(結束碼 0,185 秒)
+
+$ python3 alloc.py 2>&1 | grep -v '^⚠' | tail -26
+現行 系統 179 筆 +386,673 金額勝率 91.2% 輸的天 3/39
+   (參考:進出各滑 1 檔 +308,382 金額勝率 86.1%)
+  判六     6 筆    +11,771  99.1%
+  判六3   19 筆    +39,640  90.3%
+  判五     8 筆    +18,663 100.0%
+  判七     4 筆     +6,797  96.2%
+  判一     1 筆     +1,102 100.0%
+  判一2   19 筆    +59,892  92.0%
+  判四     6 筆     +8,055  85.3%
+  判二    14 筆    +28,076  93.3%
+  判九     1 筆       +684 100.0%
+  判八     3 筆     +9,294 100.0%
+  判十    13 筆    +42,055  88.7%
+  判三     7 筆    +14,627  99.9%
+  判三2   11 筆    +26,624  99.4%
+  判七2   21 筆    +12,997  71.9%
+  判七3   15 筆    +48,400  98.5%
+  判六4    4 筆    +13,963  97.1%
+  判六5    5 筆     +8,676  96.9%
+  判六6   19 筆    +18,614  73.2%
+  判六7    3 筆    +16,743 100.0%
+總表範圍外(不確定) 0 []
+(結束碼 0,82 秒)
+
