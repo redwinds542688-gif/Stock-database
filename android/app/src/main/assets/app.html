@@ -5,6 +5,7 @@
   自己的 App 用 owner 鑰匙經 Worker 載入 judge.js;看盤版(viewer.html)沒有。交接先讀 交接說明.md。
   ★ 2026-11-03 20:01 使用者「現在所有圖完善 鎖定 不可修改」:K 線圖 / 指標二 / 乖離圖 / 壓力圖 / 漲跌圖 / 轉折圖(含價格刻度、十字線、資訊列、縮放、切換箭頭、線色)全部鎖定,使用者明確說「解鎖」或「改」才可以動;改別的功能也不可以影響到圖(交接說明.md 規矩 8)。
   變更紀錄(2026-10-29 搬家以後,只寫畫面 / 功能,規則細節寫在 Stock-logic):
+  · 2026-12-03 20:56 監控區卡片改版(使用者「好 改」):一列 = 漲跌指針 / 股票名稱 / 漲跌% / 成交價 / 成交量「萬」(細字、在格子內放到最大,三欄都能排序);持倉指針右上框 多 / 空、右下框 預(預掛)/ 加(加碼預掛);持倉 1 分 K 收盤突破支撐(吸收點或前 30 分低)/ 壓力 → 整列淺紫,離停損 / 移平 / 強平 ≤0.5% → 整列閃爍;取消 續抱 / 小心 / 反轉 / 快平 四個字;個股看盤破位改同一套、接近停損 0.5%;雲端逐筆彙總可一次讀多檔
   · 2026-12-03 19:24 按鍵(使用者「再查一下其他按鍵還有沒有卡的」):全部頁面 + K 圖按鍵逐一實測(1/4 速、斷網不吃額度),平常都在 0.02~0.19 秒;最慢的一下 0.52 秒是剛好撞到每 5 秒的背景重畫 → 手指剛按過 0.7 秒內背景先不重畫、晚一點補
   · 2026-12-03 19:18 K 圖 ◀ ▶(使用者「把K圖◀▶也優化」):按下去先換標題 / 價格(下一格畫面)再畫 K,手機 1/4 速模擬按下到畫面動 0.38 秒 → 0.05 秒;換股票時不再誤補兩週 K(每次少畫一次);不多用任何額度
   · 2026-12-03 18:13 K 圖(使用者「K圖也查一下」):手機開圖計時 247 次中位 0.19 秒、9 成 0.28 秒內;慢的(1.8~4.5 秒)都是手上沒有今天的 K 在等網路 → 有歷史 K 時最多等 0.6 秒就先畫,今天的到了再重畫(模擬網路慢 3 秒:0.78 秒就出圖);張數標籤量寬度改用畫布量字(不再逼整頁排版,模擬手機省約 1 秒)
@@ -720,7 +721,7 @@ try{ if (localStorage.getItem('mysh.rw') !== '20261130v'){ ['mysh.backfill', 'my
   }catch(_){}
 }catch(e){} })();
 </script>
-  <meta name="app-build" content="202612031924">   <!-- 網頁版本戳(年月日時分);App 用它判斷下載的網頁是不是比內建的舊 -->
+  <meta name="app-build" content="202612032056">   <!-- 網頁版本戳(年月日時分);App 用它判斷下載的網頁是不是比內建的舊 -->
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="theme-color" content="#12151C">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -1254,6 +1255,28 @@ try{ if (localStorage.getItem('mysh.rw') !== '20261130v'){ ['mysh.backfill', 'my
   .row .px .hn.hs{top:50%;right:6.6em;margin:0!important;transform:translateY(-50%)}   /* 2026-11-25 很矮的列:提示放價格左邊(固定位置,上下對齊;6 位數價格也不壓到) */
   .row .px .hn.h1{background:none;color:#FF3B3B!important;animation:xpBlink .8s steps(2, start) infinite} .row .px .hn.h2{background:none;color:#FF8A1F!important} .row .px .hn.h3{background:none;color:#FFD23F!important} .row .px .hn.h4{background:none;color:#1DD75B!important} .row .px .hn.h1,.row .px .hn.h2,.row .px .hn.h3,.row .px .hn.h4{font-size:.7em}   /* 2026-11-27 09:50 使用者「續抱 小心 反轉 快平 把這些原底色改成字色 而底色取消」→「好 改」:沒有底色,字放大一點 */   /* 2026-11-24 持倉提示:快平紅閃 / 反轉橙 / 小心黃 / 續抱綠(成交價下面;15:16 使用者「上下筆要對齊」:每列同一個位置、同寬,對準 5 位數價格的中間) */
   .row .vol{color:var(--dim);text-align:right}
+  /* 2026-12-03 19:50 使用者「監控區 卡片內容重新排列」:一列 = 漲跌指針 2 | 股票名稱 10(超過切斷)| 漲跌 6(10.00%)| 成交價 6 | 成交量 5 | 萬張;共 33 格(字跟著縮成 30/33) */
+  #result .grid{--u3:calc(var(--u) * 30 / 36);--uf3:calc(var(--uf) * 30 / 36);grid-template-columns:calc(var(--u3) * 2) calc(var(--u3) * 10) calc(var(--u3) * 1) calc(var(--u3) * 6) calc(var(--u3) * 1) calc(var(--u3) * 6) calc(var(--u3) * 1) minmax(calc(var(--u3) * 5), 1fr) max-content;font-size:calc(var(--fs, calc(var(--u) / 0.6)) * 30 / 36)}   /* 指針2 名稱10 空1 漲跌6 空1 成交價6 空1 成交量5 萬張4 = 36 格,一個數字一格 */
+  #result .row .nm, #result.rows8 .row .nm{font-size:calc(var(--uf3) * 1.98 * var(--rk, 1));overflow:hidden;text-overflow:clip;white-space:nowrap;text-align:left}
+  #result .row .posline{display:none}
+  #result .row .chg, #result .row .px, #result .row .vol{text-align:right;justify-self:stretch;font-size:var(--lnum, 1em);font-weight:200;letter-spacing:0;font-family:var(--sans);font-variant-numeric:tabular-nums}
+  #result.rows8 .row .nm, #result .row .nm{font-size:var(--lnm, calc(var(--uf3) * 1.98))!important;font-weight:200}
+  #result .row .unit{font-size:var(--lunit, calc(var(--uf3) * 1.35))!important;font-weight:200}
+  #result .row .chg{color:#C9D1E0} #result .row .chg.up{color:#FF3B3B} #result .row .chg.down{color:#1DD75B}
+  #result .row .unit{font-family:var(--sans);font-size:calc(var(--uf3) * 1.35);color:var(--dim);text-align:left;padding:0 2px 0 1px}   /* 成交量和萬張不留空(24.81萬張) */
+  #result .head div{font-size:calc(var(--uf3) * 1.4);text-align:right} #result .head .h-nm{text-align:left} #result .head .h-dot{text-align:left}
+  #result .row .rank svg:not(.pdial){width:calc(var(--u3) * 1.9);height:calc(var(--u3) * 1.9 * 24 / 28)} #result .row .rank svg.pdial{left:0;height:min(calc(var(--u3) * 3.2), calc(100% - 4px))}   /* 指針 / 輸贏錶放得進 2 格,不壓到名稱 */
+  #result .row[data-side] .rank{position:relative;overflow:visible} #result .row[data-side] .rank::after{position:absolute;left:calc(var(--u3) * 1.55);top:2px;font-family:var(--sans);font-size:calc(var(--uf3) * 1.15);font-weight:700;line-height:1;z-index:2;border:1.5px solid currentColor;border-radius:3px;padding:1px 2px;background:#0F131B}   /* 2026-12-03 使用者「字框起來」 */
+  #result .row[data-ph] .rank{position:relative;overflow:visible} #result .row[data-ph] .rank::before{position:absolute;left:calc(var(--u3) * 1.55);bottom:2px;font-family:var(--sans);font-size:calc(var(--uf3) * 1.15);font-weight:700;line-height:1;z-index:2;border:1.5px solid currentColor;border-radius:3px;padding:1px 2px;background:#0F131B}   /* 2026-12-03 指針右下:預掛 → 預(藍,同預掛中底色)、加碼預掛 → 加(黃) */
+  #result .row[data-ph="預"] .rank::before{content:'預';color:#5AB8FF} #result .row[data-ph="加"] .rank::before{content:'加';color:#FFD24D}
+  #result .row[data-side="long"] .rank::after{content:'多';color:#FF3B3B} #result .row[data-side="short"] .rank::after{content:'空';color:#1DD75B}   /* 2026-12-03 使用者(截圖畫綠點)「在畫綠色那邊 顯示 多 或 空」:錶的右上角 */
+  #result .row .px .hn{display:none!important} #result .row .px{top:0!important}   /* 2026-12-03 19:13 持倉提示定案(交接紀錄):續抱 / 小心 / 反轉 / 快平 四個字取消 */
+  #result .row.hbreak:not(.hnear){background:#c4a1ff!important;box-shadow:inset 0 0 0 2px #e9dcff;border-radius:8px}   /* 同上:持倉被往不利方向衝破支撐 / 壓力 → 整列淺紫底、字改深色;多空標籤、輸贏錶照舊;不閃 */
+  #result .row.hbreak .nm, #result .row.hbreak .chg, #result .row.hbreak .px:not(.lu):not(.ld), #result .row.hbreak .vol, #result .row.hbreak .unit, #result .row.hnear .nm, #result .row.hnear .chg, #result .row.hnear .px:not(.lu):not(.ld), #result .row.hnear .vol, #result .row.hnear .unit{color:#151515!important}
+  #result .row.hnear{box-shadow:inset 0 0 0 2px #e9dcff;border-radius:8px;animation:hnBlink 1s steps(1) infinite}   /* 2026-12-03 使用者「突破這樣顯示 接近停損就閃爍」:持倉離停損 / 移平 / 強平 ≤0.5%(原「快平」條件)→ 整列淺紫底閃爍(淺紫 ↔ 近白),字維持深色看得清楚 */
+  @keyframes hnBlink{0%{background:#c4a1ff}50%{background:#f4efff}}
+  #result .head .lsrt[data-k="vol"]{padding-right:12px} #result .head .lsrt .srtA{flex:none}
+  #result .head .lsrt, #result .head .h-chg{display:flex;justify-content:flex-end;align-items:center;overflow:visible;white-space:nowrap}
   .row .unit{color:var(--faint);text-align:right;font-size:.8em;padding-right:2px;box-sizing:border-box}   /* 2026-10-27 10:00 右邊「萬」同樣留 2px,黃框壓不到 */
   .up{color:var(--up)} .down{color:var(--down)} .flat{color:var(--text)}
 
@@ -1582,11 +1605,11 @@ button,input,select,textarea{font-family:inherit}   /* 2026-11-27 按鈕預設�
 <div id="result" class="hidden">
   <div class="grid head">
     <div class="h-dot"><svg id="mkArrow" viewBox="0 0 28 24" overflow="visible" aria-label="大盤"><g id="mkNeedle" class="ndl"><polygon points="7.8,10.4 10.6,10.9 27.5,12 10.6,13.1 7.8,13.6" fill="currentColor"/><circle cx="4.6" cy="12" r="4.6" fill="currentColor"/><circle cx="4.6" cy="12" r="3.1" fill="#E9EDF3"/><circle cx="4.6" cy="12" r="1.3" fill="#8A93A3"/></g></svg></div>   <!-- 2026-10-27 12:30 使用者(手錶指針圖):「大盤指針 用這個」:圓軸心(外圈 = 指針顏色、白盤、中心小圓)+ 往右尖的針,繞軸心轉 -->   <!-- 2026-10-27 11:00 使用者:「用這種箭頭顯示大盤的漲跌」:10:45 的紅點換成箭頭,平盤白色朝右、漲紅往上翹(1% = 9°)、跌綠往下 -->
-    <div></div>
     <div class="h-nm">股票<span id="listCnt" style="margin-left:.35em;opacity:.7"></span><span id="listBr" class="num" style="margin-left:.4em;font-size:.85em"></span></div>   <!-- 2026-11-10 09:24 使用者「在監控 66 後面加一個上漲家% 不取小數點 96.5 就顯示紅色96%」:大盤上漲家數比例(Worker ?breadth 最新一筆),無條件捨去;≥ 50% 紅、< 50% 綠 -->   <!-- 2026-10-30 00:00 使用者「在監控股票區最上面 股票的後面 顯示監控的股票數量」 -->
     <div></div>
-    <div class="h-px lsrt" data-k="px">成交價<span class="srtA"><i class="u"></i><i class="d"></i></span></div>   <!-- 2026-11-04 23:03 使用者「成交價 右邊出現上下箭頭…」「成交量旁邊也是這樣的邏輯」:按一次高→低(上亮)、再按低→高(下亮)、再按恢復 -->
+    <div class="h-chg lsrt" data-k="chg">漲跌<span class="srtA"><i class="u"></i><i class="d"></i></span></div>   <!-- 2026-12-03 使用者「漲跌 也要有 上下的排序箭頭」 -->
     <div></div>
+    <div class="h-px lsrt" data-k="px">成交價<span class="srtA"><i class="u"></i><i class="d"></i></span></div>   <!-- 2026-11-04 23:03 使用者「成交價 右邊出現上下箭頭…」「成交量旁邊也是這樣的邏輯」:按一次高→低(上亮)、再按低→高(下亮)、再按恢復 -->
     <div></div>
     <div class="lsrt" data-k="vol">成交量<span class="srtA"><i class="u"></i><i class="d"></i></span></div>
     <div></div>
@@ -2910,6 +2933,11 @@ function yTraded(code){ try{
 /* 2026-11-13 10:02 使用者「做空中 做多中 監控中 後面顯示該股 目前的漲跌幅 紅漲綠跌」:監控區狀態標籤後面加今天漲跌幅(比昨收),報價每次更新跟著變 */
 function chgSp(code, fb){ let v = null; try{ const r = LIVE.get(code); if (r && r.y > 0 && r.z > 0) v = (r.z / r.y - 1) * 100; }catch(e){} if (v == null && fb != null && isFinite(+fb)) v = +fb;
   return `<span class="chgp${v == null ? '' : v > 0 ? ' up' : v < 0 ? ' down' : ''}" data-c="${code}">${v == null ? '' : (v > 0 ? '+' : '') + v.toFixed(2) + '%'}</span>`; }
+/* 2026-12-03 19:50 監控區漲跌欄:不帶正負號(6 格,如 10.00%),紅漲綠跌看顏色 */
+const vol5 = v => (+v >= 99.995 ? (+v).toFixed(1) : (+v).toFixed(2));   // 2026-12-03 監控區成交量 5 格
+function chgV(code, fb){ let v = null; try{ const r = LIVE.get(code); if (r && r.y > 0 && r.z > 0) v = (r.z / r.y - 1) * 100; }catch(e){} if (v == null && fb != null && isFinite(+fb)) v = +fb;
+  if (v == null){ try{ const q = (SRC || []).find(x => x.code === code); if (q && +q.close > 0 && +q.prev > 0) v = (q.close / q.prev - 1) * 100; }catch(e){} } return v; }   // 沒即時報價、名單也沒漲跌幅 → 用名單的收盤 / 昨收算
+function chgTx(code, fb){ const v = chgV(code, fb); return v == null ? '' : Math.abs(v).toFixed(2) + '%'; }
 function sigTag(code){ try{ const n = new Date(Date.now() + 8 * 3600000), hm = n.getUTCHours() * 60 + n.getUTCMinutes(), wd = n.getUTCDay(), hol = window.TW_HOL && TW_HOL.has(n.toISOString().slice(0, 10));
   return (wd >= 1 && wd <= 5 && !hol && hm >= 9 * 60 && hm <= 13 * 60 + 30) ? '監控中' : (code == null || yTraded(code)) ? '已交易' : '未交易'; }catch(e){ return '監控中'; } }
 /* 2026-11-02 22:58 使用者「下面監控股票上下滑動也要順暢」:手指在清單上或清單還在慣性捲動時,不重排、不重畫、不更新價錢(會讓捲動卡一下或跳位);停下來 0.5 秒後再一次補上 */
@@ -2951,7 +2979,7 @@ function render(list){
   const HD = s => (s.pos || (window.__openSide && __openSide.has(s.code))) ? 0 : !rank.has(s.code) ? 3 : sigTag(s.code) === '未交易' ? 2 : 1;   // 2026-11-12 收盤後 未交易 排在 已交易 後面
   list = list.map((s, i) => [s, i]).sort((a, b) => (HD(a[0]) - HD(b[0])) || (R(a[0]) - R(b[0])) || (LV(b[0]) - LV(a[0])) || (a[1] - b[1])).map(x => x[0]);
   // 2026-11-04 23:03 使用者按成交價 / 成交量排序(LSORT.d 1 = 高→低、-1 = 低→高;沒按 = 原本的排序)
-  { const S = window.LSORT || {}; if (S.k){ const f = S.k === 'px' ? lsrtPx : LV; list = list.map((s, i) => [s, i]).sort((a, b) => ((f(b[0]) - f(a[0])) * S.d) || (a[1] - b[1])).map(x => x[0]); } }
+  { const S = window.LSORT || {}; if (S.k){ const f = S.k === 'px' ? lsrtPx : S.k === 'chg' ? (s => { const v = chgV(s.code, s.chg_pct); return v == null ? -1e9 : v; }) : LV; list = list.map((s, i) => [s, i]).sort((a, b) => ((f(b[0]) - f(a[0])) * S.d) || (a[1] - b[1])).map(x => x[0]); } }
 
   const bands = el('bands');
   const keepY = (() => { try{ return el('result').scrollTop; }catch(e){ return 0; } })();   // 2026-10-27 18:30 清單重排時位置不變(清空再填會先被拉回頂端)
@@ -2962,7 +2990,7 @@ function render(list){
     const cls  = d > 0 ? 'up' : d < 0 ? 'down' : 'flat';
     const mark = d > 0 ? '▲' : d < 0 ? '▼' : '─';
     const vol  = (s.vol == null || !(s.vol > 0)) ? '—'
-      : (s.vol / 1000 / 10000).toFixed(2);              // 萬張,小數兩位
+      : vol5(s.vol / 1000 / 10000);              // 萬張(5 格:100 萬張以上小數一位)
 
     const a = document.createElement('a');
     a.className = 'grid row' + (s.pos ? ' holding hold-' + s.pos : '') + (rank.has(s.code) ? ' sig' : '') + (HINT.m.has(String(s.code)) ? ' hh' : '');
@@ -2973,7 +3001,6 @@ function render(list){
     fmLongPress(a, () => ({code: s.code, name: s.name || s.code}));   // 2026-10-28 長按 = 強制模式
     a.innerHTML = `
       <div class="rank">${NEEDLE_SVG('', '')}</div>
-      <div></div>
       <div>
         <div class="nm">${s.name || s.code}</div>
         <div class="posline">${(t_ => t_ + chgSp(s.code, s.chg_pct))(   /* 2026-11-19 02:12 使用者「股票監控區 原本是有訊號才顯示 現在改成都顯示」:只有代碼的列也加漲跌幅 */
@@ -2986,11 +3013,13 @@ function render(list){
         )}</div>
       </div>
       <div></div>
-      <div class="px ${cls}"><span class="pxv">${s.close > 0 ? s.close.toFixed(s.close >= 1000 ? 0 : 2) : '—'}</span>${hintTag(s.code)}</div>   <!-- 2026-11-21 01:23 使用者「改」(顯示檢查:監控區成交價欄 6 字,千元股「1083.00」7 字被切成 1083.0):1000 元以上一跳 5 元、小數永遠 .00 → 不顯示小數 -->   <!-- 2026-11-02 沒有價(不在今天名單、報價還沒到)顯示 —,不顯示 0.00 -->
-      <div class="mv ${cls}">${mark}</div>
+      <div class="chg">${chgTx(s.code, s.chg_pct)}</div>
+      <div></div>
+      <div class="px ${cls}"><span class="pxv">${s.close > 0 ? s.close.toFixed(s.close >= 1000 ? 1 : 2) : '—'}</span>${hintTag(s.code)}</div>   <!-- 2026-11-21 01:23 使用者「改」(顯示檢查:監控區成交價欄 6 字,千元股「1083.00」7 字被切成 1083.0):1000 元以上一跳 5 元、小數永遠 .00 → 不顯示小數 -->   <!-- 2026-11-02 沒有價(不在今天名單、報價還沒到)顯示 —,不顯示 0.00 -->
       <div></div>
       <div class="vol">${vol}</div>
-      <div class="unit">萬</div>`;
+      <div class="unit">萬</div>`;   <!-- 2026-12-03 使用者「萬張 改成 萬 就好」 -->
+    { const c_ = a.querySelector('.chg'), v_ = chgV(s.code, s.chg_pct); if (c_) c_.className = 'chg' + (v_ == null ? '' : v_ > 0 ? ' up' : v_ < 0 ? ' down' : ''); }
     bands.appendChild(a);
   });
 
@@ -3015,7 +3044,23 @@ function fitBands(){ try{
   if ((rowH - 4) / need < 0.5){ r.classList.remove('rows8'); rows.forEach(x => { x.style.height = ''; x.style.removeProperty('--rk'); }); if (window.holdHintPaint) holdHintPaint(); return; }
   if (need > rowH - 4){ const rk = Math.max(.5, Math.floor((rowH - 4) / need * 100) / 100); rows.forEach(x => x.style.setProperty('--rk', rk)); }
   if (window.holdHintPaint) holdHintPaint();   // 2026-11-25 列高變了 → 持倉提示重新量(不被切)
+  listFit(rowH);
 }catch(e){} }
+/* 2026-12-03 使用者「在範圍裡 用細字體 顯示最大化」:監控區每一欄的字在自己的格數裡放到最大(細字):
+   名稱 10 格放 5 個字、漲跌 6 格放「10.00%」、成交價 6 格放「1085.0 / 274.50」、成交量 5 格放「123.5 / 24.92」、萬張 4 格;
+   三個數字欄用同一個字級(取最小的那個,上下大小一致),也不超過列高 */
+function listFit(rowH){ try{
+  const r = el('result'); if (!r) return; const W = r.clientWidth || document.documentElement.clientWidth, cell = W / 36;
+  const cv = listFit.cv || (listFit.cv = document.createElement('canvas')), g = cv.getContext('2d');
+  const wOf = (txt, fam) => { g.font = '200 100px ' + fam; return g.measureText(txt).width / 100; };   // 字級 1px 的寬
+  const cs = getComputedStyle(document.documentElement), mono = cs.getPropertyValue('--mono') || 'monospace', sans = cs.getPropertyValue('--sans') || 'sans-serif';
+  const fit = (cells, samples, fam) => Math.min(...samples.map(t => cells * cell * .97 / wOf(t, fam)));
+  const hMax = rowH > 0 ? rowH * .62 : 1e9;
+  const num = Math.min(fit(6, ['10.00%'], sans), fit(6, ['1085.0', '888.88'], sans), fit(5, ['123.5', '88.88'], sans), hMax);   // 數字改細的比例字(等寬字的小數點也占一整格,字放不大)
+  const nmF = Math.min(fit(10, ['大聯大投控'], sans), hMax), unF = Math.min(fit(4, ['萬張'], sans), num * .8);
+  r.style.setProperty('--lnum', num.toFixed(2) + 'px'); r.style.setProperty('--lnm', nmF.toFixed(2) + 'px'); r.style.setProperty('--lunit', unF.toFixed(2) + 'px');
+}catch(e){} }
+try{ document.fonts && document.fonts.ready.then(() => { try{ fitBands(); }catch(e){} }); document.fonts && document.fonts.addEventListener && document.fonts.addEventListener('loadingdone', () => { try{ fitBands(); }catch(e){} }); }catch(e){}
 window.fitBands = fitBands;
 
 /* 固定區高度會隨面板開合改變,佔位元素同步跟上,清單才不會被蓋住 */
@@ -5007,7 +5052,8 @@ function applyLiveToList(){
     const px = row.querySelector('.px'), mv = row.querySelector('.mv');
     // 2026-11-11 10:30 使用者(元大截圖 和益 50.10 紅底)「漲停板 不是應該這樣嗎 我們程式怎麼沒有」:漲停 = 紅底白字、跌停 = 綠底白字(和元大一樣)
     const lim = r.y > 0 ? (r.z >= fmLimit(r.y, true) ? ' lu' : r.z <= fmLimit(r.y, false) ? ' ld' : '') : '';
-    if (px){ sT(px.querySelector('.pxv') || px, r.z.toFixed(r.z >= 1000 ? 0 : 2)); sC(px, 'px ' + cls + lim); }   /* 2026-11-24 價格寫在 .pxv,下面的持倉提示不被蓋掉 */   /* 2026-11-21 千元股不顯示小數(欄寬 6 字) */
+    if (px){ sT(px.querySelector('.pxv') || px, r.z.toFixed(r.z >= 1000 ? 1 : 2)); sC(px, 'px ' + cls + lim); }   /* 2026-11-24 價格寫在 .pxv,下面的持倉提示不被蓋掉 */   /* 2026-11-21 千元股不顯示小數(欄寬 6 字) */
+    { const cg = row.querySelector('.chg'); if (cg && r.y > 0){ const v = (r.z / r.y - 1) * 100; sT(cg, Math.abs(v).toFixed(2) + '%'); sC(cg, 'chg' + (v > 0 ? ' up' : v < 0 ? ' down' : '')); } }   // 2026-12-03 19:50 漲跌欄
     { const cp = row.querySelector('.chgp'); if (cp && r.y > 0){ const v = (r.z / r.y - 1) * 100; sT(cp, (v > 0 ? '+' : '') + v.toFixed(2) + '%'); sC(cp, 'chgp' + (v > 0 ? ' up' : v < 0 ? ' down' : '')); } }   // 2026-11-13 漲跌幅跟報價更新
     { const nm = row.querySelector('.nm'); if (nm && r.n && nm.textContent.trim() === row.dataset.code) nm.textContent = r.n; }   // 2026-10-20 名字只有代號的(名單裡沒有),用證交所回的名稱
     if (mv){ sT(mv, d > 0 ? '▲' : d < 0 ? '▼' : '─'); sC(mv, 'mv ' + cls); }
@@ -5016,7 +5062,7 @@ function applyLiveToList(){
     if (vol && isFinite(r.v)){ let v_ = +r.v;   // 萬張
       /* 2026-11-26 11:16 使用者「張數不對」(鴻海名單外 11:04 才臨時訂閱,中繼的累計量只從那刻算 → 0.06 萬、元大 3.11 萬):名單外加進來的股票,累計量取「報價」和「今天 1 分 K 加總」大的那個 */
       try{ if (window.__EXTRA && Array.isArray(window.__EXTRA.codes) && window.__EXTRA.codes.some(x => String(x.code) === String(row.dataset.code))){ const tb = TODAY_BARS.get(String(row.dataset.code)); const sv = tb && tb.bars ? tb.bars.reduce((a, b) => a + (+b.volume || 0), 0) / 1000 : 0; if (sv > v_) v_ = sv; } }catch(e){}
-      sT(vol, (v_ / 10000).toFixed(2)); }
+      sT(vol, vol5(v_ / 10000)); }
   });
   // 2026-10-21 即時量的大小順序變了(訊號列以外)→ 重新排序,最多 1 分鐘一次(免得清單一直跳)
   try{
@@ -5025,7 +5071,7 @@ function applyLiveToList(){
     if (unsorted && !(window.LSORT || {}).k && Date.now() - (window.LIST_RESORT_AT || 0) > 60000){ window.LIST_RESORT_AT = Date.now(); setTimeout(resortList, 0); }
   }catch(e){}
   // 2026-11-04 照成交價 / 成交量排序中:數字變了順序不對 → 重排(最多 10 秒一次)
-  try{ const S = window.LSORT || {}; if (S.k){ const vs = [...document.querySelectorAll('#bands .row')].map(row => { const r = LIVE.get(row.dataset.code); return r ? (S.k === 'px' ? +r.z || 0 : +r.v || 0) : null; }).filter(v => v != null);
+  try{ const S = window.LSORT || {}; if (S.k){ const vs = [...document.querySelectorAll('#bands .row')].map(row => { const r = LIVE.get(row.dataset.code); return r ? (S.k === 'px' ? +r.z || 0 : S.k === 'chg' ? (r.y > 0 && r.z > 0 ? (r.z / r.y - 1) * 100 : null) : +r.v || 0) : null; }).filter(v => v != null);
     if (vs.some((v, k) => k > 0 && (v - vs[k - 1]) * S.d > 0) && Date.now() - (window.LSORT_AT || 0) > 10000){ window.LSORT_AT = Date.now(); setTimeout(resortList, 0); } } }catch(e){}
 }
 
@@ -5151,29 +5197,32 @@ async function idxPoll(force){
 const NEEDLE_SVG = (id, cls) => `<svg${id ? ' id="' + id + '"' : ''} class="needle${cls ? ' ' + cls : ''}" viewBox="0 0 28 24" overflow="visible"><g class="ndl"><g class="o"><polygon points="7.8,10.4 10.6,10.9 27.5,12 10.6,13.1 7.8,13.6" fill="currentColor"/><circle cx="4.6" cy="12" r="4.6" fill="currentColor"/><circle cx="4.6" cy="12" r="3.1" fill="#E9EDF3"/><circle cx="4.6" cy="12" r="1.3" fill="#8A93A3"/></g><g class="w"><rect x="7.4" y="11.5" width="12.4" height="1" rx=".4" fill="currentColor"/><circle cx="4.6" cy="12" r="3.7" fill="currentColor"/><circle cx="4.6" cy="12" r="1.7" fill="#E9EDF3"/><circle cx="4.6" cy="12" r=".8" fill="#8A93A3"/><circle cx="21.6" cy="12" r="1.9" fill="none" stroke="currentColor" stroke-width="1.1"/><polygon points="23.3,11.25 28,12 23.3,12.75" fill="currentColor"/></g></g></svg>`;
 // 2026-11-09 13:07(實際時間)使用者「股票監控區 做多或做空 股票前面指針 改成 輸贏指針 反白」(看過圖說「改」):
 //   有進場未平倉 → 指針照部位輸贏 %(做多 = 現價比進場漲幾 %,做空反過來;1% = 9°),贏紅底、輸綠底、白針;沒部位照舊當日漲跌
-function pnlDial(pl){   // 2026-11-27 半邊錶面(viewBox 0 0 30 48):軸心在左邊中間 (4,24)
+function pnlDial(pl, side){   // 2026-11-27 半邊錶面(viewBox 0 0 30 48):軸心在左邊中間 (4,24)
   // 2026-11-27 23:59 使用者「改圖一 刻度與原來的一樣」→「指針不夠尖」→「1 改」:不塗底色,只有弧形外框 + 灰刻度;外框、尖頭指針、軸心同色(扣費後淨賺 > 0 紅,0 或虧綠);
   //   刻度照舊:每 1% 轉 9°、±10% 到頂 / 底、每 2% 一格(原 2026-11-27 00:33 紅綠錶面 + 金黃指針)
   const D = 9, a = Math.max(-90, Math.min(90, pl * D)) * Math.PI / 180, cx = 4, cy = 24, L = 19.5, b = 1.8, f = v => v.toFixed(2);
   const col = pl > 0 ? '#FF3B3B' : '#1DD75B', ux = Math.cos(a), uy = -Math.sin(a), px = -uy, py = ux, tx = cx - 2.6 * ux, ty = cy - 2.6 * uy;
   let tk = ''; for (const q of [-8, -6, -4, -2, 0, 2, 4, 6, 8]){ const t = q * D * Math.PI / 180, r1 = q === 0 ? 16 : 18.5; tk += `<line x1="${f(cx + r1 * Math.cos(t))}" y1="${f(cy - r1 * Math.sin(t))}" x2="${f(cx + 21.3 * Math.cos(t))}" y2="${f(cy - 21.3 * Math.sin(t))}" stroke="#8C96AB" stroke-width="${q === 0 ? 1.6 : 1}"/>`; }
-  return `<path d="M${cx} 0.8 A23.2 23.2 0 0 1 ${cx} 47.2" fill="none" stroke="${col}" stroke-width="2"/>` + tk
+  const sd = '';   // 2026-12-03 「多 / 空」改寫在錶的右上角(見 #result .row[data-side] .rank::after)
+  return `<path d="M${cx} 0.8 A23.2 23.2 0 0 1 ${cx} 47.2" fill="none" stroke="${col}" stroke-width="2"/>` + tk + sd
     + `<polygon points="${f(tx + px * b)},${f(ty + py * b)} ${f(cx + L * ux)},${f(cy + L * uy)} ${f(tx - px * b)},${f(ty - py * b)}" fill="${col}"/><circle cx="${cx}" cy="${cy}" r="2.8" fill="${col}"/>`;
 }
 function rowNeedle(row, r){
   const nd = row && row.querySelector('.rank svg'); if (!nd || !r) return;
+  { const pk = window.NL_PHK && NL_PHK[row.dataset.code]; if (pk){ if (row.dataset.ph !== pk) row.dataset.ph = pk; } else if (row.dataset.ph) delete row.dataset.ph; }   // 2026-12-03 指針右下:預 / 加
   const op = window.__openPos && __openPos.get(row.dataset.code);
   if (op && op.entP > 0 && r.z > 0){
     // 2026-11-10 09:43(實際時間)使用者「既然是 -239 指針怎可以紅底」→「改」:指針改用扣手續費 / 證交稅後的淨輸贏 %(和當沖上面的輸贏同一條算法),底色跟淨額走
     const dr = op.side === 'long' ? 1 : -1, lt = op.lots || 1, amt = op.entP * lt * 1000; let pl;
     try{ const C = cost(); const g = (r.z - op.entP) * dr * lt * 1000, nt = g - (dr > 0 ? costAmt(amt, r.z * lt * 1000, C) : costAmt(r.z * lt * 1000, amt, C)); pl = nt / amt * 100; }catch(e){ pl = (r.z - op.entP) / op.entP * 100 * dr; }
-    const k = 'P' + pl.toFixed(3);
+    const k = 'P' + pl.toFixed(3) + op.side;
     if (nd.__p === k) return; nd.__p = k;
     // 2026-11-27 00:33 使用者「改」(選 B + 金黃色指針):做多中 / 做空中的輸贏指針改成半邊錶面 —— 上半紅、下半綠,只亮目前那一半(另一半變暗)、弧形外框賺紅賠綠;
     //   扣費後淨賺 > 0 才算贏;每 1% 轉 9°、±10% 到頂 / 底;每 2% 一個刻度;金黃色指針由粗到細(原 2026-11-11 外框樣式)
     if (nd.__orig == null){ nd.__orig = nd.innerHTML; nd.__vb = nd.getAttribute('viewBox'); }
-    nd.setAttribute('viewBox', '0 0 30 48'); nd.innerHTML = pnlDial(pl); nd.classList.remove('pinv', 'plose'); nd.classList.add('pdial'); nd.style.color = ''; return;
+    if (row.dataset.side !== op.side) row.dataset.side = op.side; nd.setAttribute('viewBox', '0 0 30 48'); nd.innerHTML = pnlDial(pl, op.side); nd.classList.remove('pinv', 'plose'); nd.classList.add('pdial'); nd.style.color = ''; return;
   }
+  if (row.dataset.side) delete row.dataset.side;
   if (nd.__p === r.chgPct) return; nd.__p = r.chgPct; nd.classList.remove('pinv', 'plose', 'pdial');
   if (nd.__orig != null){ nd.innerHTML = nd.__orig; if (nd.__vb) nd.setAttribute('viewBox', nd.__vb); nd.__orig = null; }   // 2026-11-27 平倉了 → 換回原本的漲跌指針
   needleSet(nd, r.chgPct);
@@ -5248,6 +5297,38 @@ function holdHintDelay(code, h){ const now = Date.now(), S = HINT.since.get(code
   if (k === 2 && now - S.t2 >= HINT_DELAY) return h;
   if (now - S.t3 >= HINT_DELAY) return k === 3 ? h : {k: 3, w: (S.h3 && S.h3.w) || h.w};
   return {k: 4, w: '觀察中(' + h.w + ',未滿 3 分鐘)'}; }
+/* 2026-12-03 使用者「突破這樣顯示 接近停損就閃爍」+ 判別式聊天定案(交接紀錄 12/03 801~808、20:5x):持倉被往不利方向衝破支撐 / 壓力 → 監控區整列淺紫(回來就恢復);只顯示、不下單。
+   R = 中繼每分鐘逐筆彙總(Worker ?tflow=get,只有收完的分鐘):[[HH:MM, [主動買, 主動賣, 大買, 大賣, 開, 高, 低, 收, 量, 大單…]]…];d = 1 多 / -1 空;t0 = 進場 HH:MM。
+   支撐(多)= 進場後最近一個吸收點:某分主動賣 ≥ 1.5 倍主動買且 ≥ 50 張、之後 5 分最低都沒跌破那分低點 → 那分低點;沒有 → 前 30 分最低。壓力(空)反過來用主動買 / 高點。
+   最新一根 1 分 K 收盤 < 支撐(多)/ > 壓力(空)= 突破。個股看盤的「破位」也用這支(兩邊同一個判斷) */
+function brkLine(R, d, t0){ try{
+  const n = (R || []).length; if (n < 2 || !d) return null;
+  const P = R.slice(0, n - 1), c = +R[n - 1][1][7], R2 = t0 ? P.filter(x => x[0] >= t0) : P; if (!(c > 0)) return null;
+  let line = 0, src = '';
+  for (let i = 0; i + 5 < R2.length; i++){ const v = R2[i][1], nx = R2.slice(i + 1, i + 6);
+    if (d > 0 ? (v[1] >= 50 && v[1] >= 1.5 * v[0] && v[6] > 0 && nx.every(x => !(x[1][6] > 0) || x[1][6] >= v[6])) : (v[0] >= 50 && v[0] >= 1.5 * v[1] && v[5] > 0 && nx.every(x => !(x[1][5] > 0) || x[1][5] <= v[5]))){ line = d > 0 ? +v[6] : +v[5]; src = '吸收'; } }
+  if (!line){ const w = P.slice(-30).map(x => d > 0 ? +x[1][6] : +x[1][5]).filter(x => x > 0); if (w.length < 5) return null; line = d > 0 ? Math.min(...w) : Math.max(...w); src = '30分'; }
+  return {line, src, c, brk: d > 0 ? c < line : c > line};
+}catch(e){ return null; } }
+const HBRK = {rows: new Map(), last: '', d: '', m: new Map(), busy: false};
+async function hbrkCalc(){
+  if (HBRK.busy || document.hidden) return; HBRK.busy = true;
+  try{ const T = window.__tpos, td = taipeiYmd(), hm = new Date(Date.now() + 8 * 3600e3).toISOString().slice(11, 16);
+    if (HBRK.d !== td){ HBRK.d = td; HBRK.rows = new Map(); HBRK.last = ''; HBRK.m = new Map(); }
+    const P = T && T.ok && Array.isArray(T.pos) ? T.pos.filter(q => +q.qty > 0 && (q.state === '持倉中' || q.state === '平倉中')) : [];
+    const cs = [...new Set(P.map(q => String(q.code)))].slice(0, 30), base = (typeof BASE !== 'undefined' && BASE.liveUrl || '').replace(/\/$/, '');
+    if (cs.length && base && hm >= '09:00' && hm <= '13:36'){   // 有持倉才拉(一天約 270 次);新加入的持倉從頭拿
+      const nw = cs.filter(c => !HBRK.rows.has(c)), old = cs.filter(c => HBRK.rows.has(c));
+      const get = async (L, since) => { if (!L.length) return; const r = await fetch(`${base}/?tflow=get&codes=${L.join(',')}&d=today&since=${since}&_=${Date.now()}`, {cache: 'no-store', signal: AbortSignal.timeout(8000)}); const j = await r.json(); if (!j || !j.rows) return;
+        for (const c of L){ const have = new Map((HBRK.rows.get(c) || []).map(x => [x[0], x])); for (const x of (j.rows[c] || [])) have.set(x[0], x); HBRK.rows.set(c, [...have.values()].sort((a, b) => a[0].localeCompare(b[0]))); } };
+      await get(old, HBRK.last); await get(nw, '');
+      let mx = ''; for (const c of cs){ const q = HBRK.rows.get(c) || []; if (q.length > 1 && q[q.length - 2][0] > mx) mx = q[q.length - 2][0]; } if (mx) HBRK.last = mx;   // 最後一分鐘下次再拿一次(晚到的成交)
+    }
+    const m = new Map(); for (const p of P){ const c = String(p.code), b = brkLine(HBRK.rows.get(c), +p.dir || 0, p.t0 || ''); if (b && b.brk) m.set(c, b); }
+    HBRK.m = m; holdHintPaint(); }
+  catch(e){} finally{ HBRK.busy = false; } }
+setTimeout(hbrkCalc, 6000); setInterval(hbrkCalc, 60000);
+window.brkLine = brkLine; window.HBRK = HBRK; window.hbrkCalc = hbrkCalc;
 async function holdHintCalc(){
   if (HINT.busy) return; HINT.busy = true;
   try{ const T = window.__tpos, out = new Map(), td = taipeiYmd();
@@ -5261,6 +5342,8 @@ async function holdHintCalc(){
 function holdHintPaint(){ try{ document.querySelectorAll('#bands .row').forEach(row => { const px = row.querySelector('.px'); if (!px) return; const old = px.querySelector('.hn'), h = row.querySelector('.posline .pos.long, .posline .pos.short, .posline .pos.ph, .posline .pos.attn, .posline .pos.rebound') ? HINT.m.get(String(row.dataset.code)) : null;   /* 2026-11-30 10:39 使用者「大聯大 下面的 續抱 小心..沒有了」:持倉掛了預掛平倉單時列上寫「預掛中」→ 也顯示(只有元大真的有部位才有提示,預掛進場還沒成交的不會有) */   /* 2026-11-24 18:02 顯示檢查:提示只給標「做多中 / 做空中」的列(收盤後電腦還回部位、列上已不是做多中時不顯示,兩邊不打架) */
     if (!px.querySelector('.pxv')){ const t = px.textContent; px.textContent = ''; const sp = document.createElement('span'); sp.className = 'pxv'; sp.textContent = t; px.appendChild(sp); }
     row.classList.toggle('hh', !!h);
+    row.classList.toggle('hnear', !!h && h.k === 1);
+    row.classList.toggle('hbreak', !!(HBRK.m.get(String(row.dataset.code)) && row.querySelector('.posline .pos.long, .posline .pos.short, .posline .pos.ph, .posline .pos.attn, .posline .pos.rebound')));
     if (!h){ if (old) old.remove(); return; }
     const c = 'hn h' + h.k, t = HINT_T[h.k]; if (old){ if (old.className !== c) old.className = c; if (old.textContent !== t) old.textContent = t; old.title = h.w; }
     else px.insertAdjacentHTML('beforeend', hintTag(row.dataset.code));
@@ -9066,8 +9149,12 @@ window.bgTick = bgTick; window.BG = BG;
     window.NL_SHOWN = {d, codes: shownCodes};   // 2026-10-19 給股票清單排序用:通知欄正在顯示的股票(新的在前)排最前面,不管有沒有平倉
     { const sig = [...new Set(NL_SHOWN.codes)].join(','); if (sig !== (window.NL_SIG || '')){ window.NL_SIG = sig; if (typeof scan === 'function' && LAST_LIST){ clearTimeout(window.NL_SCAN_T); window.NL_SCAN_T = setTimeout(() => { try{ scan(); }catch(e){} }, 300); } } }   // 通知欄裡的股票變了 → 清單重新產生(補進新的、拿掉超過上限的)
     // 2026-10-20 使用者:「反彈中跟請注意改顯示在監控欄位的股票下方監控中那邊」:每檔取最新一張還沒平倉的進場卡的反彈 / 注意狀態
-    { const stmap = {}; cards.forEach(o => { if (o.type !== 'entry' || o._hide || stmap[o.code]) return; if ((o.ph > 0 && !o.phNew && o._alert !== 'exit') || (o.phNew && o.phDone !== 'all')) stmap[o.code] = '預掛中';   /* 2026-11-20 12:06 使用者「世紀已經沒有預掛 監控區怎麼還顯示 預掛中」:加碼預掛成交完(卡片留著標成交)不算預掛中 */ else if (o._ws) stmap[o.code] = o._ws === 'rebound' ? '反彈中' : '請注意'; });   // 2026-11-10 11:26 使用者「改 但如果有預掛 就顯示預掛」:有預掛(平倉預掛 / 預掛新進場)→「預掛」優先
-      const sig2 = Object.entries(stmap).map(([c, v]) => c + v).sort().join(',');
+    { const stmap = {}; cards.forEach(o => { if (o.type !== 'entry' || o._hide || stmap[o.code]) return; if ((o.ph > 0 && !o.phNew && o._alert !== 'exit') || (o.phNew && o.phDone !== 'all')) stmap[o.code] = '預掛中';   /* 2026-11-20 12:06 使用者「世紀已經沒有預掛 監控區怎麼還顯示 預掛中」:加碼預掛成交完(卡片留著標成交)不算預掛中 */ else if (o._ws) stmap[o.code] = o._ws === 'rebound' ? '反彈中' : '請注意'; });
+      /* 2026-12-03 使用者「輸贏指針右上顯示多或空 那麼右下就顯示 預掛的 預 加碼 就顯示 加」:預掛中的那張進場卡是同方向加碼 → 加,其他預掛(預多 / 預空 / 預贖)→ 預 */
+      const phk = {}; cards.forEach(o => { if (o.type !== 'entry' || o._hide || phk[o.code] || stmap[o.code] !== '預掛中') return; if (!((o.ph > 0 && !o.phNew && o._alert !== 'exit') || (o.phNew && o.phDone !== 'all'))) return;
+        phk[o.code] = o.phNew && (o.phAdd || (() => { try{ return window.__openSide && window.__openSide.get(o.code) === o.side; }catch(e){ return false; } })()) ? '加' : '預'; });
+      window.NL_PHK = phk;   // 2026-11-10 11:26 使用者「改 但如果有預掛 就顯示預掛」:有預掛(平倉預掛 / 預掛新進場)→「預掛」優先
+      const sig2 = Object.entries(stmap).map(([c, v]) => c + v + (window.NL_PHK[c] || '')).sort().join(',');
       if (sig2 !== (window.NL_STSIG || '')){ window.NL_STSIG = sig2; window.NL_STATUS = stmap; if (typeof resortList === 'function'){ clearTimeout(window.NL_ST_T); window.NL_ST_T = setTimeout(resortList, 50); } }
       else window.NL_STATUS = stmap; }
     const lotsOf = o => { if (o.over) return 0; if (o.lots) return o.lots; { const q = +((((o.x || {}).body || '').match(/· (\d+)張/) || [])[1]) || 0; if (q > 0) return q; }   /* 2026-11-13 14:55(實際時間)使用者「金額不同」(虛擬明細 +12,482 vs 檢討 +10,431):虛擬張數改照電腦通知上寫的張數(鐵律 ⑤ 分級),原本用多空上限 ÷ 股價(廣豐 13 張、中鼎 4 張) */ const p = POSITIONS.get(o.code); if (p && p.qty) return p.qty; const ent = o.entP || o.price || 0; return ent ? Math.max(1, Math.floor(capFund() / (ent * 1000))) : 0; };   // (判別式相關說明已移到私人庫)
@@ -10059,13 +10146,10 @@ try{ setTimeout(() => logicLoad(true), 0); setInterval(() => logicLoad(false), 6
     const el = $('svLamp'); if (!(p && p.e) || window.VIEWER){ el.className = 'lamp'; el.textContent = ''; return; }
     const d = p.side, set = (c, t) => { el.className = 'lamp ' + c; el.textContent = t; };
     if (atU) return set('lu', '🔒 漲停鎖住'); if (atD) return set('ld', '🔒 跌停鎖住');
-    if (p.sl && last > 0 && (d > 0 ? last - p.sl : p.sl - last) / last <= 0.003) return set('nsl', `🔴 接近停損 ${f2(p.sl)}`);
-    // 吸收點:持倉後形成。多單 = 某分主動賣 ≥ 1.5 倍主動買且 ≥ 50 張、之後 5 分最低沒跌破那分低點;空單反過來用高點
-    const R2 = flow ? R.filter(x => !p.t || x[0] >= p.t) : []; let ab = 0, abI = -1;
-    for (let i = 0; i + 5 < R2.length; i++){ const v = R2[i][1], nx = R2.slice(i + 1, i + 6);
-      if (d > 0 ? (v[1] >= 50 && v[1] >= 1.5 * v[0] && nx.every(x => x[1][6] >= v[6])) : (v[0] >= 50 && v[0] >= 1.5 * v[1] && nx.every(x => x[1][5] <= v[5]))){ ab = d > 0 ? v[6] : v[5]; abI = i + 5; } }
-    if (ab){ for (let k = abI + 1; k < R2.length; k++){ const v = R2[k][1], big = (v[9] || []).filter(b => b[3] === -d).reduce((a, b) => a + b[2], 0);
-        if ((d > 0 ? v[7] < ab : v[7] > ab) && big >= 150) return set('care', `🟡 破位:${f2(ab)} ${d > 0 ? '支撐被大賣單跌破' : '壓力被大買單突破'}(回測約 7 成續抱較好,停損由程式處理)`); } }
+    if (p.sl && last > 0 && (d > 0 ? last - p.sl : p.sl - last) / last <= 0.005) return set('nsl', `🔴 接近停損 ${f2(p.sl)}`);
+    // 2026-12-03 判別式聊天定案(交接紀錄 12/03 20:5x):破位改用和監控區同一支 brkLine(1 分 K 收盤破吸收點 / 前 30 分低點,不另看反向大單);接近停損 0.3% → 0.5%
+    const R2 = flow ? R.filter(x => !p.t || x[0] >= p.t) : [], bk = flow ? brkLine(R, d, p.t || '') : null, ab = bk && bk.src === '吸收' ? bk.line : 0;
+    if (bk && bk.brk) return set('care', `🟡 破位:${f2(bk.line)} ${d > 0 ? '支撐被跌破' : '壓力被突破'}(停損由程式處理)`);
     if (p.tp && last > 0 && (d > 0 ? p.tp - last : last - p.tp) / last <= 0.005) return set('ntp', `🔵 接近停利 ${f2(p.tp)}`);
     const r5 = R2.slice(-5), b5 = r5.reduce((a, x) => a + x[1][0], 0), s5 = r5.reduce((a, x) => a + x[1][1], 0), o5 = r5.length ? r5[0][1][4] : 0;
     if (o5 && (d > 0 ? s5 > b5 && (o5 - last) / o5 < 0.005 : b5 > s5 && (last - o5) / o5 < 0.005)) return set('hold', `🟢 穩盤:${d > 0 ? '賣壓' : '買盤'}被吸收`);
