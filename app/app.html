@@ -709,7 +709,7 @@ try{ if (localStorage.getItem('mysh.rw') !== '20261130v'){ ['mysh.backfill', 'my
   }catch(_){}
 }catch(e){} })();
 </script>
-  <meta name="app-build" content="202612031431">   <!-- 網頁版本戳(年月日時分);App 用它判斷下載的網頁是不是比內建的舊 -->
+  <meta name="app-build" content="202612031445">   <!-- 網頁版本戳(年月日時分);App 用它判斷下載的網頁是不是比內建的舊 -->
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="theme-color" content="#12151C">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -9837,41 +9837,51 @@ window.__MAIN_OK = true; try{ window.__bm && __bm('main-end'); window.__stg && _
 try{ setTimeout(() => logicLoad(true), 0); setInterval(() => logicLoad(false), 60000); }catch(e){}   // 2026-10-29 18:19 開啟就載判一二三(owner 鑰匙),之後每 30 分鐘看一次有沒有新版
 </script>
 <div id="wiPanel"></div>
-<!-- 2026-12-03 使用者「在進場 / 當沖裡 點擊股票卡片 出現的是個股看盤 不再是K圖」:個股看盤(資料 = 中繼每分鐘逐筆彙總 Worker ?tflow=get;規格見 Stock-database 交接紀錄.md 12/03 10:55、11:1x;示意圖 app/design/個股看盤_富喬1203_手機.png) -->
+<!-- 2026-12-03 使用者「在進場 / 當沖裡 點擊股票卡片 出現的是個股看盤 不再是K圖」:個股看盤(資料 = 中繼每分鐘逐筆彙總 Worker ?tflow=get;規格見 Stock-database 交接紀錄.md 12/03 10:55、11:1x、14:33~14:42;示意圖 app/design/個股看盤_富喬1203_手機.png / _電腦.png) -->
 <style>
-#sv{position:fixed;inset:0;z-index:9000;background:#fff;color:#222;overflow-y:auto;display:none;font-family:inherit;-webkit-overflow-scrolling:touch}
+#sv{position:fixed;inset:0;z-index:9000;background:#fff;color:#222;overflow-y:auto;display:none;font-family:inherit;-webkit-overflow-scrolling:touch;-webkit-text-size-adjust:100%;text-size-adjust:100%;font-variant-numeric:tabular-nums;
+  padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);box-sizing:border-box}
 #sv.on{display:block}
-#sv .w{max-width:560px;margin:0 auto;padding:10px 14px 40px}
+/* 2026-12-03 14:33 使用者「自動適應 手機 電腦 平板 蘋果」:< 600 單欄;600~900 單欄放寬;≥ 900 兩欄(左 K 圖 + 傾斜條,右 摘要 / 狀態 / 警示 / 大單展開)。每一塊固定高度(14:2x「格式 表格位置 都要固定」) */
+#sv .w{max-width:560px;margin:0 auto;padding:10px 14px 40px;display:grid;grid-template-columns:1fr;grid-template-areas:"hd" "bias" "kc" "st" "warn" "big" "msg";column-gap:20px}
+@media (min-width:600px){ #sv .w{max-width:none;width:100%;box-sizing:border-box} }
+@media (min-width:900px){ #sv .w{grid-template-columns:minmax(0,1.6fr) minmax(320px,1fr);grid-template-areas:"kc hd" "kc bias" "kc st" "kc warn" "kc big" "msg msg";align-content:start} #sv .big .ls{display:block!important;max-height:none} #sv .big .hd .gy{display:none} }
+#sv .hdx{grid-area:hd} #sv .bias{grid-area:bias} #sv .kc{grid-area:kc} #sv .stw{grid-area:st} #sv .warn{grid-area:warn} #sv .big{grid-area:big} #sv .msg{grid-area:msg}
 #sv .top{display:flex;align-items:center;gap:8px}
-#sv .bk{font-size:22px;border:0;background:none;padding:4px 8px 4px 0;color:#555}
-#sv .nm{font-size:24px;font-weight:700;flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-#sv .px{font-size:28px;font-weight:700}
-#sv .r2{display:flex;justify-content:space-between;margin-top:4px;font-size:16px;height:24px;line-height:24px}
-#sv{font-variant-numeric:tabular-nums}   /* 2026-12-03 使用者「格式 表格位置 都要固定」:每一塊固定高度,有沒有資料位置都不動 */
-#sv .tpsl{color:#888;font-size:14px;margin-top:4px;height:20px;line-height:20px}
-#sv .up{color:#d62728}#sv .dn{color:#2ca02c}#sv .gy{color:#888}
-#sv .bias{margin:10px 0;border:2px solid #ccc;border-radius:14px;padding:0 12px;height:56px;line-height:52px;box-sizing:border-box;text-align:center;font-size:22px;font-weight:700;white-space:nowrap;overflow:hidden}
-#sv .bias.buy{border-color:#e03131;background:#fff0f0;color:#d62728}
-#sv .bias.sell{border-color:#2f9e44;background:#effaf1;color:#2ca02c}
+#sv .bk{font-size:24px;border:0;background:none;padding:4px 8px 4px 0;color:#555}
+#sv .nm{font-size:25px;font-weight:700;flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#sv .px{font-size:29px;font-weight:700;padding:0 6px;border-radius:6px}
+#sv .r2{display:flex;justify-content:space-between;margin-top:4px;font-size:17px;height:26px;line-height:26px}
+#sv .r2 .cg{padding:0 6px;border-radius:6px}
+#sv .tpsl{color:#666;font-size:16px;margin-top:4px;height:22px;line-height:22px}
+#sv .up{color:#c92a2a}#sv .dn{color:#2b8a3e}#sv .gy{color:#888}
+#sv .lu{background:#c92a2a!important;color:#fff!important}#sv .ld{background:#2b8a3e!important;color:#fff!important}   /* 14:42 使用者「漲停 不是要紅底嗎」:漲停紅底白字、跌停綠底白字 */
+#sv .bias{margin:10px 0;border:2px solid #ccc;border-radius:14px;padding:0 12px;height:58px;line-height:54px;box-sizing:border-box;text-align:center;font-size:23px;font-weight:700;white-space:nowrap;overflow:hidden}
+#sv .bias.buy{border-color:#e03131;background:#fff0f0;color:#c92a2a}
+#sv .bias.sell{border-color:#2f9e44;background:#effaf1;color:#2b8a3e}
+#sv .bias.lu{border-color:#c92a2a}#sv .bias.ld{border-color:#2b8a3e}
 #sv canvas{width:100%;display:block}
-#sv h4{margin:14px 0 6px;font-size:17px}
-#sv .st{height:62px;overflow:hidden}
-#sv .st div{margin:6px 0;font-size:15px;height:22px;line-height:22px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-#sv .warn{margin:12px 0;border:2px solid #f08c00;background:#fff9db;border-radius:14px;padding:0 10px;height:68px;box-sizing:border-box;display:flex;flex-direction:column;justify-content:center;text-align:center;color:#e8590c;font-size:15px;line-height:1.6}
-#sv .big{margin:10px 0;border:2px solid #ddd;background:#f4f5f7;border-radius:14px;padding:10px 12px;font-size:15px}
-#sv .big .hd{display:flex;justify-content:space-between;height:22px;line-height:22px;white-space:nowrap}
-#sv .big .ls{display:none;margin-top:6px;max-height:260px;overflow:auto}
+#sv .stw h4{margin:14px 0 4px;font-size:18px}
+#sv .st{height:72px;overflow:hidden}
+#sv .st div{margin:4px 0;font-size:18px;font-weight:700;height:30px;line-height:30px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}   /* 14:41 使用者「狀態 遠看不清楚」:放大、加粗、顏色加深 */
+#sv .st i{font-style:normal;font-size:22px;vertical-align:-2px;margin-right:4px}
+#sv .warn{margin:12px 0;border:2px solid #f08c00;background:#fff9db;border-radius:14px;padding:0 10px;height:72px;box-sizing:border-box;display:flex;flex-direction:column;justify-content:center;text-align:center;color:#d9480f;font-size:17px;font-weight:600;line-height:1.6}
+#sv .warn.lu{background:#c92a2a;border-color:#c92a2a;color:#fff}#sv .warn.ld{background:#2b8a3e;border-color:#2b8a3e;color:#fff}
+#sv .big{margin:10px 0;border:2px solid #ddd;background:#f4f5f7;border-radius:14px;padding:10px 12px;font-size:16px}
+#sv .big .hd{display:flex;justify-content:space-between;height:24px;line-height:24px;white-space:nowrap}
+#sv .big .ls{display:none;margin-top:6px;max-height:300px;overflow:auto;line-height:1.7}
 #sv .big.open .ls{display:block}
-#sv .msg{color:#888;font-size:14px;text-align:center;margin:10px 0;height:20px;line-height:20px;overflow:hidden}
+#sv .msg{color:#888;font-size:15px;text-align:center;margin:10px 0;height:22px;line-height:22px;overflow:hidden}
 </style>
 <div id="sv"><div class="w">
-  <div class="top"><button class="bk" id="svBack">◀</button><div class="nm" id="svNm"></div><div class="px" id="svPx"></div></div>
-  <div class="r2"><div id="svPos"></div><div id="svChg"></div></div>
-  <div class="tpsl" id="svTp"></div>
+  <div class="hdx">
+    <div class="top"><button class="bk" id="svBack">◀</button><div class="nm" id="svNm"></div><div class="px" id="svPx"></div></div>
+    <div class="r2"><div id="svPos"></div><div id="svChg"></div></div>
+    <div class="tpsl" id="svTp"></div>
+  </div>
   <div class="bias" id="svBias">—</div>
-  <canvas id="svK" height="560"></canvas>
-  <canvas id="svT" height="170"></canvas>
-  <h4>狀態</h4><div class="st" id="svSt"></div>
+  <div class="kc"><canvas id="svK"></canvas><canvas id="svT"></canvas></div>
+  <div class="stw"><h4>狀態</h4><div class="st" id="svSt"></div></div>
   <div class="warn" id="svWarn"></div>
   <div class="big" id="svBig"><div class="hd"><span id="svBig1">最近大單 —</span><span class="gy">展開 &gt;</span></div><div class="ls" id="svBigL"></div></div>
   <div class="msg" id="svMsg"></div>
@@ -9882,8 +9892,11 @@ try{ setTimeout(() => logicLoad(true), 0); setInterval(() => logicLoad(false), 6
   const S = { code: '', name: '', rows: [], last: '', timer: 0, pos: null, prev: 0 };
   const today = () => new Date(Date.now() + 8 * 3600000).toISOString().slice(0, 10);
   const tick = p => p < 10 ? 0.01 : p < 50 ? 0.05 : p < 100 ? 0.1 : p < 500 ? 0.5 : p < 1000 ? 1 : 5;
+  const limUp = y => { const r = y * 1.1, t = tick(r); return Math.round(Math.floor(r / t + 1e-6) * t * 100) / 100; };   // 台股漲停 = 昨收 × 1.1 往下取到檔位
+  const limDn = y => { const r = y * 0.9, t = tick(r); return Math.round(Math.ceil(r / t - 1e-6) * t * 100) / 100; };
   const f2 = v => (+v).toFixed(2);   // 2026-12-03 使用者「46=46.00」:價格一律兩位小數
   const cls = v => v > 0 ? 'up' : v < 0 ? 'dn' : 'gy';
+  const mi = s => +s.slice(0, 2) * 60 + +s.slice(3, 5);
   function posOf(code){   // 今天這檔最後一筆進場卡(之後沒有出場卡 = 還在),停利 / 停損從卡片文字抓
     try{ const L = (window.NL_ALL || []).filter(c => String(c.code) === String(code) && c.__d === today()); let p = null;
       for (const c of L.slice().sort((a, b) => String(a.t || '').localeCompare(String(b.t || '')))){
@@ -9893,73 +9906,96 @@ try{ setTimeout(() => logicLoad(true), 0); setInterval(() => logicLoad(false), 6
         else if (p && /出場|停利|停損|平倉|浮平|沒走|反轉平|創高平|創低平|總平|移平|急彈平|急殺平|大盤起跌|硬停/.test(c.title || '')) p = null; }
       return p; }catch(e){ return null; } }
   function prevOf(code){ try{ const s = (typeof SRC !== 'undefined' && SRC || []).find(x => String(x.code) === String(code)); if (!s) return 0; return s.date && s.date < today() ? +s.close : +(s.prev || s.close || 0); }catch(e){ return 0; } }
+  function liveOf(code){ try{ return (typeof LIVE !== 'undefined' && LIVE.get(String(code))) || null; }catch(e){ return null; } }
+  function liveRows(code){   // 沒有逐筆彙總時,用手機自組的 1 分 K(LIVE_BARS)畫 K,買賣量當 0
+    try{ const B = (typeof LIVE_BARS !== 'undefined' && LIVE_BARS.get(String(code))) || []; return B.map(b => [String(b.time).slice(-5), [0, 0, 0, 0, +b.open, +b.high, +b.low, +b.close, +(b.volume || 0), []]]); }catch(e){ return []; } }
   async function load(){
     try{ const base = (typeof BASE !== 'undefined' && BASE.liveUrl || '').replace(/\/$/, ''); if (!base) { $('svMsg').textContent = '沒有雲端網址'; return; }
       const r = await fetch(`${base}/?tflow=get&code=${S.code}&d=today&since=${S.last}&_=${Date.now()}`, {cache: 'no-store'}); const j = await r.json();
       if (j && Array.isArray(j.rows)){ const have = new Map(S.rows.map(x => [x[0], x])); for (const x of j.rows) have.set(x[0], x); S.rows = [...have.values()].sort((a, b) => a[0].localeCompare(b[0])); if (S.rows.length) S.last = S.rows[Math.max(0, S.rows.length - 2)][0]; }   // 最後一分鐘下次再拿一次(晚到的成交)
       draw(); }catch(e){ $('svMsg').textContent = '讀取失敗:' + e.message; } }
-  function support(R){   // 近 60 分內主動賣大單(≥20 張)累計 ≥ 300 張、之後 5 分收盤沒跌破的價位取最低;沒有 → 今低
-    const n = R.length, lo = Math.min(...R.map(x => x[1][6])); const from = Math.max(0, n - 60), acc = new Map();
-    for (let i = from; i < n; i++) for (const b of (R[i][1][9] || [])) if (b[3] < 0){ acc.set(b[1], (acc.get(b[1]) || 0) + b[2]); }
-    let best = 0; for (const [px, q] of acc) if (q >= 300){ const k = R.findIndex((x, i) => i >= from && (x[1][9] || []).some(b => b[1] === px && b[3] < 0)); const after = R.slice(k + 1, k + 6); if (px < R[n - 1][1][7] && !after.some(x => x[1][7] < px)) best = best ? Math.min(best, px) : px; }   // 只取現價以下
-    return best || lo; }
-  function liveOf(code){ try{ return (typeof LIVE !== 'undefined' && LIVE.get(String(code))) || null; }catch(e){ return null; } }
-  function liveRows(code){   // 沒有逐筆彙總時,用手機自組的 1 分 K(LIVE_BARS)畫 K,買賣量當 0
-    try{ const B = (typeof LIVE_BARS !== 'undefined' && LIVE_BARS.get(String(code))) || []; return B.map(b => [String(b.time).slice(-5), [0, 0, 0, 0, +b.open, +b.high, +b.low, +b.close, +(b.volume || 0), []]]); }catch(e){ return []; } }
+  function support(R, last){   // 14:38 使用者:支撐只看最近 60 分 —— 60 分內主動賣大單(≥20 張)累計 ≥ 300 張、之後 5 分收盤沒跌破、在現價以下的價位取最低;沒有 → 0(不顯示)
+    const n = R.length, from = Math.max(0, n - 60), acc = new Map();
+    for (let i = from; i < n; i++) for (const b of (R[i][1][9] || [])) if (b[3] < 0) acc.set(b[1], (acc.get(b[1]) || 0) + b[2]);
+    let best = 0; for (const [px, q] of acc) if (q >= 300 && px < last){ const k = R.findIndex((x, i) => i >= from && (x[1][9] || []).some(b => b[1] === px && b[3] < 0)); const after = R.slice(k + 1, k + 6); if (!after.some(x => x[1][7] < px)) best = best ? Math.min(best, px) : px; }
+    return best; }
+  function sizes(){   // 14:33:圖高跟視窗走 —— K 圖約視窗高 45%(220~520),傾斜條約 K 圖 30%
+    const kh = Math.round(Math.max(220, Math.min(520, (window.innerHeight || 700) * 0.45))); return [kh, Math.round(kh * 0.3)]; }
   function draw(){
     const flow = S.rows.length > 0, R = flow ? S.rows : liveRows(S.code), n = R.length, L = liveOf(S.code);
     $('svMsg').textContent = flow ? '' : n ? '這檔電腦沒有訂閱逐筆,只顯示價格與 1 分 K(沒有主動買賣 / 大單)' : '這檔今天還沒有逐筆資料';
-    const last = (L && +L.z > 0 ? +L.z : 0) || (n ? R[n - 1][1][7] : 0), prev = (L && +L.y > 0 ? +L.y : 0) || S.prev, ch = prev && last ? last - prev : 0;   // 2026-12-03 使用者「現價 漲跌幅 都沒有」:現價 / 昨收先用手機即時報價
-    $('svPx').textContent = last ? f2(last) : '—'; $('svPx').className = 'px ' + cls(ch);
-    $('svChg').innerHTML = prev && last ? `<span class="${cls(ch)}">${ch >= 0 ? '+' : ''}${f2(ch)}  ${ch >= 0 ? '+' : ''}${(ch / prev * 100).toFixed(1)}%</span>` : '';
+    const last = (L && +L.z > 0 ? +L.z : 0) || (n ? R[n - 1][1][7] : 0), prev = (L && +L.y > 0 ? +L.y : 0) || S.prev, ch = prev && last ? last - prev : 0;   // 現價 / 昨收先用手機即時報價
+    const up = prev ? limUp(prev) : 0, dn = prev ? limDn(prev) : 0, atU = up && last >= up - 1e-9, atD = dn && last > 0 && last <= dn + 1e-9;
+    const hiD = n ? Math.max(...R.map(x => x[1][5])) : 0, loD = n ? Math.min(...R.map(x => x[1][6])) : 0, openU = !atU && up && hiD >= up - 1e-9, openD = !atD && dn && loD > 0 && loD <= dn + 1e-9;
+    $('svPx').textContent = last ? f2(last) : '—'; $('svPx').className = 'px ' + (atU ? 'lu' : atD ? 'ld' : cls(ch));
+    $('svChg').innerHTML = prev && last ? `<span class="cg ${atU ? 'lu' : atD ? 'ld' : cls(ch)}">${ch >= 0 ? '+' : ''}${f2(ch)}  ${ch >= 0 ? '+' : ''}${(ch / prev * 100).toFixed(1)}%</span>` : '';
     const p = S.pos; if (p && p.e){ const pl = Math.round((last - p.e) * p.side * p.lots * 1000); $('svPos').innerHTML = `${p.side > 0 ? '多' : '空'} ${p.lots} 張 @${f2(p.e)} <span class="${cls(pl)}">${pl >= 0 ? '+' : ''}${pl.toLocaleString()}</span>`; $('svTp').textContent = (p.tp ? `停利 ${f2(p.tp)}` : '') + (p.tp && p.sl ? ' • ' : '') + (p.sl ? `停損 ${f2(p.sl)}` : ''); }
     else { $('svPos').textContent = ''; $('svTp').textContent = ''; }
-    if (!n || !flow){ $('svBias').textContent = flow || !n ? '—' : '沒有逐筆資料'; $('svBias').className = 'bias'; if (n){ const hi = Math.max(...R.map(x => x[1][5])), lo = Math.min(...R.map(x => x[1][6])); drawK(R.slice(-60), hi, lo); drawT([], 0); } $('svSt').innerHTML = '<div class="gy">● —</div><div class="gy">● —</div>'; $('svWarn').innerHTML = '<span class="gy">—</span>'; $('svBig1').textContent = '最近大單 —'; $('svBigL').innerHTML = ''; return; }
-    const b3 = R.slice(-3).reduce((a, x) => a + x[1][0], 0), s3 = R.slice(-3).reduce((a, x) => a + x[1][1], 0), rt = s3 ? b3 / s3 : (b3 ? 9.9 : 1);
-    $('svBias').className = 'bias ' + (rt > 1 ? 'buy' : rt < 1 ? 'sell' : ''); const xs = v => v >= 10 ? '10 倍以上' : v.toFixed(1) + ' 倍'; $('svBias').textContent = rt >= 1 ? `偏買 ${xs(rt)}(近 3 分)` : `偏賣 ${xs(1 / Math.max(rt, 0.01))}(近 3 分)`;
-    const hi = Math.max(...R.map(x => x[1][5])), sp = support(R);
-    const RW = R.slice(-60); drawK(RW, hi, sp); drawT(R, RW.length); status(R, hi, sp);   // 圖只畫最近 60 分(示意圖那樣),今高 / 支撐 / 狀態用整天
-    $('svWarn').innerHTML = `⚠ 跌破 ${f2(sp)} + 大賣單 → 轉弱<br>站上 ${f2(hi)} → 突破`;
     const bigs = []; for (const x of R) for (const b of (x[1][9] || [])) if (b[2] >= 50) bigs.push([x[0], b]);
     const lb = bigs[bigs.length - 1]; $('svBig1').innerHTML = lb ? `最近大單 ${lb[0]} ${f2(lb[1][1])} ${lb[1][2]} 張 ${lb[1][3] > 0 ? '<span class="up">買▲</span>' : '<span class="dn">賣▼</span>'}` : '最近大單 —';
     $('svBigL').innerHTML = bigs.slice(-60).reverse().map(([m, b]) => `<div>${m} ${f2(b[1])} ${b[2]} 張 ${b[3] > 0 ? '<span class="up">買▲</span>' : '<span class="dn">賣▼</span>'}</div>`).join('');
+    const sp = flow && n ? support(R, last) : 0;
+    // 偏買偏賣大框 / 警示:14:38 漲停鎖住 / 打開、跌停鎖住 / 打開優先
+    const bias = $('svBias');
+    if (atU){ bias.className = 'bias lu'; bias.textContent = '🔒 漲停鎖住'; }
+    else if (atD){ bias.className = 'bias ld'; bias.textContent = '🔒 跌停鎖住'; }
+    else if (!n || !flow){ bias.className = 'bias'; bias.textContent = !n ? '—' : '沒有逐筆資料'; }
+    else { const b3 = R.slice(-3).reduce((a, x) => a + x[1][0], 0), s3 = R.slice(-3).reduce((a, x) => a + x[1][1], 0), rt = s3 ? b3 / s3 : (b3 ? 99 : 1), xs = v => v >= 10 ? '10 倍以上' : v.toFixed(1) + ' 倍';
+      bias.className = 'bias ' + (rt > 1 ? 'buy' : rt < 1 ? 'sell' : ''); bias.textContent = rt >= 1 ? `偏買 ${xs(rt)}(近 3 分)` : `偏賣 ${xs(1 / Math.max(rt, 0.01))}(近 3 分)`; }
+    const wn = $('svWarn');
+    if (atU){ wn.className = 'warn lu'; wn.innerHTML = `🔒 漲停鎖住 ${f2(up)}`; }
+    else if (atD){ wn.className = 'warn ld'; wn.innerHTML = `🔒 跌停鎖住 ${f2(dn)}`; }
+    else if (openU){ wn.className = 'warn'; wn.innerHTML = `⚠ 漲停打開(${f2(up)})`; }
+    else if (openD){ wn.className = 'warn'; wn.innerHTML = `⚠ 跌停打開(${f2(dn)})`; }
+    else if (flow && n){ wn.className = 'warn'; wn.innerHTML = (sp ? `⚠ 跌破 ${f2(sp)} + 大賣單 → 轉弱<br>` : '') + `站上 ${f2(hiD)} → 突破`; }
+    else { wn.className = 'warn'; wn.innerHTML = '<span class="gy">—</span>'; }
+    const [kh, th] = sizes();
+    if (n){ const RW = R.slice(-60); drawK(RW, hiD, sp, kh, up, dn); drawT(flow ? R : [], flow ? RW.length : 0, th); }   // 圖只畫最近 60 分;今高用整天
+    else { drawK([], 0, 0, kh, 0, 0); drawT([], 0, th); }
+    status(flow ? R : [], sp);
   }
-  function canvasCtx(cv){ const dpr = window.devicePixelRatio || 1, w = cv.clientWidth || 360, h = +(cv.dataset.h || (cv.dataset.h = cv.getAttribute('height'))) / 2;   /* 原始高度記在 data-h(設 cv.height 會改掉 height 屬性,原本每重畫一次就縮一半) */ cv.width = w * dpr; cv.height = h * dpr; cv.style.height = h + 'px'; const g = cv.getContext('2d'); g.setTransform(dpr, 0, 0, dpr, 0, 0); return [g, w, h]; }
-  function drawK(R, hi, sp){
-    const [g, w, h] = canvasCtx($('svK')), L = 40, T = 8, B = 18, n = Math.max(R.length, 30), p = S.pos;
-    let lo = Math.min(...R.map(x => x[1][6]), sp), up = Math.max(...R.map(x => x[1][5]), hi, p && p.tp ? p.tp : 0); if (p && p.e) { lo = Math.min(lo, p.e); up = Math.max(up, p.e); }
-    const pad = (up - lo) * 0.06 || 1; lo -= pad; up += pad; const y = v => T + (up - v) / (up - lo) * (h - T - B), cw = (w - L - 4) / n, x = i => L + i * cw + cw / 2;
-    g.clearRect(0, 0, w, h); g.strokeStyle = '#222'; g.lineWidth = 1; g.strokeRect(L, T, w - L - 4, h - T - B);
-    g.fillStyle = '#555'; g.font = '11px sans-serif'; g.textAlign = 'right'; for (let k = 0; k <= 4; k++){ const v = lo + (up - lo) * k / 4; g.fillText(f2(v), L - 3, y(v) + 4); }
-    const hl = (v, col, dash, lab) => { if (!(v > 0)) return; g.strokeStyle = col; g.setLineDash(dash); g.beginPath(); g.moveTo(L, y(v)); g.lineTo(w - 4, y(v)); g.stroke(); g.setLineDash([]); g.fillStyle = col; g.textAlign = 'right'; g.fillText(lab + ' ' + f2(v), w - 6, y(v) - 3); };
-    if (p && p.tp) hl(p.tp, '#e03131', [6, 4], '停利'); hl(hi, '#999', [2, 3], '今高'); if (p && p.e) hl(p.e, '#222', [8, 3, 2, 3], p.side > 0 ? '買' : '空'); hl(sp, '#1c7ed6', [6, 4], '支撐');
+  function canvasCtx(cv, h){ const dpr = window.devicePixelRatio || 1, w = cv.clientWidth || 360; cv.width = Math.round(w * dpr); cv.height = Math.round(h * dpr); cv.style.height = h + 'px'; const g = cv.getContext('2d'); g.setTransform(dpr, 0, 0, dpr, 0, 0); return [g, w, h]; }
+  const FS = () => (window.innerWidth >= 900 ? 13 : 12) + 'px sans-serif';
+  function drawK(R, hi, sp, hgt, up, dn){
+    const [g, w, h] = canvasCtx($('svK'), hgt), L = 48, T = 8, B = 20, n = Math.max(R.length, 30), p = S.pos;
+    g.clearRect(0, 0, w, h); g.strokeStyle = '#222'; g.lineWidth = 1; g.strokeRect(L, T, w - L - 4, h - T - B); if (!R.length) return;
+    let lo = Math.min(...R.map(x => x[1][6])), top = Math.max(...R.map(x => x[1][5]));
+    const inR = v => v > 0 && v >= lo - (top - lo) * 0.6 && v <= top + (top - lo) * 0.6;   // 線離太遠就不撐開刻度
+    for (const v of [hi, sp, p && p.tp, p && p.e]) if (inR(v)) { lo = Math.min(lo, v); top = Math.max(top, v); }
+    const pad = (top - lo) * 0.06 || 1; lo -= pad; top += pad; const y = v => T + (top - v) / (top - lo) * (h - T - B), cw = (w - L - 4) / n, x = i => L + i * cw + cw / 2;
+    g.fillStyle = '#444'; g.font = FS(); g.textAlign = 'right'; for (let k = 0; k <= 4; k++){ const v = lo + (top - lo) * k / 4; g.fillText(f2(v), L - 3, y(v) + 4); }
+    const hl = (v, col, dash, lab) => { if (!(v > lo && v < top)) return; g.strokeStyle = col; g.setLineDash(dash); g.beginPath(); g.moveTo(L, y(v)); g.lineTo(w - 4, y(v)); g.stroke(); g.setLineDash([]); g.fillStyle = col; g.textAlign = 'right'; g.fillText(lab + ' ' + f2(v), w - 6, y(v) - 3); };
+    if (p && p.tp) hl(p.tp, '#c92a2a', [6, 4], '停利'); if (Math.abs(hi - up) > 1e-6 && Math.abs(hi - dn) > 1e-6) hl(hi, '#888', [2, 3], '今高');   // 今高 = 漲停時只畫漲停線 if (p && p.e) hl(p.e, '#222', [8, 3, 2, 3], p.side > 0 ? '買' : '空'); if (sp) hl(sp, '#1c7ed6', [6, 4], '支撐');
+    if (up) hl(up, '#c92a2a', [1, 0], '漲停'); if (dn) hl(dn, '#2b8a3e', [1, 0], '跌停');
     R.forEach((r, i) => { const [, , , , o, hh, ll, c] = r[1], col = c >= o ? '#d62728' : '#2ca02c'; g.strokeStyle = col; g.fillStyle = col; g.beginPath(); g.moveTo(x(i), y(hh)); g.lineTo(x(i), y(ll)); g.stroke();
       const t = Math.min(y(o), y(c)), hb = Math.max(1.5, Math.abs(y(o) - y(c))); g.fillRect(x(i) - cw * 0.35, t, cw * 0.7, hb);
       for (const b of (r[1][9] || [])) if (b[2] >= 100){ const s = Math.min(14, 5 + b[2] / 60), yy = b[3] > 0 ? y(hh) - 6 : y(ll) + 6; g.fillStyle = b[3] > 0 ? 'rgba(214,39,40,.5)' : 'rgba(44,160,44,.5)'; g.beginPath();
         if (b[3] > 0){ g.moveTo(x(i), yy - s); g.lineTo(x(i) - s * .6, yy); g.lineTo(x(i) + s * .6, yy); } else { g.moveTo(x(i), yy + s); g.lineTo(x(i) - s * .6, yy); g.lineTo(x(i) + s * .6, yy); } g.fill(); } });
-    g.fillStyle = '#555'; g.textAlign = 'center'; R.forEach((r, i) => { if (/[03]0$/.test(r[0])) g.fillText(r[0], x(i), h - 4); });
+    g.fillStyle = '#444'; R.forEach((r, i) => { if (/[03]0$/.test(r[0])){ const tw = g.measureText(r[0]).width / 2, xx = Math.min(Math.max(x(i), L + tw), w - 4 - tw); g.textAlign = 'center'; g.fillText(r[0], xx, h - 5); } });   // 14:40 最右邊的 13:30 不再被切掉
   }
-  function drawT(R0, nw){   // 近 3 分買賣傾斜:(主動買 − 主動賣) ÷ (主動買 + 主動賣),3 分滾動(用整天算,只畫最後 nw 分)
-    const off = R0.length - nw, R = R0.slice(off); const [g, w, h] = canvasCtx($('svT')), L = 40, n = Math.max(R.length, 30), cw = (w - L - 4) / n, mid = h / 2;
+  function drawT(R0, nw, hgt){   // 近 3 分買賣傾斜:(主動買 − 主動賣) ÷ (主動買 + 主動賣),3 分滾動(用整天算,只畫最後 nw 分)
+    const off = R0.length - nw, R = R0.slice(off); const [g, w, h] = canvasCtx($('svT'), hgt), L = 48, n = Math.max(R.length, 30), cw = (w - L - 4) / n, mid = h / 2;
     g.clearRect(0, 0, w, h); g.strokeStyle = '#222'; g.strokeRect(L, 2, w - L - 4, h - 4); g.beginPath(); g.moveTo(L, mid); g.lineTo(w - 4, mid); g.stroke();
-    g.fillStyle = '#555'; g.font = '11px sans-serif'; g.textAlign = 'right'; g.fillText('買', L - 4, 14); g.fillText('賣', L - 4, h - 6); g.textAlign = 'left'; g.fillStyle = '#999'; g.fillText('近 3 分買賣傾斜', L + 4, 14);
+    g.fillStyle = '#444'; g.font = FS(); g.textAlign = 'right'; g.fillText('買', L - 4, 16); g.fillText('賣', L - 4, h - 6); g.textAlign = 'left'; g.fillStyle = '#888'; g.fillText('近 3 分買賣傾斜', L + 4, 16);
     R.forEach((r, i) => { const a = R0.slice(Math.max(0, off + i - 2), off + i + 1), b = a.reduce((s, x) => s + x[1][0], 0), s = a.reduce((q, x) => q + x[1][1], 0), v = b + s ? (b - s) / (b + s) : 0;
       g.fillStyle = v >= 0 ? '#d62728' : '#2ca02c'; const hh = Math.abs(v) * (mid - 6); g.fillRect(L + i * cw + cw * .15, v >= 0 ? mid - hh : mid, cw * .7, hh); });
   }
-  function status(R, hi, sp){   // 判別式聊天 11:1x 建議規則(顯示用,未驗證)
-    const out = [], n = R.length, last = R[n - 1][1][7];
-    for (let i = 0; i < n; i++){ const v = R[i][1], hiSoFar = Math.max(...R.slice(0, i + 1).map(x => x[1][5]));
-      if (v[0] >= 1000 && v[5] >= hiSoFar){ const k = R.slice(i + 1, i + 4); if (k.some(x => x[1][7] < v[4])) out.push(['dn', `${R[i][0]} 爆量 ${f2(v[5])} 被賣回,上方有壓`]); } }
-    let held = 0; for (const r of R){ const v = r[1]; if (v[6] <= sp + tick(sp) + 1e-9 && v[7] >= sp && (v[9] || []).some(b => b[3] > 0 && b[2] >= 100)) held++; }
-    if (held) out.unshift(['up', `${f2(sp)} 第 ${held} 次守住,大買單接`]);
-    const r5 = R.slice(-5), b5 = r5.reduce((a, x) => a + x[1][0], 0), s5 = r5.reduce((a, x) => a + x[1][1], 0), o5 = r5[0][1][4];
-    if (s5 >= 3 * b5 && b5 + s5 >= 500 && o5 && (o5 - last) / o5 < 0.01) out.push(['up', '賣壓被吸收']);
-    if (!out.length){ const r15 = R.slice(-15), b = r15.reduce((a, x) => a + x[1][0], 0), s = r15.reduce((a, x) => a + x[1][1], 0); out.push([b >= s ? 'up' : 'dn', `近 15 分 主動買 ${b.toLocaleString()} 張 / 主動賣 ${s.toLocaleString()} 張`]); }
-    const o2 = out.slice(-2); while (o2.length < 2) o2.push(['gy', '—']); $('svSt').innerHTML = o2.map(([c, t]) => `<div class="${c}">● ${t}</div>`).join('');   // 固定兩列
+  function status(R, sp){   // 判別式聊天 11:1x 建議規則(顯示用,未驗證);14:38 使用者:只看最近 60 分內的事件
+    const out = [], n = R.length;
+    if (n){ const last = R[n - 1][1][7], from = Math.max(0, n - 60), tEnd = mi(R[n - 1][0]);
+      for (let i = from; i < n; i++){ const v = R[i][1], hiSoFar = Math.max(...R.slice(0, i + 1).map(x => x[1][5]));
+        if (tEnd - mi(R[i][0]) > 60) continue;
+        if (v[0] >= 1000 && v[5] >= hiSoFar){ const k = R.slice(i + 1, i + 4); if (k.some(x => x[1][7] < v[4])) out.push(['dn', `${R[i][0]} 爆量 ${f2(v[5])} 被賣回,上方有壓`]); } }
+      let held = 0; if (sp) for (const r of R.slice(from)){ const v = r[1]; if (v[6] <= sp + tick(sp) + 1e-9 && v[7] >= sp && (v[9] || []).some(b => b[3] > 0 && b[2] >= 100)) held++; }
+      if (held) out.unshift(['up', `${f2(sp)} 第 ${held} 次守住,大買單接`]);
+      const r5 = R.slice(-5), b5 = r5.reduce((a, x) => a + x[1][0], 0), s5 = r5.reduce((a, x) => a + x[1][1], 0), o5 = r5[0][1][4];
+      if (s5 >= 3 * b5 && b5 + s5 >= 500 && o5 && (o5 - last) / o5 < 0.01) out.push(['up', '賣壓被吸收']);
+      if (!out.length){ const r15 = R.slice(-15), b = r15.reduce((a, x) => a + x[1][0], 0), s = r15.reduce((a, x) => a + x[1][1], 0); out.push([b >= s ? 'up' : 'dn', `近 15 分 主動買 ${b.toLocaleString()} 張 / 主動賣 ${s.toLocaleString()} 張`]); } }
+    const o2 = out.slice(-2); while (o2.length < 2) o2.push(['gy', '—']); $('svSt').innerHTML = o2.map(([c, t]) => `<div class="${c}"><i>●</i>${t}</div>`).join('');   // 固定兩列
   }
   window.openStockView = (code, name) => {
     S.code = String(code); S.name = name || S.code; S.rows = []; S.last = ''; S.pos = posOf(code); S.prev = prevOf(code);
-    $('svNm').textContent = `${S.name} ${S.code}`; $('sv').classList.add('on'); $('sv').scrollTop = 0; draw(); load();
+    $('svNm').textContent = `${S.name} ${S.code}`; $('svBig').classList.remove('open'); $('sv').classList.add('on'); $('sv').scrollTop = 0; draw(); load();
     clearInterval(S.timer); S.timer = setInterval(() => { if ($('sv').classList.contains('on')){ S.pos = posOf(S.code); load(); } }, 60000);
     try{ history.pushState({sv: 1}, ''); }catch(e){}
   };
@@ -9967,6 +10003,8 @@ try{ setTimeout(() => logicLoad(true), 0); setInterval(() => logicLoad(false), 6
   window.closeStockView = () => { close(); try{ if (history.state && history.state.sv) history.replaceState(null, ''); }catch(e){} };
   $('svBack').onclick = () => { try{ if (history.state && history.state.sv) history.back(); else close(); }catch(e){ close(); } };
   addEventListener('popstate', () => { if ($('sv').classList.contains('on')) close(); });
+  let rz = 0; const re = () => { if (!$('sv').classList.contains('on')) return; cancelAnimationFrame(rz); rz = requestAnimationFrame(draw); };   // 14:33 視窗大小 / 轉橫直 → 重排重畫
+  addEventListener('resize', re); addEventListener('orientationchange', () => setTimeout(re, 200));
   $('svBig').onclick = () => $('svBig').classList.toggle('open');
 })();
 </script>
