@@ -218,6 +218,13 @@ def fetch_raw(path, dest, retry=2, repo=""):
     def _save(b):
         dest.parent.mkdir(parents=True, exist_ok=True)
         tmp = dest.with_name(dest.name + f".dl{os.getpid()}"); tmp.write_bytes(b); os.replace(tmp, dest)   # 2026-10-29 先寫暫存再換(模擬器不會讀到半個檔)
+    if not repo:   # 2026-12-04 使用者「再看看那些要從 worker 到 github 拿資料 浪費額度的做法」:公開庫 Stock-database 的檔先直接向 GitHub 拿(不經 Worker 轉一手),拿不到才照舊問 Worker;私人庫(repo=logic)照舊只走 Worker
+        try:
+            b = urllib.request.urlopen(urllib.request.Request(RAW + path + f"?t={int(time.time())}", headers={"User-Agent": "mysh-engine/1"}), timeout=20).read()
+            fetch_raw._rawok = True; _save(b); return True
+        except urllib.error.HTTPError as e:
+            if e.code == 404 and getattr(fetch_raw, "_rawok", False): return False   # 直接拿成功過 = 庫是公開的 → 404 就是真的沒這個檔
+        except Exception: pass
     if CFG.get("PUSH_KEY") and CFG.get("WORKER_URL"):
         for k in range(retry + 1):
             if not cloud_up(): break

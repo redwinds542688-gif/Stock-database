@@ -174,6 +174,9 @@ def refresh(cfg=None, log=print, pool=None):
 
 
 def gh_get(cfg, path):
+    try:   # 2026-12-04 使用者「再看看那些要從 worker 到 github 拿資料 浪費額度的做法」:公開庫 Stock-database 的檔先直接向 GitHub 拿(不經 Worker 轉一手),拿不到才照舊問 Worker;私人庫(repo=logic)照舊只走 Worker
+        return urllib.request.urlopen(urllib.request.Request(f"https://raw.githubusercontent.com/redwinds542688-gif/Stock-database/main/{path}?t={int(time.time())}", headers={"User-Agent": "yuanta-bridge/1"}), timeout=20).read()
+    except Exception: pass
     if cfg.get("PUSH_KEY") and cfg.get("WORKER_URL"):
         url = cfg["WORKER_URL"].rstrip("/") + "/?gh=raw&path=" + path + f"&_={int(time.time())}"
         req = urllib.request.Request(url, headers={"X-Push-Key": cfg["PUSH_KEY"], "User-Agent": "yuanta-bridge/1"})

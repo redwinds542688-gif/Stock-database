@@ -5,6 +5,7 @@
   自己的 App 用 owner 鑰匙經 Worker 載入 judge.js;看盤版(viewer.html)沒有。交接先讀 交接說明.md。
   ★ 2026-11-03 20:01 使用者「現在所有圖完善 鎖定 不可修改」:K 線圖 / 指標二 / 乖離圖 / 壓力圖 / 漲跌圖 / 轉折圖(含價格刻度、十字線、資訊列、縮放、切換箭頭、線色)全部鎖定,使用者明確說「解鎖」或「改」才可以動;改別的功能也不可以影響到圖(交接說明.md 規矩 8)。
   變更紀錄(2026-10-29 搬家以後,只寫畫面 / 功能,規則細節寫在 Stock-logic):
+  · 2026-12-04 01:33 額度(使用者「再看看那些要從 worker 到 github 拿資料 浪費額度的做法」):公開庫的檔(回測補值、明細、機率表、不監控名單、App 更新…)手機和電腦中繼 / 引擎 / 複檢都改成直接向 GitHub 拿,拿不到才問 Worker;判別式(私人庫)照舊走 Worker;版本 202612040133。
   · 2026-12-04 01:13 額度(使用者「再找」):Android 背景服務那份網頁不再定時問 ?trade=pos(12/03 5,680 次)/ ?trade=fills(3,651 次)—— 它不畫當沖/明細,確認進場另外問不受影響;前景畫面照舊;版本 202612040113。
   · 2026-12-04 01:05 省 Cloudflare 額度:電腦中繼回補名單外股票 5 天 1 分 K 改一天一個請求(原一分鐘一個,一檔約 1,350 次 → 5 次);雲端 Worker 加收整天格式
   · 2026-12-04 01:04 省 Cloudflare 額度(使用者「再找找有沒有其他吃額度的怪物」):① 通知:推播連著改每 60 秒保險問一次(原 15 秒),推播斷了每 5 秒(原一分鐘約 39 次);② 報價:Android 背景服務那份網頁不再重複抓(bgTick 已抓),App 退到背景時畫面那份不抓;③ K 線 / 元大 K / 寬度補畫:App 在背景改 5 分鐘一次(回到畫面馬上補)
@@ -707,6 +708,22 @@
       const s = typeof u === 'string' ? u : (u && u.url) || '';
       if (s.indexOf('workers.dev') < 0) return of(u, o);
       const m = String((o && o.method) || (u && u.method) || 'GET').toUpperCase(), lv = window.CF_GUARD | 0;
+      // 2026-12-04 使用者「再看看那些要從 worker 到 github 拿資料 浪費額度的做法」:公開庫 Stock-database 的檔(?gh=raw 沒帶 repo=logic)直接向 GitHub 拿,
+      //   不經 Worker 轉一手(省 Worker 額度、也比較快);GitHub 拿不到(網路錯 / 403 = 以後改私人)才照舊問 Worker。判別式 judge.js(私人庫)照舊經 Worker
+      if (m === 'GET' && /[?&]gh=raw/.test(s) && !/[?&]repo=/.test(s)) try{
+        const q = new URL(s).searchParams, path = String(q.get('path') || '').replace(/^\/+/, '').split('?')[0], ref = q.get('ref') || 'main';
+        let priv = false; try{ priv = localStorage.getItem('mysh.ghPriv') === '1'; }catch(e){}
+        if (path && !priv && !/(^|\/)(keys?|keystore)(\/|$)|\.(jks|keystore|p12|pfx|pem|key|env|properties)$|gradle/i.test(path)){
+          const v = (s.match(/[?&](v|_)=([^&]*)/) || [])[2] || '';
+          const raw = `https://raw.githubusercontent.com/redwinds542688-gif/Stock-database/${encodeURIComponent(ref)}/${path.split('/').map(encodeURIComponent).join('/')}` + (v ? '?v=' + encodeURIComponent(v) : '');
+          return of(raw, {cache: (o && o.cache) || 'default', signal: o && o.signal}).then(r => {
+            if (r.ok){ window.__rawOK = true; return r; }
+            if (r.status === 404 && window.__rawOK) return r;   // 直接抓成功過 = 庫是公開的 → 404 就是真的沒這個檔
+            const st = r.status;
+            return of(u, o).then(rd).then(w => { if (w.ok && (st === 403 || st === 404)) try{ localStorage.setItem('mysh.ghPriv', '1'); }catch(e){} return w; });   // GitHub 拿不到、Worker 拿得到 = 庫改私人了 → 以後都走 Worker
+          }, () => of(u, o).then(rd));
+        }
+      }catch(e){}
       if (m !== 'GET' || lv < 1 || /[?&](ws=|log=wait)/.test(s)) return of(u, o).then(rd);
       const key = s.replace(/([?&])_=[^&]*/g, '$1'), gap = lv >= 2 ? 60000 : 10000, now = Date.now(), c = C.get(key);
       if (c && now - c.t < gap) return c.p.then(r => r.clone());
@@ -764,7 +781,7 @@ try{ if (localStorage.getItem('mysh.rw') !== '20261130v'){ ['mysh.backfill', 'my
   }catch(_){}
 }catch(e){} })();
 </script>
-  <meta name="app-build" content="202612040113">   <!-- 網頁版本戳(年月日時分);App 用它判斷下載的網頁是不是比內建的舊 -->
+  <meta name="app-build" content="202612040133">   <!-- 網頁版本戳(年月日時分);App 用它判斷下載的網頁是不是比內建的舊 -->
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="theme-color" content="#12151C">
 <meta name="apple-mobile-web-app-capable" content="yes">
