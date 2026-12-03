@@ -607,6 +607,7 @@ class Bridge:
                                 threading.Thread(target=_rej, daemon=True).start()
                         typ = str(getattr(r, "OrderType", "") or "").strip()   # 2026-10-28 平倉檢查 #6:委託種類(有的話元三平倉用同一種)
                         tm_ = self.rr_time(r) if rt == 51 else ""   # 2026-11-21 使用者「改 A」(A4):成交時間一起給 trader(分辨晚到的舊回報 / 新的成交)
+                        if rt == 51: self._fills_dirty = time.time()   # 2026-12-03 使用者「改」:有新成交 → 成交回報快取作廢(手機當沖 / 明細不用再等 30 秒)
                         if self.trader: self.trader.on_report(rt, str(r.OrderNo), int(r.OrderStatus), int(r.OrderQty), float(r.Price), _bn(r.BasketNo), str(r.CompanyNo), str(r.BS).strip(), typ, tm=tm_)
                     return
                 if not strIndex or int(dwIndex) == 1:
@@ -1503,7 +1504,10 @@ class Bridge:
         """2026-10-28 18:20 使用者「看今天 元大帳號裡的輸贏」:向元大查今天全部成交(程式單 + 手動單,斷線那段也查得到),算每檔輸贏。
            30 秒內重複問回上一次的結果(查詢類一秒最多 3 次);電腦正在做別的查詢(接回 / 複查)就請等一下。"""
         c = getattr(self, "_fills_cache", None)
-        if c and time.time() - c[0] < 30: return c[1]
+        # 2026-12-03 使用者「改」(平倉後當沖 / 明細慢半拍):有新成交回報(_fills_dirty)時不等 30 秒 —— 成交後 2 秒內查的那份可能還沒含這筆,
+        #   所以成交後 2 秒以後至少重查一次;兩次查詢至少隔 1.5 秒(元大查詢一秒最多 3 次)
+        dirty = getattr(self, "_fills_dirty", 0)
+        if c and time.time() - c[0] < 30 and not (dirty and c[0] < dirty + 2 and time.time() - c[0] >= 1.5): return c[1]
         if not self.api or not self.logged_in.is_set():
             # 2026-10-29 13:38 使用者「明細沒了」:13:36 收工登出後再問就只回「電腦還沒登入元大」,手機明細整段空掉
             #   → 收工前最後查一次存起來(記憶體 + fills\日期.json),登出後 / 重開程式後回今天最後那份
