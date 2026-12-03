@@ -671,6 +671,11 @@ export class Hub extends DurableObject {
     for (const r of this.sql.exec("SELECT m, data FROM tflow WHERE d = ? AND m > ? ORDER BY m", d, since || "").toArray()) { try { const o = JSON.parse(r.data || "{}"); if (o[c]) out.push([r.m, o[c]]); } catch (e) {} }
     return out;
   }
+  tflowGetMany(d, codes, since) {   // 2026-12-03 監控區持倉突破支撐 / 壓力:一次讀多檔(手機每分鐘拉一次);codes 已在外面檢查過
+    const out = {}; for (const c of codes) out[c] = [];
+    for (const r of this.sql.exec("SELECT m, data FROM tflow WHERE d = ? AND m > ? ORDER BY m", d, since || "").toArray()) { try { const o = JSON.parse(r.data || "{}"); for (const c of codes) if (o[c]) out[c].push([r.m, o[c]]); } catch (e) {} }
+    return out;
+  }
   ybarDays() { return this.sql.exec("SELECT DISTINCT d FROM ybars ORDER BY d").toArray().map(r => r.d); }
   ybarGet(d, since) {
     return this.sql.exec("SELECT m, bars FROM ybars WHERE d = ? AND m >= ? ORDER BY m", d, since || "").toArray();
@@ -2089,6 +2094,13 @@ export default {
       }
       if (tf === "get") {
         const d0 = url.searchParams.get("d") || "today", d = d0 === "today" ? ymdOf(twNow()) : d0, code = url.searchParams.get("code") || "", since = url.searchParams.get("since") || "";
+        if (url.searchParams.has("codes")) {   // 2026-12-03 ?tflow=get&codes=1815,2367&d=today[&since=HH:MM] → {d, last, rows:{代號:[[HH:MM, [...]]…]}};最多 30 檔
+          const cs = [...new Set((url.searchParams.get("codes") || "").split(",").filter(Boolean))];
+          if (!/^\d{4}-\d{2}-\d{2}$/.test(d) || !cs.length || cs.length > 30 || !cs.every(c => /^[0-9A-Za-z]{4,6}$/.test(c))) return J({ error: "要有 codes(最多 30 檔)、d(today 或 YYYY-MM-DD)" }, 400);
+          const rows = await hubOf(env).tflowGetMany(d, cs, since); let last = since;
+          for (const c of cs) { const q = rows[c]; if (q.length && q[q.length - 1][0] > last) last = q[q.length - 1][0]; }
+          return J({ d, last, rows });
+        }
         if (!/^\d{4}-\d{2}-\d{2}$/.test(d) || !/^[0-9A-Za-z]{4,6}$/.test(code)) return J({ error: "要有 code、d(today 或 YYYY-MM-DD)" }, 400);
         const rows = await hubOf(env).tflowGet(d, code, since);
         return J({ d, code, last: rows.length ? rows[rows.length - 1][0] : since, rows });

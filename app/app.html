@@ -5293,6 +5293,38 @@ function holdHintDelay(code, h){ const now = Date.now(), S = HINT.since.get(code
   if (k === 2 && now - S.t2 >= HINT_DELAY) return h;
   if (now - S.t3 >= HINT_DELAY) return k === 3 ? h : {k: 3, w: (S.h3 && S.h3.w) || h.w};
   return {k: 4, w: '觀察中(' + h.w + ',未滿 3 分鐘)'}; }
+/* 2026-12-03 使用者「突破這樣顯示 接近停損就閃爍」+ 判別式聊天定案(交接紀錄 12/03 801~808、20:5x):持倉被往不利方向衝破支撐 / 壓力 → 監控區整列淺紫(回來就恢復);只顯示、不下單。
+   R = 中繼每分鐘逐筆彙總(Worker ?tflow=get,只有收完的分鐘):[[HH:MM, [主動買, 主動賣, 大買, 大賣, 開, 高, 低, 收, 量, 大單…]]…];d = 1 多 / -1 空;t0 = 進場 HH:MM。
+   支撐(多)= 進場後最近一個吸收點:某分主動賣 ≥ 1.5 倍主動買且 ≥ 50 張、之後 5 分最低都沒跌破那分低點 → 那分低點;沒有 → 前 30 分最低。壓力(空)反過來用主動買 / 高點。
+   最新一根 1 分 K 收盤 < 支撐(多)/ > 壓力(空)= 突破。個股看盤的「破位」也用這支(兩邊同一個判斷) */
+function brkLine(R, d, t0){ try{
+  const n = (R || []).length; if (n < 2 || !d) return null;
+  const P = R.slice(0, n - 1), c = +R[n - 1][1][7], R2 = t0 ? P.filter(x => x[0] >= t0) : P; if (!(c > 0)) return null;
+  let line = 0, src = '';
+  for (let i = 0; i + 5 < R2.length; i++){ const v = R2[i][1], nx = R2.slice(i + 1, i + 6);
+    if (d > 0 ? (v[1] >= 50 && v[1] >= 1.5 * v[0] && v[6] > 0 && nx.every(x => !(x[1][6] > 0) || x[1][6] >= v[6])) : (v[0] >= 50 && v[0] >= 1.5 * v[1] && v[5] > 0 && nx.every(x => !(x[1][5] > 0) || x[1][5] <= v[5]))){ line = d > 0 ? +v[6] : +v[5]; src = '吸收'; } }
+  if (!line){ const w = P.slice(-30).map(x => d > 0 ? +x[1][6] : +x[1][5]).filter(x => x > 0); if (w.length < 5) return null; line = d > 0 ? Math.min(...w) : Math.max(...w); src = '30分'; }
+  return {line, src, c, brk: d > 0 ? c < line : c > line};
+}catch(e){ return null; } }
+const HBRK = {rows: new Map(), last: '', d: '', m: new Map(), busy: false};
+async function hbrkCalc(){
+  if (HBRK.busy || document.hidden) return; HBRK.busy = true;
+  try{ const T = window.__tpos, td = taipeiYmd(), hm = new Date(Date.now() + 8 * 3600e3).toISOString().slice(11, 16);
+    if (HBRK.d !== td){ HBRK.d = td; HBRK.rows = new Map(); HBRK.last = ''; HBRK.m = new Map(); }
+    const P = T && T.ok && Array.isArray(T.pos) ? T.pos.filter(q => +q.qty > 0 && (q.state === '持倉中' || q.state === '平倉中')) : [];
+    const cs = [...new Set(P.map(q => String(q.code)))].slice(0, 30), base = (typeof BASE !== 'undefined' && BASE.liveUrl || '').replace(/\/$/, '');
+    if (cs.length && base && hm >= '09:00' && hm <= '13:36'){   // 有持倉才拉(一天約 270 次);新加入的持倉從頭拿
+      const nw = cs.filter(c => !HBRK.rows.has(c)), old = cs.filter(c => HBRK.rows.has(c));
+      const get = async (L, since) => { if (!L.length) return; const r = await fetch(`${base}/?tflow=get&codes=${L.join(',')}&d=today&since=${since}&_=${Date.now()}`, {cache: 'no-store', signal: AbortSignal.timeout(8000)}); const j = await r.json(); if (!j || !j.rows) return;
+        for (const c of L){ const have = new Map((HBRK.rows.get(c) || []).map(x => [x[0], x])); for (const x of (j.rows[c] || [])) have.set(x[0], x); HBRK.rows.set(c, [...have.values()].sort((a, b) => a[0].localeCompare(b[0]))); } };
+      await get(old, HBRK.last); await get(nw, '');
+      let mx = ''; for (const c of cs){ const q = HBRK.rows.get(c) || []; if (q.length > 1 && q[q.length - 2][0] > mx) mx = q[q.length - 2][0]; } if (mx) HBRK.last = mx;   // 最後一分鐘下次再拿一次(晚到的成交)
+    }
+    const m = new Map(); for (const p of P){ const c = String(p.code), b = brkLine(HBRK.rows.get(c), +p.dir || 0, p.t0 || ''); if (b && b.brk) m.set(c, b); }
+    HBRK.m = m; holdHintPaint(); }
+  catch(e){} finally{ HBRK.busy = false; } }
+setTimeout(hbrkCalc, 6000); setInterval(hbrkCalc, 60000);
+window.brkLine = brkLine; window.HBRK = HBRK; window.hbrkCalc = hbrkCalc;
 async function holdHintCalc(){
   if (HINT.busy) return; HINT.busy = true;
   try{ const T = window.__tpos, out = new Map(), td = taipeiYmd();
@@ -5307,6 +5339,7 @@ function holdHintPaint(){ try{ document.querySelectorAll('#bands .row').forEach(
     if (!px.querySelector('.pxv')){ const t = px.textContent; px.textContent = ''; const sp = document.createElement('span'); sp.className = 'pxv'; sp.textContent = t; px.appendChild(sp); }
     row.classList.toggle('hh', !!h);
     row.classList.toggle('hnear', !!h && h.k === 1);
+    row.classList.toggle('hbreak', !!(HBRK.m.get(String(row.dataset.code)) && row.querySelector('.posline .pos.long, .posline .pos.short, .posline .pos.ph, .posline .pos.attn, .posline .pos.rebound')));
     if (!h){ if (old) old.remove(); return; }
     const c = 'hn h' + h.k, t = HINT_T[h.k]; if (old){ if (old.className !== c) old.className = c; if (old.textContent !== t) old.textContent = t; old.title = h.w; }
     else px.insertAdjacentHTML('beforeend', hintTag(row.dataset.code));
@@ -10105,13 +10138,10 @@ try{ setTimeout(() => logicLoad(true), 0); setInterval(() => logicLoad(false), 6
     const el = $('svLamp'); if (!(p && p.e) || window.VIEWER){ el.className = 'lamp'; el.textContent = ''; return; }
     const d = p.side, set = (c, t) => { el.className = 'lamp ' + c; el.textContent = t; };
     if (atU) return set('lu', '🔒 漲停鎖住'); if (atD) return set('ld', '🔒 跌停鎖住');
-    if (p.sl && last > 0 && (d > 0 ? last - p.sl : p.sl - last) / last <= 0.003) return set('nsl', `🔴 接近停損 ${f2(p.sl)}`);
-    // 吸收點:持倉後形成。多單 = 某分主動賣 ≥ 1.5 倍主動買且 ≥ 50 張、之後 5 分最低沒跌破那分低點;空單反過來用高點
-    const R2 = flow ? R.filter(x => !p.t || x[0] >= p.t) : []; let ab = 0, abI = -1;
-    for (let i = 0; i + 5 < R2.length; i++){ const v = R2[i][1], nx = R2.slice(i + 1, i + 6);
-      if (d > 0 ? (v[1] >= 50 && v[1] >= 1.5 * v[0] && nx.every(x => x[1][6] >= v[6])) : (v[0] >= 50 && v[0] >= 1.5 * v[1] && nx.every(x => x[1][5] <= v[5]))){ ab = d > 0 ? v[6] : v[5]; abI = i + 5; } }
-    if (ab){ for (let k = abI + 1; k < R2.length; k++){ const v = R2[k][1], big = (v[9] || []).filter(b => b[3] === -d).reduce((a, b) => a + b[2], 0);
-        if ((d > 0 ? v[7] < ab : v[7] > ab) && big >= 150) return set('care', `🟡 破位:${f2(ab)} ${d > 0 ? '支撐被大賣單跌破' : '壓力被大買單突破'}(回測約 7 成續抱較好,停損由程式處理)`); } }
+    if (p.sl && last > 0 && (d > 0 ? last - p.sl : p.sl - last) / last <= 0.005) return set('nsl', `🔴 接近停損 ${f2(p.sl)}`);
+    // 2026-12-03 判別式聊天定案(交接紀錄 12/03 20:5x):破位改用和監控區同一支 brkLine(1 分 K 收盤破吸收點 / 前 30 分低點,不另看反向大單);接近停損 0.3% → 0.5%
+    const R2 = flow ? R.filter(x => !p.t || x[0] >= p.t) : [], bk = flow ? brkLine(R, d, p.t || '') : null, ab = bk && bk.src === '吸收' ? bk.line : 0;
+    if (bk && bk.brk) return set('care', `🟡 破位:${f2(bk.line)} ${d > 0 ? '支撐被跌破' : '壓力被突破'}(停損由程式處理)`);
     if (p.tp && last > 0 && (d > 0 ? p.tp - last : last - p.tp) / last <= 0.005) return set('ntp', `🔵 接近停利 ${f2(p.tp)}`);
     const r5 = R2.slice(-5), b5 = r5.reduce((a, x) => a + x[1][0], 0), s5 = r5.reduce((a, x) => a + x[1][1], 0), o5 = r5.length ? r5[0][1][4] : 0;
     if (o5 && (d > 0 ? s5 > b5 && (o5 - last) / o5 < 0.005 : b5 > s5 && (last - o5) / o5 < 0.005)) return set('hold', `🟢 穩盤:${d > 0 ? '賣壓' : '買盤'}被吸收`);
