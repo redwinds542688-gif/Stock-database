@@ -5,6 +5,7 @@
   自己的 App 用 owner 鑰匙經 Worker 載入 judge.js;看盤版(viewer.html)沒有。交接先讀 交接說明.md。
   ★ 2026-11-03 20:01 使用者「現在所有圖完善 鎖定 不可修改」:K 線圖 / 指標二 / 乖離圖 / 壓力圖 / 漲跌圖 / 轉折圖(含價格刻度、十字線、資訊列、縮放、切換箭頭、線色)全部鎖定,使用者明確說「解鎖」或「改」才可以動;改別的功能也不可以影響到圖(交接說明.md 規矩 8)。
   變更紀錄(2026-10-29 搬家以後,只寫畫面 / 功能,規則細節寫在 Stock-logic):
+  · 2026-12-04 01:48 使用者「這樣會不會影響訊號」:GitHub 公開檔有 5 分鐘快取(實測加參數打不破),名單 pool.json 盤前 / 開盤會被複檢改 → 電腦引擎 / 中繼 / 複檢的 pool.json 照舊經 Worker;手機 08:15~09:50 先問 Worker、其他時間才直接讀 GitHub;版本 202612040148。
   · 2026-12-04 01:33 額度(使用者「再看看那些要從 worker 到 github 拿資料 浪費額度的做法」):公開庫的檔(回測補值、明細、機率表、不監控名單、App 更新…)手機和電腦中繼 / 引擎 / 複檢都改成直接向 GitHub 拿,拿不到才問 Worker;判別式(私人庫)照舊走 Worker;版本 202612040133。
   · 2026-12-04 01:13 額度(使用者「再找」):Android 背景服務那份網頁不再定時問 ?trade=pos(12/03 5,680 次)/ ?trade=fills(3,651 次)—— 它不畫當沖/明細,確認進場另外問不受影響;前景畫面照舊;版本 202612040113。
   · 2026-12-04 01:05 省 Cloudflare 額度:電腦中繼回補名單外股票 5 天 1 分 K 改一天一個請求(原一分鐘一個,一檔約 1,350 次 → 5 次);雲端 Worker 加收整天格式
@@ -713,7 +714,7 @@
       if (m === 'GET' && /[?&]gh=raw/.test(s) && !/[?&]repo=/.test(s)) try{
         const q = new URL(s).searchParams, path = String(q.get('path') || '').replace(/^\/+/, '').split('?')[0], ref = q.get('ref') || 'main';
         let priv = false; try{ priv = localStorage.getItem('mysh.ghPriv') === '1'; }catch(e){}
-        if (path && !priv && !/(^|\/)(keys?|keystore)(\/|$)|\.(jks|keystore|p12|pfx|pem|key|env|properties)$|gradle/i.test(path)){
+        if (path && !priv && !/(^|\/)pool\.json$/.test(path) && !/(^|\/)(keys?|keystore)(\/|$)|\.(jks|keystore|p12|pfx|pem|key|env|properties)$|gradle/i.test(path)){
           const v = (s.match(/[?&](v|_)=([^&]*)/) || [])[2] || '';
           const raw = `https://raw.githubusercontent.com/redwinds542688-gif/Stock-database/${encodeURIComponent(ref)}/${path.split('/').map(encodeURIComponent).join('/')}` + (v ? '?v=' + encodeURIComponent(v) : '');
           return of(raw, {cache: (o && o.cache) || 'default', signal: o && o.signal}).then(r => {
@@ -781,7 +782,7 @@ try{ if (localStorage.getItem('mysh.rw') !== '20261130v'){ ['mysh.backfill', 'my
   }catch(_){}
 }catch(e){} })();
 </script>
-  <meta name="app-build" content="202612040133">   <!-- 網頁版本戳(年月日時分);App 用它判斷下載的網頁是不是比內建的舊 -->
+  <meta name="app-build" content="202612040148">   <!-- 網頁版本戳(年月日時分);App 用它判斷下載的網頁是不是比內建的舊 -->
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="theme-color" content="#12151C">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -1925,9 +1926,13 @@ function poolJson(fresh){
   /* 2026-12-04 使用者「pool.json 這是什麼 怎麼不放在不用額度的地方」:Stock-database 是公開庫 → 先直接讀 GitHub(raw.githubusercontent,不經 Worker、不吃 Cloudflare 額度;
      不帶任何鑰匙);讀不到(庫改私人 / GitHub 擋)才退回 Worker 代讀 */
   const ver = fresh ? String(Date.now()) : undefined;
-  POOL_NET_P = fetchText('https://raw.githubusercontent.com/redwinds542688-gif/Stock-database/main/pool.json', ver, 15000)
-    .then(t => { const j = JSON.parse(t); if (!j || !Array.isArray(j.pool) || !j.pool.length) throw new Error('GitHub pool.json 空的'); return t; })
-    .catch(() => fetchText(`${REPO_RAW}/pool.json`, ver, 20000))
+  /* 2026-12-04 使用者「這樣會不會影響訊號」:GitHub 公開檔有 5 分鐘快取(加參數也打不破,實測)→ 盤前 / 開盤複檢會改名單的時段(台灣 08:15~09:50)
+     先問 Worker(60 秒快取,名單換了 1 分鐘內拿到),其他時間名單不會變才直接讀 GitHub */
+  const hm_ = new Date(Date.now() + 8 * 3600e3).toISOString().slice(11, 16), rush_ = hm_ >= '08:15' && hm_ < '09:50';
+  const gh_ = () => fetchText('https://raw.githubusercontent.com/redwinds542688-gif/Stock-database/main/pool.json', ver, 15000)
+    .then(t => { const j = JSON.parse(t); if (!j || !Array.isArray(j.pool) || !j.pool.length) throw new Error('GitHub pool.json 空的'); return t; });
+  const wk_ = () => fetchText(`${REPO_RAW}/pool.json`, ver, 20000);
+  POOL_NET_P = (rush_ ? wk_().catch(gh_) : gh_().catch(wk_))
     .then(t => { const j = JSON.parse(t); POOL_JSON = j; POOL_NET_AT = Date.now(); return j; })
     .finally(() => { POOL_NET_P = null; });
   return POOL_NET_P;

@@ -218,7 +218,8 @@ def fetch_raw(path, dest, retry=2, repo=""):
     def _save(b):
         dest.parent.mkdir(parents=True, exist_ok=True)
         tmp = dest.with_name(dest.name + f".dl{os.getpid()}"); tmp.write_bytes(b); os.replace(tmp, dest)   # 2026-10-29 先寫暫存再換(模擬器不會讀到半個檔)
-    if not repo:   # 2026-12-04 使用者「再看看那些要從 worker 到 github 拿資料 浪費額度的做法」:公開庫 Stock-database 的檔先直接向 GitHub 拿(不經 Worker 轉一手),拿不到才照舊問 Worker;私人庫(repo=logic)照舊只走 Worker
+    if not repo and path != "pool.json":   # 2026-12-04 使用者「這樣會不會影響訊號」:GitHub 公開檔有 5 分鐘快取,名單 pool.json 盤前 / 開盤會被複檢改 → pool.json 照舊經 Worker(60 秒快取),不走直接拿;
+    #   2026-12-04 使用者「再看看那些要從 worker 到 github 拿資料 浪費額度的做法」:公開庫 Stock-database 的檔先直接向 GitHub 拿(不經 Worker 轉一手),拿不到才照舊問 Worker;私人庫(repo=logic)照舊只走 Worker
         try:
             b = urllib.request.urlopen(urllib.request.Request(RAW + path + f"?t={int(time.time())}", headers={"User-Agent": "mysh-engine/1"}), timeout=20).read()
             fetch_raw._rawok = True; _save(b); return True

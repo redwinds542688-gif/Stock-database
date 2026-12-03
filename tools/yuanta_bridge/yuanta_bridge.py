@@ -187,7 +187,8 @@ def gh_get(path, ref="main", timeout=30, repo=""):
     """2026-10-29 16:16 repo 改私人:GitHub 的檔案經 Worker 代讀(?gh=raw,帶中繼金鑰);沒設 PUSH_KEY 就直接抓 raw(repo 還公開時能用)
        18:05 repo="logic" = 私人庫 Stock-logic(判一二三、模擬器),一定要經 Worker"""
     raw = urllib.request.Request(f"https://raw.githubusercontent.com/redwinds542688-gif/Stock-database/{ref}/{path}?t={int(time.time())}", headers={"User-Agent": "yuanta-bridge/1"})
-    if not repo:   # 2026-12-04 使用者「再看看那些要從 worker 到 github 拿資料 浪費額度的做法」:公開庫 Stock-database 的檔先直接向 GitHub 拿(不經 Worker 轉一手),拿不到才照舊問 Worker;私人庫(repo=logic)照舊只走 Worker
+    if not repo and path != "pool.json":   # 2026-12-04 使用者「這樣會不會影響訊號」:GitHub 公開檔有 5 分鐘快取,名單 pool.json 盤前 / 開盤會被複檢改 → pool.json 照舊經 Worker(60 秒快取),不走直接拿;
+    #   2026-12-04 使用者「再看看那些要從 worker 到 github 拿資料 浪費額度的做法」:公開庫 Stock-database 的檔先直接向 GitHub 拿(不經 Worker 轉一手),拿不到才照舊問 Worker;私人庫(repo=logic)照舊只走 Worker
         try:
             b = urllib.request.urlopen(raw, timeout=min(timeout, 20)).read(); gh_get._rawok = True; return b
         except urllib.error.HTTPError as e:
