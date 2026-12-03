@@ -5,6 +5,7 @@
   自己的 App 用 owner 鑰匙經 Worker 載入 judge.js;看盤版(viewer.html)沒有。交接先讀 交接說明.md。
   ★ 2026-11-03 20:01 使用者「現在所有圖完善 鎖定 不可修改」:K 線圖 / 指標二 / 乖離圖 / 壓力圖 / 漲跌圖 / 轉折圖(含價格刻度、十字線、資訊列、縮放、切換箭頭、線色)全部鎖定,使用者明確說「解鎖」或「改」才可以動;改別的功能也不可以影響到圖(交接說明.md 規矩 8)。
   變更紀錄(2026-10-29 搬家以後,只寫畫面 / 功能,規則細節寫在 Stock-logic):
+  · 2026-12-04 01:04 省 Cloudflare 額度(使用者「再找找有沒有其他吃額度的怪物」):① 通知:推播連著改每 60 秒保險問一次(原 15 秒),推播斷了每 5 秒(原一分鐘約 39 次);② 報價:Android 背景服務那份網頁不再重複抓(bgTick 已抓),App 退到背景時畫面那份不抓;③ K 線 / 元大 K / 寬度補畫:App 在背景改 5 分鐘一次(回到畫面馬上補)
   · 2026-12-04 00:44 pool.json 改直接讀 GitHub(使用者「怎麼不放在不用額度的地方」):公開庫直接讀,不經 Worker、不吃 Cloudflare 額度、不帶鑰匙;GitHub 讀不到才退回 Worker
   · 2026-12-04 00:43 pool.json 重複讀徹底修好(使用者「這個要修好」):讀過的名單留在記憶體,重新篩選 / 名單外股票變動都不再上網;比對雲端名單兩次上網至少隔 60 秒。模擬開 App + 50 次觸發:修改前讀 21 次 → 現在 1 次
   · 2026-12-04 00:37 Cloudflare / GitHub 額度守門(使用者「讓worker 額度 跟cloudeflare 額度 不可以超額」「Github額度 也不能超額」):修掉每次重新篩選就讀一次 pool.json(12/03 一天 6.6 萬次);雲端額度快用完時自動放慢(同網址 10~60 秒內不重問)
@@ -761,7 +762,7 @@ try{ if (localStorage.getItem('mysh.rw') !== '20261130v'){ ['mysh.backfill', 'my
   }catch(_){}
 }catch(e){} })();
 </script>
-  <meta name="app-build" content="202612040044">   <!-- 網頁版本戳(年月日時分);App 用它判斷下載的網頁是不是比內建的舊 -->
+  <meta name="app-build" content="202612040104">   <!-- 網頁版本戳(年月日時分);App 用它判斷下載的網頁是不是比內建的舊 -->
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="theme-color" content="#12151C">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -4679,6 +4680,7 @@ window.CLOUD_BARS = CLOUD_BARS;
 // 2026-11-04 09:35 使用者「圖在開盤時 後台要隨著每一根的開出 一直補畫」:盤中就算沒開圖、App 在背景,也每 30 秒把所有股票今天的新 K 補進來(一次一個請求、只拿 since 之後的),
 //   點哪一檔都已經是最新的;圖開著的那檔順便重畫最右邊。回到畫面時馬上補一次。服務那份網頁不做(它不開圖)
 (function(){ const tick = force => { try{ if (window.Android && Android.isService && Android.isService()) return; if (!inSession()) return;
+    if (!force && document.visibilityState === 'hidden' && Date.now() - (CLOUD_BARS.at || 0) < 300000) return;   // 2026-12-04 額度怪物(12/03 bars / ybars / breadth 各 3,000~6,500 次):App 在背景改 5 分鐘補一次(回到畫面馬上補,照舊)
     if (force) CLOUD_BARS.at = 0;
     loadCloudBars().then(() => { try{ if (BARS_CODE && el('sheet').classList.contains('open')) redrawLive(); }catch(e){} }).catch(() => {}); }catch(e){} };
   setInterval(() => tick(false), 30000);
@@ -5209,6 +5211,10 @@ function redrawLive(){
 function posCodesX(){ try{ const g = window.__tpos; return g && g.ok && Array.isArray(g.pos) ? g.pos.filter(p => p && p.qty > 0).map(p => String(p.code)) : []; }catch(e){ return []; } }
 async function livePoll(){
   if (!liveOn() || !inSession()) return;
+  /* 2026-12-04 額度怪物(12/03 報價 codes 1.7 萬次):Android App 裡兩份網頁 —— 背景監控服務那份每 5 秒 bgTick 已經抓報價,這裡再抓等於兩次 → 服務那份不抓;
+     畫面那份 App 退到背景(看不到)也不抓(服務在抓、通知照跳);電腦版分頁看不到時改 30 秒一次 */
+  try{ if (window.Android && Android.isService && Android.isService()) return; }catch(e){}
+  if (document.visibilityState === 'hidden' && (window.Android || Date.now() - (LIVE_LAST_OK || 0) < 30000)) return;
   const codes = new Set([...LIST_CODES, ...POSITIONS.keys(), ...posCodesX()]);   // 2026-11-19 當沖裡的股票(元大部位)不在清單也一起抓報價
   if (BARS_CODE && el('sheet').classList.contains('open')) codes.add(BARS_CODE);
   if (!codes.size) return;
@@ -8839,8 +8845,8 @@ function wsEnsure(){
     WSN.at = Date.now();
     const ws = new WebSocket(BASE.liveUrl.replace(/\/$/, '').replace(/^http/, 'ws') + '/?ws=log&k=' + encodeURIComponent(appKey.get()) + '&dv=' + appDev);
     WSN.ws = ws; let pg = null;
-    ws.onopen = () => { WSN.ok = true; WSN.fail = 0; pg = setInterval(() => { try{ ws.send('ping'); }catch(e){} }, 30000); };
-    ws.onmessage = ev => { try{ if (ev.data === 'pong') return; const j = JSON.parse(ev.data); if (j && j.v && j.v !== WSN.v){ WSN.v = j.v; cloudNotifyNew(true); } }catch(e){} };
+    ws.onopen = () => { WSN.ok = true; WSN.fail = 0; WSN.rx = Date.now(); pg = setInterval(() => { try{ ws.send('ping'); }catch(e){} }, 30000); };
+    ws.onmessage = ev => { WSN.rx = Date.now(); try{ if (ev.data === 'pong') return; const j = JSON.parse(ev.data); if (j && j.v && j.v !== WSN.v){ WSN.v = j.v; cloudNotifyNew(true); } }catch(e){} };
     ws.onclose = ws.onerror = () => { clearInterval(pg); if (WSN.ws === ws){ WSN.ws = null; if (!WSN.ok) WSN.fail++; WSN.ok = false; } };
   }catch(e){}
 }
@@ -8858,7 +8864,7 @@ function notifQ(fn){ NQ.q.push(fn); if (NQ.busy) return; NQ.busy = true;
 window.notifQ = notifQ;
 async function cloudNotifyNew(force){
   try{
-    const now = Date.now(), sec_ = new Date(now).getSeconds(); if (!force && now - (BG.vAt || 0) < (WSN.ok ? (vwOnly() ? 30000 : 15000) : vwOnly() ? 15000 : (sec_ < 25 ? 900 : 3000))) return 'ok ' + (BG.vN || 0);   /* 2026-11-12 21:00 使用者「都改」(Cloudflare 1):推送連著(WSN.ok)= 有新通知雲端會推過來叫我讀,這裡只剩保險 15 秒(看盤版 30 秒)讀一次;推送斷了才照舊輪詢 */   /* 2026-11-12 20:36 使用者「先把 永久會員 加快 這最重要」(已升級 Workers Paid):永久版每分鐘前 25 秒(電腦換分鐘第 2 秒開算、訊號都在這段出來)每 1 秒讀一次,其他時間 3 秒;一台約 1 萬次 / 天;看盤版照舊 15 秒 */   /* 2026-11-11 23:21 使用者「幫忙 加速 程式 程式通知」:每分鐘前 25 秒(電腦換分鐘第 2 秒開算、訊號都在這段出來)每 1.5 秒讀一次,其他時間照舊 5 秒 */   // 2026-11-07 使用者「看看還有什麼會拖慢速度的 再檢查」:自己的 App(永久版)讀電腦通知 15 → 5 秒(看盤版維持 15 秒,省 Worker 請求)
+    const now = Date.now(), sec_ = new Date(now).getSeconds(); const wsLive = WSN.ok && Date.now() - (WSN.rx || 0) < 75000; if (!force && now - (BG.vAt || 0) < (wsLive ? 60000 : 5000)) return 'ok ' + (BG.vN || 0);   /* 2026-12-04 使用者「再找找有沒有其他吃額度的怪物」(12/03 log=get 1.7 萬次):推播連著(75 秒內有收到東西)→ 推播一到馬上讀,另外每 60 秒保險問一次(原 15 / 30 秒);推播斷了 → 每 5 秒(原每分鐘前 25 秒每 0.9 秒、其他 3 秒,一分鐘約 39 次;11/12 使用者「5秒」當時只改了註解) */   /* 2026-11-12 21:00 使用者「都改」(Cloudflare 1):推送連著(WSN.ok)= 有新通知雲端會推過來叫我讀,這裡只剩保險 15 秒(看盤版 30 秒)讀一次;推送斷了才照舊輪詢 */   /* 2026-11-12 20:36 使用者「先把 永久會員 加快 這最重要」(已升級 Workers Paid):永久版每分鐘前 25 秒(電腦換分鐘第 2 秒開算、訊號都在這段出來)每 1 秒讀一次,其他時間 3 秒;一台約 1 萬次 / 天;看盤版照舊 15 秒 */   /* 2026-11-11 23:21 使用者「幫忙 加速 程式 程式通知」:每分鐘前 25 秒(電腦換分鐘第 2 秒開算、訊號都在這段出來)每 1.5 秒讀一次,其他時間照舊 5 秒 */   // 2026-11-07 使用者「看看還有什麼會拖慢速度的 再檢查」:自己的 App(永久版)讀電腦通知 15 → 5 秒(看盤版維持 15 秒,省 Worker 請求)
     BG.vAt = now;   /* 2026-11-12 15:33 使用者「5秒」→「改」:雲端一天 10 萬次請求額度用完(主因是 11/11 23:21 起每分鐘前 25 秒每 1.5 秒問一次)→ 一律每 5 秒問一次(sec_ 不再用) */
     const d = new Date(now + 8 * 3600000).toISOString().slice(0, 10);
     const r = await fetch(cloudLogUrl() + 'get&d=' + d + '&_=' + now, {cache: 'no-store', signal: AbortSignal.timeout(9000)});
