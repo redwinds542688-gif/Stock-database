@@ -709,7 +709,7 @@ try{ if (localStorage.getItem('mysh.rw') !== '20261130v'){ ['mysh.backfill', 'my
   }catch(_){}
 }catch(e){} })();
 </script>
-  <meta name="app-build" content="202612031521">   <!-- 網頁版本戳(年月日時分);App 用它判斷下載的網頁是不是比內建的舊 -->
+  <meta name="app-build" content="202612031523">   <!-- 網頁版本戳(年月日時分);App 用它判斷下載的網頁是不是比內建的舊 -->
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="theme-color" content="#12151C">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -10012,7 +10012,7 @@ try{ setTimeout(() => logicLoad(true), 0); setInterval(() => logicLoad(false), 6
       const r5 = R.slice(-5), b5 = r5.reduce((a, x) => a + x[1][0], 0), s5 = r5.reduce((a, x) => a + x[1][1], 0), o5 = r5[0][1][4];
       if (s5 >= 3 * b5 && b5 + s5 >= 500 && o5 && (o5 - last) / o5 < 0.01) out.push(['up', '賣壓被吸收']);
       if (!out.length){ const r15 = R.slice(-15), b = r15.reduce((a, x) => a + x[1][0], 0), s = r15.reduce((a, x) => a + x[1][1], 0); out.push([b >= s ? 'up' : 'dn', `近 15 分 主動買 ${b.toLocaleString()} 張 / 主動賣 ${s.toLocaleString()} 張`]); } }
-    const o2 = out.slice(-2); while (o2.length < 2) o2.push(['gy', '—']); $('svSt').innerHTML = o2.map(([c, t]) => `<div class="${c}"><i>●</i>${t}</div>`).join('');   // 固定兩列
+    const o2 = out.slice(-2).reverse(); while (o2.length < 2) o2.push(['gy', '—']); $('svSt').innerHTML = o2.map(([c, t]) => `<div class="${c}"><i>●</i>${t}</div>`).join('');   // 固定兩列
   }
   // 2026-12-03 使用者「這裡既顯示圖一的資訊 也是一根強平拖曳桿 … 苗頭不對 可以立即平倉的快速通道」:向右拖到底 = 強制平倉(和拖輸通知 / 長按強制平倉送同一個指令 ?trade=cmd act=close)
   { const bias = $('svBias'), kn = $('svKn'); let dg = null, busy = false;
