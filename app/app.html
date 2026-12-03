@@ -5,6 +5,7 @@
   自己的 App 用 owner 鑰匙經 Worker 載入 judge.js;看盤版(viewer.html)沒有。交接先讀 交接說明.md。
   ★ 2026-11-03 20:01 使用者「現在所有圖完善 鎖定 不可修改」:K 線圖 / 指標二 / 乖離圖 / 壓力圖 / 漲跌圖 / 轉折圖(含價格刻度、十字線、資訊列、縮放、切換箭頭、線色)全部鎖定,使用者明確說「解鎖」或「改」才可以動;改別的功能也不可以影響到圖(交接說明.md 規矩 8)。
   變更紀錄(2026-10-29 搬家以後,只寫畫面 / 功能,規則細節寫在 Stock-logic):
+  · 2026-12-03 17:11 手機返回鍵 / 滑鼠右鍵也響一下按鍵聲(使用者「按鍵 返回也要有聲音」)
   · 2026-12-03 17:03 電腦中繼(使用者「改」):元大一有新成交回報,成交回報的 30 秒快取就作廢 —— 成交 2 秒後手機來問一定是重查的新資料(兩次查詢至少隔 1.5 秒),當沖 / 明細不用再等 30 秒
   · 2026-12-03 16:55 同步再查(使用者「再查看看 還有哪些沒有同步的」):個股看盤原本 60 秒才重問元大部位 → 收到平倉通知後 2 秒、8 秒也馬上重問(持倉列、拖曳桿跟著拿掉);監控區做多中 / 做空中、明細燈、當沖都吃同一份部位,跟著上一版一起變快
   · 2026-12-03 16:52 修:平倉後當沖還掛著(使用者「有聽到平倉的聲音也接到通知 但是在當沖裡面卻還沒有平倉」,今天每一檔都這樣):電腦平倉當下就拿掉部位,但當沖會把元大成交回報裡「還有未沖張數」的股票補列成手動部位,成交回報 30 秒才問一次(電腦端也 30 秒快取)→ 舊的回報把剛平掉的又列回來。改:部位一消失就記下電腦時間、馬上重問成交回報並重畫,成交回報要是平倉之後才查的才補列;收到平倉通知(聲音)後 2 秒、8 秒各馬上問一次部位
@@ -715,7 +716,7 @@ try{ if (localStorage.getItem('mysh.rw') !== '20261130v'){ ['mysh.backfill', 'my
   }catch(_){}
 }catch(e){} })();
 </script>
-  <meta name="app-build" content="202612031703">   <!-- 網頁版本戳(年月日時分);App 用它判斷下載的網頁是不是比內建的舊 -->
+  <meta name="app-build" content="202612031711">   <!-- 網頁版本戳(年月日時分);App 用它判斷下載的網頁是不是比內建的舊 -->
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="theme-color" content="#12151C">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -7289,7 +7290,7 @@ function placeXVol(t){
 /* 關閉圖表(✕ 或手機返回鍵都走這裡) */
 /* 2026-11-02 12:03 使用者(截圖:強制平倉視窗開著,又跳出「離開程式?」):返回鍵 / 返回手勢先關最上面那層(強制交易 / 鑰匙視窗、抓 bug 面板、公式小視窗、設定、K 圖),
    都沒有開才問要不要離開。App 1.5.53 起返回鍵先問 appBack();舊 App 只在 K 圖開著時呼叫 closeChart,所以 closeChart 也先關視窗 */
-window.appBack = () => { try{
+window.appBack = () => { try{ try{ if (window.clickSnd) clickSnd(); }catch(e){}   /* 2026-12-03 使用者「按鍵 返回也要有聲音」:手機返回鍵 / 滑鼠右鍵也響一下(和按鈕同一個聲音) */
   { const sv = document.getElementById('sv'); if (sv && sv.classList.contains('on') && window.closeStockView){ closeStockView(); return 'closed'; } }   /* 2026-12-03 使用者「手機返回 或滑鼠右鍵 皆須回到主頁」:個股看盤開著 → 返回鍵 / 右鍵先關它 */
   if (window.__keyUL && window.__keyRelock){ __keyRelock(); return 'closed'; }   /* 2026-11-24 15:59 使用者「按返回或滑鼠右鍵 直接退回變成 灰色鑰匙 的狀態」:長按解鎖(白字)後按返回 / 右鍵 → 鎖回灰色 */
   const w = document.getElementById('fmWin'); if (w){ w.remove(); return 'closed'; }
