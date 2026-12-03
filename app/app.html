@@ -1260,7 +1260,7 @@ try{ if (localStorage.getItem('mysh.rw') !== '20261130v'){ ['mysh.backfill', 'my
   #result .row .posline{display:none}
   #result .row .chg, #result .row .px, #result .row .vol{text-align:right;justify-self:stretch}
   #result .row .chg{font-weight:700;color:#C9D1E0} #result .row .chg.up{color:#FF3B3B} #result .row .chg.down{color:#1DD75B}
-  #result .row .unit{font-family:var(--sans);font-size:calc(var(--uf3) * 1.35);color:var(--dim);text-align:right}
+  #result .row .unit{font-family:var(--sans);font-size:calc(var(--uf3) * 1.35);color:var(--dim);text-align:left;padding-left:1px}   /* 成交量和萬張不留空(24.81萬張) */
   #result .head div{font-size:calc(var(--uf3) * 1.4);text-align:right} #result .head .h-nm{text-align:left} #result .head .h-dot{text-align:left}
   #result .head .lsrt, #result .head .h-chg{display:flex;justify-content:flex-end;align-items:center;overflow:visible;white-space:nowrap}
   .row .unit{color:var(--faint);text-align:right;font-size:.8em;padding-right:2px;box-sizing:border-box}   /* 2026-10-27 10:00 右邊「萬」同樣留 2px,黃框壓不到 */
@@ -2921,7 +2921,8 @@ function chgSp(code, fb){ let v = null; try{ const r = LIVE.get(code); if (r && 
   return `<span class="chgp${v == null ? '' : v > 0 ? ' up' : v < 0 ? ' down' : ''}" data-c="${code}">${v == null ? '' : (v > 0 ? '+' : '') + v.toFixed(2) + '%'}</span>`; }
 /* 2026-12-03 19:50 監控區漲跌欄:不帶正負號(6 格,如 10.00%),紅漲綠跌看顏色 */
 const vol5 = v => (+v >= 99.995 ? (+v).toFixed(1) : (+v).toFixed(2));   // 2026-12-03 監控區成交量 5 格
-function chgV(code, fb){ let v = null; try{ const r = LIVE.get(code); if (r && r.y > 0 && r.z > 0) v = (r.z / r.y - 1) * 100; }catch(e){} if (v == null && fb != null && isFinite(+fb)) v = +fb; return v; }
+function chgV(code, fb){ let v = null; try{ const r = LIVE.get(code); if (r && r.y > 0 && r.z > 0) v = (r.z / r.y - 1) * 100; }catch(e){} if (v == null && fb != null && isFinite(+fb)) v = +fb;
+  if (v == null){ try{ const q = (SRC || []).find(x => x.code === code); if (q && +q.close > 0 && +q.prev > 0) v = (q.close / q.prev - 1) * 100; }catch(e){} } return v; }   // 沒即時報價、名單也沒漲跌幅 → 用名單的收盤 / 昨收算
 function chgTx(code, fb){ const v = chgV(code, fb); return v == null ? '' : Math.abs(v).toFixed(2) + '%'; }
 function sigTag(code){ try{ const n = new Date(Date.now() + 8 * 3600000), hm = n.getUTCHours() * 60 + n.getUTCMinutes(), wd = n.getUTCDay(), hol = window.TW_HOL && TW_HOL.has(n.toISOString().slice(0, 10));
   return (wd >= 1 && wd <= 5 && !hol && hm >= 9 * 60 && hm <= 13 * 60 + 30) ? '監控中' : (code == null || yTraded(code)) ? '已交易' : '未交易'; }catch(e){ return '監控中'; } }
