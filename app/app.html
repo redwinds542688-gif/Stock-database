@@ -5,6 +5,7 @@
   自己的 App 用 owner 鑰匙經 Worker 載入 judge.js;看盤版(viewer.html)沒有。交接先讀 交接說明.md。
   ★ 2026-11-03 20:01 使用者「現在所有圖完善 鎖定 不可修改」:K 線圖 / 指標二 / 乖離圖 / 壓力圖 / 漲跌圖 / 轉折圖(含價格刻度、十字線、資訊列、縮放、切換箭頭、線色)全部鎖定,使用者明確說「解鎖」或「改」才可以動;改別的功能也不可以影響到圖(交接說明.md 規矩 8)。
   變更紀錄(2026-10-29 搬家以後,只寫畫面 / 功能,規則細節寫在 Stock-logic):
+  · 2026-12-05 03:12 大盤分頁日期滾輪修正:改列最近 20 個交易日(原本只列有進場卡的日子,會跳過);滾太快時先讀的那天不再蓋掉新選的那天;選的那天雲端沒資料就顯示「沒有大盤資料」不再往前跳 12/01;標題列重畫時滾輪停回選的那天(不再跳回 12/04)(使用者「大盤按鍵 可以試著滾動日期 有時候12/01或直接跳了12/04」)
   · 2026-12-05 02:59 當沖、明細股票名稱改靠左;當沖 預/加 方塊移到名稱欄最右,顏色同監控區(使用者「明細 當沖的股票名稱 也都靠左 當沖裡 加/預 一樣顯示在股票名稱最右」→「改」)
   · 2026-12-05 02:53 K 圖標題、個股看盤標題的股票代碼也改淡黃(使用者「包含 當沖 明細 k圖 監控區 都改」)
   · 2026-12-05 02:52 股票代碼全部改淡黃色(監控區、當沖、明細、進場卡)(使用者「股票代碼 全部改成淡黃色」)
@@ -825,7 +826,7 @@ try{ if (localStorage.getItem('mysh.rw') !== '20261130v'){ ['mysh.backfill', 'my
   }catch(_){}
 }catch(e){} })();
 </script>
-  <meta name="app-build" content="202612050259">   <!-- 網頁版本戳(年月日時分);App 用它判斷下載的網頁是不是比內建的舊 -->
+  <meta name="app-build" content="202612050311">   <!-- 網頁版本戳(年月日時分);App 用它判斷下載的網頁是不是比內建的舊 -->
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="theme-color" content="#12151C">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -3107,7 +3108,7 @@ function sigTag(code){ try{ const n = new Date(Date.now() + 8 * 3600000), hm = n
 window.__ls = window.__ls || {t: 0, on: 0};
 /* 2026-11-03 15:25 使用者「把按鍵左邊的日期時間 改成滾輪式的」:明細標題的日期改成上下轉的滾輪,轉到哪天,下面清單就跳到哪天;清單捲動,滾輪也跟著轉 */
 function dwSet(box, day){ try{ const w = box.querySelector('.hd .dwh'); if (!w || Date.now() - (box.__dwT || 0) < 900) return; const it = [...w.children], i = Math.max(0, it.findIndex(x => x.dataset.day === day)); const y = i * (it[0] ? it[0].offsetHeight : 0); if (Math.abs(w.scrollTop - y) > 1){ w.__set = Date.now(); w.scrollTop = y; } }catch(e){} }
-function mwSet(box, day){ try{ const w = box.querySelector('.hd .mwh'); if (!w || Date.now() - (box.__mwT || 0) < 900) return; const it = [...w.children], i = Math.max(0, it.findIndex(x => x.dataset.day === day)); const y = i * (it[0] ? it[0].offsetHeight : 0); if (Math.abs(w.scrollTop - y) > 1){ w.__set = Date.now(); w.scrollTop = y; } }catch(e){} }   // 2026-11-03 17:20 進場頁日期滾輪
+function mwSet(box, day, force){ try{ const w = box.querySelector('.hd .mwh'); if (!w || (!force && Date.now() - (box.__mwT || 0) < 900)) return;   /* 2026-12-05 03:05 force:標題列剛重畫(新滾輪停在第一格 = 最新那天)→ 一定要轉回選的那天,不然看起來「直接跳了12/04」 */ const it = [...w.children], i = Math.max(0, it.findIndex(x => x.dataset.day === day)); const y = i * (it[0] ? it[0].offsetHeight : 0); if (Math.abs(w.scrollTop - y) > 1){ w.__set = Date.now(); w.scrollTop = y; } }catch(e){} }   // 2026-11-03 17:20 進場頁日期滾輪
 function dwGo(box, day){ try{ box.__dwDay = day; if (day === window.__doneToday){ box.scrollTop = 0; return; }
   const el = box.querySelector(`.tb.done > .r[data-day="${day}"]:not(.h)`) || box.querySelector(`.tb.done > .dsep[data-day="${day}"]`); if (!el) return; const h = box.querySelector('.tb.done > .r.h');
   const hd = box.querySelector('.hd'), hb = (hd ? hd.getBoundingClientRect().bottom : 0) + (h ? h.getBoundingClientRect().height : 0); box.scrollTop += el.getBoundingClientRect().top - hb; }catch(e){} }   // 2026-11-03 15:38 使用者「滾輪捲動 台玻應該要再上去一點」:那天第一筆貼齊欄名列下面(日期分隔列和那天的欄名列捲到上面去)
@@ -4987,23 +4988,25 @@ const mkcSave = () => { try{ if (MKC.want) return; localStorage.setItem('mysh.mk
 async function mkcFetch(force){
   /* 2026-12-05 02:04 使用者「捲動日期 沒有改變大盤圖 資金也沒有改變」:大盤分頁轉日期滾輪 → MKC.want = 那天;收盤後的完整日子記在手機記憶體,轉回來不重抓 */
   if (MKC.want && MKC.cache && MKC.cache[MKC.want]){ const c = MKC.cache[MKC.want]; Object.assign(MKC, {d: MKC.want, ix: c.ix, fx: c.fx, br: c.br, y0: c.y0, fy0: c.fy0, fyd: c.fyd, full: true}); mkcDraw(); return; }
-  if (MKC.busy){ if (MKC.want && MKC.d !== MKC.want){ clearTimeout(MKC.wt); MKC.wt = setTimeout(() => mkcFetch(true), 400); } return; } MKC.busy = true; let fyLater = null;
+  if (MKC.busy){ MKC.pend = 1; return; } MKC.busy = true; MKC.pend = 0; let fyLater = null; const tgt_ = MKC.want || '', moved_ = () => (MKC.want || '') !== tgt_;   /* 2026-12-05 03:05 使用者「大盤按鍵 可以試著滾動日期 有時候12/01或直接跳了12/04」:滾太快時,前一天還在讀 → 讀完蓋掉新選的那天;改成讀完發現日期已換就丟掉、重讀新選的那天 */
   try{
     const U = BASE.liveUrl.replace(/\/$/, ''), J_ = async q => { try{ const r = await fetch(`${U}/?${q}&_=${Date.now()}`, {cache: 'no-store', signal: AbortSignal.timeout(9000)}); return r.ok ? await r.json() : null; }catch(e){ return null; } };
     const tw = new Date(Date.now() + 8 * 3600000), hm = tw.getUTCHours() * 60 + tw.getUTCMinutes();
     let d = new Date(tw.getTime()); if (hm < 9 * 60) d.setUTCDate(d.getUTCDate() - 1); if (MKC.want) d = new Date(MKC.want + 'T00:00:00Z');
     let day = '', ix = null; const tdy_ = todayTW(), wd0_ = new Date(tdy_ + 'T00:00:00Z').getUTCDay();
     const pre_ = !MKC.want && hm >= 9 * 60 && wd0_ !== 0 && wd0_ !== 6 && (force || MKC.d !== tdy_ || inSession()) ? Promise.all([J_('fbars=' + tdy_), tdy_ === BREADTH.d && BREADTH.arr.length ? null : J_('breadth=' + tdy_), J_('codes=t00&mkt=tse&src=mis')]) : null;   // 今天的台指期 / 寬度 / 昨收和大盤指數同時抓
-    for (let k = 0; k < 8 && !day; k++){ const wd = d.getUTCDay(), ds = d.toISOString().slice(0, 10);
+    for (let k = 0; k < (MKC.want ? 1 : 8) && !day; k++){ const wd = d.getUTCDay(), ds = d.toISOString().slice(0, 10);   /* 2026-12-05 03:05 選了哪天就只讀那天,讀不到不再往前找(之前會跳成 12/01) */
       if (wd !== 0 && wd !== 6){ if (!force && MKC.d === ds && MKC.full && !(ds === todayTW() && inSession())){ day = ds; break; }   /* 2026-11-26 存在手機裡的那份要是收盤後抓的(完整)才不重抓 */
         const j = await J_('ixbars=' + ds); if (j && j.m && Object.keys(j.m).length){ day = ds; ix = j.m; break; }
         if (ds === todayTW() && inSession()){ day = ds; ix = {}; break; } }
       d.setUTCDate(d.getUTCDate() - 1); }
-    if (!day){ MKC.busy = false; return; }
+    if (moved_()){ MKC.busy = false; mkcFetch(true); return; }
+    if (!day){ MKC.busy = false; if (MKC.want){ MKC.d = MKC.want; MKC.ix = {}; MKC.fx = {}; MKC.br = {}; const el_ = document.getElementById('mkChart'); if (el_) el_.innerHTML = `<div style="color:#8C96AB;font-size:13px;padding:14px">${MKC.want.slice(5).replace('-', '/')} 雲端沒有大盤資料</div>`; } if (MKC.pend){ MKC.pend = 0; mkcFetch(true); } return; }
     if (ix === null && MKC.d === day){ MKC.busy = false; mkcDraw(); return; }   // 過去那天已經抓過(收盤後不變)
     const [fb, br, q] = pre_ && day === tdy_ ? await pre_ : await Promise.all([J_('fbars=' + day), day === BREADTH.d && BREADTH.arr.length ? null : J_('breadth=' + day), J_('codes=t00&mkt=tse&src=mis')]);
     /* 2026-11-23 11:26 使用者「台指期的白線不見了」:那一分鐘讀台指期 1 分 K 沒回來(逾時 / 雲端忙)→ 原本把台指期整條清空,白線消失、說明框「台指期 —」;
        改成:同一天讀不到就沿用上一份(不清空),10 秒後再補讀一次 */
+    if (moved_()){ MKC.busy = false; mkcFetch(true); return; }
     const same = MKC.d === day, oldIx = same ? MKC.ix : {}, oldFx = same ? MKC.fx : {};
     MKC.d = day; MKC.ix = {}; for (const [k, v] of Object.entries(ix || {})) if (+v > 0 && k >= '09:00' && k <= '13:30') MKC.ix[k] = +v;
     if (!Object.keys(MKC.ix).length && Object.keys(oldIx || {}).length) MKC.ix = oldIx;
@@ -5012,18 +5015,18 @@ async function mkcFetch(force){
     MKC.br = {}; if (br && br.br){ for (const [k, v] of Object.entries(br.br)) if (isFinite(+v)) MKC.br[k] = +v * 100; }
     else if (day === BREADTH.d) for (const [t, v] of BREADTH.arr){ const k = new Date((t + 8 * 3600) * 1000).toISOString().slice(11, 16); MKC.br[k] = +v * 100; }
     /* 2026-11-23 11:43 使用者「台指期漲跌幅 也標上去 白色」:台指期昨收 = 前一個有台指期 1 分 K 的交易日最後一根(一般盤收盤,和資訊頁台指期那格同一算法);一天只找一次 */
-    if (MKC.fyd !== day) fyLater = async () => { MKC.fy0 = 0; const dd = new Date(day + 'T00:00:00Z');
-      for (let k = 1; k <= 8 && !MKC.fy0; k++){ dd.setUTCDate(dd.getUTCDate() - 1); const wd = dd.getUTCDay(); if (wd === 0 || wd === 6) continue;
-        const pf = await J_('fbars=' + dd.toISOString().slice(0, 10)); const bs = ((pf && pf.bars) || []).filter(b => b && +b[4] > 0); if (bs.length) MKC.fy0 = +bs[bs.length - 1][4]; }
-      if (MKC.fy0) MKC.fyd = day; };
+    if (MKC.fyd !== day){ MKC.fy0 = 0; fyLater = async () => { let f0 = 0; const dd = new Date(day + 'T00:00:00Z');
+      for (let k = 1; k <= 8 && !f0; k++){ dd.setUTCDate(dd.getUTCDate() - 1); const wd = dd.getUTCDay(); if (wd === 0 || wd === 6) continue;
+        const pf = await J_('fbars=' + dd.toISOString().slice(0, 10)); const bs = ((pf && pf.bars) || []).filter(b => b && +b[4] > 0); if (bs.length) f0 = +bs[bs.length - 1][4]; }
+      if (f0 && MKC.d === day){ MKC.fy0 = f0; MKC.fyd = day; } }; }   /* 2026-12-05 03:05 換日中途不把別天的台指期昨收寫進來 */
     { const fy_ = fyLater; fyLater = async () => { if (fy_) await fy_();   /* 2026-12-05 過去的日子:證交所昨收只有當天 → 昨收 = 前一個交易日大盤 1 分 K 最後一分 */
-        if (!MKC.y0 && MKC.d === day && day !== todayTW()){ const dd = new Date(day + 'T00:00:00Z'); for (let k = 1; k <= 8 && !MKC.y0; k++){ dd.setUTCDate(dd.getUTCDate() - 1); const wd = dd.getUTCDay(); if (wd === 0 || wd === 6) continue;
-          const pj = await J_('ixbars=' + dd.toISOString().slice(0, 10)); const ks = pj && pj.m ? Object.keys(pj.m).filter(k2 => k2 <= '13:30' && +pj.m[k2] > 0).sort() : []; if (ks.length) MKC.y0 = +pj.m[ks[ks.length - 1]]; } }
+        if (!MKC.y0 && MKC.d === day && day !== todayTW()){ const dd = new Date(day + 'T00:00:00Z'); for (let k = 1; k <= 8 && !MKC.y0 && MKC.d === day; k++){ dd.setUTCDate(dd.getUTCDate() - 1); const wd = dd.getUTCDay(); if (wd === 0 || wd === 6) continue;
+          const pj = await J_('ixbars=' + dd.toISOString().slice(0, 10)); const ks = pj && pj.m ? Object.keys(pj.m).filter(k2 => k2 <= '13:30' && +pj.m[k2] > 0).sort() : []; if (ks.length && MKC.d === day) MKC.y0 = +pj.m[ks[ks.length - 1]]; } }
         if (MKC.d === day && day < todayTW()){ (MKC.cache || (MKC.cache = {}))[day] = {ix: MKC.ix, fx: MKC.fx, br: MKC.br, y0: MKC.y0, fy0: MKC.fy0, fyd: MKC.fyd}; } }; }
     const m = q && (q.msgArray || []).find(x => x.c === 't00'); MKC.y0 = m && String(m.d || '') === day.replace(/-/g, '') && +m.y > 0 ? +m.y : 0;   // 證交所 t00 的昨收(只有同一天才用)
     MKC.at = Date.now(); MKC.full = day < todayTW() || hm >= 13 * 60 + 31; mkcSave();
   }catch(e){}
-  MKC.busy = false; mkcDraw();
+  MKC.busy = false; if (MKC.pend || moved_()){ MKC.pend = 0; mkcFetch(true); return; } mkcDraw();
   if (fyLater){ try{ await fyLater(); mkcSave(); if (MKC.open) mkcDraw(); }catch(e){} }   // 台指期昨收畫完再找(不擋第一次畫)
 }
 function mkcBox(){ let el = document.getElementById('mkChart'); if (!el){ el = document.createElement('div'); el.id = 'mkChart'; document.body.appendChild(el);
@@ -9917,6 +9920,10 @@ window.bgTick = bgTick; window.BG = BG;
       allShown.push(...arr); dayList.push(dd);
     }
     if (!dayList.length) dayList.push(d);   // 2026-11-06 09:07 使用者截圖「日期呢」:開盤中今天還沒有通知 → 日期框原本空白,改成照樣顯示今天
+    if (!window.LOG_RS && !window.NL_SHOW30){   /* 2026-12-05 03:05 使用者「大盤按鍵 可以試著滾動日期 有時候12/01或直接跳了12/04」:大盤分頁的日期滾輪原本只列「有進場卡的日子」(沒卡的日子被跳過),
+         而且雲端紀錄陸續補進來時清單第一天會變 → 標題被拉回最新那天;改成列最近 20 個交易日(跳過六日 / 國定假日),清單固定不會跳 */
+      const td_ = [], x_ = new Date(d + 'T00:00:00Z'); for (let k = 0; k < 45 && td_.length < 20; k++){ const w_ = x_.getUTCDay(), s_ = x_.toISOString().slice(0, 10); if (w_ && w_ < 6 && !(window.TW_HOL && TW_HOL.has(s_) && s_ !== d)) td_.push(s_); x_.setUTCDate(x_.getUTCDate() - 1); }
+      if (td_.length){ dayList.length = 0; dayList.push(...td_); } }
     window.NL_ALL = allShown; window.NL_DAYS = dayList;
     if (!window.NL_TOPDAY || !dayList.includes(window.NL_TOPDAY) || window.__nlFirstDay !== dayList[0]) window.NL_TOPDAY = dayList[0] || today;   /* 2026-11-24 22:51 最上面那天換了(例:重算紀錄晚到、今天多了卡片)→ 日期框跟著回到最上面那天(原本會停在舊的 11/20) */
     window.__nlFirstDay = dayList[0];
@@ -9966,9 +9973,9 @@ window.bgTick = bgTick; window.BG = BG;
     const ti = dayList.indexOf(window.NL_TOPDAY);
     const hdMsg = `<div class="hd msg"><span class="nav"><span class="lb">${window.LOG_RS ? `<span class="dlb">${window.LOG_RS}進場</span>` : '<span class="dlb ghost" aria-hidden="true">進場</span>'}<span class="dwh mwh">${dayList.map(x => `<span class="dwi" data-day="${x}">${x.slice(5).replace('-', '/')}</span>`).join('')}</span></span></span>${window.LOG_RS ? '<span class="cash"></span>' : `<span class="cash"><span class="mlb rlb">資金</span><b class="dnet" style="color:#FFD54F">${fundShow}</b></span>`}</div>`;   /* 2026-11-19 05:39 使用者(判三篩選畫面)「把資金跟後面的金額拿掉」:篩選判別式時不顯示資金 */   /* 2026-10-27 05:30 使用者「資金紅色 資金數字 黃色」 */   // 2026-10-27 05:25 使用者「進場與金額不用顯示」:只留 資金(2400000 − 進場中金額)   // 2026-10-27 05:15 使用者:「左鍵+“監控”+日期+右鍵 空1px “資金”+(…)空1px "進場"」
     { const MKV = !window.LOG_RS && !window.NL_SHOW30;   /* 2026-12-05 大盤分頁:標題列(日期 / 資金)下面放線圖,不放進場卡(公式頁點判別式進來看的「判X進場」照舊列卡片) */
-      const __H = hdMsg + (MKV ? '<div id="mkHost"></div>' : html); const same_ = nlSame(__H); if (!same_) nlPut(__H); if (MKV) mkcEmbed(); else mkcUnembed(); if (same_) return; }
+      const __H = hdMsg + (MKV ? '<div id="mkHost"></div>' : html); const same_ = nlSame(__H); if (!same_) nlPut(__H); if (MKV){ mkcEmbed(); try{ const td2 = window.NL_TOPDAY || d, w2 = td2 === todayTW() ? '' : td2; if ((MKC.want || '') !== w2 && window.__mkDay) window.__mkDay(td2); }catch(e){} } else mkcUnembed(); if (same_) return; }   /* 2026-12-05 03:05 標題日期和線圖那天永遠一致 */
     // 2026-11-03 17:20 使用者「把 進場 日期 這 改成 與 明細那邊一樣 變成 進場+日期滾輪」:◀ ▶ 拿掉,日期改成滾輪(和明細同一種);轉到哪天清單跳到那天,捲清單滾輪跟著轉
-    { const w = box.querySelector('.hd .mwh'); if (w){ mwSet(box, window.NL_TOPDAY || d);
+    { const w = box.querySelector('.hd .mwh'); if (w){ mwSet(box, window.NL_TOPDAY || d, true);
         const touch = () => { box.__mwT = Date.now(); }; w.addEventListener('touchstart', touch, {passive: true}); w.addEventListener('touchmove', touch, {passive: true}); w.addEventListener('wheel', touch, {passive: true});
         w.addEventListener('scroll', () => { if (Date.now() - (w.__set || 0) < 150) return; box.__mwT = Date.now(); clearTimeout(w.__end); w.__end = setTimeout(() => { const it = [...w.children], hh = it[0] ? it[0].offsetHeight : 1, i = Math.min(it.length - 1, Math.max(0, Math.round(w.scrollTop / hh))); const dd = it[i] && it[i].dataset.day; if (dd && window.MKC && MKC.emb){ window.__mkDay(dd); return; } if (dd && typeof window.__nlScrollToDay === 'function') window.__nlScrollToDay(dd); }, 140); }, {passive: true}); } }
     // 捲動時:畫面最上面那則(卡片)是哪一天,標題就顯示那天;◀ ▶ 捲到上一天 / 下一天的第一則
