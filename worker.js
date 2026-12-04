@@ -936,20 +936,22 @@ async function fcmFanout(env, item) {
   let subs = []; try { subs = await hubOf(env).fcmSubs(); } catch (e) { return; }
   if (!subs.length) return;
   let A; try { A = await fcmAuth(env); } catch (e) { console.log("FCM " + String(e && e.message || e).slice(0, 160)); return; }
-  const tiers = new Map(); let sent = 0;
+  // 2026-12-04 使用者「都有 但第二支比較慢」:原本一支一支照順序送(後面的多等前面幾支的時間)→ 先算好每支能不能看,再同時送
+  const tiers = new Map(), jobs = [];
   for (const s of subs.slice().reverse()) {
-    if (sent >= 40) break;
-    try {
-      if (!tiers.has(s.k)) tiers.set(s.k, await pushTier(env, { k: s.k }));
-      const tier = tiers.get(s.k); if (!pushCanSee(tier, item)) continue;
-      const x = tier === "owner" ? item : unSkip(item); sent++;
-      const data = { v: String(item.v || ""), title: String(x.title || "").slice(0, 200), body: String(x.body || "").slice(0, 500), kind: String(x.kind || "").slice(0, 10) };
+    if (jobs.length >= 40) break;
+    try { if (!tiers.has(s.k)) tiers.set(s.k, await pushTier(env, { k: s.k })); } catch (e) { continue; }
+    const tier = tiers.get(s.k); if (!pushCanSee(tier, item)) continue;
+    const x = tier === "owner" ? item : unSkip(item);
+    const data = { v: String(item.v || ""), title: String(x.title || "").slice(0, 200), body: String(x.body || "").slice(0, 500), kind: String(x.kind || "").slice(0, 10) };
+    jobs.push((async () => { try {
       const r = await fetch(`https://fcm.googleapis.com/v1/projects/${A.pid}/messages:send`, { method: "POST", headers: { Authorization: "Bearer " + A.tok, "Content-Type": "application/json" },
         body: JSON.stringify({ message: { token: s.tok, data, android: { priority: "HIGH", ttl: "120s" } } }) });
       if (r.status === 404 || (r.status === 400 && /UNREGISTERED|registration token is not a valid/i.test(await r.text()))) await hubOf(env).fcmSubDel(s.id);
       else if (r.status === 401) MC.delete("fcmTok");
-    } catch (e) {}
+    } catch (e) {} })());
   }
+  await Promise.all(jobs);
 }
 // 2026-12-04 推播開通確認:每支手機只送一次「✅ 推播已開通」(沒送過的才送,送完記 hi),證明 雲端 → Google → 手機 整條路通
 async function fcmHello(env) {
