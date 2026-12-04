@@ -5,6 +5,7 @@
   自己的 App 用 owner 鑰匙經 Worker 載入 judge.js;看盤版(viewer.html)沒有。交接先讀 交接說明.md。
   ★ 2026-11-03 20:01 使用者「現在所有圖完善 鎖定 不可修改」:K 線圖 / 指標二 / 乖離圖 / 壓力圖 / 漲跌圖 / 轉折圖(含價格刻度、十字線、資訊列、縮放、切換箭頭、線色)全部鎖定,使用者明確說「解鎖」或「改」才可以動;改別的功能也不可以影響到圖(交接說明.md 規矩 8)。
   變更紀錄(2026-10-29 搬家以後,只寫畫面 / 功能,規則細節寫在 Stock-logic):
+  · 2026-12-05 02:53 K 圖標題、個股看盤標題的股票代碼也改淡黃(使用者「包含 當沖 明細 k圖 監控區 都改」)
   · 2026-12-05 02:52 股票代碼全部改淡黃色(監控區、當沖、明細、進場卡)(使用者「股票代碼 全部改成淡黃色」)
   · 2026-12-05 02:50 監控區燈號位置固定、預 / 加小框位置固定(每列都留燈號那格)(使用者「這位置 固定 預/加 位置也固定」)
   · 2026-12-05 02:47 監控區持倉股票名稱欄最右邊加輸贏燈號:中間灰線,上 10 格紅(贏)、下 10 格綠(輸),扣手續費 / 證交稅後的淨輸贏(和當沖「帳面」同一算法),每 1000 元一格,0~999 亮 1 格;只有進場的股票才有(使用者「預掛右邊 加一個燈號 …」→「進場的股票才有 改」)
@@ -823,7 +824,7 @@ try{ if (localStorage.getItem('mysh.rw') !== '20261130v'){ ['mysh.backfill', 'my
   }catch(_){}
 }catch(e){} })();
 </script>
-  <meta name="app-build" content="202612050252">   <!-- 網頁版本戳(年月日時分);App 用它判斷下載的網頁是不是比內建的舊 -->
+  <meta name="app-build" content="202612050253">   <!-- 網頁版本戳(年月日時分);App 用它判斷下載的網頁是不是比內建的舊 -->
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="theme-color" content="#12151C">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -1372,6 +1373,7 @@ try{ if (localStorage.getItem('mysh.rw') !== '20261130v'){ ['mysh.backfill', 'my
   /* 2026-12-05 02:52 使用者「股票代碼 全部改成淡黃色」:監控區、當沖、明細、進場卡的股票代碼一律淡黃(狀態字 做多中 / 做空中 / 監控中 照舊) */
   #result .row .nmcd{color:#FFE9A0!important} #notifLog .tb .r.p2 .cd i{color:#FFE9A0!important} #notifLog .card .cd{color:#FFE9A0!important}
   #result .row.hbreak .nmcd, #result .row.hnear .nmcd{color:#151515!important}
+  #shCode{color:#FFE9A0!important} #svNm .svcd{color:#FFE9A0}   /* 2026-12-05 02:53 使用者「包含 當沖 明細 k圖 監控區 都改」:K 圖標題的代碼、個股看盤的代碼也淡黃 */
   /* 2026-12-05 02:29 使用者「監控區 指針全部拿掉 大盤靠最左 股票名稱也 靠左顯示」→「改」:每列 / 標題的指針格拿掉(名稱欄 10 → 12 格),標題「股票 N」靠最左;
      名稱 / 代碼靠左;原本掛在指針旁的 多 / 空(右上)、預 / 加(右下)小框改放名稱後面 */
   #result .grid{grid-template-columns:calc(var(--u3) * 12) calc(var(--u3) * 1) calc(var(--u3) * 6) calc(var(--u3) * 2.5) calc(var(--u3) * 6) calc(var(--u3) * 1) minmax(calc(var(--u3) * 5), 1fr) max-content!important}
@@ -10508,7 +10510,7 @@ try{ setTimeout(() => logicLoad(true), 0); setInterval(() => logicLoad(false), 6
     S.code = String(code); S.name = name || S.code; S.rows = []; S.spKeep = 0; S.last = ''; S.pos = null; S.prev = 0; S.real = undefined; S.hc = [];
     clearTimeout(S.outT); $('sv').classList.remove('out');
     try{ for (const id of ['svK', 'svT']){ const c = $(id); c.getContext('2d').clearRect(0, 0, c.width, c.height); } for (const id of ['svBigL', 'svSt', 'svPos', 'svChg', 'svTp', 'svPx', 'svLamp']) $(id).textContent = ''; $('svBiasT').textContent = '—'; }catch(e){}   // 2026-12-04 先清掉上一檔的內容,滑進來不會閃一下上一檔
-    $('svNm').textContent = `${S.name} ${S.code}`; $('sv').classList.add('on'); $('sv').scrollTop = 0;
+    { const e_ = x => String(x).replace(/[&<>"]/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;'})[c]); $('svNm').innerHTML = `${e_(S.name)} <span class="svcd">${e_(S.code)}</span>`; } $('sv').classList.add('on'); $('sv').scrollTop = 0;
     setTimeout(() => { if (S.code !== String(code)) return; S.pos = posOf(code); S.prev = prevOf(code); realPos().then(draw); histC(S.code); draw(); load(); }, 30);   // 2026-12-04 先讓畫面滑進來,再算 / 再抓資料(原本打開那一下要等算完才出現)
     clearInterval(S.timer); S.timer = setInterval(() => { if ($('sv').classList.contains('on')){ S.pos = posOf(S.code); realPos().then(load); } }, 60000);
     try{ history.pushState({sv: 1}, ''); }catch(e){}
