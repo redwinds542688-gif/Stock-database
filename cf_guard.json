@@ -1,5 +1,5 @@
 {
- "at": "2026-12-04 00:47",
+ "at": "2026-12-04 09:32",
  "month": "2026-12",
  "period": [
   "2026-12-01",
@@ -10,17 +10,17 @@
  "rule": "推估 ≥90% 或已用 ≥60% → 1;已用 ≥85% → 2;≥97% → 3(關網址)",
  "usage": {
   "worker": {
-   "used": 294542,
+   "used": 299226,
    "proj": 3605288,
    "quota": 10000000,
-   "used_pct": 2.9,
+   "used_pct": 3.0,
    "proj_pct": 36.1
   },
   "do": {
-   "used": 167087,
+   "used": 171407,
    "proj": 1841805,
    "quota": 1000000,
-   "used_pct": 16.7,
+   "used_pct": 17.1,
    "proj_pct": 184.2
   }
  },
@@ -29,151 +29,247 @@
  "action": "",
  "top": {
   "2026-12-04": {
-   "tot": 103,
+   "tot": 5551,
    "top": [
     [
+     "do|log=get",
+     727
+    ],
+    [
      "key|log=get",
-     20
-    ],
-    [
-     "pc|gh:review/*",
-     13
-    ],
-    [
-     "pc|gh:tools/yuanta_bridge",
-     11
-    ],
-    [
-     "key|trade=fills",
-     6
-    ],
-    [
-     "pc|gh:",
-     5
-    ],
-    [
-     "key|trade=pos",
-     4
-    ],
-    [
-     "pc|gh:android/app",
-     4
-    ],
-    [
-     "key|cap=get",
-     3
-    ],
-    [
-     "key|yref",
-     2
-    ],
-    [
-     "key|log=days",
-     2
-    ],
-    [
-     "key|extra=get",
-     2
-    ],
-    [
-     "key|usmkt=get",
-     2
-    ],
-    [
-     "key|review=get",
-     2
-    ],
-    [
-     "key|acct=list",
-     2
-    ],
-    [
-     "key|gh:app/review_rebuilt.json?v=5987711",
-     2
-    ],
-    [
-     "key|breadth",
-     2
-    ],
-    [
-     "pc|gh:app/app.html",
-     2
-    ],
-    [
-     "none|gh:app/ignore_codes.json?v=2993855",
-     1
-    ],
-    [
-     "key|gh:app/prob_model.json?v=498975",
-     1
-    ],
-    [
-     "key|gh:app/log_backfill_real.json?v=5987711",
-     1
-    ],
-    [
-     "key|gh:app/log_backfill.json?v=5987711",
-     1
-    ],
-    [
-     "key|gh:live_entries.json?v=5987711",
-     1
-    ],
-    [
-     "key|gh:app/bt_fill.json?v=5987711",
-     1
-    ],
-    [
-     "key|gh:judge.js",
-     1
-    ],
-    [
-     "key|gh:app/bt_fill_real.json?v=5987711",
-     1
+     507
     ],
     [
      "key|codes",
-     1
+     332
+    ],
+    [
+     "do|bars",
+     279
+    ],
+    [
+     "pc|log=get",
+     192
+    ],
+    [
+     "do|ixbars",
+     189
+    ],
+    [
+     "key|breadth",
+     173
+    ],
+    [
+     "do|ybars",
+     173
+    ],
+    [
+     "do|breadth",
+     166
+    ],
+    [
+     "key|bars",
+     153
+    ],
+    [
+     "pc|gh:",
+     152
+    ],
+    [
+     "key|ybars",
+     148
+    ],
+    [
+     "do|fbars",
+     127
+    ],
+    [
+     "do|log=wait",
+     114
+    ],
+    [
+     "key|trade=pos",
+     113
+    ],
+    [
+     "key|fbars",
+     111
+    ],
+    [
+     "pc|log=wait",
+     109
+    ],
+    [
+     "key|yahoo",
+     95
+    ],
+    [
+     "pc|gh:review/*",
+     92
+    ],
+    [
+     "pc|gh:tools/yuanta_bridge",
+     82
+    ],
+    [
+     "key|ixbars",
+     73
+    ],
+    [
+     "do|codes",
+     69
+    ],
+    [
+     "do|quota=push",
+     67
+    ],
+    [
+     "do|engine=get",
+     67
+    ],
+    [
+     "key|trade=fills",
+     65
+    ],
+    [
+     "pc|quota=push",
+     64
+    ],
+    [
+     "do|cap=get",
+     57
+    ],
+    [
+     "key|engine=get",
+     53
+    ],
+    [
+     "none|codes",
+     48
+    ],
+    [
+     "key|extra=get",
+     40
+    ],
+    [
+     "do|extra=get",
+     39
+    ],
+    [
+     "key|cap=get",
+     34
+    ],
+    [
+     "pc|cap=get",
+     33
+    ],
+    [
+     "do|trade=pos",
+     32
+    ],
+    [
+     "do|fbars=push",
+     32
     ],
     [
      "key|codes=t00",
-     1
+     30
+    ],
+    [
+     "pc|fbars=push",
+     30
     ],
     [
      "key|quota=get",
-     1
+     29
     ],
     [
-     "key|gh:app/review_rebuilt_real.json?v=5987711",
-     1
+     "do|quota=get",
+     28
+    ],
+    [
+     "do|ixbars=push",
+     27
+    ],
+    [
+     "none|ixbars",
+     20
+    ],
+    [
+     "do|breadth=push",
+     20
+    ],
+    [
+     "do|gh:",
+     19
+    ],
+    [
+     "key|yref",
+     18
+    ],
+    [
+     "key|usmkt=get",
+     18
+    ],
+    [
+     "none|ybars",
+     18
+    ],
+    [
+     "key|review=get",
+     17
     ],
     [
      "key|gh:pool.json",
-     1
+     17
     ],
     [
-     "key|cap=set",
-     1
+     "do|yref",
+     17
     ],
     [
-     "pc|gh:app/review_rebuilt_real.json",
-     1
+     "do|elig=get",
+     17
     ],
     [
-     "pc|gh:live_entries.json",
-     1
+     "do|trade=fills",
+     17
     ],
     [
-     "pc|gh:app/review_rebuilt.json",
-     1
+     "pc|tflow=push",
+     17
     ],
     [
-     "pc|gh:backtest/tools",
-     1
+     "do|tflow=push",
+     17
     ],
     [
-     "pc|gh:app/viewer.html",
-     1
+     "none|breadth",
+     17
+    ],
+    [
+     "do|pcbk=put",
+     16
+    ],
+    [
+     "do|engine=push",
+     16
+    ],
+    [
+     "pc|gh:android/app",
+     15
+    ],
+    [
+     "do|usmkt=get",
+     15
+    ],
+    [
+     "key|elig=get",
+     15
+    ],
+    [
+     "pc|pcbk=put",
+     15
     ]
    ]
   },
@@ -424,7 +520,7 @@
   }
  },
  "github": {
-  "repo_mb": 219.7,
+  "repo_mb": 215.3,
   "private": false,
   "warn": ""
  }
