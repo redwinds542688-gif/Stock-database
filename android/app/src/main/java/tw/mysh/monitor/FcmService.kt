@@ -22,14 +22,24 @@ class FcmService : FirebaseMessagingService() {
         @Volatile private var lastV = ""
 
         /** 把這支手機的推播代碼交給雲端(?push=sub,帶這支手機的鑰匙);代碼 / 鑰匙沒變、一天內送過就不再送 */
+        /** 登記結果寫進 App 的通知紀錄(和上次不同才寫),看得出卡在哪:沒有 Google 服務 / 沒鑰匙 / 雲端回幾號 */
+        private fun state(ctx: Context, st: String) {
+            val sp = ctx.getSharedPreferences("mysh", Context.MODE_PRIVATE)
+            if (sp.getString("fcmState", "") == st) return
+            sp.edit().putString("fcmState", st).apply()
+            try { if (st == "成功") NotifLog.add(ctx, "推播登記:成功", "", "sys") else main.post { JsBridge(ctx.applicationContext, "fcm").notify("⚠ 推播登記沒成功", st, "") } } catch (e: Exception) {}   // 沒成功:跳一則通知,直接看得到原因
+        }
+
+        /** 把這支手機的推播代碼交給雲端(?push=sub,帶這支手機的鑰匙);代碼 / 鑰匙沒變、一天內送過就不再送 */
         fun register(ctx: Context, token0: String? = null) {
             thread {
                 try {
-                    val token = token0 ?: try { com.google.android.gms.tasks.Tasks.await(FirebaseMessaging.getInstance().token) } catch (e: Exception) { null }
-                    if (token.isNullOrEmpty()) return@thread
+                    var err = ""
+                    val token = token0 ?: try { com.google.android.gms.tasks.Tasks.await(FirebaseMessaging.getInstance().token, 30, java.util.concurrent.TimeUnit.SECONDS) } catch (e: Exception) { err = (e.cause ?: e).message ?: e.javaClass.simpleName; null }
+                    if (token.isNullOrEmpty()) { state(ctx, "失敗(拿不到 Google 推播代碼,這台可能沒有 Google 服務:" + err.take(60) + ")"); return@thread }
                     val kv = ctx.getSharedPreferences("mysh.kv", Context.MODE_PRIVATE)
                     val key = kv.getString("key", "") ?: ""
-                    if (key.isEmpty()) return@thread                       // 還沒輸入鑰匙:等有鑰匙再送
+                    if (key.isEmpty()) { state(ctx, "等待(這台還沒輸入鑰匙)"); return@thread }
                     val sp = ctx.getSharedPreferences("mysh", Context.MODE_PRIVATE)
                     val sig = (token + "|" + key).hashCode().toString()
                     if (sp.getString("fcmSig", "") == sig && System.currentTimeMillis() - sp.getLong("fcmAt", 0L) < 86400_000L) return@thread
@@ -38,10 +48,11 @@ class FcmService : FirebaseMessagingService() {
                     c.setRequestProperty("Content-Type", "application/json")
                     c.outputStream.use { it.write(JSONObject().put("fcm", token).put("app", ctx.packageName).toString().toByteArray()) }
                     val code = c.responseCode
-                    if (code in 200..299) sp.edit().putString("fcmSig", sig).putLong("fcmAt", System.currentTimeMillis()).apply()
+                    if (code in 200..299) { sp.edit().putString("fcmSig", sig).putLong("fcmAt", System.currentTimeMillis()).apply(); state(ctx, "成功") }
+                    else state(ctx, "失敗(雲端回 $code)")
                     Log.i("mysh", "fcm register $code")
                     c.disconnect()
-                } catch (e: Exception) { Log.w("mysh", "fcm register failed " + e.message) }
+                } catch (e: Exception) { Log.w("mysh", "fcm register failed " + e.message); state(ctx, "失敗(" + (e.message ?: e.javaClass.simpleName).take(60) + ")") }
             }
         }
     }
@@ -57,6 +68,8 @@ class FcmService : FirebaseMessagingService() {
         val vq = JSONObject.quote(v)
         val app = applicationContext
         main.post {
+            val title0 = d["title"] ?: ""
+            if (v.isEmpty() && title0.isNotEmpty()) { JsBridge(app, "fcm").notify(title0, d["body"] ?: "", d["kind"] ?: ""); return@post }   // 雲端的測試 / 開通確認(沒有通知版本):一律直接跳
             if (MonitorService.nudge(vq)) return@post                  // 監控在跑:叫它的網頁讀(去重、中繼沒進場不跳 … 都照網頁原本的規則)
             if (stopped || MainActivity.visible) return@post            // 使用者自己按了停止監控 / 畫面開著(它的網頁自己會跳):不跳
             val title = d["title"] ?: return@post

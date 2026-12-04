@@ -69,6 +69,7 @@ class MainActivity : AppCompatActivity() {
     override fun onResume() {
         super.onResume()
         visible = true
+        FcmService.register(this)   // 2026-12-04 每次回到畫面都確認推播登記(已登記、一天內就不再送;剛輸入鑰匙也會馬上送)
         // 網頁自動更新(2026-10-18;同日 1.5.27 使用者:「不需要按更新程式就自動更新完畢」):每次回到前景都比對 GitHub(原本 10 分鐘一次,
         // 現在只擋 15 秒內重複);背景服務也每 15 分鐘自己查(MonitorService),服務換好檔案後這裡回前景看到檔案比載入的新就重新載入
         val now = System.currentTimeMillis()
