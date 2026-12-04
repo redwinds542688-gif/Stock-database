@@ -1630,6 +1630,20 @@ const HANDLER = {
     const pq = url.searchParams.get("push");
     if (pq && env && env.HUB) {
       if (pq === "key") return J({ pub: (await vapidKeys(env)).pub });
+      // 2026-12-04 使用者「你先一個一個通知 先主導」:?push=fcmone 列出登記的手機(不給代碼 / 鑰匙,只給第幾支、哪個 App、登記時間、owner / 看盤);&i=N 只推給第 N 支「🔔 第 N 支測試」(一天最多 30 次)
+      if (pq === "fcmone") {
+        const subs = (await hubOf(env).fcmSubs()).slice().sort((x, y) => (x.made || 0) - (y.made || 0)), tiers = {};
+        const list = []; for (let j = 0; j < subs.length; j++) { const s = subs[j]; if (!(s.k in tiers)) tiers[s.k] = await pushTier(env, { k: s.k });
+          list.push({ i: j + 1, app: s.app, made: new Date((s.made || 0) + 8 * 3600e3).toISOString().slice(5, 16).replace("T", " "), tier: tiers[s.k] || "失效", main: /5861/.test(s.k || "") }); }
+        const i = +url.searchParams.get("i") || 0; if (!i) return J({ list });
+        const s = subs[i - 1]; if (!s) return J({ error: "沒有第 " + i + " 支", list }, 404);
+        let g = { ok: true }; try { g = await hubOf(env).rateHit("fcmone", "*", 30, 86400e3); } catch (e) {}
+        if (!g.ok) return J({ error: "今天測試次數用完" }, 429);
+        const A = await fcmAuth(env);
+        const r = await fetch(`https://fcm.googleapis.com/v1/projects/${A.pid}/messages:send`, { method: "POST", headers: { Authorization: "Bearer " + A.tok, "Content-Type": "application/json" },
+          body: JSON.stringify({ message: { token: s.tok, data: { v: "", title: `🔔 推播測試:第 ${i} 支`, body: `這支是雲端登記的第 ${i} 支(${list[i - 1].made} 登記${list[i - 1].main ? "、主導鑰匙" : ""})`, kind: "" }, android: { priority: "HIGH", ttl: "600s" } } }) });
+        return J({ i, status: r.status, list });
+      }
       if (pq === "fcmhi") { try { return J(await fcmHello(env)); } catch (e) { return J({ error: String(e && e.message || e).slice(0, 200) }, 500); } }
       let b = {}; try { b = await request.json(); } catch (e) {}
       // 2026-12-04 Android App 的 Google 推播代碼(FCM):一定要鑰匙(owner / 看盤),免費不收
