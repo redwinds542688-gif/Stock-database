@@ -1,27 +1,2129 @@
 {
- "2026-12-03": {
-  "d": "2026-12-03",
-  "tot": 138395,
+ "2026-12-04": {
+  "d": "2026-12-04",
+  "tot": 70422,
   "top": [
    [
-    "key|gh:pool.json",
-    66344
+    "do|log=get",
+    5909
    ],
    [
     "key|codes",
-    14800
+    4842
    ],
    [
     "key|log=get",
-    12416
+    3931
+   ],
+   [
+    "do|bars",
+    3649
+   ],
+   [
+    "do|ybars",
+    3232
    ],
    [
     "key|breadth",
-    6559
+    3218
+   ],
+   [
+    "key|bars",
+    2835
+   ],
+   [
+    "key|ybars",
+    2821
+   ],
+   [
+    "do|ixbars",
+    2623
+   ],
+   [
+    "do|breadth",
+    2497
    ],
    [
     "key|trade=pos",
-    5189
+    1861
+   ],
+   [
+    "do|fbars",
+    1711
+   ],
+   [
+    "key|fbars",
+    1617
+   ],
+   [
+    "do|ybars=push",
+    1499
+   ],
+   [
+    "pc|ybars=push",
+    1469
+   ],
+   [
+    "pc|log=get",
+    1451
+   ],
+   [
+    "key|trade=fills",
+    1259
+   ],
+   [
+    "key|ixbars",
+    1062
+   ],
+   [
+    "do|codes",
+    983
+   ],
+   [
+    "do|trade=pos",
+    946
+   ],
+   [
+    "do|tflow=get",
+    874
+   ],
+   [
+    "do|log=wait",
+    836
+   ],
+   [
+    "pc|log=wait",
+    796
+   ],
+   [
+    "do|engine=get",
+    785
+   ],
+   [
+    "none|codes",
+    776
+   ],
+   [
+    "do|quota=get",
+    772
+   ],
+   [
+    "key|codes=t00",
+    720
+   ],
+   [
+    "key|quota=get",
+    711
+   ],
+   [
+    "key|tflow=get",
+    692
+   ],
+   [
+    "key|engine=get",
+    678
+   ],
+   [
+    "do|extra=get",
+    558
+   ],
+   [
+    "key|extra=get",
+    524
+   ],
+   [
+    "do|ixbars=push",
+    510
+   ],
+   [
+    "do|quota=push",
+    481
+   ],
+   [
+    "pc|quota=push",
+    465
+   ],
+   [
+    "do|breadth=push",
+    447
+   ],
+   [
+    "do|review=get",
+    375
+   ],
+   [
+    "do|trade=fills",
+    352
+   ],
+   [
+    "pc|gh:",
+    309
+   ],
+   [
+    "none|breadth",
+    307
+   ],
+   [
+    "do|log=add",
+    301
+   ],
+   [
+    "do|fbars=push",
+    294
+   ],
+   [
+    "pc|fbars=push",
+    283
+   ],
+   [
+    "do|pcbk=put",
+    270
+   ],
+   [
+    "none|ybars",
+    267
+   ],
+   [
+    "do|engine=push",
+    267
+   ],
+   [
+    "key|yahoo",
+    266
+   ],
+   [
+    "do|tflow=push",
+    266
+   ],
+   [
+    "none|ixbars",
+    264
+   ],
+   [
+    "pc|pcbk=put",
+    262
+   ],
+   [
+    "none|/icon-192.png",
+    261
+   ],
+   [
+    "pc|tflow=push",
+    260
+   ],
+   [
+    "pc|engine=push",
+    259
+   ],
+   [
+    "pc|ixbars=push",
+    257
+   ],
+   [
+    "do|yref",
+    249
+   ],
+   [
+    "pc|breadth=push",
+    243
+   ],
+   [
+    "key|usmkt=get",
+    238
+   ],
+   [
+    "do|elig=get",
+    235
+   ],
+   [
+    "do|usmkt=get",
+    233
+   ],
+   [
+    "key|yref",
+    231
+   ],
+   [
+    "key|cap=get",
+    229
+   ],
+   [
+    "key|review=get",
+    229
+   ],
+   [
+    "do|cap=get",
+    217
+   ],
+   [
+    "key|elig=get",
+    188
+   ],
+   [
+    "do|bars=snap",
+    173
+   ],
+   [
+    "do|gh:app/app.html",
+    153
+   ],
+   [
+    "do|log=days",
+    145
+   ],
+   [
+    "key|bars=snap",
+    138
+   ],
+   [
+    "key|log=days",
+    135
+   ],
+   [
+    "pc|log=add",
+    119
+   ],
+   [
+    "pc|gh:review/*",
+    116
+   ],
+   [
+    "do|acct=list",
+    114
+   ],
+   [
+    "do|push=last",
+    106
+   ],
+   [
+    "pc|gh:tools/yuanta_bridge",
+    104
+   ],
+   [
+    "key|acct=list",
+    102
+   ],
+   [
+    "do|codes=t00",
+    95
+   ],
+   [
+    "key|gh:app/app.html",
+    79
+   ],
+   [
+    "key|gh:judge.js",
+    74
+   ],
+   [
+    "pc|gh:pool.json",
+    66
+   ],
+   [
+    "none|push=last",
+    56
+   ],
+   [
+    "do|gh:judge.js",
+    56
+   ],
+   [
+    "key|gh:pool.json",
+    44
+   ],
+   [
+    "do|gh:",
+    41
+   ],
+   [
+    "pc|gh:android/app",
+    38
+   ],
+   [
+    "pc|cap=get",
+    38
+   ],
+   [
+    "do|vdone=push",
+    34
+   ],
+   [
+    "key|gh:app/apk",
+    34
+   ],
+   [
+    "pc|vdone=push",
+    33
+   ],
+   [
+    "do|pcbk=get",
+    33
+   ],
+   [
+    "none|trade=fills",
+    23
+   ],
+   [
+    "key|keys=me",
+    20
+   ],
+   [
+    "pc|gh:backtest/tools",
+    18
+   ],
+   [
+    "pc|gh:app/viewer.html",
+    18
+   ],
+   [
+    "pc|gh:app/app.html",
+    17
+   ],
+   [
+    "do|gh:pool.json",
+    15
+   ],
+   [
+    "do|ws=log",
+    15
+   ],
+   [
+    "do|gh:app/prob_model.json?v=498985",
+    14
+   ],
+   [
+    "do|push=sub",
+    14
+   ],
+   [
+    "free|log=get",
+    14
+   ],
+   [
+    "do|yquote=register",
+    12
+   ],
+   [
+    "pc|gh:backtest/chk",
+    10
+   ],
+   [
+    "do|bug=put",
+    10
+   ],
+   [
+    "do|gh:app/apk",
+    10
+   ],
+   [
+    "do|push=fcmone",
+    10
+   ],
+   [
+    "pc|gh:backtest/sim_day.py",
+    9
+   ],
+   [
+    "key|bug=put",
+    9
+   ],
+   [
+    "key|trade=cmd",
+    9
+   ],
+   [
+    "key|pcbk=get",
+    9
+   ],
+   [
+    "pc|gh:交接紀錄.md",
+    8
+   ],
+   [
+    "key|push=sub",
+    8
+   ],
+   [
+    "pc|yquote=register",
+    7
+   ],
+   [
+    "key|push=dev",
+    7
+   ],
+   [
+    "do|push=dev",
+    7
+   ],
+   [
+    "key|ws=log",
+    6
+   ],
+   [
+    "none|/manifest.webmanifest",
+    6
+   ],
+   [
+    "pc|gh:app/apk",
+    6
+   ],
+   [
+    "pc|gh:app/review_rebuilt_real.json",
+    5
+   ],
+   [
+    "none|/sw.js",
+    5
+   ],
+   [
+    "do|vdone",
+    5
+   ],
+   [
+    "pc|gh:app/bt_fill_real.json",
+    4
+   ],
+   [
+    "do|keys=me",
+    4
+   ],
+   [
+    "do|gh:app/bt_fill_real.json?v=5987829",
+    4
+   ],
+   [
+    "do|gh:app/review_rebuilt.json?v=5987836",
+    4
+   ],
+   [
+    "none|/app",
+    4
+   ],
+   [
+    "none|/pool.js",
+    4
+   ],
+   [
+    "pc|gh:判別式任務.md",
+    4
+   ],
+   [
+    "pc|gh:live_entries_real.json",
+    3
+   ],
+   [
+    "pc|elig=push",
+    3
+   ],
+   [
+    "do|elig=push",
+    3
+   ],
+   [
+    "do|yahoo",
+    3
+   ],
+   [
+    "pc|gh:engine_log/*",
+    3
+   ],
+   [
+    "key|vdone",
+    3
+   ],
+   [
+    "do|review=push",
+    3
+   ],
+   [
+    "pc|gh:kline/2344",
+    3
+   ],
+   [
+    "pc|gh:kline/3035",
+    3
+   ],
+   [
+    "pc|gh:kline/6108",
+    3
+   ],
+   [
+    "pc|gh:kline/1326",
+    3
+   ],
+   [
+    "pc|gh:kline/2382",
+    3
+   ],
+   [
+    "pc|gh:kline/6689",
+    3
+   ],
+   [
+    "pc|gh:kline/2301",
+    3
+   ],
+   [
+    "pc|gh:kline/2453",
+    3
+   ],
+   [
+    "pc|gh:kline/4919",
+    3
+   ],
+   [
+    "pc|gh:kline/8227",
+    3
+   ],
+   [
+    "none|push=fcmone",
+    3
+   ],
+   [
+    "key|gh:app/review_rebuilt.json?v=5987711",
+    2
+   ],
+   [
+    "pc|gh:live_entries.json",
+    2
+   ],
+   [
+    "pc|gh:app/review_rebuilt.json",
+    2
+   ],
+   [
+    "pc|gh:Cloudflare用量.md",
+    2
+   ],
+   [
+    "pc|gh:worker.js",
+    2
+   ],
+   [
+    "pc|gh:app/log_backfill_real.json",
+    2
+   ],
+   [
+    "pc|gh:bt_jobs/running.txt",
+    2
+   ],
+   [
+    "pc|gh:鐵律.md",
+    2
+   ],
+   [
+    "pc|gh:bt_jobs/done",
+    2
+   ],
+   [
+    "pc|gh:pool.js",
+    2
+   ],
+   [
+    "do|gh:app/review_rebuilt_real.json?v=5987824",
+    2
+   ],
+   [
+    "do|/icon-192.png",
+    2
+   ],
+   [
+    "pc|gh:kline/1528",
+    2
+   ],
+   [
+    "pc|gh:kline/1802",
+    2
+   ],
+   [
+    "pc|gh:kline/2049",
+    2
+   ],
+   [
+    "pc|gh:kline/2367",
+    2
+   ],
+   [
+    "pc|gh:kline/2413",
+    2
+   ],
+   [
+    "pc|gh:kline/3006",
+    2
+   ],
+   [
+    "pc|gh:kline/3576",
+    2
+   ],
+   [
+    "pc|gh:kline/6152",
+    2
+   ],
+   [
+    "pc|gh:kline_yuanta/6221",
+    2
+   ],
+   [
+    "pc|gh:kline/2352",
+    2
+   ],
+   [
+    "pc|gh:kline/2353",
+    2
+   ],
+   [
+    "pc|gh:kline/2480",
+    2
+   ],
+   [
+    "pc|gh:kline/2481",
+    2
+   ],
+   [
+    "pc|gh:kline/3605",
+    2
+   ],
+   [
+    "pc|gh:kline/3704",
+    2
+   ],
+   [
+    "pc|gh:kline/3714",
+    2
+   ],
+   [
+    "pc|gh:kline/4958",
+    2
+   ],
+   [
+    "pc|gh:kline/6456",
+    2
+   ],
+   [
+    "pc|gh:kline/6505",
+    2
+   ],
+   [
+    "pc|gh:kline_cloud/2413",
+    2
+   ],
+   [
+    "pc|gh:kline/1303",
+    2
+   ],
+   [
+    "pc|gh:kline/2355",
+    2
+   ],
+   [
+    "pc|gh:kline/2409",
+    2
+   ],
+   [
+    "pc|gh:kline/2498",
+    2
+   ],
+   [
+    "pc|gh:kline/3231",
+    2
+   ],
+   [
+    "pc|gh:kline/6412",
+    2
+   ],
+   [
+    "pc|gh:kline_cloud/pools",
+    2
+   ],
+   [
+    "pc|gh:lots_history.json",
+    2
+   ],
+   [
+    "pc|gh:kline/3026",
+    2
+   ],
+   [
+    "pc|gh:kline/4526",
+    2
+   ],
+   [
+    "pc|gh:kline/4540",
+    2
+   ],
+   [
+    "do|gh:android/app",
+    2
+   ],
+   [
+    "pc|gh:kline/2408",
+    2
+   ],
+   [
+    "pc|gh:kline/5202",
+    2
+   ],
+   [
+    "pc|gh:kline/8021",
+    2
+   ],
+   [
+    "pc|gh:kline/index.json",
+    2
+   ],
+   [
+    "pc|gh:kline/2618",
+    2
+   ],
+   [
+    "pc|gh:kline/5314",
+    2
+   ],
+   [
+    "pc|gh:kline/5490",
+    2
+   ],
+   [
+    "pc|gh:kline/6150",
+    2
+   ],
+   [
+    "pc|gh:kline/6163",
+    2
+   ],
+   [
+    "pc|gh:kline/9933",
+    2
+   ],
+   [
+    "pc|gh:kline/3162",
+    2
+   ],
+   [
+    "pc|gh:kline/3701",
+    2
+   ],
+   [
+    "none|gh:app/ignore_codes.json?v=2993855",
+    1
+   ],
+   [
+    "key|gh:app/prob_model.json?v=498975",
+    1
+   ],
+   [
+    "key|gh:app/log_backfill_real.json?v=5987711",
+    1
+   ],
+   [
+    "key|gh:app/log_backfill.json?v=5987711",
+    1
+   ],
+   [
+    "key|gh:live_entries.json?v=5987711",
+    1
+   ],
+   [
+    "key|gh:app/bt_fill.json?v=5987711",
+    1
+   ],
+   [
+    "key|gh:app/bt_fill_real.json?v=5987711",
+    1
+   ],
+   [
+    "key|gh:app/review_rebuilt_real.json?v=5987711",
+    1
+   ],
+   [
+    "key|cap=set",
+    1
+   ],
+   [
+    "pc|gh:.github/workflows",
+    1
+   ],
+   [
+    "pc|gh:tools/cf_guard.py",
+    1
+   ],
+   [
+    "pc|gh:app/bt_fill.json",
+    1
+   ],
+   [
+    "pc|gh:app/log_backfill.json",
+    1
+   ],
+   [
+    "pc|gh:bt_jobs/20261204_0157_fake1201_1203.json",
+    1
+   ],
+   [
+    "pc|keys=list",
+    1
+   ],
+   [
+    "do|keys=list",
+    1
+   ],
+   [
+    "key|gh:app/review_rebuilt.json?v=5987817",
+    1
+   ],
+   [
+    "key|gh:app/review_rebuilt_real.json?v=5987817",
+    1
+   ],
+   [
+    "key|gh:app/review_rebuilt.json?v=5987818",
+    1
+   ],
+   [
+    "key|gh:app/review_rebuilt_real.json?v=5987818",
+    1
+   ],
+   [
+    "key|gh:app/review_rebuilt.json?v=5987819",
+    1
+   ],
+   [
+    "key|gh:app/review_rebuilt_real.json?v=5987819",
+    1
+   ],
+   [
+    "key|gh:app/review_rebuilt.json?v=5987821",
+    1
+   ],
+   [
+    "key|gh:app/review_rebuilt_real.json?v=5987821",
+    1
+   ],
+   [
+    "do|gh:app/review_rebuilt_real.json?v=5987821",
+    1
+   ],
+   [
+    "key|gh:app/review_rebuilt.json?v=5987822",
+    1
+   ],
+   [
+    "key|gh:app/review_rebuilt_real.json?v=5987822",
+    1
+   ],
+   [
+    "key|gh:app/review_rebuilt.json?v=5987823",
+    1
+   ],
+   [
+    "key|gh:app/review_rebuilt_real.json?v=5987823",
+    1
+   ],
+   [
+    "do|gh:app/review_rebuilt_real.json?v=5987823",
+    1
+   ],
+   [
+    "key|gh:app/review_rebuilt.json?v=5987824",
+    1
+   ],
+   [
+    "key|gh:app/review_rebuilt_real.json?v=5987824",
+    1
+   ],
+   [
+    "key|gh:app/review_rebuilt.json?v=5987825",
+    1
+   ],
+   [
+    "key|gh:app/review_rebuilt_real.json?v=5987825",
+    1
+   ],
+   [
+    "do|gh:app/review_rebuilt_real.json?v=5987825",
+    1
+   ],
+   [
+    "key|gh:app/review_rebuilt.json?v=5987826",
+    1
+   ],
+   [
+    "key|gh:app/review_rebuilt_real.json?v=5987826",
+    1
+   ],
+   [
+    "key|gh:app/review_rebuilt.json?v=5987827",
+    1
+   ],
+   [
+    "key|gh:app/review_rebuilt_real.json?v=5987827",
+    1
+   ],
+   [
+    "key|gh:app/review_rebuilt.json?v=5987828",
+    1
+   ],
+   [
+    "key|gh:app/review_rebuilt_real.json?v=5987828",
+    1
+   ],
+   [
+    "key|gh:app/review_rebuilt.json?v=5987829",
+    1
+   ],
+   [
+    "key|gh:app/review_rebuilt_real.json?v=5987829",
+    1
+   ],
+   [
+    "do|gh:app/review_rebuilt_real.json?v=5987829",
+    1
+   ],
+   [
+    "pc|gh:cf_guard.json",
+    1
+   ],
+   [
+    "key|gh:app/review_rebuilt.json?v=5987830",
+    1
+   ],
+   [
+    "key|gh:app/review_rebuilt_real.json?v=5987830",
+    1
+   ],
+   [
+    "key|gh:app/review_rebuilt.json?v=5987831",
+    1
+   ],
+   [
+    "do|gh:app/review_rebuilt.json?v=5987831",
+    1
+   ],
+   [
+    "key|gh:app/review_rebuilt_real.json?v=5987831",
+    1
+   ],
+   [
+    "key|gh:app/review_rebuilt.json?v=5987832",
+    1
+   ],
+   [
+    "key|gh:app/review_rebuilt_real.json?v=5987832",
+    1
+   ],
+   [
+    "key|gh:app/log_backfill_real.json?v=5987829",
+    1
+   ],
+   [
+    "key|gh:app/bt_fill.json?v=5987829",
+    1
+   ],
+   [
+    "none|gh:app/ignore_codes.json?v=2993914",
+    1
+   ],
+   [
+    "key|gh:app/log_backfill.json?v=5987829",
+    1
+   ],
+   [
+    "key|gh:live_entries.json?v=5987829",
+    1
+   ],
+   [
+    "key|gh:app/prob_model.json?v=498985",
+    1
+   ],
+   [
+    "key|gh:live_entries_real.json?v=5987829",
+    1
+   ],
+   [
+    "key|gh:app/bt_fill_real.json?v=5987829",
+    1
+   ],
+   [
+    "key|gh:app/review_rebuilt.json?v=5987833",
+    1
+   ],
+   [
+    "key|gh:app/review_rebuilt_real.json?v=5987833",
+    1
+   ],
+   [
+    "key|gh:app/review_rebuilt.json?v=5987834",
+    1
+   ],
+   [
+    "key|gh:app/review_rebuilt_real.json?v=5987834",
+    1
+   ],
+   [
+    "key|gh:app/review_rebuilt.json?v=5987835",
+    1
+   ],
+   [
+    "key|gh:app/review_rebuilt_real.json?v=5987835",
+    1
+   ],
+   [
+    "key|gh:app/review_rebuilt.json?v=5987836",
+    1
+   ],
+   [
+    "key|gh:app/review_rebuilt_real.json?v=5987836",
+    1
+   ],
+   [
+    "do|gh:app/review_rebuilt_real.json?v=5987836",
+    1
+   ],
+   [
+    "key|gh:app/review_rebuilt.json?v=5987841",
+    1
+   ],
+   [
+    "key|gh:app/review_rebuilt_real.json?v=5987841",
+    1
+   ],
+   [
+    "key|gh:app/review_rebuilt.json?v=5987842",
+    1
+   ],
+   [
+    "key|gh:app/review_rebuilt_real.json?v=5987842",
+    1
+   ],
+   [
+    "key|gh:app/review_rebuilt.json?v=5987843",
+    1
+   ],
+   [
+    "key|gh:app/review_rebuilt_real.json?v=5987843",
+    1
+   ],
+   [
+    "do|trade=cmd",
+    1
+   ],
+   [
+    "key|gh:app/review_rebuilt.json?v=5987844",
+    1
+   ],
+   [
+    "key|gh:app/review_rebuilt_real.json?v=5987844",
+    1
+   ],
+   [
+    "key|gh:kline/1102",
+    1
+   ],
+   [
+    "pc|gh:data.json",
+    1
+   ],
+   [
+    "pc|review=push",
+    1
+   ],
+   [
+    "pc|gh:kline/2468",
+    1
+   ],
+   [
+    "pc|gh:kline/2484",
+    1
+   ],
+   [
+    "pc|gh:kline/3034",
+    1
+   ],
+   [
+    "pc|gh:kline/6116",
+    1
+   ],
+   [
+    "pc|gh:kline/8213",
+    1
+   ],
+   [
+    "pc|gh:kline_cloud/1326",
+    1
+   ],
+   [
+    "pc|gh:kline_cloud/1802",
+    1
+   ],
+   [
+    "pc|gh:kline_cloud/2049",
+    1
+   ],
+   [
+    "pc|gh:kline_cloud/2323",
+    1
+   ],
+   [
+    "pc|gh:kline_cloud/2351",
+    1
+   ],
+   [
+    "pc|gh:kline_cloud/2353",
+    1
+   ],
+   [
+    "pc|gh:kline_cloud/2408",
+    1
+   ],
+   [
+    "pc|gh:kline_cloud/2464",
+    1
+   ],
+   [
+    "pc|gh:kline_cloud/3149",
+    1
+   ],
+   [
+    "pc|gh:kline_cloud/3624",
+    1
+   ],
+   [
+    "pc|gh:kline_cloud/3715",
+    1
+   ],
+   [
+    "pc|gh:kline_cloud/4916",
+    1
+   ],
+   [
+    "pc|gh:kline_cloud/5351",
+    1
+   ],
+   [
+    "pc|gh:kline_cloud/6443",
+    1
+   ],
+   [
+    "pc|gh:kline_cloud/6919",
+    1
+   ],
+   [
+    "pc|gh:kline_cloud/7767",
+    1
+   ],
+   [
+    "pc|gh:kline_yuanta/1416",
+    1
+   ],
+   [
+    "pc|gh:kline_yuanta/1711",
+    1
+   ],
+   [
+    "pc|gh:kline_yuanta/2323",
+    1
+   ],
+   [
+    "pc|gh:kline_yuanta/2340",
+    1
+   ],
+   [
+    "pc|gh:kline_yuanta/2455",
+    1
+   ],
+   [
+    "pc|gh:kline_yuanta/2489",
+    1
+   ],
+   [
+    "pc|gh:kline_yuanta/3029",
+    1
+   ],
+   [
+    "pc|gh:kline_yuanta/3264",
+    1
+   ],
+   [
+    "pc|gh:kline_yuanta/3481",
+    1
+   ],
+   [
+    "pc|gh:kline_yuanta/3624",
+    1
+   ],
+   [
+    "pc|gh:kline_yuanta/4916",
+    1
+   ],
+   [
+    "pc|gh:kline_yuanta/6112",
+    1
+   ],
+   [
+    "pc|gh:kline_yuanta/6456",
+    1
+   ],
+   [
+    "pc|gh:kline_yuanta/6770",
+    1
+   ],
+   [
+    "pc|gh:kline_yuanta/6925",
+    1
+   ],
+   [
+    "pc|gh:kline_yuanta/6949",
+    1
+   ],
+   [
+    "pc|gh:kline_yuanta/8099",
+    1
+   ],
+   [
+    "pc|gh:kline_yuanta/8213",
+    1
+   ],
+   [
+    "pc|gh:kline_yuanta/8415",
+    1
+   ],
+   [
+    "pc|gh:kline_futures/TXF",
+    1
+   ],
+   [
+    "do|gh:kline/1802",
+    1
+   ],
+   [
+    "pc|gh:kline/2323",
+    1
+   ],
+   [
+    "pc|gh:kline/2340",
+    1
+   ],
+   [
+    "pc|gh:kline/2351",
+    1
+   ],
+   [
+    "pc|gh:kline/2489",
+    1
+   ],
+   [
+    "pc|gh:kline/6168",
+    1
+   ],
+   [
+    "pc|gh:kline_cloud/1303",
+    1
+   ],
+   [
+    "pc|gh:kline_cloud/1477",
+    1
+   ],
+   [
+    "pc|gh:kline_cloud/1709",
+    1
+   ],
+   [
+    "pc|gh:kline_cloud/2312",
+    1
+   ],
+   [
+    "pc|gh:kline_cloud/2344",
+    1
+   ],
+   [
+    "pc|gh:kline_cloud/2355",
+    1
+   ],
+   [
+    "pc|gh:kline_cloud/2367",
+    1
+   ],
+   [
+    "pc|gh:kline_cloud/2455",
+    1
+   ],
+   [
+    "pc|gh:kline_cloud/2471",
+    1
+   ],
+   [
+    "pc|gh:kline_cloud/2498",
+    1
+   ],
+   [
+    "pc|gh:kline_cloud/2615",
+    1
+   ],
+   [
+    "pc|gh:kline_cloud/3019",
+    1
+   ],
+   [
+    "pc|gh:kline_cloud/3034",
+    1
+   ],
+   [
+    "pc|gh:kline_cloud/3264",
+    1
+   ],
+   [
+    "pc|gh:kline_cloud/4906",
+    1
+   ],
+   [
+    "pc|gh:kline_cloud/4979",
+    1
+   ],
+   [
+    "pc|gh:kline_cloud/5340",
+    1
+   ],
+   [
+    "pc|gh:kline_cloud/5347",
+    1
+   ],
+   [
+    "pc|gh:kline_cloud/5871",
+    1
+   ],
+   [
+    "pc|gh:kline_cloud/6108",
+    1
+   ],
+   [
+    "pc|gh:kline_cloud/6112",
+    1
+   ],
+   [
+    "pc|gh:kline_cloud/6182",
+    1
+   ],
+   [
+    "pc|gh:kline_cloud/6269",
+    1
+   ],
+   [
+    "pc|gh:kline_cloud/6278",
+    1
+   ],
+   [
+    "pc|gh:kline_cloud/6505",
+    1
+   ],
+   [
+    "pc|gh:kline_cloud/8358",
+    1
+   ],
+   [
+    "pc|gh:kline_cloud/9933",
+    1
+   ],
+   [
+    "pc|gh:kline_rev/*",
+    1
+   ],
+   [
+    "pc|gh:kline_yuanta/1409",
+    1
+   ],
+   [
+    "pc|gh:kline_yuanta/1709",
+    1
+   ],
+   [
+    "pc|gh:kline_yuanta/1714",
+    1
+   ],
+   [
+    "pc|gh:kline_yuanta/1802",
+    1
+   ],
+   [
+    "pc|gh:kline_yuanta/2301",
+    1
+   ],
+   [
+    "pc|gh:kline_yuanta/2303",
+    1
+   ],
+   [
+    "pc|gh:kline_yuanta/2305",
+    1
+   ],
+   [
+    "pc|gh:kline_yuanta/2316",
+    1
+   ],
+   [
+    "pc|gh:kline_yuanta/2317",
+    1
+   ],
+   [
+    "pc|gh:kline_yuanta/2449",
+    1
+   ],
+   [
+    "pc|gh:kline_yuanta/2453",
+    1
+   ],
+   [
+    "pc|gh:kline_yuanta/2465",
+    1
+   ],
+   [
+    "pc|gh:kline_yuanta/2481",
+    1
+   ],
+   [
+    "pc|gh:kline_yuanta/3026",
+    1
+   ],
+   [
+    "pc|gh:kline_yuanta/3035",
+    1
+   ],
+   [
+    "pc|gh:kline_yuanta/3163",
+    1
+   ],
+   [
+    "pc|gh:kline_yuanta/3305",
+    1
+   ],
+   [
+    "pc|gh:kline_yuanta/3450",
+    1
+   ],
+   [
+    "pc|gh:kline_yuanta/6209",
+    1
+   ],
+   [
+    "pc|gh:kline_yuanta/6239",
+    1
+   ],
+   [
+    "pc|gh:kline_yuanta/6282",
+    1
+   ],
+   [
+    "pc|gh:kline_yuanta/6672",
+    1
+   ],
+   [
+    "pc|gh:kline_yuanta/6919",
+    1
+   ],
+   [
+    "pc|gh:kline_yuanta/8042",
+    1
+   ],
+   [
+    "pc|gh:kline_yuanta/8150",
+    1
+   ],
+   [
+    "pc|gh:kline_yuanta/8358",
+    1
+   ],
+   [
+    "do|gh:app/bt_fill_real.json",
+    1
+   ],
+   [
+    "pc|gh:kline/2317",
+    1
+   ],
+   [
+    "pc|gh:kline/2324",
+    1
+   ],
+   [
+    "pc|gh:kline/2471",
+    1
+   ],
+   [
+    "pc|gh:kline/3016",
+    1
+   ],
+   [
+    "pc|gh:kline/3702",
+    1
+   ],
+   [
+    "pc|gh:kline/4960",
+    1
+   ],
+   [
+    "pc|gh:kline/6257",
+    1
+   ],
+   [
+    "pc|gh:kline_cloud/1711",
+    1
+   ],
+   [
+    "pc|gh:kline_cloud/2301",
+    1
+   ],
+   [
+    "pc|gh:kline_cloud/2317",
+    1
+   ],
+   [
+    "pc|gh:kline_cloud/2327",
+    1
+   ],
+   [
+    "pc|gh:kline_cloud/2356",
+    1
+   ],
+   [
+    "pc|gh:kline_cloud/2376",
+    1
+   ],
+   [
+    "pc|gh:kline_cloud/2406",
+    1
+   ],
+   [
+    "pc|gh:kline_cloud/2453",
+    1
+   ],
+   [
+    "pc|gh:kline_cloud/2489",
+    1
+   ],
+   [
+    "pc|gh:kline_cloud/3576",
+    1
+   ],
+   [
+    "pc|gh:kline_cloud/5475",
+    1
+   ],
+   [
+    "pc|gh:kline_cloud/6152",
+    1
+   ],
+   [
+    "pc|gh:kline_cloud/6770",
+    1
+   ],
+   [
+    "pc|gh:kline_cloud/6949",
+    1
+   ],
+   [
+    "pc|gh:kline_yuanta/1301",
+    1
+   ],
+   [
+    "pc|gh:kline_yuanta/1312",
+    1
+   ],
+   [
+    "pc|gh:kline_yuanta/1326",
+    1
+   ],
+   [
+    "pc|gh:kline_yuanta/2313",
+    1
+   ],
+   [
+    "pc|gh:kline_yuanta/2359",
+    1
+   ],
+   [
+    "pc|gh:kline_yuanta/2468",
+    1
+   ],
+   [
+    "pc|gh:kline_yuanta/2603",
+    1
+   ],
+   [
+    "pc|gh:kline_yuanta/3221",
+    1
+   ],
+   [
+    "pc|gh:kline_yuanta/3231",
+    1
+   ],
+   [
+    "pc|gh:kline_yuanta/3532",
+    1
+   ],
+   [
+    "pc|gh:kline_yuanta/3701",
+    1
+   ],
+   [
+    "pc|gh:kline_yuanta/4576",
+    1
+   ],
+   [
+    "pc|gh:kline_yuanta/4720",
+    1
+   ],
+   [
+    "pc|gh:kline_yuanta/4906",
+    1
+   ],
+   [
+    "pc|gh:kline_yuanta/6168",
+    1
+   ],
+   [
+    "pc|gh:kline_yuanta/6182",
+    1
+   ],
+   [
+    "pc|gh:kline_yuanta/8039",
+    1
+   ],
+   [
+    "pc|gh:kline_yuanta/8069",
+    1
+   ],
+   [
+    "pc|gh:kline_yuanta/8932",
+    1
+   ],
+   [
+    "pc|gh:kline_yuanta/9933",
+    1
+   ],
+   [
+    "pc|gh:kline_index/TAIEX",
+    1
+   ],
+   [
+    "do|gh:kline/1528",
+    1
+   ],
+   [
+    "pc|gh:kline/1709",
+    1
+   ],
+   [
+    "pc|gh:kline/2328",
+    1
+   ],
+   [
+    "pc|gh:kline/2356",
+    1
+   ],
+   [
+    "pc|gh:kline/2466",
+    1
+   ],
+   [
+    "pc|gh:kline/2615",
+    1
+   ],
+   [
+    "pc|gh:kline/3305",
+    1
+   ],
+   [
+    "pc|gh:kline/6239",
+    1
+   ],
+   [
+    "pc|gh:kline_cloud/1815",
+    1
+   ],
+   [
+    "pc|gh:kline_cloud/2303",
+    1
+   ],
+   [
+    "pc|gh:kline_cloud/2449",
+    1
+   ],
+   [
+    "pc|gh:kline_cloud/3029",
+    1
+   ],
+   [
+    "pc|gh:kline_cloud/3042",
+    1
+   ],
+   [
+    "pc|gh:kline_cloud/3481",
+    1
+   ],
+   [
+    "pc|gh:kline_cloud/3605",
+    1
+   ],
+   [
+    "pc|gh:kline_cloud/4576",
+    1
+   ],
+   [
+    "pc|gh:kline_cloud/5457",
+    1
+   ],
+   [
+    "pc|gh:kline_cloud/6116",
+    1
+   ],
+   [
+    "pc|gh:kline_cloud/6147",
+    1
+   ],
+   [
+    "pc|gh:kline_cloud/6221",
+    1
+   ],
+   [
+    "pc|gh:kline_cloud/6271",
+    1
+   ],
+   [
+    "pc|gh:kline_cloud/6285",
+    1
+   ],
+   [
+    "pc|gh:kline_cloud/6672",
+    1
+   ],
+   [
+    "pc|gh:kline_cloud/6925",
+    1
+   ],
+   [
+    "pc|gh:kline_cloud/8213",
+    1
+   ],
+   [
+    "pc|gh:kline_yuanta/1605",
+    1
+   ],
+   [
+    "pc|gh:kline_yuanta/2312",
+    1
+   ],
+   [
+    "pc|gh:kline_yuanta/2337",
+    1
+   ],
+   [
+    "pc|gh:kline_yuanta/2408",
+    1
+   ],
+   [
+    "pc|gh:kline_yuanta/2409",
+    1
+   ],
+   [
+    "pc|gh:kline_yuanta/2615",
+    1
+   ],
+   [
+    "pc|gh:kline_yuanta/3016",
+    1
+   ],
+   [
+    "pc|gh:kline_yuanta/3042",
+    1
+   ],
+   [
+    "pc|gh:kline_yuanta/3518",
+    1
+   ],
+   [
+    "pc|gh:kline_yuanta/3576",
+    1
+   ],
+   [
+    "pc|gh:kline_yuanta/3702",
+    1
+   ],
+   [
+    "pc|gh:kline_yuanta/5202",
+    1
+   ],
+   [
+    "pc|gh:kline_yuanta/5347",
+    1
+   ],
+   [
+    "pc|gh:kline_yuanta/5475",
+    1
+   ],
+   [
+    "pc|gh:kline_yuanta/6108",
+    1
+   ],
+   [
+    "pc|gh:kline_yuanta/6140",
+    1
+   ],
+   [
+    "pc|gh:kline_yuanta/6285",
+    1
+   ],
+   [
+    "pc|gh:kline_yuanta/6505",
+    1
+   ],
+   [
+    "pc|gh:kline_yuanta/6834",
+    1
+   ],
+   [
+    "pc|gh:reports/實盤_*",
+    1
+   ],
+   [
+    "pc|gh:reports/對帳_*",
+    1
+   ],
+   [
+    "pc|gh:reports/系統明細_主導.json",
+    1
+   ],
+   [
+    "pc|gh:reports/總表_*",
+    1
+   ],
+   [
+    "none|yref",
+    1
+   ],
+   [
+    "none|review=get",
+    1
+   ],
+   [
+    "none|bug=put",
+    1
+   ],
+   [
+    "none|fbars",
+    1
+   ],
+   [
+    "pc|gh:amp_history.json",
+    1
+   ],
+   [
+    "pc|gh:kline/2332",
+    1
+   ],
+   [
+    "pc|gh:kline/3029",
+    1
+   ],
+   [
+    "pc|gh:kline/3234",
+    1
+   ],
+   [
+    "pc|gh:kline/3264",
+    1
+   ],
+   [
+    "pc|gh:kline/4576",
+    1
+   ],
+   [
+    "pc|gh:kline/6112",
+    1
+   ],
+   [
+    "pc|gh:kline/6182",
+    1
+   ],
+   [
+    "pc|gh:kline/6278",
+    1
+   ],
+   [
+    "pc|gh:kline/3715",
+    1
+   ],
+   [
+    "pc|gh:kline/6770",
+    1
+   ],
+   [
+    "pc|gh:pool_full.json",
+    1
+   ],
+   [
+    "do|gh:tools/yuanta_bridge",
+    1
+   ],
+   [
+    "pc|gh:kline/6285",
+    1
+   ],
+   [
+    "pc|gh:kline/6672",
+    1
+   ],
+   [
+    "pc|gh:kline/6919",
+    1
+   ],
+   [
+    "pc|gh:kline/8150",
+    1
+   ],
+   [
+    "none|/partner",
+    1
+   ],
+   [
+    "key|gh:live_entries.json?v=498995",
+    1
+   ],
+   [
+    "key|gh:app/log_backfill.json?v=498995",
+    1
+   ],
+   [
+    "key|gh:app/prob_model.json?v=498995",
+    1
+   ],
+   [
+    "key|gh:app/bt_fill.json?v=498995",
+    1
+   ],
+   [
+    "none|iobars",
+    1
+   ],
+   [
+    "pc|gh:kline/3481",
+    1
+   ],
+   [
+    "pc|gh:kline/1569",
+    1
+   ],
+   [
+    "pc|gh:kline/1605",
+    1
+   ],
+   [
+    "pc|gh:kline/2327",
+    1
+   ],
+   [
+    "pc|gh:kline/2426",
+    1
+   ],
+   [
+    "pc|gh:kline/3450",
+    1
+   ],
+   [
+    "pc|gh:kline/2337",
+    1
+   ],
+   [
+    "pc|gh:kline/2359",
+    1
+   ],
+   [
+    "pc|gh:kline/2376",
+    1
+   ],
+   [
+    "pc|gh:kline/4927",
+    1
+   ],
+   [
+    "pc|gh:kline_cloud/5490",
+    1
+   ],
+   [
+    "pc|gh:kline/2377",
+    1
+   ],
+   [
+    "pc|gh:kline/2464",
+    1
+   ],
+   [
+    "pc|gh:kline/3163",
+    1
+   ],
+   [
+    "pc|gh:kline/6451",
+    1
+   ],
+   [
+    "pc|gh:kline/2027",
+    1
+   ],
+   [
+    "pc|gh:kline/2316",
+    1
+   ],
+   [
+    "pc|gh:kline/2465",
+    1
+   ],
+   [
+    "pc|gh:kline/2492",
+    1
+   ],
+   [
+    "pc|gh:kline/3532",
+    1
+   ],
+   [
+    "pc|gh:kline/6834",
+    1
+   ],
+   [
+    "pc|gh:kline/8042",
+    1
+   ],
+   [
+    "pc|gh:kline_cloud/8042",
+    1
+   ],
+   [
+    "do|gh:engine_log/*",
+    1
+   ]
+  ]
+ },
+ "2026-12-03": {
+  "d": "2026-12-03",
+  "tot": 144450,
+  "top": [
+   [
+    "key|gh:pool.json",
+    66364
+   ],
+   [
+    "key|codes",
+    14830
+   ],
+   [
+    "key|log=get",
+    13145
+   ],
+   [
+    "key|breadth",
+    6562
+   ],
+   [
+    "key|trade=pos",
+    5545
    ],
    [
     "pc|ybars=push",
@@ -29,27 +2131,31 @@
    ],
    [
     "key|trade=fills",
-    3073
+    3292
    ],
    [
     "key|ybars",
-    3026
+    3031
    ],
    [
     "key|bars",
-    3003
+    3006
+   ],
+   [
+    "free|log=get",
+    2085
    ],
    [
     "key|fbars",
     1934
    ],
    [
-    "key|quota=get",
-    1503
+    "key|codes=t00",
+    1508
    ],
    [
-    "key|codes=t00",
-    1503
+    "key|quota=get",
+    1507
    ],
    [
     "pc|log=get",
@@ -57,7 +2163,7 @@
    ],
    [
     "key|engine=get",
-    1204
+    1251
    ],
    [
     "key|ixbars",
@@ -65,19 +2171,19 @@
    ],
    [
     "none|codes",
-    804
+    1067
+   ],
+   [
+    "key|cap=get",
+    864
    ],
    [
     "key|extra=get",
-    802
+    858
    ],
    [
     "pc|log=wait",
     796
-   ],
-   [
-    "key|cap=get",
-    745
    ],
    [
     "pc|quota=push",
@@ -88,19 +2194,31 @@
     450
    ],
    [
-    "key|review=get",
-    335
+    "key|usmkt=get",
+    360
    ],
    [
-    "key|usmkt=get",
-    334
+    "key|review=get",
+    359
+   ],
+   [
+    "none|trade=fills",
+    359
    ],
    [
     "key|yref",
-    332
+    356
    ],
    [
     "none|breadth",
+    317
+   ],
+   [
+    "none|ybars",
+    302
+   ],
+   [
+    "pc|gh:",
     301
    ],
    [
@@ -108,16 +2226,12 @@
     299
    ],
    [
-    "none|ybars",
-    279
-   ],
-   [
     "pc|pcbk=put",
     274
    ],
    [
     "pc|ixbars=push",
-    270
+    271
    ],
    [
     "pc|engine=push",
@@ -128,91 +2242,183 @@
     262
    ],
    [
-    "pc|gh:",
-    259
-   ],
-   [
     "pc|breadth=push",
     246
    ],
    [
     "none|/icon-192.png",
-    227
+    229
    ],
    [
     "key|yahoo",
     213
    ],
    [
-    "key|elig=get",
-    179
+    "key|log=days",
+    187
    ],
    [
-    "key|log=days",
-    171
+    "key|elig=get",
+    183
+   ],
+   [
+    "key|tflow=get",
+    138
+   ],
+   [
+    "none|trade=pos",
+    135
+   ],
+   [
+    "pc|gh:tools/yuanta_bridge",
+    125
    ],
    [
     "key|bars=snap",
     115
    ],
    [
-    "key|tflow=get",
-    104
-   ],
-   [
-    "pc|gh:tools/yuanta_bridge",
-    92
+    "key|acct=list",
+    88
    ],
    [
     "pc|log=add",
     87
    ],
    [
-    "key|acct=list",
-    78
-   ],
-   [
     "key|gh:judge.js",
-    68
+    77
    ],
    [
     "key|keys=me",
-    67
+    71
    ],
    [
     "pc|gh:pool.json",
-    63
+    68
    ],
    [
-    "none|push=last",
-    52
+    "none|engine=get",
+    60
+   ],
+   [
+    "none|log=days",
+    59
    ],
    [
     "key|gh:app/app.html",
-    50
+    58
+   ],
+   [
+    "none|usmkt=get",
+    58
+   ],
+   [
+    "none|gh:pool.json",
+    57
+   ],
+   [
+    "none|elig=get",
+    54
+   ],
+   [
+    "none|push=last",
+    53
+   ],
+   [
+    "none|quota=get",
+    53
+   ],
+   [
+    "none|codes=t00",
+    53
+   ],
+   [
+    "none|extra=get",
+    51
+   ],
+   [
+    "none|review=get",
+    48
+   ],
+   [
+    "none|yref",
+    46
    ],
    [
     "pc|cap=get",
     39
    ],
    [
+    "none|gh:app/prob_model.json?v=498971",
+    38
+   ],
+   [
     "pc|gh:review/*",
     31
+   ],
+   [
+    "none|gh:app/ignore_codes.json?v=2993826",
+    24
    ],
    [
     "pc|gh:backtest/tools",
     18
    ],
    [
+    "pc|gh:android/app",
+    18
+   ],
+   [
+    "none|bars",
+    17
+   ],
+   [
     "pc|vdone=push",
     14
    ],
    [
-    "pc|gh:backtest/chk",
-    11
+    "pc|gh:app/viewer.html",
+    14
    ],
    [
-    "pc|gh:android/app",
+    "none|tflow=get",
+    14
+   ],
+   [
+    "none|gh:app/log_backfill_real.json?v=5987652",
+    14
+   ],
+   [
+    "pc|gh:app/app.html",
+    13
+   ],
+   [
+    "none|gh:app/bt_fill.json?v=5987652",
+    13
+   ],
+   [
+    "none|gh:app/log_backfill.json?v=5987652",
+    13
+   ],
+   [
+    "none|gh:live_entries.json?v=5987652",
+    13
+   ],
+   [
+    "none|gh:live_entries_real.json?v=5987652",
+    12
+   ],
+   [
+    "none|gh:app/bt_fill_real.json?v=5987652",
+    12
+   ],
+   [
+    "none|gh:app/ignore_codes.json?v=2993827",
+    12
+   ],
+   [
+    "pc|gh:backtest/chk",
     11
    ],
    [
@@ -220,7 +2426,19 @@
     10
    ],
    [
-    "none|tflow=get",
+    "none|gh:live_entries.json?v=5987653",
+    10
+   ],
+   [
+    "none|gh:app/bt_fill_real.json?v=5987653",
+    10
+   ],
+   [
+    "none|gh:app/log_backfill_real.json?v=5987653",
+    10
+   ],
+   [
+    "none|gh:app/log_backfill.json?v=5987654",
     10
    ],
    [
@@ -228,19 +2446,67 @@
     9
    ],
    [
-    "pc|gh:app/viewer.html",
-    7
+    "pc|gh:交接紀錄.md",
+    9
+   ],
+   [
+    "none|gh:app/ignore_codes.json?v=2993819",
+    9
+   ],
+   [
+    "none|gh:app/log_backfill.json?v=5987653",
+    9
+   ],
+   [
+    "none|gh:live_entries_real.json?v=5987653",
+    9
+   ],
+   [
+    "none|gh:app/bt_fill.json?v=5987653",
+    9
+   ],
+   [
+    "none|gh:app/log_backfill_real.json?v=5987654",
+    9
+   ],
+   [
+    "none|gh:app/bt_fill.json?v=5987654",
+    9
+   ],
+   [
+    "none|gh:live_entries_real.json?v=5987654",
+    9
+   ],
+   [
+    "pc|gh:pool_full.json",
+    8
    ],
    [
     "none|/manifest.webmanifest",
+    8
+   ],
+   [
+    "none|gh:app/prob_model.json?v=498969",
+    8
+   ],
+   [
+    "none|gh:live_entries.json?v=5987654",
+    8
+   ],
+   [
+    "none|gh:app/bt_fill_real.json?v=5987654",
+    8
+   ],
+   [
+    "key|push=sub",
     7
    ],
    [
-    "pc|gh:交接紀錄.md",
-    6
+    "key|pcbk=get",
+    7
    ],
    [
-    "pc|gh:app/app.html",
+    "pc|yquote=register",
     6
    ],
    [
@@ -248,15 +2514,67 @@
     6
    ],
    [
+    "none|/app",
+    6
+   ],
+   [
     "key|gh:app/prob_model.json?v=498966",
     6
    ],
    [
-    "key|push=sub",
+    "none|gh:app/prob_model.json?v=498970",
     6
    ],
    [
+    "none|gh:app/ignore_codes.json?v=2993828",
+    6
+   ],
+   [
+    "pc|gh:kline/1303",
+    5
+   ],
+   [
+    "pc|gh:kline/6443",
+    5
+   ],
+   [
+    "pc|gh:kline/2324",
+    5
+   ],
+   [
+    "pc|gh:kline/4958",
+    5
+   ],
+   [
+    "pc|gh:kline/4526",
+    5
+   ],
+   [
+    "pc|gh:kline/6456",
+    5
+   ],
+   [
+    "pc|gh:kline/2049",
+    5
+   ],
+   [
+    "pc|gh:kline/6108",
+    5
+   ],
+   [
     "pc|gh:kline_yuanta/2359",
+    5
+   ],
+   [
+    "pc|gh:kline/4960",
+    5
+   ],
+   [
+    "pc|gh:kline/3042",
+    5
+   ],
+   [
+    "pc|gh:kline/2305",
     5
    ],
    [
@@ -264,19 +2582,47 @@
     5
    ],
    [
-    "pc|gh:pool_full.json",
-    5
-   ],
-   [
     "pc|gh:bt_jobs/done",
     5
    ],
    [
-    "none|/app",
+    "pc|gh:kline/3532",
     5
    ],
    [
-    "pc|yquote=register",
+    "none|gh:app/log_backfill_real.json?v=5987639",
+    5
+   ],
+   [
+    "none|gh:app/log_backfill.json?v=5987639",
+    5
+   ],
+   [
+    "none|gh:app/bt_fill.json?v=5987639",
+    5
+   ],
+   [
+    "none|gh:live_entries.json?v=5987639",
+    5
+   ],
+   [
+    "none|gh:app/ignore_codes.json?v=2993820",
+    5
+   ],
+   [
+    "none|gh:app/log_backfill_real.json?v=5987655",
+    5
+   ],
+   [
+    "none|gh:app/bt_fill.json?v=5987655",
+    5
+   ],
+   [
+    "none|gh:app/log_backfill.json?v=5987655",
+    5
+   ],
+   [
+    "pc|gh:pool.js",
     4
    ],
    [
@@ -288,7 +2634,83 @@
     4
    ],
    [
+    "pc|gh:kline/1802",
+    4
+   ],
+   [
+    "pc|gh:kline/3481",
+    4
+   ],
+   [
+    "pc|gh:kline/6770",
+    4
+   ],
+   [
+    "pc|gh:kline/2618",
+    4
+   ],
+   [
+    "pc|gh:kline/2408",
+    4
+   ],
+   [
+    "pc|gh:kline/3576",
+    4
+   ],
+   [
+    "pc|gh:kline/2468",
+    4
+   ],
+   [
+    "pc|gh:kline/3231",
+    4
+   ],
+   [
+    "pc|gh:kline/1326",
+    4
+   ],
+   [
+    "pc|gh:kline/6278",
+    4
+   ],
+   [
+    "pc|gh:kline/6168",
+    4
+   ],
+   [
+    "pc|gh:kline/2464",
+    4
+   ],
+   [
+    "pc|gh:kline/2465",
+    4
+   ],
+   [
+    "pc|gh:kline/3149",
+    4
+   ],
+   [
+    "pc|gh:kline/2426",
+    4
+   ],
+   [
     "pc|gh:kline_yuanta/4720",
+    4
+   ],
+   [
+    "pc|gh:kline/2359",
+    4
+   ],
+   [
+    "pc|gh:kline/6112",
+    4
+   ],
+   [
+    "pc|gh:kline/3016",
+    4
+   ],
+   [
+    "pc|gh:kline/4576",
     4
    ],
    [
@@ -297,6 +2719,26 @@
    ],
    [
     "pc|gh:kline_yuanta/6834",
+    4
+   ],
+   [
+    "pc|gh:kline/2340",
+    4
+   ],
+   [
+    "pc|gh:kline/6239",
+    4
+   ],
+   [
+    "pc|gh:kline/3035",
+    4
+   ],
+   [
+    "pc|gh:kline/6209",
+    4
+   ],
+   [
+    "pc|gh:kline/6505",
     4
    ],
    [
@@ -492,11 +2934,87 @@
     4
    ],
    [
+    "pc|gh:kline/2354",
+    4
+   ],
+   [
+    "pc|gh:kline/2603",
+    4
+   ],
+   [
+    "none|iobars",
+    4
+   ],
+   [
+    "key|gh:app/prob_model.json?v=498968",
+    4
+   ],
+   [
+    "none|gh:app/bt_fill.json?v=5987638",
+    4
+   ],
+   [
+    "none|gh:app/log_backfill.json?v=5987638",
+    4
+   ],
+   [
+    "none|gh:app/bt_fill_real.json?v=5987638",
+    4
+   ],
+   [
+    "none|gh:live_entries_real.json?v=5987638",
+    4
+   ],
+   [
+    "none|gh:app/bt_fill_real.json?v=5987639",
+    4
+   ],
+   [
+    "none|gh:live_entries_real.json?v=5987640",
+    4
+   ],
+   [
+    "none|gh:live_entries.json?v=5987655",
+    4
+   ],
+   [
+    "none|gh:live_entries_real.json?v=5987655",
+    4
+   ],
+   [
+    "none|gh:app/bt_fill_real.json?v=5987655",
+    4
+   ],
+   [
+    "none|gh:app/prob_model.json?v=498972",
+    4
+   ],
+   [
     "pc|gh:判別式任務.md",
     3
    ],
    [
-    "pc|gh:kline/4526",
+    "pc|gh:kline/2355",
+    3
+   ],
+   [
+    "pc|gh:kline/2303",
+    3
+   ],
+   [
+    "pc|gh:kline/2337",
+    3
+   ],
+   [
+    "pc|gh:kline/2327",
+    3
+   ],
+   [
+    "pc|gh:kline/4916",
+    3
+   ],
+   [
+    "pc|gh:kline/2317",
     3
    ],
    [
@@ -504,7 +3022,43 @@
     3
    ],
    [
-    "pc|gh:kline/6168",
+    "pc|gh:kline/2449",
+    3
+   ],
+   [
+    "pc|gh:kline/2323",
+    3
+   ],
+   [
+    "pc|gh:kline/1301",
+    3
+   ],
+   [
+    "pc|gh:kline/2301",
+    3
+   ],
+   [
+    "pc|gh:kline/1605",
+    3
+   ],
+   [
+    "pc|gh:kline/9933",
+    3
+   ],
+   [
+    "pc|gh:kline/6269",
+    3
+   ],
+   [
+    "pc|gh:kline/2316",
+    3
+   ],
+   [
+    "pc|gh:kline/3006",
+    3
+   ],
+   [
+    "pc|gh:kline/1709",
     3
    ],
    [
@@ -516,7 +3070,15 @@
     3
    ],
    [
-    "pc|gh:kline/6108",
+    "pc|gh:kline/6257",
+    3
+   ],
+   [
+    "pc|gh:kline/8213",
+    3
+   ],
+   [
+    "pc|gh:kline/2489",
     3
    ],
    [
@@ -524,11 +3086,19 @@
     3
    ],
    [
-    "pc|gh:kline/2359",
+    "pc|gh:kline/2376",
     3
    ],
    [
-    "pc|gh:kline/4576",
+    "pc|gh:kline/1528",
+    3
+   ],
+   [
+    "pc|gh:kline/1711",
+    3
+   ],
+   [
+    "pc|gh:kline/3305",
     3
    ],
    [
@@ -536,11 +3106,19 @@
     3
    ],
    [
-    "pc|gh:kline/2305",
+    "pc|gh:kline_yuanta/2305",
     3
    ],
    [
-    "pc|gh:kline_yuanta/2305",
+    "pc|gh:kline/6949",
+    3
+   ],
+   [
+    "pc|gh:kline/8150",
+    3
+   ],
+   [
+    "pc|gh:kline/6919",
     3
    ],
    [
@@ -764,6 +3342,34 @@
     3
    ],
    [
+    "pc|gh:kline/1477",
+    3
+   ],
+   [
+    "pc|gh:kline/2332",
+    3
+   ],
+   [
+    "pc|gh:kline/2367",
+    3
+   ],
+   [
+    "pc|gh:kline/2453",
+    3
+   ],
+   [
+    "pc|gh:kline/3450",
+    3
+   ],
+   [
+    "pc|gh:kline_cloud/pools",
+    3
+   ],
+   [
+    "pc|gh:kline/4906",
+    3
+   ],
+   [
     "key|gh:app/review_rebuilt_real.json?v=5987601",
     3
    ],
@@ -772,11 +3378,63 @@
     3
    ],
    [
-    "pc|gh:live_entries.json",
-    2
+    "none|ybars=days",
+    3
    ],
    [
-    "pc|gh:pool.js",
+    "none|fbars",
+    3
+   ],
+   [
+    "pc|gh:kline/8042",
+    3
+   ],
+   [
+    "pc|gh:kline/5340",
+    3
+   ],
+   [
+    "pc|gh:kline/5351",
+    3
+   ],
+   [
+    "key|gh:app/review_rebuilt_real.json?v=5987624",
+    3
+   ],
+   [
+    "none|gh:live_entries.json?v=5987638",
+    3
+   ],
+   [
+    "none|gh:app/log_backfill_real.json?v=5987638",
+    3
+   ],
+   [
+    "none|gh:live_entries_real.json?v=5987639",
+    3
+   ],
+   [
+    "none|gh:app/bt_fill.json?v=5987640",
+    3
+   ],
+   [
+    "none|gh:live_entries.json?v=5987640",
+    3
+   ],
+   [
+    "none|gh:app/log_backfill_real.json?v=5987640",
+    3
+   ],
+   [
+    "none|gh:app/bt_fill.json?v=5987656",
+    3
+   ],
+   [
+    "none|gh:app/ignore_codes.json?v=2993833",
+    3
+   ],
+   [
+    "pc|gh:live_entries.json",
     2
    ],
    [
@@ -788,23 +3446,11 @@
     2
    ],
    [
-    "pc|gh:kline/1802",
-    2
-   ],
-   [
     "pc|gh:kline_yuanta/1802",
     2
    ],
    [
-    "pc|gh:kline/2355",
-    2
-   ],
-   [
     "pc|gh:kline_yuanta/2355",
-    2
-   ],
-   [
-    "pc|gh:kline/3481",
     2
    ],
    [
@@ -813,10 +3459,6 @@
    ],
    [
     "pc|gh:kline/2409",
-    2
-   ],
-   [
-    "pc|gh:kline/2303",
     2
    ],
    [
@@ -832,43 +3474,11 @@
     2
    ],
    [
-    "pc|gh:kline/1303",
-    2
-   ],
-   [
-    "pc|gh:kline/6770",
-    2
-   ],
-   [
-    "pc|gh:kline/2618",
-    2
-   ],
-   [
-    "pc|gh:kline/2337",
-    2
-   ],
-   [
-    "pc|gh:kline/2408",
-    2
-   ],
-   [
     "pc|gh:kline_yuanta/2408",
     2
    ],
    [
-    "pc|gh:kline/6443",
-    2
-   ],
-   [
-    "pc|gh:kline/3576",
-    2
-   ],
-   [
     "pc|gh:kline_yuanta/3576",
-    2
-   ],
-   [
-    "pc|gh:kline/2324",
     2
    ],
    [
@@ -884,15 +3494,7 @@
     2
    ],
    [
-    "pc|gh:kline/2327",
-    2
-   ],
-   [
     "pc|gh:kline_yuanta/2327",
-    2
-   ],
-   [
-    "pc|gh:kline/4916",
     2
    ],
    [
@@ -904,10 +3506,6 @@
     2
    ],
    [
-    "pc|gh:kline/2468",
-    2
-   ],
-   [
     "pc|gh:kline_yuanta/2468",
     2
    ],
@@ -916,11 +3514,11 @@
     2
    ],
    [
-    "pc|gh:kline_yuanta/2492",
+    "pc|gh:kline/2492",
     2
    ],
    [
-    "pc|gh:kline/4958",
+    "pc|gh:kline_yuanta/2492",
     2
    ],
    [
@@ -936,23 +3534,15 @@
     2
    ],
    [
-    "pc|gh:kline/3231",
-    2
-   ],
-   [
-    "pc|gh:kline/2449",
-    2
-   ],
-   [
     "pc|gh:kline_yuanta/2449",
     2
    ],
    [
-    "pc|gh:kline_yuanta/3026",
+    "pc|gh:kline/3026",
     2
    ],
    [
-    "pc|gh:kline/2323",
+    "pc|gh:kline_yuanta/3026",
     2
    ],
    [
@@ -964,15 +3554,7 @@
     2
    ],
    [
-    "pc|gh:kline/1301",
-    2
-   ],
-   [
     "pc|gh:kline_yuanta/1301",
-    2
-   ],
-   [
-    "pc|gh:kline/2301",
     2
    ],
    [
@@ -985,10 +3567,6 @@
    ],
    [
     "pc|gh:kline_yuanta/6152",
-    2
-   ],
-   [
-    "pc|gh:kline/1326",
     2
    ],
    [
@@ -1012,10 +3590,6 @@
     2
    ],
    [
-    "pc|gh:kline/1605",
-    2
-   ],
-   [
     "pc|gh:kline_yuanta/1605",
     2
    ],
@@ -1028,10 +3602,6 @@
     2
    ],
    [
-    "pc|gh:kline/9933",
-    2
-   ],
-   [
     "pc|gh:kline_yuanta/9933",
     2
    ],
@@ -1040,15 +3610,7 @@
     2
    ],
    [
-    "pc|gh:kline/6278",
-    2
-   ],
-   [
     "pc|gh:kline_yuanta/6278",
-    2
-   ],
-   [
-    "pc|gh:kline/6269",
     2
    ],
    [
@@ -1068,15 +3630,11 @@
     2
    ],
    [
-    "pc|gh:kline/6456",
+    "pc|gh:kline/2471",
     2
    ],
    [
     "pc|gh:kline_yuanta/6456",
-    2
-   ],
-   [
-    "pc|gh:kline/2464",
     2
    ],
    [
@@ -1096,15 +3654,7 @@
     2
    ],
    [
-    "pc|gh:kline/2316",
-    2
-   ],
-   [
     "pc|gh:kline_yuanta/1711",
-    2
-   ],
-   [
-    "pc|gh:kline/2465",
     2
    ],
    [
@@ -1112,23 +3662,15 @@
     2
    ],
    [
-    "pc|gh:kline/3006",
-    2
-   ],
-   [
-    "pc|gh:kline/1709",
-    2
-   ],
-   [
     "pc|gh:kline/8021",
     2
    ],
    [
-    "pc|gh:kline/3149",
+    "pc|gh:kline_yuanta/3149",
     2
    ],
    [
-    "pc|gh:kline_yuanta/3149",
+    "pc|gh:kline/6271",
     2
    ],
    [
@@ -1144,19 +3686,7 @@
     2
    ],
    [
-    "pc|gh:kline/2426",
-    2
-   ],
-   [
     "pc|gh:kline_yuanta/2426",
-    2
-   ],
-   [
-    "pc|gh:kline/2049",
-    2
-   ],
-   [
-    "pc|gh:kline/6257",
     2
    ],
    [
@@ -1168,10 +3698,6 @@
     2
    ],
    [
-    "pc|gh:kline/8213",
-    2
-   ],
-   [
     "pc|gh:kline/1504",
     2
    ],
@@ -1180,23 +3706,11 @@
     2
    ],
    [
-    "pc|gh:kline/2489",
-    2
-   ],
-   [
     "pc|gh:kline_yuanta/2489",
     2
    ],
    [
-    "pc|gh:kline/2376",
-    2
-   ],
-   [
     "pc|gh:kline_yuanta/2376",
-    2
-   ],
-   [
-    "pc|gh:kline/4960",
     2
    ],
    [
@@ -1208,23 +3722,7 @@
     2
    ],
    [
-    "pc|gh:kline/1528",
-    2
-   ],
-   [
-    "pc|gh:kline/6112",
-    2
-   ],
-   [
     "pc|gh:kline_yuanta/6112",
-    2
-   ],
-   [
-    "pc|gh:kline/1711",
-    2
-   ],
-   [
-    "pc|gh:kline/3305",
     2
    ],
    [
@@ -1232,23 +3730,11 @@
     2
    ],
    [
-    "pc|gh:kline/3042",
-    2
-   ],
-   [
     "pc|gh:kline_yuanta/3042",
     2
    ],
    [
-    "pc|gh:kline/2340",
-    2
-   ],
-   [
     "pc|gh:kline_yuanta/2340",
-    2
-   ],
-   [
-    "pc|gh:kline/6239",
     2
    ],
    [
@@ -1260,7 +3746,7 @@
     2
    ],
    [
-    "pc|gh:kline/3035",
+    "pc|gh:kline/2466",
     2
    ],
    [
@@ -1276,10 +3762,6 @@
     2
    ],
    [
-    "pc|gh:kline/6209",
-    2
-   ],
-   [
     "pc|gh:kline_yuanta/6209",
     2
    ],
@@ -1289,10 +3771,6 @@
    ],
    [
     "pc|gh:kline_yuanta/7765",
-    2
-   ],
-   [
-    "pc|gh:kline/6949",
     2
    ],
    [
@@ -1308,7 +3786,7 @@
     2
    ],
    [
-    "pc|gh:kline/8150",
+    "pc|gh:kline/2377",
     2
    ],
    [
@@ -1321,10 +3799,6 @@
    ],
    [
     "pc|gh:kline_yuanta/8213",
-    2
-   ],
-   [
-    "pc|gh:kline/6505",
     2
    ],
    [
@@ -1392,6 +3866,10 @@
     2
    ],
    [
+    "pc|gh:data.json",
+    2
+   ],
+   [
     "key|gh:app/review_rebuilt.json?v=5987558",
     2
    ],
@@ -1444,15 +3922,47 @@
     2
    ],
    [
-    "pc|gh:kline/1477",
+    "pc|gh:kline/2484",
     2
    ],
    [
-    "pc|gh:kline/3532",
+    "pc|gh:kline/2485",
+    2
+   ],
+   [
+    "pc|gh:kline/6672",
+    2
+   ],
+   [
+    "pc|gh:kline/index.json",
+    2
+   ],
+   [
+    "pc|gh:kline/1409",
+    2
+   ],
+   [
+    "pc|gh:kline/2413",
+    2
+   ],
+   [
+    "pc|gh:kline/2313",
+    2
+   ],
+   [
+    "pc|gh:kline/3701",
     2
    ],
    [
     "pc|gh:kline_yuanta/2367",
+    2
+   ],
+   [
+    "pc|gh:kline/9910",
+    2
+   ],
+   [
+    "pc|gh:kline_rev/*",
     2
    ],
    [
@@ -1524,7 +4034,103 @@
     2
    ],
    [
-    "none|iobars",
+    "pc|gh:kline/5202",
+    2
+   ],
+   [
+    "pc|gh:kline/3221",
+    2
+   ],
+   [
+    "pc|gh:kline/3264",
+    2
+   ],
+   [
+    "pc|gh:kline/8069",
+    2
+   ],
+   [
+    "key|gh:app/review_rebuilt.json?v=5987623",
+    2
+   ],
+   [
+    "key|gh:app/review_rebuilt_real.json?v=5987623",
+    2
+   ],
+   [
+    "key|gh:app/log_backfill_real.json?v=5987623",
+    2
+   ],
+   [
+    "key|gh:live_entries.json?v=5987623",
+    2
+   ],
+   [
+    "key|gh:app/bt_fill.json?v=5987623",
+    2
+   ],
+   [
+    "key|gh:app/bt_fill_real.json?v=5987623",
+    2
+   ],
+   [
+    "none|gh:app/ignore_codes.json?v=2993811",
+    2
+   ],
+   [
+    "key|gh:app/review_rebuilt.json?v=5987624",
+    2
+   ],
+   [
+    "pc|gh:kline/1416",
+    2
+   ],
+   [
+    "pc|gh:kline/6147",
+    2
+   ],
+   [
+    "none|gh:app/log_backfill_real.json?v=5987642",
+    2
+   ],
+   [
+    "none|gh:app/bt_fill.json?v=5987642",
+    2
+   ],
+   [
+    "none|gh:live_entries.json?v=5987642",
+    2
+   ],
+   [
+    "none|gh:app/ignore_codes.json?v=2993821",
+    2
+   ],
+   [
+    "none|gh:app/log_backfill.json?v=5987642",
+    2
+   ],
+   [
+    "none|gh:app/log_backfill.json?v=5987640",
+    2
+   ],
+   [
+    "none|gh:app/bt_fill_real.json?v=5987640",
+    2
+   ],
+   [
+    "none|gh:app/log_backfill.json?v=5987657",
+    2
+   ],
+   [
+    "none|gh:app/bt_fill_real.json?v=5987656",
+    2
+   ],
+   [
+    "none|gh:app/ignore_codes.json?v=2993829",
+    2
+   ],
+   [
+    "none|gh:app/ignore_codes.json?v=2993832",
     2
    ],
    [
@@ -2368,19 +4974,7 @@
     1
    ],
    [
-    "pc|gh:kline/2317",
-    1
-   ],
-   [
     "pc|gh:kline/2610",
-    1
-   ],
-   [
-    "pc|gh:kline/2492",
-    1
-   ],
-   [
-    "pc|gh:kline/3026",
     1
    ],
    [
@@ -2396,15 +4990,7 @@
     1
    ],
    [
-    "pc|gh:kline/2471",
-    1
-   ],
-   [
     "pc|gh:kline_yuanta/1709",
-    1
-   ],
-   [
-    "pc|gh:kline/6271",
     1
    ],
    [
@@ -2424,19 +5010,11 @@
     1
    ],
    [
-    "pc|gh:kline/3016",
-    1
-   ],
-   [
     "pc|gh:kline_yuanta/3016",
     1
    ],
    [
     "pc|gh:kline_yuanta/6239",
-    1
-   ],
-   [
-    "pc|gh:kline/2466",
     1
    ],
    [
@@ -2448,15 +5026,7 @@
     1
    ],
    [
-    "pc|gh:kline/2377",
-    1
-   ],
-   [
     "pc|gh:kline_yuanta/6116",
-    1
-   ],
-   [
-    "pc|gh:kline/6919",
     1
    ],
    [
@@ -2525,10 +5095,6 @@
    ],
    [
     "key|gh:app/review_rebuilt_real.json?v=5987536",
-    1
-   ],
-   [
-    "pc|gh:data.json",
     1
    ],
    [
@@ -2792,22 +5358,6 @@
     1
    ],
    [
-    "pc|gh:kline/2332",
-    1
-   ],
-   [
-    "pc|gh:kline/2367",
-    1
-   ],
-   [
-    "pc|gh:kline/2453",
-    1
-   ],
-   [
-    "pc|gh:kline/2484",
-    1
-   ],
-   [
     "pc|gh:bars_history.json",
     1
    ],
@@ -2816,31 +5366,7 @@
     1
    ],
    [
-    "pc|gh:kline/2354",
-    1
-   ],
-   [
-    "pc|gh:kline/2485",
-    1
-   ],
-   [
-    "pc|gh:kline/2603",
-    1
-   ],
-   [
     "pc|gh:kline/3029",
-    1
-   ],
-   [
-    "pc|gh:kline/3450",
-    1
-   ],
-   [
-    "pc|gh:kline/6672",
-    1
-   ],
-   [
-    "pc|gh:kline/index.json",
     1
    ],
    [
@@ -2876,14 +5402,6 @@
     1
    ],
    [
-    "pc|gh:kline/1409",
-    1
-   ],
-   [
-    "pc|gh:kline/2413",
-    1
-   ],
-   [
     "pc|gh:kline/8039",
     1
    ],
@@ -2905,14 +5423,6 @@
    ],
    [
     "pc|gh:kline_cloud/6443",
-    1
-   ],
-   [
-    "pc|gh:kline_cloud/pools",
-    1
-   ],
-   [
-    "pc|gh:kline/2313",
     1
    ],
    [
@@ -3020,10 +5530,6 @@
     1
    ],
    [
-    "pc|gh:kline/3701",
-    1
-   ],
-   [
     "pc|gh:kline_cloud/1815",
     1
    ],
@@ -3092,15 +5598,7 @@
     1
    ],
    [
-    "pc|gh:kline/4906",
-    1
-   ],
-   [
     "pc|gh:kline/6614",
-    1
-   ],
-   [
-    "pc|gh:kline/9910",
     1
    ],
    [
@@ -3257,10 +5755,6 @@
    ],
    [
     "pc|gh:kline_cloud/9910",
-    1
-   ],
-   [
-    "pc|gh:kline_rev/*",
     1
    ],
    [
@@ -3612,18 +6106,6 @@
     1
    ],
    [
-    "none|ybars=days",
-    1
-   ],
-   [
-    "none|yref",
-    1
-   ],
-   [
-    "none|fbars",
-    1
-   ],
-   [
     "key|gh:app/review_rebuilt.json?v=5987617",
     1
    ],
@@ -3642,2663 +6124,53 @@
    [
     "pc|bug=get",
     1
-   ]
-  ]
- },
- "2026-12-02": {
-  "d": "2026-12-02",
-  "tot": 63108,
-  "top": [
-   [
-    "key|codes",
-    13674
-   ],
-   [
-    "key|gh:pool.json",
-    7337
-   ],
-   [
-    "key|breadth",
-    6559
-   ],
-   [
-    "key|log=get",
-    5720
-   ],
-   [
-    "key|trade=pos",
-    3222
-   ],
-   [
-    "key|bars",
-    2536
-   ],
-   [
-    "key|ybars",
-    2520
-   ],
-   [
-    "key|fbars",
-    2050
-   ],
-   [
-    "key|trade=fills",
-    1737
-   ],
-   [
-    "pc|ybars=push",
-    1691
-   ],
-   [
-    "pc|log=get",
-    1490
-   ],
-   [
-    "key|ixbars",
-    1364
-   ],
-   [
-    "key|codes=t00",
-    1282
-   ],
-   [
-    "key|quota=get",
-    1235
-   ],
-   [
-    "none|codes",
-    939
-   ],
-   [
-    "pc|log=wait",
-    838
-   ],
-   [
-    "key|engine=get",
-    733
-   ],
-   [
-    "none|/icon-192.png",
-    576
-   ],
-   [
-    "pc|quota=push",
-    505
-   ],
-   [
-    "key|extra=get",
-    473
-   ],
-   [
-    "key|yahoo",
-    308
-   ],
-   [
-    "none|breadth",
-    303
-   ],
-   [
-    "pc|fbars=push",
-    293
-   ],
-   [
-    "none|ybars",
-    291
-   ],
-   [
-    "pc|pcbk=put",
-    272
-   ],
-   [
-    "pc|ixbars=push",
-    269
-   ],
-   [
-    "pc|gh:",
-    268
-   ],
-   [
-    "none|ixbars",
-    268
-   ],
-   [
-    "pc|engine=push",
-    266
-   ],
-   [
-    "pc|breadth=push",
-    252
-   ],
-   [
-    "key|cap=get",
-    229
-   ],
-   [
-    "key|yref",
-    193
-   ],
-   [
-    "key|usmkt=get",
-    192
-   ],
-   [
-    "key|review=get",
-    192
-   ],
-   [
-    "pc|log=add",
-    173
-   ],
-   [
-    "key|elig=get",
-    143
-   ],
-   [
-    "key|bars=snap",
-    109
-   ],
-   [
-    "none|push=last",
-    105
-   ],
-   [
-    "key|log=days",
-    101
-   ],
-   [
-    "key|acct=list",
-    78
-   ],
-   [
-    "pc|gh:pool.json",
-    67
-   ],
-   [
-    "free|log=get",
-    65
-   ],
-   [
-    "pc|vdone=push",
-    65
-   ],
-   [
-    "key|gh:app/app.html",
-    52
-   ],
-   [
-    "key|gh:judge.js",
-    42
-   ],
-   [
-    "pc|gh:tools/yuanta_bridge",
-    40
-   ],
-   [
-    "pc|cap=get",
-    37
-   ],
-   [
-    "none|trade=pos",
-    34
-   ],
-   [
-    "key|ws=log",
-    27
-   ],
-   [
-    "pc|gh:backtest/tools",
-    25
-   ],
-   [
-    "none|trade=fills",
-    21
-   ],
-   [
-    "none|codes=t00",
-    21
-   ],
-   [
-    "none|quota=get",
-    21
-   ],
-   [
-    "pc|gh:review/*",
-    18
-   ],
-   [
-    "key|keys=me",
-    16
-   ],
-   [
-    "pc|gh:backtest/chk",
-    13
-   ],
-   [
-    "pc|gh:backtest/sim_day.py",
-    10
-   ],
-   [
-    "pc|gh:判別式任務.md",
-    9
-   ],
-   [
-    "pc|gh:pool.js",
-    8
-   ],
-   [
-    "pc|gh:kline/2453",
-    7
-   ],
-   [
-    "none|gh:app/ignore_codes.json?v=2993625",
-    7
-   ],
-   [
-    "none|extra=get",
-    7
-   ],
-   [
-    "pc|gh:kline/1326",
-    6
-   ],
-   [
-    "pc|gh:kline_yuanta/3163",
-    6
-   ],
-   [
-    "pc|gh:kline_yuanta/4927",
-    6
-   ],
-   [
-    "pc|gh:kline_yuanta/5309",
-    6
-   ],
-   [
-    "pc|gh:kline_yuanta/2453",
-    6
-   ],
-   [
-    "key|gh:app/prob_model.json?v=498937",
-    6
-   ],
-   [
-    "pc|gh:android/app",
-    6
-   ],
-   [
-    "pc|gh:kline/2344",
-    5
-   ],
-   [
-    "pc|gh:kline_yuanta/2002",
-    5
-   ],
-   [
-    "pc|gh:kline/8150",
-    5
-   ],
-   [
-    "pc|gh:kline/5457",
-    5
-   ],
-   [
-    "pc|gh:kline_yuanta/2049",
-    5
-   ],
-   [
-    "pc|gh:kline/2312",
-    5
-   ],
-   [
-    "pc|gh:kline_yuanta/5230",
-    5
-   ],
-   [
-    "pc|gh:kline/1569",
-    5
-   ],
-   [
-    "pc|gh:kline_yuanta/1569",
-    5
-   ],
-   [
-    "pc|gh:kline/5309",
-    5
-   ],
-   [
-    "pc|gh:kline/4903",
-    5
-   ],
-   [
-    "pc|gh:kline_yuanta/4903",
-    5
-   ],
-   [
-    "pc|gh:kline/6290",
-    5
-   ],
-   [
-    "pc|gh:kline_yuanta/6290",
-    5
-   ],
-   [
-    "key|gh:app/review_rebuilt.json?v=5987250",
-    5
-   ],
-   [
-    "none|gh:pool.json",
-    5
-   ],
-   [
-    "pc|gh:kline/7765",
-    5
-   ],
-   [
-    "pc|elig=push",
-    4
-   ],
-   [
-    "pc|gh:kline/1802",
-    4
-   ],
-   [
-    "pc|gh:kline/2409",
-    4
-   ],
-   [
-    "pc|gh:kline/1303",
-    4
-   ],
-   [
-    "pc|gh:kline/2615",
-    4
-   ],
-   [
-    "pc|gh:kline/2449",
-    4
-   ],
-   [
-    "pc|gh:kline/2610",
-    4
-   ],
-   [
-    "pc|gh:kline/4958",
-    4
-   ],
-   [
-    "pc|gh:kline/2301",
-    4
-   ],
-   [
-    "pc|gh:kline/5347",
-    4
-   ],
-   [
-    "pc|gh:kline/3006",
-    4
-   ],
-   [
-    "pc|gh:kline/1605",
-    4
-   ],
-   [
-    "pc|gh:kline/3264",
-    4
-   ],
-   [
-    "pc|gh:kline/4960",
-    4
-   ],
-   [
-    "pc|gh:kline/1301",
-    4
-   ],
-   [
-    "pc|gh:kline/3576",
-    4
-   ],
-   [
-    "pc|gh:kline/6152",
-    4
-   ],
-   [
-    "pc|gh:kline/8039",
-    4
-   ],
-   [
-    "pc|gh:kline/1709",
-    4
-   ],
-   [
-    "pc|gh:kline/3045",
-    4
-   ],
-   [
-    "pc|gh:kline/3702",
-    4
-   ],
-   [
-    "pc|gh:kline/2465",
-    4
-   ],
-   [
-    "pc|gh:kline/2049",
-    4
-   ],
-   [
-    "pc|gh:kline/6116",
-    4
-   ],
-   [
-    "pc|gh:kline/4927",
-    4
-   ],
-   [
-    "pc|gh:kline/6505",
-    4
-   ],
-   [
-    "pc|gh:kline/6257",
-    4
-   ],
-   [
-    "pc|gh:kline/3450",
-    4
-   ],
-   [
-    "pc|gh:kline/5230",
-    4
-   ],
-   [
-    "pc|gh:kline_yuanta/2484",
-    4
-   ],
-   [
-    "pc|gh:kline/2376",
-    4
-   ],
-   [
-    "pc|gh:kline/4977",
-    4
-   ],
-   [
-    "pc|gh:kline/2481",
-    4
-   ],
-   [
-    "pc|gh:kline/3029",
-    4
-   ],
-   [
-    "pc|gh:kline/3305",
-    4
-   ],
-   [
-    "pc|gh:kline/3035",
-    4
-   ],
-   [
-    "pc|gh:kline/1504",
-    4
-   ],
-   [
-    "pc|gh:kline_yuanta/2351",
-    4
-   ],
-   [
-    "pc|gh:kline/1312",
-    4
-   ],
-   [
-    "pc|gh:kline/3042",
-    4
-   ],
-   [
-    "pc|gh:kline/3034",
-    4
-   ],
-   [
-    "key|gh:app/review_rebuilt.json?v=5987244",
-    4
-   ],
-   [
-    "key|gh:app/review_rebuilt.json?v=5987245",
-    4
-   ],
-   [
-    "key|gh:app/review_rebuilt.json?v=5987246",
-    4
-   ],
-   [
-    "key|gh:app/review_rebuilt.json?v=5987247",
-    4
-   ],
-   [
-    "key|gh:app/review_rebuilt.json?v=5987248",
-    4
-   ],
-   [
-    "key|gh:app/review_rebuilt.json?v=5987249",
-    4
-   ],
-   [
-    "key|gh:app/review_rebuilt_real.json?v=5987250",
-    4
-   ],
-   [
-    "none|usmkt=get",
-    4
-   ],
-   [
-    "none|review=get",
-    4
-   ],
-   [
-    "none|bars",
-    4
-   ],
-   [
-    "key|gh:app/review_rebuilt.json?v=5987251",
-    4
-   ],
-   [
-    "key|gh:app/review_rebuilt_real.json?v=5987251",
-    4
-   ],
-   [
-    "key|gh:app/review_rebuilt_real.json?v=5987252",
-    4
-   ],
-   [
-    "key|gh:app/review_rebuilt.json?v=5987252",
-    4
-   ],
-   [
-    "key|gh:app/review_rebuilt.json?v=5987253",
-    4
-   ],
-   [
-    "key|gh:app/review_rebuilt_real.json?v=5987253",
-    4
-   ],
-   [
-    "key|gh:app/review_rebuilt.json?v=5987255",
-    4
-   ],
-   [
-    "key|gh:app/review_rebuilt_real.json?v=5987255",
-    4
-   ],
-   [
-    "key|gh:app/review_rebuilt_real.json?v=5987256",
-    4
-   ],
-   [
-    "key|gh:app/review_rebuilt.json?v=5987256",
-    4
-   ],
-   [
-    "pc|gh:kline/2468",
-    4
-   ],
-   [
-    "pc|gh:kline/2413",
-    4
-   ],
-   [
-    "pc|gh:kline/3715",
-    4
-   ],
-   [
-    "pc|gh:kline/4916",
-    4
-   ],
-   [
-    "pc|gh:kline/6672",
-    4
-   ],
-   [
-    "pc|gh:kline/index.json",
-    4
-   ],
-   [
-    "pc|gh:kline/6285",
-    4
-   ],
-   [
-    "pc|gh:kline/6443",
-    4
-   ],
-   [
-    "pc|gh:kline_yuanta/3019",
-    4
-   ],
-   [
-    "pc|gh:kline_yuanta/3149",
-    4
-   ],
-   [
-    "pc|gh:pool_full.json",
-    4
-   ],
-   [
-    "pc|gh:kline_yuanta/1802",
-    3
-   ],
-   [
-    "pc|gh:kline/2303",
-    3
-   ],
-   [
-    "pc|gh:kline_yuanta/2303",
-    3
-   ],
-   [
-    "pc|gh:kline/3481",
-    3
-   ],
-   [
-    "pc|gh:kline_yuanta/3481",
-    3
-   ],
-   [
-    "pc|gh:kline_yuanta/2409",
-    3
-   ],
-   [
-    "pc|gh:kline_yuanta/1303",
-    3
-   ],
-   [
-    "pc|gh:kline/6770",
-    3
-   ],
-   [
-    "pc|gh:kline_yuanta/6770",
-    3
-   ],
-   [
-    "pc|gh:kline_yuanta/2344",
-    3
-   ],
-   [
-    "pc|gh:kline_yuanta/2615",
-    3
-   ],
-   [
-    "pc|gh:kline/2337",
-    3
-   ],
-   [
-    "pc|gh:kline_yuanta/2337",
-    3
    ],
    [
-    "pc|gh:kline/2327",
-    3
+    "pc|gh:bugs/bug_20261202132217.json",
+    1
    ],
    [
-    "pc|gh:kline_yuanta/2327",
-    3
+    "pc|gh:bugs/bug_20261203113524.json",
+    1
    ],
    [
-    "pc|gh:kline/2618",
-    3
+    "pc|gh:bugs/bug_20261203132020.json",
+    1
    ],
    [
-    "pc|gh:kline_yuanta/2618",
-    3
+    "key|gh:app/review_rebuilt.json?v=5987619",
+    1
    ],
    [
-    "pc|gh:kline/2355",
-    3
+    "key|gh:app/review_rebuilt_real.json?v=5987619",
+    1
    ],
    [
-    "pc|gh:kline_yuanta/2355",
-    3
+    "pc|gh:lots_history.json",
+    1
    ],
    [
-    "pc|gh:kline/2408",
-    3
+    "pc|gh:bugs/bug_20261202205945.json",
+    1
    ],
    [
-    "pc|gh:kline_yuanta/2408",
-    3
+    "pc|gh:bugs/bug_20261203120244.json",
+    1
    ],
    [
     "pc|gh:kline/1815",
-    3
-   ],
-   [
-    "pc|gh:kline_yuanta/1815",
-    3
-   ],
-   [
-    "pc|gh:kline_yuanta/2449",
-    3
-   ],
-   [
-    "pc|gh:kline/5871",
-    3
-   ],
-   [
-    "pc|gh:kline_yuanta/5871",
-    3
-   ],
-   [
-    "pc|gh:kline_yuanta/2367",
-    3
-   ],
-   [
-    "pc|gh:kline/6182",
-    3
-   ],
-   [
-    "pc|gh:kline_yuanta/6182",
-    3
-   ],
-   [
-    "pc|gh:kline_yuanta/2610",
-    3
-   ],
-   [
-    "pc|gh:kline/2412",
-    3
-   ],
-   [
-    "pc|gh:kline_yuanta/2412",
-    3
-   ],
-   [
-    "pc|gh:kline_yuanta/4958",
-    3
-   ],
-   [
-    "pc|gh:kline/6147",
-    3
-   ],
-   [
-    "pc|gh:kline_yuanta/6147",
-    3
-   ],
-   [
-    "pc|gh:kline_yuanta/2603",
-    3
-   ],
-   [
-    "pc|gh:kline_yuanta/2301",
-    3
-   ],
-   [
-    "pc|gh:kline/6213",
-    3
-   ],
-   [
-    "pc|gh:kline_yuanta/6213",
-    3
-   ],
-   [
-    "pc|gh:kline_yuanta/5347",
-    3
-   ],
-   [
-    "pc|gh:kline_yuanta/3006",
-    3
-   ],
-   [
-    "pc|gh:kline/5314",
-    3
-   ],
-   [
-    "pc|gh:kline_yuanta/5314",
-    3
-   ],
-   [
-    "pc|gh:kline_yuanta/1605",
-    3
-   ],
-   [
-    "pc|gh:kline/2492",
-    3
-   ],
-   [
-    "pc|gh:kline_yuanta/2492",
-    3
-   ],
-   [
-    "pc|gh:kline_yuanta/3264",
-    3
-   ],
-   [
-    "pc|gh:kline_yuanta/4960",
-    3
-   ],
-   [
-    "pc|gh:kline/2323",
-    3
-   ],
-   [
-    "pc|gh:kline_yuanta/2323",
-    3
-   ],
-   [
-    "pc|gh:kline_yuanta/1301",
-    3
-   ],
-   [
-    "pc|gh:kline/8069",
-    3
-   ],
-   [
-    "pc|gh:kline_yuanta/8069",
-    3
-   ],
-   [
-    "pc|gh:kline/3374",
-    3
-   ],
-   [
-    "pc|gh:kline_yuanta/3374",
-    3
-   ],
-   [
-    "pc|gh:kline_yuanta/3576",
-    3
-   ],
-   [
-    "pc|gh:kline/6269",
-    3
-   ],
-   [
-    "pc|gh:kline_yuanta/6269",
-    3
-   ],
-   [
-    "pc|gh:kline_yuanta/6152",
-    3
-   ],
-   [
-    "pc|gh:kline_yuanta/8039",
-    3
-   ],
-   [
-    "pc|gh:kline/9933",
-    3
-   ],
-   [
-    "pc|gh:kline_yuanta/9933",
-    3
-   ],
-   [
-    "none|/sw.js",
-    3
-   ],
-   [
-    "pc|gh:kline_yuanta/1326",
-    3
-   ],
-   [
-    "pc|gh:kline_yuanta/1709",
-    3
-   ],
-   [
-    "pc|gh:kline_yuanta/8150",
-    3
-   ],
-   [
-    "pc|gh:kline/3026",
-    3
-   ],
-   [
-    "pc|gh:kline_yuanta/3026",
-    3
-   ],
-   [
-    "pc|gh:kline_yuanta/3045",
-    3
-   ],
-   [
-    "pc|gh:kline_yuanta/2471",
-    3
-   ],
-   [
-    "pc|gh:kline_yuanta/6919",
-    3
-   ],
-   [
-    "pc|gh:kline_yuanta/3702",
-    3
-   ],
-   [
-    "pc|gh:kline_yuanta/8358",
-    3
-   ],
-   [
-    "pc|gh:kline/3163",
-    3
-   ],
-   [
-    "pc|gh:kline_yuanta/2465",
-    3
-   ],
-   [
-    "pc|gh:kline_yuanta/5457",
-    3
-   ],
-   [
-    "pc|gh:kline/2489",
-    3
-   ],
-   [
-    "pc|gh:kline_yuanta/2489",
-    3
-   ],
-   [
-    "pc|gh:kline_yuanta/2312",
-    3
-   ],
-   [
-    "pc|gh:kline/2426",
-    3
-   ],
-   [
-    "pc|gh:kline_yuanta/2426",
-    3
-   ],
-   [
-    "pc|gh:kline_yuanta/2347",
-    3
-   ],
-   [
-    "pc|gh:kline_yuanta/6116",
-    3
-   ],
-   [
-    "pc|gh:kline_yuanta/6505",
-    3
-   ],
-   [
-    "pc|gh:kline_yuanta/6140",
-    3
-   ],
-   [
-    "pc|gh:kline/6614",
-    3
-   ],
-   [
-    "pc|gh:kline_yuanta/6614",
-    3
-   ],
-   [
-    "pc|gh:kline/5483",
-    3
-   ],
-   [
-    "pc|gh:kline_yuanta/5483",
-    3
-   ],
-   [
-    "pc|gh:kline_yuanta/6257",
-    3
-   ],
-   [
-    "pc|gh:kline_yuanta/3450",
-    3
-   ],
-   [
-    "pc|gh:kline/3260",
-    3
-   ],
-   [
-    "pc|gh:kline_yuanta/3260",
-    3
-   ],
-   [
-    "pc|gh:kline/2484",
-    3
-   ],
-   [
-    "pc|gh:kline/8213",
-    3
-   ],
-   [
-    "pc|gh:kline_yuanta/8213",
-    3
-   ],
-   [
-    "pc|gh:kline_yuanta/2376",
-    3
-   ],
-   [
-    "pc|gh:kline_yuanta/4977",
-    3
-   ],
-   [
-    "pc|gh:kline_yuanta/2466",
-    3
-   ],
-   [
-    "pc|gh:kline/1785",
-    3
-   ],
-   [
-    "pc|gh:kline_yuanta/1785",
-    3
-   ],
-   [
-    "pc|gh:kline/1528",
-    3
-   ],
-   [
-    "pc|gh:kline_yuanta/1528",
-    3
-   ],
-   [
-    "pc|gh:kline_yuanta/2481",
-    3
-   ],
-   [
-    "pc|gh:kline_yuanta/3029",
-    3
-   ],
-   [
-    "pc|gh:kline_yuanta/3036",
-    3
-   ],
-   [
-    "pc|gh:kline/6239",
-    3
-   ],
-   [
-    "pc|gh:kline_yuanta/6239",
-    3
-   ],
-   [
-    "pc|gh:kline_yuanta/3305",
-    3
-   ],
-   [
-    "pc|gh:kline_yuanta/7788",
-    3
-   ],
-   [
-    "pc|gh:kline/8932",
-    3
-   ],
-   [
-    "pc|gh:kline_yuanta/8932",
-    3
-   ],
-   [
-    "pc|gh:kline/6209",
-    3
-   ],
-   [
-    "pc|gh:kline_yuanta/6209",
-    3
-   ],
-   [
-    "pc|gh:kline_yuanta/6271",
-    3
-   ],
-   [
-    "pc|gh:kline_yuanta/3035",
-    3
-   ],
-   [
-    "pc|gh:kline/2340",
-    3
-   ],
-   [
-    "pc|gh:kline_yuanta/2340",
-    3
-   ],
-   [
-    "pc|gh:kline_yuanta/1504",
-    3
-   ],
-   [
-    "pc|gh:kline/2351",
-    3
-   ],
-   [
-    "pc|gh:kline_yuanta/6112",
-    3
-   ],
-   [
-    "pc|gh:kline_yuanta/1312",
-    3
-   ],
-   [
-    "pc|gh:kline_yuanta/2486",
-    3
-   ],
-   [
-    "pc|gh:kline/6278",
-    3
-   ],
-   [
-    "pc|gh:kline_yuanta/6278",
-    3
-   ],
-   [
-    "pc|gh:kline/5202",
-    3
-   ],
-   [
-    "pc|gh:kline_yuanta/5202",
-    3
-   ],
-   [
-    "pc|gh:kline/6949",
-    3
-   ],
-   [
-    "pc|gh:kline_yuanta/6949",
-    3
-   ],
-   [
-    "pc|gh:kline_yuanta/3042",
-    3
-   ],
-   [
-    "pc|gh:kline_yuanta/3034",
-    3
-   ],
-   [
-    "key|gh:app/review_rebuilt.json?v=5987242",
-    3
-   ],
-   [
-    "key|gh:app/review_rebuilt.json?v=5987243",
-    3
-   ],
-   [
-    "key|gh:app/review_rebuilt_real.json?v=5987244",
-    3
-   ],
-   [
-    "key|gh:app/review_rebuilt_real.json?v=5987245",
-    3
-   ],
-   [
-    "key|gh:app/review_rebuilt_real.json?v=5987246",
-    3
-   ],
-   [
-    "key|gh:app/review_rebuilt_real.json?v=5987247",
-    3
-   ],
-   [
-    "key|gh:app/review_rebuilt_real.json?v=5987248",
-    3
-   ],
-   [
-    "pc|gh:app/viewer.html",
-    3
-   ],
-   [
-    "key|gh:app/review_rebuilt_real.json?v=5987249",
-    3
-   ],
-   [
-    "none|elig=get",
-    3
-   ],
-   [
-    "key|gh:app/log_backfill_real.json?v=5987250",
-    3
-   ],
-   [
-    "key|gh:app/bt_fill_real.json?v=5987250",
-    3
-   ],
-   [
-    "key|gh:live_entries_real.json?v=5987250",
-    3
-   ],
-   [
-    "key|gh:app/bt_fill.json?v=5987250",
-    3
-   ],
-   [
-    "key|gh:live_entries.json?v=5987250",
-    3
-   ],
-   [
-    "key|gh:app/log_backfill.json?v=5987250",
-    3
-   ],
-   [
-    "free|gh:app/app.html",
-    3
-   ],
-   [
-    "none|log=days",
-    3
-   ],
-   [
-    "key|bug=put",
-    3
-   ],
-   [
-    "key|gh:app/review_rebuilt.json?v=5987254",
-    3
-   ],
-   [
-    "key|gh:app/review_rebuilt_real.json?v=5987254",
-    3
-   ],
-   [
-    "key|gh:app/review_rebuilt.json?v=5987257",
-    3
-   ],
-   [
-    "key|gh:app/review_rebuilt_real.json?v=5987257",
-    3
-   ],
-   [
-    "key|gh:app/review_rebuilt_real.json?v=5987258",
-    3
-   ],
-   [
-    "key|gh:app/review_rebuilt.json?v=5987258",
-    3
-   ],
-   [
-    "key|gh:app/review_rebuilt.json?v=5987259",
-    3
-   ],
-   [
-    "key|gh:app/review_rebuilt_real.json?v=5987259",
-    3
-   ],
-   [
-    "key|gh:app/review_rebuilt.json?v=5987263",
-    3
-   ],
-   [
-    "key|gh:app/review_rebuilt_real.json?v=5987263",
-    3
-   ],
-   [
-    "key|gh:app/review_rebuilt.json?v=5987264",
-    3
-   ],
-   [
-    "key|gh:app/review_rebuilt_real.json?v=5987264",
-    3
-   ],
-   [
-    "key|gh:app/review_rebuilt.json?v=5987265",
-    3
-   ],
-   [
-    "key|gh:app/review_rebuilt_real.json?v=5987265",
-    3
-   ],
-   [
-    "key|gh:app/review_rebuilt.json?v=5987267",
-    3
-   ],
-   [
-    "key|gh:app/review_rebuilt_real.json?v=5987267",
-    3
-   ],
-   [
-    "key|gh:app/review_rebuilt.json?v=5987268",
-    3
-   ],
-   [
-    "key|gh:app/review_rebuilt_real.json?v=5987268",
-    3
-   ],
-   [
-    "none|ybars=days",
-    3
-   ],
-   [
-    "none|yref",
-    3
-   ],
-   [
-    "none|iobars",
-    3
-   ],
-   [
-    "key|gh:app/review_rebuilt.json?v=5987273",
-    3
-   ],
-   [
-    "key|gh:app/review_rebuilt_real.json?v=5987273",
-    3
-   ],
-   [
-    "pc|gh:kline/2406",
-    3
-   ],
-   [
-    "pc|gh:kline/2332",
-    3
-   ],
-   [
-    "pc|gh:kline/3701",
-    3
-   ],
-   [
-    "pc|gh:kline/2316",
-    3
-   ],
-   [
-    "pc|gh:kline/2313",
-    3
-   ],
-   [
-    "pc|gh:kline/3019",
-    3
-   ],
-   [
-    "key|gh:app/review_rebuilt.json?v=5987274",
-    3
-   ],
-   [
-    "key|gh:app/review_rebuilt_real.json?v=5987274",
-    3
-   ],
-   [
-    "pc|gh:kline_rev/*",
-    3
-   ],
-   [
-    "pc|gh:kline_yuanta/7765",
-    3
-   ],
-   [
-    "pc|gh:kline_yuanta/9910",
-    3
-   ],
-   [
-    "key|gh:app/review_rebuilt.json?v=5987289",
-    3
-   ],
-   [
-    "key|gh:app/review_rebuilt_real.json?v=5987289",
-    3
-   ],
-   [
-    "key|gh:app/review_rebuilt.json?v=5987296",
-    3
-   ],
-   [
-    "key|gh:app/review_rebuilt_real.json?v=5987296",
-    3
-   ],
-   [
-    "pc|gh:kline/1416",
-    3
-   ],
-   [
-    "pc|gh:kline/1711",
-    3
-   ],
-   [
-    "pc|pcbk=get",
-    3
-   ],
-   [
-    "pc|gh:bt_jobs/done",
-    2
-   ],
-   [
-    "pc|gh:交接紀錄.md",
-    2
-   ],
-   [
-    "pc|gh:kline/2367",
-    2
-   ],
-   [
-    "pc|gh:kline/2471",
-    2
-   ],
-   [
-    "pc|gh:kline/8358",
-    2
-   ],
-   [
-    "pc|gh:kline/2466",
-    2
-   ],
-   [
-    "pc|gh:kline/7788",
-    2
-   ],
-   [
-    "pc|gh:kline/6112",
-    2
-   ],
-   [
-    "key|gh:app/review_rebuilt.json?v=5987241",
-    2
-   ],
-   [
-    "key|gh:app/review_rebuilt_real.json?v=5987242",
-    2
-   ],
-   [
-    "key|gh:app/review_rebuilt_real.json?v=5987243",
-    2
-   ],
-   [
-    "pc|gh:app/app.html",
-    2
-   ],
-   [
-    "none|gh:app/bt_fill.json?v=498937",
-    2
-   ],
-   [
-    "none|gh:app/prob_model.json?v=498937",
-    2
-   ],
-   [
-    "none|gh:live_entries.json?v=498937",
-    2
-   ],
-   [
-    "none|gh:app/log_backfill.json?v=498937",
-    2
-   ],
-   [
-    "key|gh:live_entries.json?v=5987251",
-    2
-   ],
-   [
-    "key|gh:live_entries_real.json?v=5987251",
-    2
-   ],
-   [
-    "key|gh:app/bt_fill_real.json?v=5987251",
-    2
-   ],
-   [
-    "key|gh:app/log_backfill_real.json?v=5987251",
-    2
-   ],
-   [
-    "key|gh:app/log_backfill.json?v=5987251",
-    2
-   ],
-   [
-    "key|gh:app/bt_fill.json?v=5987251",
-    2
-   ],
-   [
-    "none|/pool.js",
-    2
-   ],
-   [
-    "none|/app",
-    2
-   ],
-   [
-    "key|push=sub",
-    2
-   ],
-   [
-    "key|gh:app/review_rebuilt.json?v=5987260",
-    2
-   ],
-   [
-    "key|gh:app/review_rebuilt_real.json?v=5987260",
-    2
-   ],
-   [
-    "key|gh:app/review_rebuilt.json?v=5987261",
-    2
-   ],
-   [
-    "key|gh:app/review_rebuilt_real.json?v=5987261",
-    2
-   ],
-   [
-    "key|gh:app/review_rebuilt.json?v=5987262",
-    2
-   ],
-   [
-    "key|gh:app/review_rebuilt_real.json?v=5987262",
-    2
-   ],
-   [
-    "key|gh:app/review_rebuilt.json?v=5987269",
-    2
-   ],
-   [
-    "key|gh:app/review_rebuilt_real.json?v=5987269",
-    2
-   ],
-   [
-    "key|gh:app/review_rebuilt.json?v=5987270",
-    2
-   ],
-   [
-    "key|gh:app/review_rebuilt_real.json?v=5987270",
-    2
-   ],
-   [
-    "key|gh:app/review_rebuilt_real.json?v=5987271",
-    2
-   ],
-   [
-    "key|gh:app/review_rebuilt.json?v=5987271",
-    2
-   ],
-   [
-    "key|gh:app/review_rebuilt.json?v=5987272",
-    2
-   ],
-   [
-    "key|gh:app/review_rebuilt_real.json?v=5987272",
-    2
-   ],
-   [
-    "none|fbars",
-    2
-   ],
-   [
-    "pc|gh:kline_cloud/1409",
-    2
-   ],
-   [
-    "pc|gh:kline_cloud/2492",
-    2
-   ],
-   [
-    "pc|gh:kline_cloud/1303",
-    2
-   ],
-   [
-    "pc|gh:kline_cloud/1709",
-    2
-   ],
-   [
-    "pc|gh:kline_cloud/1785",
-    2
-   ],
-   [
-    "pc|gh:kline_cloud/2332",
-    2
-   ],
-   [
-    "pc|gh:kline_cloud/2412",
-    2
-   ],
-   [
-    "pc|gh:kline_cloud/2453",
-    2
-   ],
-   [
-    "pc|gh:kline_cloud/5309",
-    2
-   ],
-   [
-    "pc|gh:kline/9910",
-    2
-   ],
-   [
-    "pc|gh:kline_cloud/2449",
-    2
-   ],
-   [
-    "pc|gh:kline_cloud/3036",
-    2
-   ],
-   [
-    "pc|gh:kline_cloud/5475",
-    2
-   ],
-   [
-    "pc|gh:kline/4979",
-    2
-   ],
-   [
-    "pc|gh:kline_cloud/1605",
-    2
-   ],
-   [
-    "pc|gh:kline_cloud/2337",
-    2
-   ],
-   [
-    "pc|gh:kline_cloud/2376",
-    2
-   ],
-   [
-    "pc|gh:kline_cloud/2451",
-    2
-   ],
-   [
-    "pc|gh:kline_cloud/2464",
-    2
-   ],
-   [
-    "pc|gh:kline_cloud/2471",
-    2
-   ],
-   [
-    "pc|gh:kline_cloud/2603",
-    2
-   ],
-   [
-    "pc|gh:kline_cloud/3034",
-    2
-   ],
-   [
-    "pc|gh:kline_cloud/3481",
-    2
-   ],
-   [
-    "pc|gh:kline_cloud/4903",
-    2
-   ],
-   [
-    "pc|gh:kline_cloud/5483",
-    2
-   ],
-   [
-    "pc|gh:kline_cloud/1312",
-    2
-   ],
-   [
-    "pc|gh:kline_cloud/1504",
-    2
-   ],
-   [
-    "pc|gh:kline_cloud/1528",
-    2
-   ],
-   [
-    "pc|gh:kline_cloud/1569",
-    2
-   ],
-   [
-    "pc|gh:kline_cloud/2303",
-    2
-   ],
-   [
-    "pc|gh:kline_cloud/2312",
-    2
-   ],
-   [
-    "pc|gh:kline_cloud/2327",
-    2
-   ],
-   [
-    "pc|gh:kline_cloud/2465",
-    2
-   ],
-   [
-    "pc|gh:kline_cloud/3019",
-    2
-   ],
-   [
-    "pc|gh:kline_cloud/3029",
-    2
-   ],
-   [
-    "pc|gh:kline_cloud/3042",
-    2
-   ],
-   [
-    "pc|gh:kline_cloud/3264",
-    2
-   ],
-   [
-    "pc|gh:kline_cloud/4906",
-    2
-   ],
-   [
-    "pc|gh:kline_cloud/5230",
-    2
-   ],
-   [
-    "pc|gh:kline_cloud/5314",
-    2
-   ],
-   [
-    "pc|gh:kline_cloud/5347",
-    2
-   ],
-   [
-    "pc|gh:kline_cloud/5457",
-    2
-   ],
-   [
-    "pc|gh:kline_cloud/5469",
-    2
-   ],
-   [
-    "pc|gh:kline_cloud/6112",
-    2
-   ],
-   [
-    "pc|gh:kline_cloud/6116",
-    2
-   ],
-   [
-    "pc|gh:kline_cloud/6140",
-    2
-   ],
-   [
-    "pc|gh:kline_cloud/1326",
-    2
-   ],
-   [
-    "pc|gh:kline_cloud/2385",
-    2
-   ],
-   [
-    "pc|gh:kline_cloud/1301",
-    2
-   ],
-   [
-    "pc|gh:kline_cloud/1815",
-    2
-   ],
-   [
-    "pc|gh:kline_cloud/2002",
-    2
-   ],
-   [
-    "pc|gh:kline_cloud/2049",
-    2
-   ],
-   [
-    "pc|gh:kline_cloud/2618",
-    2
-   ],
-   [
-    "pc|gh:kline_cloud/3035",
-    2
-   ],
-   [
-    "pc|gh:kline_cloud/3163",
-    2
-   ],
-   [
-    "pc|gh:kline_cloud/3260",
-    2
-   ],
-   [
-    "pc|gh:kline_cloud/4960",
-    2
-   ],
-   [
-    "pc|gh:kline_cloud/5340",
-    2
-   ],
-   [
-    "pc|gh:kline_cloud/5871",
-    2
-   ],
-   [
-    "pc|gh:kline_cloud/1802",
-    2
-   ],
-   [
-    "pc|gh:kline_cloud/2105",
-    2
-   ],
-   [
-    "pc|gh:kline_cloud/2347",
-    2
-   ],
-   [
-    "pc|gh:kline_cloud/2409",
-    2
-   ],
-   [
-    "pc|gh:kline_cloud/2466",
-    2
-   ],
-   [
-    "pc|gh:kline_cloud/3045",
-    2
-   ],
-   [
-    "pc|gh:kline_cloud/3450",
-    2
-   ],
-   [
-    "pc|gh:kline_cloud/3702",
-    2
-   ],
-   [
-    "pc|gh:kline_cloud/5202",
-    2
-   ],
-   [
-    "pc|gh:kline_cloud/6152",
-    2
-   ],
-   [
-    "pc|gh:kline_cloud/2406",
-    2
-   ],
-   [
-    "pc|gh:kline_cloud/2426",
-    2
-   ],
-   [
-    "pc|gh:kline_cloud/2481",
-    2
-   ],
-   [
-    "pc|gh:kline_cloud/3006",
-    2
-   ],
-   [
-    "pc|gh:kline_cloud/3026",
-    2
-   ],
-   [
-    "pc|gh:kline_cloud/3149",
-    2
-   ],
-   [
-    "pc|gh:kline_cloud/3576",
-    2
-   ],
-   [
-    "pc|gh:kline_cloud/4927",
-    2
-   ],
-   [
-    "pc|gh:kline_cloud/4958",
-    2
-   ],
-   [
-    "pc|gh:kline_cloud/2323",
-    2
-   ],
-   [
-    "pc|gh:kline_cloud/2340",
-    2
-   ],
-   [
-    "pc|gh:kline_cloud/2351",
-    2
-   ],
-   [
-    "pc|gh:kline_cloud/3016",
-    2
-   ],
-   [
-    "pc|gh:kline_cloud/2344",
-    2
-   ],
-   [
-    "pc|gh:kline_cloud/2408",
-    2
-   ],
-   [
-    "pc|gh:kline_cloud/2489",
-    2
-   ],
-   [
-    "pc|gh:kline/1409",
-    2
-   ],
-   [
-    "pc|gh:kline_cloud/3374",
-    2
-   ],
-   [
-    "pc|gh:kline_cloud/2610",
-    2
-   ],
-   [
-    "pc|gh:kline_cloud/2615",
-    2
-   ],
-   [
-    "pc|gh:kline_cloud/6147",
-    2
-   ],
-   [
-    "pc|gh:kline_cloud/2355",
-    2
-   ],
-   [
-    "pc|gh:kline_cloud/2367",
-    2
-   ],
-   [
-    "pc|gh:kline_cloud/2484",
-    2
-   ],
-   [
-    "pc|gh:kline_cloud/6163",
-    2
-   ],
-   [
-    "pc|gh:kline_cloud/2486",
-    2
-   ],
-   [
-    "pc|gh:kline_cloud/4977",
-    2
-   ],
-   [
-    "pc|gh:kline/3149",
-    2
-   ],
-   [
-    "pc|gh:kline_cloud/2301",
-    2
-   ],
-   [
-    "pc|gh:kline_cloud/3305",
-    2
-   ],
-   [
-    "pc|gh:kline_cloud/4979",
-    2
-   ],
-   [
-    "key|gh:app/review_rebuilt.json?v=5987275",
-    2
-   ],
-   [
-    "key|gh:app/review_rebuilt_real.json?v=5987275",
-    2
-   ],
-   [
-    "pc|gh:kline_cloud/6257",
-    2
-   ],
-   [
-    "pc|gh:kline_cloud/6271",
-    2
-   ],
-   [
-    "pc|gh:kline_cloud/6614",
-    2
-   ],
-   [
-    "pc|gh:kline_cloud/6949",
-    2
-   ],
-   [
-    "pc|gh:kline_cloud/6182",
-    2
-   ],
-   [
-    "pc|gh:kline_cloud/6239",
-    2
-   ],
-   [
-    "pc|gh:kline_cloud/8150",
-    2
-   ],
-   [
-    "pc|gh:kline_futures/TXF",
-    2
-   ],
-   [
-    "pc|gh:kline_cloud/6505",
-    2
-   ],
-   [
-    "pc|gh:kline_cloud/8932",
-    2
-   ],
-   [
-    "pc|gh:kline_yuanta/2332",
-    2
-   ],
-   [
-    "pc|gh:kline_cloud/6209",
-    2
-   ],
-   [
-    "pc|gh:kline_cloud/6919",
-    2
-   ],
-   [
-    "pc|gh:kline_yuanta/2451",
-    2
-   ],
-   [
-    "pc|gh:kline_cloud/6173",
-    2
-   ],
-   [
-    "pc|gh:kline_cloud/6269",
-    2
-   ],
-   [
-    "pc|gh:kline_cloud/6770",
-    2
-   ],
-   [
-    "pc|gh:kline_cloud/8028",
-    2
-   ],
-   [
-    "pc|gh:kline_cloud/8039",
-    2
-   ],
-   [
-    "pc|gh:kline_cloud/8213",
-    2
-   ],
-   [
-    "pc|gh:kline_cloud/9933",
-    2
-   ],
-   [
-    "pc|gh:kline_yuanta/2105",
-    2
-   ],
-   [
-    "pc|gh:kline_yuanta/4979",
-    2
-   ],
-   [
-    "pc|gh:kline_cloud/7788",
-    2
-   ],
-   [
-    "pc|gh:kline_cloud/9910",
-    2
-   ],
-   [
-    "pc|gh:kline_yuanta/2385",
-    2
-   ],
-   [
-    "pc|gh:kline_yuanta/5475",
-    2
-   ],
-   [
-    "pc|gh:kline_cloud/6213",
-    2
-   ],
-   [
-    "pc|gh:kline_cloud/pools",
-    2
-   ],
-   [
-    "pc|gh:kline_cloud/6217",
-    2
-   ],
-   [
-    "pc|gh:kline_cloud/8069",
-    2
-   ],
-   [
-    "pc|gh:kline_cloud/6278",
-    2
-   ],
-   [
-    "pc|gh:kline_cloud/6290",
-    2
-   ],
-   [
-    "pc|gh:kline_cloud/8358",
-    2
-   ],
-   [
-    "pc|gh:kline_yuanta/1409",
-    2
-   ],
-   [
-    "pc|gh:kline_yuanta/2406",
-    2
-   ],
-   [
-    "pc|gh:kline_yuanta/3016",
-    2
-   ],
-   [
-    "pc|gh:worker_archive/breadth",
-    2
-   ],
-   [
-    "pc|gh:kline_yuanta/6217",
-    2
-   ],
-   [
-    "key|gh:app/review_rebuilt.json?v=5987276",
-    2
-   ],
-   [
-    "key|gh:app/review_rebuilt_real.json?v=5987276",
-    2
-   ],
-   [
-    "pc|gh:kline_yuanta/6285",
-    2
-   ],
-   [
-    "pc|gh:kline_yuanta/2313",
-    2
-   ],
-   [
-    "pc|gh:kline_yuanta/6672",
-    2
-   ],
-   [
-    "pc|gh:kline_yuanta/2316",
-    2
-   ],
-   [
-    "key|gh:app/review_rebuilt.json?v=5987277",
-    2
-   ],
-   [
-    "key|gh:app/review_rebuilt_real.json?v=5987277",
-    2
-   ],
-   [
-    "pc|gh:kline_yuanta/2413",
-    2
-   ],
-   [
-    "pc|gh:kline_yuanta/3715",
-    2
-   ],
-   [
-    "pc|gh:kline_yuanta/4916",
-    2
-   ],
-   [
-    "pc|gh:kline_yuanta/4906",
-    2
-   ],
-   [
-    "pc|gh:kline_yuanta/5469",
-    2
-   ],
-   [
-    "pc|gh:kline_yuanta/6163",
-    2
-   ],
-   [
-    "pc|gh:kline_yuanta/6415",
-    2
-   ],
-   [
-    "pc|gh:kline_yuanta/8028",
-    2
-   ],
-   [
-    "pc|gh:worker_archive/ixbars",
-    2
-   ],
-   [
-    "pc|gh:kline_yuanta/5340",
-    2
-   ],
-   [
-    "key|gh:app/review_rebuilt.json?v=5987278",
-    2
-   ],
-   [
-    "key|gh:app/review_rebuilt_real.json?v=5987278",
-    2
-   ],
-   [
-    "pc|gh:kline_yuanta/6173",
-    2
-   ],
-   [
-    "pc|gh:kline_cloud/6415",
-    2
-   ],
-   [
-    "pc|gh:kline_yuanta/2464",
-    2
-   ],
-   [
-    "key|gh:app/review_rebuilt.json?v=5987279",
-    2
-   ],
-   [
-    "key|gh:app/review_rebuilt_real.json?v=5987279",
-    2
-   ],
-   [
-    "key|gh:app/review_rebuilt.json?v=5987280",
-    2
-   ],
-   [
-    "key|gh:app/review_rebuilt_real.json?v=5987280",
-    2
-   ],
-   [
-    "key|gh:app/review_rebuilt_real.json?v=5987281",
-    2
-   ],
-   [
-    "key|gh:app/review_rebuilt.json?v=5987281",
-    2
-   ],
-   [
-    "key|gh:app/review_rebuilt_real.json?v=5987282",
-    2
-   ],
-   [
-    "key|gh:app/review_rebuilt.json?v=5987282",
-    2
-   ],
-   [
-    "key|gh:app/review_rebuilt.json?v=5987283",
-    2
-   ],
-   [
-    "key|gh:app/review_rebuilt_real.json?v=5987283",
-    2
-   ],
-   [
-    "key|gh:app/review_rebuilt_real.json?v=5987284",
-    2
-   ],
-   [
-    "key|gh:app/review_rebuilt.json?v=5987284",
-    2
-   ],
-   [
-    "key|gh:app/review_rebuilt.json?v=5987285",
-    2
-   ],
-   [
-    "key|gh:app/review_rebuilt_real.json?v=5987285",
-    2
-   ],
-   [
-    "key|gh:app/review_rebuilt.json?v=5987286",
-    2
-   ],
-   [
-    "key|gh:app/review_rebuilt_real.json?v=5987286",
-    2
-   ],
-   [
-    "key|gh:app/review_rebuilt.json?v=5987287",
-    2
-   ],
-   [
-    "key|gh:app/review_rebuilt_real.json?v=5987287",
-    2
-   ],
-   [
-    "key|gh:app/review_rebuilt.json?v=5987288",
-    2
-   ],
-   [
-    "key|gh:app/review_rebuilt_real.json?v=5987288",
-    2
-   ],
-   [
-    "key|gh:app/review_rebuilt.json?v=5987290",
-    2
-   ],
-   [
-    "key|gh:app/review_rebuilt_real.json?v=5987290",
-    2
-   ],
-   [
-    "key|gh:app/review_rebuilt.json?v=5987291",
-    2
-   ],
-   [
-    "key|gh:app/review_rebuilt_real.json?v=5987291",
-    2
-   ],
-   [
-    "key|gh:app/review_rebuilt.json?v=5987292",
-    2
-   ],
-   [
-    "key|gh:app/review_rebuilt_real.json?v=5987292",
-    2
-   ],
-   [
-    "key|gh:app/review_rebuilt.json?v=5987293",
-    2
-   ],
-   [
-    "key|gh:app/review_rebuilt_real.json?v=5987293",
-    2
-   ],
-   [
-    "key|gh:app/review_rebuilt.json?v=5987294",
-    2
-   ],
-   [
-    "key|gh:app/review_rebuilt_real.json?v=5987294",
-    2
-   ],
-   [
-    "key|gh:app/review_rebuilt.json?v=5987295",
-    2
-   ],
-   [
-    "key|gh:app/review_rebuilt_real.json?v=5987295",
-    2
-   ],
-   [
-    "key|gh:app/log_backfill.json?v=5987296",
-    2
-   ],
-   [
-    "key|gh:app/log_backfill_real.json?v=5987296",
-    2
-   ],
-   [
-    "none|gh:app/ignore_codes.json?v=2993648",
-    2
-   ],
-   [
-    "key|gh:app/prob_model.json?v=498941",
-    2
-   ],
-   [
-    "key|gh:app/bt_fill.json?v=5987296",
-    2
-   ],
-   [
-    "key|gh:live_entries.json?v=5987296",
-    2
-   ],
-   [
-    "key|gh:live_entries_real.json?v=5987296",
-    2
-   ],
-   [
-    "key|gh:app/bt_fill_real.json?v=5987296",
-    2
-   ],
-   [
-    "key|gh:app/review_rebuilt.json?v=5987297",
-    2
-   ],
-   [
-    "key|gh:app/review_rebuilt_real.json?v=5987297",
-    2
-   ],
-   [
-    "key|gh:app/review_rebuilt.json?v=5987298",
-    2
-   ],
-   [
-    "key|gh:app/review_rebuilt_real.json?v=5987298",
-    2
-   ],
-   [
-    "pc|gh:kline_cloud/3701",
-    2
-   ],
-   [
-    "pc|gh:kline_cloud/3715",
-    2
-   ],
-   [
-    "pc|gh:kline_cloud/2468",
-    2
-   ],
-   [
-    "pc|gh:kline_cloud/6672",
-    2
-   ],
-   [
-    "pc|gh:kline_cloud/7765",
-    2
-   ],
-   [
-    "pc|gh:kline_cloud/2316",
-    2
-   ],
-   [
-    "pc|gh:kline_cloud/2413",
-    2
-   ],
-   [
-    "pc|gh:kline_cloud/6443",
-    2
-   ],
-   [
-    "pc|gh:kline/4720",
-    2
-   ],
-   [
-    "pc|gh:kline_yuanta/3441",
-    2
-   ],
-   [
-    "pc|gh:kline/2485",
-    2
-   ],
-   [
-    "pc|gh:kline/6168",
-    2
-   ],
-   [
-    "pc|gh:kline_yuanta/1416",
-    2
-   ],
-   [
-    "pc|gh:kline_yuanta/1808",
-    2
-   ],
-   [
-    "pc|gh:kline_yuanta/3704",
-    2
-   ],
-   [
-    "pc|gh:kline/6108",
-    2
-   ],
-   [
-    "pc|gh:kline/6834",
-    2
-   ],
-   [
-    "pc|gh:bars_history.json",
-    2
-   ],
-   [
-    "pc|gh:kline/3231",
-    2
-   ],
-   [
-    "pc|gh:kline/6221",
-    2
-   ],
-   [
-    "pc|gh:kline/6538",
-    2
-   ],
-   [
-    "key|gh:app/review_rebuilt.json?v=5987396",
-    2
-   ],
-   [
-    "key|gh:app/review_rebuilt_real.json?v=5987396",
-    2
-   ],
-   [
-    "pc|gh:app/log_backfill.json",
     1
    ],
    [
-    "pc|gh:app/log_backfill_real.json",
+    "pc|gh:kline/8099",
     1
    ],
    [
-    "pc|gh:judge.js",
+    "key|gh:app/review_rebuilt.json?v=5987620",
     1
    ],
    [
-    "pc|gh:判別式六.md",
-    1
-   ],
-   [
-    "pc|gh:app/review_rebuilt_real.json",
-    1
-   ],
-   [
-    "pc|keys=list",
-    1
-   ],
-   [
-    "pc|gh:kline/2002",
-    1
-   ],
-   [
-    "pc|gh:kline/2603",
-    1
-   ],
-   [
-    "pc|gh:kline/6919",
-    1
-   ],
-   [
-    "pc|gh:kline/2347",
-    1
-   ],
-   [
-    "pc|gh:kline/6140",
-    1
-   ],
-   [
-    "pc|gh:kline/3036",
-    1
-   ],
-   [
-    "pc|gh:kline/6271",
-    1
-   ],
-   [
-    "pc|gh:kline/2486",
-    1
-   ],
-   [
-    "none|gh:app/ignore_codes.json?v=2993620",
-    1
-   ],
-   [
-    "key|gh:app/bt_fill.json?v=5987241",
-    1
-   ],
-   [
-    "key|gh:app/log_backfill.json?v=5987241",
-    1
-   ],
-   [
-    "key|gh:app/prob_model.json?v=498936",
-    1
-   ],
-   [
-    "key|gh:live_entries.json?v=5987241",
-    1
-   ],
-   [
-    "key|gh:app/log_backfill_real.json?v=5987241",
-    1
-   ],
-   [
-    "key|gh:live_entries_real.json?v=5987241",
-    1
-   ],
-   [
-    "key|gh:app/bt_fill_real.json?v=5987241",
-    1
-   ],
-   [
-    "key|gh:app/review_rebuilt_real.json?v=5987241",
-    1
-   ],
-   [
-    "key|gh:app/log_backfill.json?v=5987248",
-    1
-   ],
-   [
-    "none|gh:app/ignore_codes.json?v=2993624",
-    1
-   ],
-   [
-    "key|gh:app/bt_fill.json?v=5987248",
-    1
-   ],
-   [
-    "key|gh:app/bt_fill_real.json?v=5987248",
-    1
-   ],
-   [
-    "key|gh:live_entries.json?v=5987248",
-    1
-   ],
-   [
-    "key|gh:app/log_backfill_real.json?v=5987248",
-    1
-   ],
-   [
-    "key|gh:live_entries_real.json?v=5987248",
-    1
-   ],
-   [
-    "free|gh:app/apk",
-    1
-   ],
-   [
-    "none|/manifest.webmanifest",
-    1
-   ],
-   [
-    "pc|gh:live_entries.json",
-    1
-   ],
-   [
-    "none|gh:partner_app/apk",
-    1
-   ],
-   [
-    "key|gh:app/review_rebuilt.json?v=5987266",
-    1
-   ],
-   [
-    "key|gh:app/review_rebuilt_real.json?v=5987266",
-    1
-   ],
-   [
-    "pc|gh:engine_log/*",
-    1
-   ],
-   [
-    "pc|gh:data.json",
-    1
-   ],
-   [
-    "pc|gh:bugs/bug_20261202093200.json",
-    1
-   ],
-   [
-    "pc|gh:bugs/bug_20261201124900.json",
-    1
-   ],
-   [
-    "pc|gh:bugs/bug_20261201115029.json",
-    1
-   ],
-   [
-    "pc|gh:kline_index/TAIEX",
-    1
-   ],
-   [
-    "pc|gh:bugs/bug_20261201124545.json",
+    "key|gh:app/review_rebuilt_real.json?v=5987620",
     1
    ],
    [
@@ -6306,19 +6178,35 @@
     1
    ],
    [
-    "pc|gh:bugs/usage.json",
+    "pc|gh:kline/1714",
     1
    ],
    [
-    "pc|gh:kline_yuanta/2468",
+    "pc|gh:kline/5347",
     1
    ],
    [
-    "pc|gh:kline_yuanta/6443",
+    "pc|gh:kline/6221",
     1
    ],
    [
-    "pc|gh:reports/實盤_*",
+    "key|gh:app/review_rebuilt.json?v=5987622",
+    1
+   ],
+   [
+    "key|gh:app/review_rebuilt_real.json?v=5987622",
+    1
+   ],
+   [
+    "none|gh:app/ignore_codes.json?v=2993810",
+    1
+   ],
+   [
+    "key|gh:app/log_backfill.json?v=5987623",
+    1
+   ],
+   [
+    "key|gh:live_entries_real.json?v=5987623",
     1
    ],
    [
@@ -6326,27 +6214,163 @@
     1
    ],
    [
-    "pc|gh:worker.js",
+    "pc|gh:kline/8358",
     1
    ],
    [
-    "pc|review=push",
+    "key|gh:app/log_backfill.json?v=5987624",
     1
    ],
    [
-    "pc|gh:kline_cloud/4916",
+    "none|gh:app/ignore_codes.json?v=2993812",
     1
    ],
    [
-    "pc|gh:kline_cloud/2313",
+    "key|gh:live_entries.json?v=5987624",
     1
    ],
    [
-    "pc|gh:kline_cloud/6285",
+    "key|gh:live_entries_real.json?v=5987624",
     1
    ],
    [
-    "pc|gh:kline_index/MKTVOL",
+    "key|gh:app/bt_fill.json?v=5987624",
+    1
+   ],
+   [
+    "key|gh:app/log_backfill_real.json?v=5987624",
+    1
+   ],
+   [
+    "pc|gh:kline/5475",
+    1
+   ],
+   [
+    "key|gh:app/review_rebuilt.json?v=5987625",
+    1
+   ],
+   [
+    "key|gh:app/review_rebuilt_real.json?v=5987625",
+    1
+   ],
+   [
+    "pc|gh:kline/6925",
+    1
+   ],
+   [
+    "key|gh:app/log_backfill.json?v=5987627",
+    1
+   ],
+   [
+    "key|gh:live_entries.json?v=5987627",
+    1
+   ],
+   [
+    "key|gh:live_entries_real.json?v=5987627",
+    1
+   ],
+   [
+    "key|gh:app/bt_fill_real.json?v=5987627",
+    1
+   ],
+   [
+    "free|gh:app/app.html",
+    1
+   ],
+   [
+    "key|gh:app/bt_fill.json?v=5987627",
+    1
+   ],
+   [
+    "key|gh:app/log_backfill_real.json?v=5987627",
+    1
+   ],
+   [
+    "key|gh:app/review_rebuilt_real.json?v=5987627",
+    1
+   ],
+   [
+    "none|gh:app/ignore_codes.json?v=2993813",
+    1
+   ],
+   [
+    "key|gh:app/review_rebuilt.json?v=5987628",
+    1
+   ],
+   [
+    "none|gh:app/ignore_codes.json?v=2993814",
+    1
+   ],
+   [
+    "none|gh:live_entries.json?v=498969",
+    1
+   ],
+   [
+    "none|gh:app/log_backfill.json?v=498969",
+    1
+   ],
+   [
+    "none|gh:app/bt_fill.json?v=498969",
+    1
+   ],
+   [
+    "none|/partner",
+    1
+   ],
+   [
+    "key|gh:app/review_rebuilt_real.json?v=5987628",
+    1
+   ],
+   [
+    "none|gh:partner_app/apk",
+    1
+   ],
+   [
+    "key|gh:app/review_rebuilt_real.json?v=5987629",
+    1
+   ],
+   [
+    "key|gh:app/review_rebuilt.json?v=5987629",
+    1
+   ],
+   [
+    "key|gh:app/review_rebuilt_real.json?v=5987630",
+    1
+   ],
+   [
+    "key|gh:app/review_rebuilt.json?v=5987630",
+    1
+   ],
+   [
+    "key|gh:app/review_rebuilt_real.json?v=5987631",
+    1
+   ],
+   [
+    "key|gh:app/review_rebuilt.json?v=5987631",
+    1
+   ],
+   [
+    "none|gh:app/bt_fill.json?v=5987641",
+    1
+   ],
+   [
+    "none|gh:app/log_backfill.json?v=5987641",
+    1
+   ],
+   [
+    "none|gh:app/log_backfill_real.json?v=5987641",
+    1
+   ],
+   [
+    "none|gh:live_entries.json?v=5987641",
+    1
+   ],
+   [
+    "none|gh:live_entries_real.json?v=5987641",
+    1
+   ],
+   [
+    "none|gh:app/bt_fill_real.json?v=5987641",
     1
    ],
    [
@@ -6354,499 +6378,255 @@
     1
    ],
    [
-    "pc|gh:kline/2317",
+    "none|gh:app/bt_fill_real.json?v=5987642",
     1
    ],
    [
-    "pc|gh:kline/2371",
+    "none|gh:live_entries_real.json?v=5987642",
     1
    ],
    [
-    "pc|gh:kline_cloud/1714",
+    "none|gh:app/log_backfill_real.json?v=5987645",
     1
    ],
    [
-    "pc|gh:kline_cloud/2455",
+    "none|gh:app/bt_fill.json?v=5987645",
     1
    ],
    [
-    "pc|gh:kline_cloud/6190",
+    "key|gh:app/review_rebuilt.json?v=5987648",
     1
    ],
    [
-    "pc|gh:kline_yuanta/6925",
+    "key|gh:app/review_rebuilt_real.json?v=5987648",
     1
    ],
    [
-    "pc|gh:kline/2382",
+    "key|gh:app/review_rebuilt_real.json?v=5987649",
     1
    ],
    [
-    "pc|gh:kline/2455",
+    "key|gh:app/review_rebuilt.json?v=5987649",
     1
    ],
    [
-    "pc|gh:kline/4576",
+    "key|gh:app/review_rebuilt.json?v=5987650",
     1
    ],
    [
-    "pc|gh:kline_cloud/2609",
+    "key|gh:app/review_rebuilt_real.json?v=5987650",
     1
    ],
    [
-    "pc|gh:kline_cloud/3624",
+    "key|gh:app/review_rebuilt.json?v=5987651",
     1
    ],
    [
-    "pc|gh:kline_cloud/6108",
+    "key|gh:app/review_rebuilt_real.json?v=5987651",
     1
    ],
    [
-    "pc|gh:kline_yuanta/1714",
+    "key|gh:app/review_rebuilt.json?v=5987652",
     1
    ],
    [
-    "pc|gh:kline_yuanta/2305",
+    "key|gh:app/review_rebuilt_real.json?v=5987652",
     1
    ],
    [
-    "pc|gh:kline_yuanta/3691",
+    "none|gh:app/log_backfill_real.json?v=5987656",
     1
    ],
    [
-    "pc|gh:kline_yuanta/6153",
+    "none|gh:app/log_backfill.json?v=5987656",
     1
    ],
    [
-    "pc|gh:amp_history.json",
+    "none|gh:live_entries.json?v=5987656",
     1
    ],
    [
-    "pc|gh:kline/2356",
+    "none|gh:live_entries_real.json?v=5987656",
     1
    ],
    [
-    "pc|gh:kline/2451",
+    "none|gh:app/log_backfill_real.json?v=5987657",
     1
    ],
    [
-    "pc|gh:kline/4906",
+    "none|gh:app/bt_fill.json?v=5987657",
     1
    ],
    [
-    "pc|gh:kline_cloud/1416",
+    "key|gh:app/bt_fill_real.json?v=5987658",
     1
    ],
    [
-    "pc|gh:kline_cloud/6153",
+    "key|gh:app/review_rebuilt.json?v=5987658",
     1
    ],
    [
-    "pc|gh:kline_cloud/6456",
+    "key|gh:app/log_backfill.json?v=5987658",
     1
    ],
    [
-    "pc|gh:kline_cloud/6925",
+    "key|gh:app/bt_fill.json?v=5987658",
     1
    ],
    [
-    "pc|gh:kline_yuanta/3624",
+    "key|gh:live_entries.json?v=5987658",
     1
    ],
    [
-    "pc|gh:kline_yuanta/3701",
+    "key|gh:app/log_backfill_real.json?v=5987658",
     1
    ],
    [
-    "pc|gh:pool_prev.json",
+    "key|gh:app/prob_model.json?v=498971",
     1
    ],
    [
-    "pc|gh:kline/2498",
+    "key|gh:live_entries_real.json?v=5987658",
     1
    ],
    [
-    "pc|gh:kline/6415",
+    "key|gh:app/review_rebuilt_real.json?v=5987658",
     1
    ],
    [
-    "pc|gh:kline/6456",
+    "key|gh:app/review_rebuilt.json?v=5987659",
     1
    ],
    [
-    "pc|gh:kline/8028",
+    "key|gh:app/review_rebuilt_real.json?v=5987659",
     1
    ],
    [
-    "pc|gh:kline_cloud/3221",
+    "key|gh:app/review_rebuilt.json?v=5987660",
     1
    ],
    [
-    "pc|gh:kline_cloud/3231",
+    "none|gh:app/ignore_codes.json?v=2993831",
     1
    ],
    [
-    "pc|gh:kline_cloud/5351",
+    "none|gh:app/bt_fill.json?v=5987663",
     1
    ],
    [
-    "pc|gh:kline_yuanta/2455",
+    "none|gh:app/log_backfill_real.json?v=5987663",
     1
    ],
    [
-    "pc|gh:kline_yuanta/2485",
+    "none|gh:app/log_backfill.json?v=5987663",
     1
    ],
    [
-    "pc|gh:kline_yuanta/6108",
+    "none|gh:live_entries_real.json?v=5987663",
     1
    ],
    [
-    "pc|gh:kline/2221",
+    "none|gh:app/bt_fill_real.json?v=5987663",
     1
    ],
    [
-    "pc|gh:kline/3363",
+    "none|gh:app/log_backfill.json?v=5987666",
     1
    ],
    [
-    "pc|gh:kline/6173",
+    "none|gh:live_entries.json?v=5987666",
     1
    ],
    [
-    "pc|gh:kline/8021",
+    "none|gh:app/bt_fill.json?v=5987666",
     1
    ],
    [
-    "pc|gh:kline/1714",
+    "none|gh:app/log_backfill_real.json?v=5987666",
     1
    ],
    [
-    "pc|gh:kline/2305",
+    "none|gh:app/log_backfill.json?v=5987664",
     1
    ],
    [
-    "pc|gh:kline/3016",
+    "none|gh:live_entries.json?v=5987664",
     1
    ],
    [
-    "pc|gh:kline/3624",
+    "none|gh:app/log_backfill_real.json?v=5987664",
     1
    ],
    [
-    "pc|gh:kline/5351",
+    "none|gh:app/bt_fill.json?v=5987664",
     1
    ],
    [
-    "pc|gh:kline/6244",
+    "none|gh:live_entries_real.json?v=5987664",
     1
    ],
    [
-    "pc|gh:kline/8042",
+    "none|gh:app/bt_fill_real.json?v=5987664",
     1
    ],
    [
-    "pc|gh:reports/對帳_*",
+    "none|gh:app/log_backfill.json?v=5987665",
     1
    ],
    [
-    "pc|gh:reports/總表_*",
+    "none|gh:app/log_backfill_real.json?v=5987665",
     1
    ],
    [
-    "key|gh:live_entries.json?v=5987387",
+    "none|gh:live_entries.json?v=5987665",
     1
    ],
    [
-    "none|gh:app/ignore_codes.json?v=2993693",
+    "none|gh:app/bt_fill.json?v=5987665",
     1
    ],
    [
-    "key|gh:app/log_backfill_real.json?v=5987387",
+    "none|gh:live_entries_real.json?v=5987665",
     1
    ],
    [
-    "key|gh:app/prob_model.json?v=498948",
+    "none|gh:app/bt_fill_real.json?v=5987665",
     1
    ],
    [
-    "key|gh:app/log_backfill.json?v=5987387",
+    "none|gh:app/ignore_codes.json?v=2993834",
     1
    ],
    [
-    "key|gh:app/bt_fill.json?v=5987387",
+    "none|gh:app/log_backfill.json?v=5987669",
     1
    ],
    [
-    "key|gh:app/bt_fill_real.json?v=5987387",
+    "none|gh:app/log_backfill_real.json?v=5987669",
     1
    ],
    [
-    "key|gh:live_entries_real.json?v=5987387",
+    "none|gh:app/bt_fill.json?v=5987669",
     1
    ],
    [
-    "key|gh:app/review_rebuilt.json?v=5987387",
+    "none|gh:live_entries.json?v=5987669",
     1
    ],
    [
-    "key|gh:app/review_rebuilt_real.json?v=5987387",
+    "none|gh:app/bt_fill_real.json?v=5987669",
     1
    ],
    [
-    "key|gh:app/review_rebuilt.json?v=5987388",
+    "none|gh:live_entries_real.json?v=5987669",
     1
    ],
    [
-    "key|gh:app/review_rebuilt_real.json?v=5987388",
+    "pc|gh:kline/1569",
     1
    ],
    [
-    "key|gh:app/review_rebuilt.json?v=5987389",
-    1
-   ],
-   [
-    "key|gh:app/review_rebuilt_real.json?v=5987389",
-    1
-   ],
-   [
-    "key|gh:app/review_rebuilt.json?v=5987391",
-    1
-   ],
-   [
-    "key|gh:app/review_rebuilt_real.json?v=5987391",
-    1
-   ],
-   [
-    "key|gh:app/review_rebuilt.json?v=5987392",
-    1
-   ],
-   [
-    "key|gh:app/review_rebuilt_real.json?v=5987392",
-    1
-   ],
-   [
-    "key|gh:app/review_rebuilt.json?v=5987393",
-    1
-   ],
-   [
-    "key|gh:app/review_rebuilt_real.json?v=5987393",
-    1
-   ],
-   [
-    "key|gh:app/review_rebuilt.json?v=5987394",
-    1
-   ],
-   [
-    "key|gh:app/review_rebuilt_real.json?v=5987394",
-    1
-   ],
-   [
-    "key|gh:app/review_rebuilt.json?v=5987395",
-    1
-   ],
-   [
-    "key|gh:app/review_rebuilt_real.json?v=5987395",
-    1
-   ],
-   [
-    "key|gh:app/review_rebuilt.json?v=5987397",
-    1
-   ],
-   [
-    "key|gh:app/review_rebuilt_real.json?v=5987397",
-    1
-   ],
-   [
-    "key|gh:app/review_rebuilt.json?v=5987398",
-    1
-   ],
-   [
-    "key|gh:app/review_rebuilt_real.json?v=5987398",
-    1
-   ],
-   [
-    "key|gh:app/review_rebuilt.json?v=5987399",
-    1
-   ],
-   [
-    "key|gh:app/review_rebuilt_real.json?v=5987399",
-    1
-   ],
-   [
-    "key|gh:app/review_rebuilt.json?v=5987400",
-    1
-   ],
-   [
-    "key|gh:app/review_rebuilt_real.json?v=5987400",
-    1
-   ],
-   [
-    "key|gh:app/review_rebuilt.json?v=5987401",
-    1
-   ],
-   [
-    "key|gh:app/review_rebuilt_real.json?v=5987401",
-    1
-   ],
-   [
-    "key|gh:app/review_rebuilt.json?v=5987402",
-    1
-   ],
-   [
-    "key|gh:app/review_rebuilt_real.json?v=5987402",
-    1
-   ],
-   [
-    "key|gh:app/review_rebuilt.json?v=5987403",
-    1
-   ],
-   [
-    "key|gh:app/review_rebuilt_real.json?v=5987403",
-    1
-   ],
-   [
-    "key|gh:app/review_rebuilt.json?v=5987404",
-    1
-   ],
-   [
-    "key|gh:app/review_rebuilt_real.json?v=5987404",
-    1
-   ],
-   [
-    "key|gh:app/review_rebuilt.json?v=5987406",
-    1
-   ],
-   [
-    "key|gh:app/review_rebuilt_real.json?v=5987406",
-    1
-   ],
-   [
-    "key|gh:app/review_rebuilt.json?v=5987407",
-    1
-   ],
-   [
-    "key|gh:app/review_rebuilt_real.json?v=5987407",
-    1
-   ],
-   [
-    "key|gh:app/review_rebuilt.json?v=5987408",
-    1
-   ],
-   [
-    "key|gh:app/review_rebuilt_real.json?v=5987408",
-    1
-   ],
-   [
-    "key|gh:app/review_rebuilt.json?v=5987409",
-    1
-   ],
-   [
-    "key|gh:app/review_rebuilt_real.json?v=5987409",
-    1
-   ],
-   [
-    "key|gh:app/review_rebuilt.json?v=5987410",
-    1
-   ],
-   [
-    "key|gh:app/review_rebuilt_real.json?v=5987410",
-    1
-   ],
-   [
-    "key|gh:app/review_rebuilt.json?v=5987411",
-    1
-   ],
-   [
-    "key|gh:app/review_rebuilt_real.json?v=5987411",
-    1
-   ],
-   [
-    "key|gh:app/review_rebuilt.json?v=5987412",
-    1
-   ],
-   [
-    "key|gh:app/review_rebuilt_real.json?v=5987412",
-    1
-   ],
-   [
-    "key|gh:app/review_rebuilt.json?v=5987413",
-    1
-   ],
-   [
-    "key|gh:app/review_rebuilt_real.json?v=5987413",
-    1
-   ],
-   [
-    "key|gh:app/review_rebuilt.json?v=5987414",
-    1
-   ],
-   [
-    "key|gh:app/review_rebuilt_real.json?v=5987414",
-    1
-   ],
-   [
-    "key|gh:app/review_rebuilt.json?v=5987415",
-    1
-   ],
-   [
-    "key|gh:app/review_rebuilt_real.json?v=5987415",
-    1
-   ],
-   [
-    "key|gh:app/review_rebuilt.json?v=5987416",
-    1
-   ],
-   [
-    "key|gh:app/review_rebuilt_real.json?v=5987416",
-    1
-   ],
-   [
-    "key|gh:app/review_rebuilt.json?v=5987417",
-    1
-   ],
-   [
-    "key|gh:app/review_rebuilt_real.json?v=5987417",
-    1
-   ],
-   [
-    "key|gh:app/review_rebuilt.json?v=5987418",
-    1
-   ],
-   [
-    "key|gh:app/review_rebuilt_real.json?v=5987418",
-    1
-   ],
-   [
-    "key|gh:app/review_rebuilt.json?v=5987419",
-    1
-   ],
-   [
-    "key|gh:app/review_rebuilt_real.json?v=5987419",
-    1
-   ],
-   [
-    "key|gh:app/review_rebuilt.json?v=5987420",
-    1
-   ],
-   [
-    "key|gh:app/review_rebuilt_real.json?v=5987420",
-    1
-   ],
-   [
-    "key|gh:app/review_rebuilt.json?v=5987421",
-    1
-   ],
-   [
-    "key|gh:app/review_rebuilt_real.json?v=5987421",
-    1
-   ],
-   [
-    "key|gh:app/review_rebuilt.json?v=5987422",
-    1
-   ],
-   [
-    "key|gh:app/review_rebuilt_real.json?v=5987422",
+    "none|iobars=days",
     1
    ]
   ]
