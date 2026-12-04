@@ -133,6 +133,7 @@ def tier321(px, cap=150000):   # 2026-11-30 16:37 🔓→🔒 使用者「解鎖
 TIER_MAX_PX = 250.0   # 分級縮:一張 > 多空上限 = 超額(照比例;最多 25 萬 = IRON_CAP_MAX)   # 2026-12-04 14:44 照比例 200 → 250(上限由多空上限決定)   # 2026-12-04 14:31 🔓→🔒 使用者「解鎖 改」(6 檔、200 元;報酬風險比 / 資金使用率最好):150 → 200 元(多空上限 20 萬時 150~200 元 1 張)
 IRON_FAV = 7.0   # 2026-11-25 使用者「統一定義 所有進場 做多範圍 -5%到+7% 做空範圍-7%到+5%」「包含 手動進場 強制進場」:有利方向最遠 7%、不利方向最遠 IRON_PCT 5%
 IRON_PCT, IRON_MOVE, IRON_FROM, IRON_TO, IRON_TO_SIG, IRON_BRX_L, IRON_BRX_E = 5.0, 6.5, "09:30", "12:30", "12:32", 1.5, 0.15   # 鐵律 ③ 09:30(23:38 曾改 09:15,23:49 使用者「改成9點30分進場 解鎖改」改回)
+GH_FROM, GH_TO_SIG, GH_TO_RECV = "09:01", "09:29", "09:31"   # 2026-12-05 🔒 鐵律 ③ 例外只給十2「開高走低」(使用者 12/05 00:14「解鎖 改」;判別式任務 #49):訊號那根 09:01~09:29、收到最晚 09:31(09:29 那根 09:30 收完才推,留 1 分鐘);其他判別式照 09:30~12:30
 OVER_END_M = int(IRON_TO[:2]) * 60 + int(IRON_TO[3:]) + 10   # 2026-11-26 使用者「全改」(稽核 7)「超額補進有10分鐘 所以應該12.39分.59秒止」:超額 / 太晚補進場最晚 = 訊號 12:30 + 10 分鐘(12:40:00 起不補)
 IRON_CAP_MAX = 250000   # 2026-11-11 22:46 使用者「最多上限改25萬」:多空上限(設定檔 / 主導機)最多 25 萬   # 原 500000 # 2026-11-11 22:35 使用者「改 1 2 3 4 5」 4:設定檔的多空上限最多 50 萬(和主導機能設的範圍一樣)
 IRON_EXIT, JUDGES_ALL = "13:20", ("判一", "判二", "判三", "判四", "判五", "判六", "判七", "判八", "判九", "判十")   # 2026-11-18 23:35 加判十   # 2026-11-14 15:14 加判八;17:58 加判九   # 2026-11-11 22:25 使用者「改13」:設定檔的開關不能關掉鐵律保護
@@ -2768,7 +2769,8 @@ class Trader:
             self.log(f"[交易] 不進場 {title}:{self.noshort[code]},今天這檔不能空"); return
         if re.search(r"·\s*超額\s*·", body):                   # 2026-11-11 23:05 使用者「全改」(第三輪) 2:超額訊號一樣要在時段內(訊號那根 09:30~12:30、收到 ≤ 12:32)才記著等補
             mb = RE_BAR.match(body or ""); bar = (mb.group(1).zfill(5) if mb else "")
-            if (bar and not (self.j_from <= bar <= IRON_TO)) or not (self.j_from <= self.hm() <= self.j_to):
+            _gh = judge == "判十" and "開高走低" in body   # 2026-12-05 十2 鐵律 ③ 例外 09:01~09:29
+            if (_gh and ((bar and not (GH_FROM <= bar <= GH_TO_SIG)) or not (GH_FROM <= self.hm() <= GH_TO_RECV))) or (not _gh and ((bar and not (self.j_from <= bar <= IRON_TO)) or not (self.j_from <= self.hm() <= self.j_to))):
                 self.log(f"[交易] 不進場 {title}:超額訊號不在進場時段(訊號 {bar or '?'}、現在 {self.hm()};鐵律 ③ {self.j_from}~{IRON_TO}),不記著補"); return
         if re.search(r"·\s*超額\s*·", body):                   # 2026-10-30 使用者「超過限額的股票 … 只是註記“超額”不交易」:只通知,要做請用手機強制進場
             self.log(f"[交易] 不進場 {title}:超額(一張就超過多空上限),只通知;要做請用強制進場")
@@ -2785,6 +2787,7 @@ class Trader:
         if age is not None and age > self.sig_max_age and not it.get("_late"):   # 太晚補進場:原訊號本來就舊了,時間由 late_redo_min 管          # 2026-10-29 稽核 #1:太舊的進場通知(例如重開 / 讀取延遲才看到)不進
             self.log(f"[交易] 不進場 {title}:通知時間 {it.get('t')} 已經過 {age:.0f} 分鐘(上限 {self.sig_max_age:g},TRADE_SIGNAL_MAX_AGE_MIN)"); return
         mb_ = RE_BAR.match(body or ""); self._bar_now = mb_.group(1).zfill(5) if mb_ else ""   # 2026-11-11 23:05 使用者「全改」(第三輪) 8
+        self._gh_now = judge == "判十" and "開高走低" in (body or "")   # 2026-12-05 十2(開高走低):鐵律 ③ 例外 09:01~09:29
         why = self.can_enter(code, judge, kind, over=bool(it.get("_over") or it.get("_late")))
         if why:
             self.log(f"[交易] 不進場 {title}:{why}"); return
@@ -3342,11 +3345,16 @@ class Trader:
         hm = self.hm()
         if not ("09:00" <= hm < self.last_entry):
             return f"不在 09:00~{self.last_entry}"
-        if judge and judge.startswith("判") and getattr(self, "_bar_now", "") and not (self.j_from <= self._bar_now <= IRON_TO):   # 2026-11-11 23:05 使用者「全改」(第三輪) 8:訊號那根 K 的時間也要在 09:30~12:30
+        _gh = bool(getattr(self, "_gh_now", False))   # 2026-12-05 十2:訊號那根 09:01~09:29、收到 09:01~09:31(鐵律 ③ 只對十2 放寬)
+        if _gh and getattr(self, "_bar_now", "") and not (GH_FROM <= self._bar_now <= GH_TO_SIG):
+            return f"十2 訊號那根 {self._bar_now} 不在 {GH_FROM}~{GH_TO_SIG}(鐵律 ③ 例外)"
+        if _gh and not over and not (GH_FROM <= hm <= GH_TO_RECV):
+            return f"十2(開高走低)只在 {GH_FROM}~{GH_TO_RECV} 進場"
+        if not _gh and judge and judge.startswith("判") and getattr(self, "_bar_now", "") and not (self.j_from <= self._bar_now <= IRON_TO):   # 2026-11-11 23:05 使用者「全改」(第三輪) 8:訊號那根 K 的時間也要在 09:30~12:30
             return f"訊號那根 {self._bar_now} 不在 {self.j_from}~{IRON_TO}(鐵律 ③)"
         if judge and judge.startswith("判") and over and minutes_of(hm) is not None and minutes_of(hm) >= OVER_END_M:   # 2026-11-26 使用者「全改」(稽核 7)「超額補進有10分鐘 所以應該12.39分.59秒止」:訊號 ≤ 12:30 + 10 分鐘,12:40:00 起不補
             return f"超額 / 太晚補進場最晚 12:39:59(訊號 {IRON_TO} + 10 分鐘,鐵律 ③)"
-        if judge and judge.startswith("判") and not over and not (self.j_from <= hm <= self.j_to):   # 超額 / 太晚補進場:時間照原訊號發布後 10 分鐘(over_ok / late_check 管)   # 2026-11-11 14:49 判別式自動進場只在 09:30~12:30(訊號那根;推到這裡最晚 12:32)
+        if not _gh and judge and judge.startswith("判") and not over and not (self.j_from <= hm <= self.j_to):   # 超額 / 太晚補進場:時間照原訊號發布後 10 分鐘(over_ok / late_check 管)   # 2026-11-11 14:49 判別式自動進場只在 09:30~12:30(訊號那根;推到這裡最晚 12:32)
             return f"判別式只在 {self.j_from}~{self.j_to} 進場"
         if judge == "判二" and kind in ("long", "short") and self.j2_brng.get(kind):   # 2026-11-10 01:45 判二第二十六次修改(使用者「解鎖 改」):大盤上漲家數要在 22 天贏單範圍內(空 4.4%~88.1%、多 10.6%~92%),取代 ≥ 92% 不做
             b = self.br_now(); lo_, hi_ = self.j2_brng[kind]

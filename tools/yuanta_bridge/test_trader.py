@@ -2054,3 +2054,12 @@ for _qz in (True, False):
     ok((not any("即時價" in a for a in _tq.alerts)) if _qz else any("即時價" in a for a in _tq.alerts), _qz, _tq.alerts)
     at(9, 50)
 print("沒成交(證交所確認)不推缺價 OK")
+# 2026-12-05 十2「開高走低」:鐵律 ③ 例外只給十2(訊號 09:01~09:29、收到 ≤ 09:31);其他判別式 09:2x 照樣不進
+at(9, 21); g1, hg1 = mk(TRADE_CAP="250000"); g1.ref_of = lambda c: 86.0; g1.on_tick("6269", 86.2)
+g1.step([sig("g1", "short", "台郡 6269 做空進場 86.20", "09:20 空 開高走低 · 停利 81.85 停損 88.40 · 1張 · 開高走低 開盤 +3.10% · 判十")]); ok("6269" in g1.positions and hg1.sent, "十2 09:20 要進", g1.positions, hg1.sent)
+at(9, 21); g2, hg2 = mk(TRADE_CAP="250000"); g2.ref_of = lambda c: 86.0; g2.on_tick("6269", 86.2)
+g2.step([sig("g2", "short", "台郡 6269 做空進場 86.20", "09:20 空 · 停利 84.05 停損 88.70 · 判十")]); ok("6269" not in g2.positions, "判十(非十2)09:20 不進")
+at(9, 33); g3, hg3 = mk(TRADE_CAP="250000"); g3.ref_of = lambda c: 86.0; g3.on_tick("6269", 86.2)
+g3.step([sig("g3", "short", "台郡 6269 做空進場 86.20", "09:29 空 開高走低 · 停利 81.85 停損 88.40 · 1張 · 開高走低 · 判十")]); ok("6269" not in g3.positions, "十2 09:33 收到(太晚)不進")
+at(10, 0)
+print("十2 鐵律 ③ 例外 OK")
