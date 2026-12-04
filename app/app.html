@@ -5,6 +5,7 @@
   自己的 App 用 owner 鑰匙經 Worker 載入 judge.js;看盤版(viewer.html)沒有。交接先讀 交接說明.md。
   ★ 2026-11-03 20:01 使用者「現在所有圖完善 鎖定 不可修改」:K 線圖 / 指標二 / 乖離圖 / 壓力圖 / 漲跌圖 / 轉折圖(含價格刻度、十字線、資訊列、縮放、切換箭頭、線色)全部鎖定,使用者明確說「解鎖」或「改」才可以動;改別的功能也不可以影響到圖(交接說明.md 規矩 8)。
   變更紀錄(2026-10-29 搬家以後,只寫畫面 / 功能,規則細節寫在 Stock-logic):
+  · 2026-12-05 01:03 持倉被往不利方向衝破支撐 / 壓力:監控區改更淺的紫 + 網狀;進場卡、當沖卡同一檔也淺紫網狀並排到最前面;快到停損(≤0.5%)一樣淺紫網狀閃爍、排前面;回來就恢復原色原位(只顯示、不下單)(使用者「紫色太深 再淺一些 然後加網狀」「當紫色出現 進場,跟當沖裡 把這檔股票 一樣這樣顯示且移到第一個」→ 看影片 →「改」)
   · 2026-12-05 00:42 電腦引擎 / 中繼接上判十第二套「十2 開高走低」(判別式任務 #49,使用者「解鎖 改」):09:01~09:29 開高 2.658% 以上做空,一天最多 3 檔,通知內文「空 開高走低 · 判十」;鐵律 ③ 09:30 前不進只對十2 放寬,其他判別式不變
   · 2026-12-04 20:37 通知和畫面同步(使用者「通知了 也震動了 但進場裡還沒出現 … 當沖裡還沒消失 明細裡還沒出現平倉」):進場 / 平倉通知後 1.5、4、9、20 秒各問一次部位與成交回報;確認進場時問到的部位直接給當沖;回到畫面馬上讀通知;App 1.5.74 推播到了畫面那份也馬上讀
   · 2026-12-04 18:53 手機 App 1.5.71 加 Google 推播(FCM,使用者「先1,2 然後再來做FCM」):雲端有新通知就高優先推播叫醒手機,鎖屏 / 省電也立刻讀;背景監控被系統關掉時直接用推播內容跳通知
@@ -807,7 +808,7 @@ try{ if (localStorage.getItem('mysh.rw') !== '20261130v'){ ['mysh.backfill', 'my
   }catch(_){}
 }catch(e){} })();
 </script>
-  <meta name="app-build" content="202612050042">   <!-- 網頁版本戳(年月日時分);App 用它判斷下載的網頁是不是比內建的舊 -->
+  <meta name="app-build" content="202612050103">   <!-- 網頁版本戳(年月日時分);App 用它判斷下載的網頁是不是比內建的舊 -->
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="theme-color" content="#12151C">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -1365,10 +1366,13 @@ try{ if (localStorage.getItem('mysh.rw') !== '20261130v'){ ['mysh.backfill', 'my
   #result .row[data-ph="預"] .rank::before{content:'預';color:#5AB8FF} #result .row[data-ph="加"] .rank::before{content:'加';color:#FFD24D}
   #result .row[data-side="long"] .rank::after{content:'多';color:#FF3B3B} #result .row[data-side="short"] .rank::after{content:'空';color:#1DD75B}   /* 2026-12-03 使用者(截圖畫綠點)「在畫綠色那邊 顯示 多 或 空」:錶的右上角 */
   #result .row .px .hn{display:none!important} #result .row .px{top:0!important}   /* 2026-12-03 19:13 持倉提示定案(交接紀錄):續抱 / 小心 / 反轉 / 快平 四個字取消 */
-  #result .row.hbreak:not(.hnear){background:#c4a1ff!important;box-shadow:inset 0 0 0 2px #e9dcff;border-radius:8px}   /* 同上:持倉被往不利方向衝破支撐 / 壓力 → 整列淺紫底、字改深色;多空標籤、輸贏錶照舊;不閃 */
+  #result .row.hbreak:not(.hnear){background-color:#e3d4ff!important;background-image:repeating-linear-gradient(45deg,rgba(130,90,210,.28) 0 1px,transparent 1px 7px),repeating-linear-gradient(-45deg,rgba(130,90,210,.28) 0 1px,transparent 1px 7px)!important;box-shadow:inset 0 0 0 2px #f1e9ff;border-radius:8px}   /* 2026-12-05 00:46 使用者「紫色太深 再淺一些 然後加網狀」 */
+  #notifLog .card.brk, #notifLog .tb .r.p2.brk{background-color:#e3d4ff!important;background-image:repeating-linear-gradient(45deg,rgba(130,90,210,.28) 0 1px,transparent 1px 7px),repeating-linear-gradient(-45deg,rgba(130,90,210,.28) 0 1px,transparent 1px 7px)!important;box-shadow:inset 0 0 0 2px #f1e9ff!important;border-radius:6px}
+  #notifLog .card.brk *, #notifLog .tb .r.p2.brk *{color:#151515!important;border-color:#151515!important;background-color:transparent!important}
+  #notifLog .card.brkn, #notifLog .tb .r.p2.brkn{animation:brkBlink 1s steps(1) infinite} @keyframes brkBlink{50%{background-color:#f7f2ff}}   /* 2026-12-05 00:47 使用者「當紫色出現 進場,跟當沖裡 把這檔股票 一樣這樣顯示且移到第一個」 */   /* 同上:持倉被往不利方向衝破支撐 / 壓力 → 整列淺紫底、字改深色;多空標籤、輸贏錶照舊;不閃 */
   #result .row.hbreak .nm, #result .row.hbreak .chg, #result .row.hbreak .px:not(.lu):not(.ld), #result .row.hbreak .vol, #result .row.hbreak .unit, #result .row.hnear .nm, #result .row.hnear .chg, #result .row.hnear .px:not(.lu):not(.ld), #result .row.hnear .vol, #result .row.hnear .unit{color:#151515!important}
   #result .row.hnear{box-shadow:inset 0 0 0 2px #e9dcff;border-radius:8px;animation:hnBlink 1s steps(1) infinite}   /* 2026-12-03 使用者「突破這樣顯示 接近停損就閃爍」:持倉離停損 / 移平 / 強平 ≤0.5%(原「快平」條件)→ 整列淺紫底閃爍(淺紫 ↔ 近白),字維持深色看得清楚 */
-  @keyframes hnBlink{0%{background:#c4a1ff}50%{background:#f4efff}}
+  @keyframes hnBlink{0%{background-color:#e3d4ff}50%{background-color:#f7f2ff}} #result .row.hnear{background-image:repeating-linear-gradient(45deg,rgba(130,90,210,.28) 0 1px,transparent 1px 7px),repeating-linear-gradient(-45deg,rgba(130,90,210,.28) 0 1px,transparent 1px 7px)!important}   /* 2026-12-05 淺紫 + 網狀(閃到近白) */
   #result .head .lsrt[data-k="vol"]{padding-right:12px} #result .head .lsrt .srtA{flex:none}
   #result .head .lsrt, #result .head .h-chg{display:flex;justify-content:flex-end;align-items:center;overflow:visible;white-space:nowrap}
   .row .unit{color:var(--faint);text-align:right;font-size:.8em;padding-right:2px;box-sizing:border-box}   /* 2026-10-27 10:00 右邊「萬」同樣留 2px,黃框壓不到 */
@@ -5506,7 +5510,14 @@ function holdHintPaint(){ try{ document.querySelectorAll('#bands .row').forEach(
     if (!h){ if (old) old.remove(); return; }
     const c = 'hn h' + h.k, t = HINT_T[h.k]; if (old){ if (old.className !== c) old.className = c; if (old.textContent !== t) old.textContent = t; old.title = h.w; }
     else px.insertAdjacentHTML('beforeend', hintTag(row.dataset.code));
-    hintFit(row, px); }); }catch(e){} }
+    hintFit(row, px); }); }catch(e){}
+  try{ const sg = [...(window.HBRK && HBRK.m ? HBRK.m.keys() : [])].map(c => c + ':' + brkK(c)).concat([...(window.HINT && HINT.m ? HINT.m.entries() : [])].filter(([c, h]) => h && h.k === 1).map(([c]) => c + ':n')).sort().join(',');
+    if (sg !== (window.__brkSig || '')){ window.__brkSig = sg; clearTimeout(window.__brkT); window.__brkT = setTimeout(() => { try{ nlRender(true); }catch(e){} }, 50); } }catch(e){} }
+/* 2026-12-05 00:47 使用者「當紫色出現 進場,跟當沖裡 把這檔股票 一樣這樣顯示且移到第一個」:持倉被往不利方向衝破支撐 / 壓力(監控區淺紫)= 1、
+   離停損 / 移平 / 強平 ≤0.5%(監控區閃)= 2;進場卡、當沖卡同一檔也淺紫網狀(2 = 閃)並排到最前面;回來就恢復。只顯示、不下單 */
+function brkK(c){ try{ c = String(c); const h = window.HINT && HINT.m && HINT.m.get(c); if (h && h.k === 1) return 2; return window.HBRK && HBRK.m && HBRK.m.has(c) ? 1 : 0; }catch(e){ return 0; } }
+function brkFirst(a, codeOf){ try{ const f = [], r = []; for (const x of a) (brkK(codeOf(x)) ? f : r).push(x); return f.length ? f.concat(r) : a; }catch(e){ return a; } }
+window.brkK = brkK;
 /* 2026-11-25 09:08 使用者(電腦版截圖)「字體被切」:電腦視窗矮時一列只有 ~45px,價格 + 提示放不下、提示下半截被列切掉 →
    量一下:超出列底就先把價格往上挪(最多挪到列頂),還不夠再把提示字縮小(最小 55%) */
 function hintFit(row, px){ try{ const hn = px.querySelector('.hn'), pv = px.querySelector('.pxv'); px.style.top = ''; if (!hn || !pv) return;
@@ -9382,7 +9393,7 @@ window.bgTick = bgTick; window.BG = BG;
         else if (o.type === 'exit'){ if (ent > 0) o.entP = ent; if (lt > 0) o.lots = lt; if (+r.open) o.realOpen = true; else if (ex > 0) o.price = ex; } } } }catch(e){} }
     const info = o => '';   // 2026-10-17 使用者:每一則下面的灰字明細都不顯示,只留代碼
     // 2026-10-24 13:40 按判一 / 判二 / 判三 = 只列那份判別式發的通知
-    const shown = cards.filter(o => !o._hide && (!window.LOG_RS || o.rs === window.LOG_RS) && (vwOnly() || !(o.over || o.notrade || /·\s*未進場/.test((o.x && o.x.body) || '')))); n = shown.length;   // 2026-11-11 11:24(實際時間)使用者「進場通知欄裡面 未交易 限額 改不要出現」→「確實有進場的才出現」:超額(限額)/ 未交易的進場卡和它的平倉卡都不列(看盤版照舊)
+    let shown = cards.filter(o => !o._hide && (!window.LOG_RS || o.rs === window.LOG_RS) && (vwOnly() || !(o.over || o.notrade || /·\s*未進場/.test((o.x && o.x.body) || '')))); n = shown.length;   // 2026-11-11 11:24(實際時間)使用者「進場通知欄裡面 未交易 限額 改不要出現」→「確實有進場的才出現」:超額(限額)/ 未交易的進場卡和它的平倉卡都不列(看盤版照舊)
     // 2026-10-24 14:00 使用者:「監控紀錄那邊 只需要顯示 調整 日期 部分 這邊判一二三不用顯示 同列後面 顯示 當日的輸贏金額」:
     // (判別式相關說明已移到私人庫)
     // 平倉卡的淨輸贏(扣手續費、證交稅)
@@ -9648,7 +9659,7 @@ window.bgTick = bgTick; window.BG = BG;
         const late = (() => { const n = new Date(Date.now() + 8 * 3600000); const hm = n.getUTCHours() * 60 + n.getUTCMinutes(); return hm >= 13 * 60 + 20 && hm <= 14 * 60; })();   // 台灣時間 13:20~14:00
         const __ub = usBlock(); body = __ub;   /* 2026-11-13 13:56(實際時間)使用者「改 不要切到卡片」:當沖也拿掉「股票 現價 攤平 張 輸贏」欄名列(列高照樣排滿,不切半列) */   // 2026-10-27 02:45 欄位 10|1|8|1|8|1|3|1|7 = 40
         window.__posWinTmp = [];
-        for (const o of open){
+        for (const o of brkFirst(open, o => o.code)){
           const lt = lotsOf(o), dr = o.side === 'long' ? 1 : -1, ent = +o.entP;
           const cur_ = +(((LIVE.get(o.code) || {}).z) || 0) || ent;
           // 最低攤平點位 = 扣掉手續費、證交稅後剛好不賠的價(做多往上取到跳動單位、做空往下)
@@ -9659,7 +9670,7 @@ window.bgTick = bgTick; window.BG = BG;
           // 2026-11-18 13:01 使用者「圖一是主程式的當沖 圖二是夥伴看盤版的當沖 修改主程式讓他與看盤一致」:改成夥伴版的兩行排法 ——
           //   名稱(下一行 代碼 漲跌%)| 現價(下 現價)| 最低攤平點位(下 做空 / 做多 N張)| 輸贏(下 帳面)(13:05 使用者「主程式跟看盤 都改成 最低攤平點位」)
           const y_ = +(((LIVE.get(o.code) || {}).y) || 0) || yPrevOf(o.code, new Date(Date.now() + 8 * 3600000).toISOString().slice(0, 10)), pc_ = y_ > 0 ? (cur_ / y_ - 1) * 100 : null;   // 2026-11-19 沒報價 → yPrevOf 會向 Worker 要一次再重畫
-          body += `<div class="r p2${late ? ' late' : ''}" data-code="${esc(o.code)}" data-name="${esc(o.name)}"><span class="nm2 nmr"><b>${(k_ => k_ ? `<i class="phb${k_ === '加' ? ' add' : ''}">${k_ === '加' ? '加' : '預'}</i>` : '')((window.NL_PHK || {})[o.code])}${esc(o.name)}</b><span class="cd"><i>${esc(o.code)}</i></span></span><span class="num n">${cur_.toFixed(2)}</span><span class="num n">${be.toFixed(2)}</span>${amt(v).replace('class="num', 'class="num pl')}<span class="lb now${pc_ == null ? '' : pc_ > 0 ? ' pcu' : pc_ < 0 ? ' pcd' : ''}">${pc_ == null ? '現價' : `${pc_ > 0 ? '+' : pc_ < 0 ? '−' : ''}${Math.abs(pc_).toFixed(2)}%`}</span><span class="lb sub"><i class="sd2 ${dr > 0 ? 'long' : 'short'}">${dr > 0 ? '做多' : '做空'}</i>${lt}張</span><span class="lb tg">帳面</span></div>`;
+          body += `<div class="r p2${late ? ' late' : ''}${(k_ => k_ ? ' brk' + (k_ === 2 ? ' brkn' : '') : '')(brkK(o.code))}" data-code="${esc(o.code)}" data-name="${esc(o.name)}"><span class="nm2 nmr"><b>${(k_ => k_ ? `<i class="phb${k_ === '加' ? ' add' : ''}">${k_ === '加' ? '加' : '預'}</i>` : '')((window.NL_PHK || {})[o.code])}${esc(o.name)}</b><span class="cd"><i>${esc(o.code)}</i></span></span><span class="num n">${cur_.toFixed(2)}</span><span class="num n">${be.toFixed(2)}</span>${amt(v).replace('class="num', 'class="num pl')}<span class="lb now${pc_ == null ? '' : pc_ > 0 ? ' pcu' : pc_ < 0 ? ' pcd' : ''}">${pc_ == null ? '現價' : `${pc_ > 0 ? '+' : pc_ < 0 ? '−' : ''}${Math.abs(pc_).toFixed(2)}%`}</span><span class="lb sub"><i class="sd2 ${dr > 0 ? 'long' : 'short'}">${dr > 0 ? '做多' : '做空'}</i>${lt}張</span><span class="lb tg">帳面</span></div>`;
         }
         // (判別式相關說明已移到私人庫)
         // 2026-10-27 10:30(實際時間)使用者:「當沖 通知欄 最下面的資訊 改在上面顯示 這邊不用」:「N 檔 未平倉 + 合計輸贏」改放標題列(取代 當日),最下面那列拿掉
@@ -9797,7 +9808,8 @@ window.bgTick = bgTick; window.BG = BG;
       // 2026-10-27 05:40 使用者:「當沖 通知欄 有文字最大化嗎?」:這裡原本直接 return,下面的 fitAll(標題列放大)沒跑到 → 不 return,往下走(卡片相關的量測沒有卡片會自己略過)
     } else {
     // 2026-10-27 00:40 今天在最上面,往下接前幾天(最多 10 天),每天之間一列日期(10/21)當分隔;點卡片一樣開圖
-    const cardHtml = (o, k, dd) => `<div class="card ${o.type === 'turn' ? 'c-turn' + (o.add ? ' c-add' : '') : o.side === 'long' ? 'c-long' : o.side === 'short' ? 'c-short' : ''}${posStatus(o.code) === 'open' ? ' mine' : posStatus(o.code) === 'closed' ? ' done' : ''}" data-i="${k}" data-day="${dd}">${line(o, dd)}</div>`;
+    if (d === today && !vwOnly()){ const mv = shown.filter(o => o.type === 'entry' && brkK(o.code) && posStatus(o.code) !== 'closed'); if (mv.length) shown = mv.concat(shown.filter(o => !mv.includes(o))); }   // 2026-12-05 衝破 / 快到停損那檔的進場卡排最前面
+    const cardHtml = (o, k, dd) => `<div class="card ${(dd === today && o.type === 'entry' && posStatus(o.code) !== 'closed' && !vwOnly()) ? (k_ => k_ ? 'brk ' + (k_ === 2 ? 'brkn ' : '') : '')(brkK(o.code)) : ''}${o.type === 'turn' ? 'c-turn' + (o.add ? ' c-add' : '') : o.side === 'long' ? 'c-long' : o.side === 'short' ? 'c-short' : ''}${posStatus(o.code) === 'open' ? ' mine' : posStatus(o.code) === 'closed' ? ' done' : ''}" data-i="${k}" data-day="${dd}">${line(o, dd)}</div>`;
     const allShown = shown.slice();
     // 2026-10-27 10:30 使用者(截圖):「第一列永遠是日期間隔列」→ 今天這一天也放一列日期分隔在最上面,和前幾天一樣
     // 2026-10-27 11:55 使用者:「開盤時第一列10月27號黃色那個不用顯示」:開盤中今天的日期列省掉,三列都給訊息;收盤後照舊有
