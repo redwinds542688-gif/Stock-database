@@ -2363,7 +2363,7 @@ class Bridge:
                     x = float(str(S.get(k, "")).replace("萬", "")) * 10000
                     return x if lo <= x <= hi else None
                 except Exception: return None
-            for k, attr, lo, hi in (("amt", "max_amount", 1000000, IRON_AMOUNT), ("stop", "max_loss", 5000, 30000), ("kill", "kill_loss", 10000, 50000)):
+            for k, attr, lo, hi in (("amt", "max_amount", 1000000, IRON_AMOUNT), ("stop", "max_loss", 5000, 35000), ("kill", "kill_loss", 10000, 50000)):   # 2026-12-04 15:5x 使用者「下次 我要調整多空上限 全平跟停進 要同步」:停進上限 3 → 3.5 萬(多空 25 萬 × 14%)
                 x = _w(k, lo, hi)
                 if x is None and k in ("stop", "kill") and v and str(S.get(k, "")).strip() == "":   # 2026-11-30 21:09 使用者「多空15萬 全平應該3萬 停進應該1.5萬 除非主導機另外設定」:主導機沒設 → 停進 = 多空 × 10%、全平 = × 20%
                     x = float(v) * (0.14 if k == "stop" else 0.2)   # 2026-12-03 使用者「停進 = 多空上限 × 10% … 我要改成14%」:15 萬 → 2.1 萬

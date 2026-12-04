@@ -3889,7 +3889,7 @@ const cfgGuard = (name, orig) => () => {
   orig(); cfgLast = cfgSnap();
   if (role === 'master' && liveOn()) cfgSend();
 };
-const onCapChange = () => onFeeChange();
+const onCapChange = () => { if (!capSyncing) try{ const c = parseFloat(wCap.value); if (c > 0){ wStop.setValue(wanF(Math.round(c * 1.4) / 10)); wKill.setValue(wanF(Math.round(c * 2) / 10)); } }catch(e){} onFeeChange(); };   /* 2026-12-04 15:5x 使用者「下次 我要調整多空上限 全平跟停進 要同步」:調多空上限 → 禁止入場 = × 14%、全部平倉 = × 20% 自動跟著改(之後自己再調停進 / 全平照自己的);雲端同步(capSyncing)時不動 */
 function capPull(){
   const role = capRole(); if (!role || !liveOn() || document.hidden) return;
   if (capPull.first && inSession()) return;   // 2026-11-07 19:32 使用者「開盤中不用追蹤主導機設定 因為開盤中 設定是封閉的」:盤中只有打開 App 那一次讀,09:00 後不再每分鐘問   // 2026-11-02 使用者「設定有開盤禁改」:09:00–13:30 設定改不了 → 盤中不問(開啟時問一次、09:02 前還會再跟一次)
@@ -4001,8 +4001,8 @@ addEventListener('resize', () => setTimeout(acctAlign, 100)); setTimeout(acctUI,
 /* 2026-11-18 00:46 使用者「投資金額 / 禁止入場 / 全部平倉 比照夥伴加入的滾動」→「照 浮輸 然後 改」:主導機設定、存雲端 cap=set 的 set.amt / stop / kill,電腦中繼開盤前讀(trader.max_amount / max_loss / kill_loss;都看 已平倉 + 帳面) */
 const wanV = (a, b, st) => { const o = []; for (let v = a; v <= b + 1e-9; v += st){ const x = Math.round(v * 10) / 10; o.push((Number.isInteger(x) ? String(x) : x.toFixed(1)) + '萬'); } return o; };
 const wAmt = makeWheel('wAmt', wanV(100, 500, 10), startVal('amt', '500萬'), cfgGuard('amt', onFeeChange));
-const wStop = makeWheel('wStop', wanV(0.5, 3, 0.1), startVal('stop', '2.1萬'), cfgGuard('stop', onFeeChange));   // 2026-12-03 使用者「停進 = 多空上限 × 14% … 5000 要改成一格(1000)才有辦法調整到 21000」:每格 0.1 萬
-const wKill = makeWheel('wKill', wanV(1, 5, 0.5), startVal('kill', '5萬'), cfgGuard('kill', onFeeChange));
+const wStop = makeWheel('wStop', wanV(0.5, 3.5, 0.1),   /* 2026-12-04 15:5x 使用者「下次 我要調整多空上限 全平跟停進 要同步」:上限 3 → 3.5 萬(25 萬 × 14%) */ startVal('stop', '2.1萬'), cfgGuard('stop', onFeeChange));   // 2026-12-03 使用者「停進 = 多空上限 × 14% … 5000 要改成一格(1000)才有辦法調整到 21000」:每格 0.1 萬
+const wKill = makeWheel('wKill', wanV(1, 5, 0.1),   /* 2026-12-04 15:5x 使用者「下次 我要調整多空上限 全平跟停進 要同步」:每格 0.5 → 0.1 萬(例 13 萬 × 20% = 2.6 萬) */ startVal('kill', '5萬'), cfgGuard('kill', onFeeChange));
 function amtFund(){ const v = parseFloat((wAmt && wAmt.value) || '') * 10000; return v > 0 ? Math.min(v, 5000000) : 5000000; }
 window.amtFund = amtFund;
 { const days1 = () => { try{ if (localStorage.getItem('mysh.days1')) return; if (inSession()) return void setTimeout(days1, 60000); localStorage.setItem('mysh.days1', '1'); localStorage.setItem('mysh.days2', '1'); if (parseInt(wDays.value) !== 1) wDays.setValue('1天'); }catch(e){} }; setTimeout(days1, 900); }   // 2026-11-07 20:23 使用者「改回1」(17 天回測 1 天賺最多):每支手機開啟時撥一次回 1 天(主導機撥了就送雲端)   // 盤中設定不能送雲端 → 收盤後再撥   // 2026-11-07 19:21 使用者「連續1天改成2天 電腦也要照設定找出監控股票」:每支手機開啟時撥一次到 2 天(主導機撥了就送雲端,電腦跟著);之後自己轉就以你的為準
