@@ -1111,9 +1111,10 @@ class Trader:
                     if not lst: self.prehang.pop(c, None)
                     p = self.positions.get(c)
                     self.log(f"[交易] !! {c} 手動預掛 {no} 連續兩次對帳都不在元大掛單裡(取消 / 失效回報漏了)→ 拿掉,程式恢復盯停利停損")
-                    if p and p["state"] == HOLDING:
+                    if p and p["state"] == HOLDING and lst: self.ph_still(p, lst)   # 2026-12-04 12:11 使用者「看看還有沒有類似的問題」:還有別筆預掛 → 不跳「恢復盯」,預掛卡改成剩下那筆
+                    elif p and p["state"] == HOLDING:
                         self.alert(f"↩ {self.name_of(c)} {c} 預掛單已不在元大", f"取消 / 失效回報漏了,程式恢復盯停利 {p['tp']} / 停損 {p['sl']}")
-                        if not lst: self.oco_refresh(p, "預掛不在元大 → 條件單補回")
+                        self.oco_refresh(p, "預掛不在元大 → 條件單補回")
         except Exception as e: self.log(f"[交易] 預掛對帳檢查失敗 {e!r}")
 
     def prepare_close_all(self):
@@ -1612,7 +1613,7 @@ class Trader:
                 if not lst: self.prehang.pop(code, None)
                 self.man_meta.pop(no, None)
                 if p and p["state"] == HOLDING and lst:   # 2026-12-04 12:09 使用者「台塑化 掛85.7 後來我掛85.8 再取消85.7 結果 監控區 預掛不見了」:取消的只是其中一筆,還有別的預掛 → 不發「預掛已取消」卡、不跳「預掛單沒了」
-                    self.log(f"[交易] {code} 手動預掛 {no} 結束(狀態 {status}),還有 {len(lst)} 筆預掛({', '.join(lst)})→ 程式照舊讓位")
+                    self.log(f"[交易] {code} 手動預掛 {no} 結束(狀態 {status}),還有 {len(lst)} 筆預掛({', '.join(lst)})→ 程式照舊讓位"); self.ph_still(p, lst)
                 elif p and p["state"] == HOLDING:
                     self.log(f"[交易] {code} 手動預掛 {no} 結束(狀態 {status})→ 程式恢復盯停利 {p['tp']} / 停損 {p['sl']}")
                     self.alert(f"↩ {self.name_of(code)} {code} 預掛單沒了", f"程式恢復盯停利 {p['tp']} / 停損 {p['sl']}")
@@ -1797,6 +1798,7 @@ class Trader:
                 if m.get("lots") and m["fl"] >= m["lots"]:            # 2026-11-08 01:00 預掛這張成交完了 → 從預掛清單拿掉(剩下的部位程式恢復盯 + 補條件單)
                     lst = self.prehang.get(code) or []; lst.remove(order_no); self.man_meta.pop(order_no, None); ph_done = not lst
                     if not lst: self.prehang.pop(code, None)
+                    elif p["qty"] - lots > 0: self.ph_still(p, lst)   # 2026-12-04 好幾筆預掛其中一筆成交完、部位還有、別筆還掛著 → 預掛卡換成還掛著的那筆
             take = min(lots, max(p["qty"], 0)); extra = lots - take
             self.log(f"[交易] {code} 不是程式送的平倉單成交 {lots} 張 @ {price}(元大條件單 / 手動)")
             p["exit_why"] = p.get("exit_why") or "元大條件單 / 手動"
@@ -3499,6 +3501,16 @@ class Trader:
         no = self.gw.send(p["code"], p["mkt"], side, lots, price, typ, tif, tag, flag)
         if no:
             o["no"] = str(no).strip()
+
+    def ph_still(self, p, lst):
+        """2026-12-04 12:11 同一檔有好幾筆手動預掛平倉單,其中一筆沒了(取消 / 失效 / 對帳不在)、還有別筆 → 重發一張預掛卡(剩下最後掛的那筆的價格 / 張數),
+           手機進場卡上的「預掛 價格」跟著換成還掛著的那筆;不跳「預掛單沒了」、程式照舊讓位"""
+        try:
+            no = lst[-1]; m = self.man_meta.get(no) or {}; code = p["code"]; bs = m.get("bs") or close_side(p["dir"]); px = m.get("px") or 0
+            lots = max(0, (m.get("lots") or 0) - (m.get("fl") or 0)) or self.ph_lots(code) or p["qty"]
+            self.post(f"{self.name_of(code)} {code} 預掛{'買回' if bs == 'B' else '賣出'} {px:g}" if px else f"{self.name_of(code)} {code} 預掛{'買回' if bs == 'B' else '賣出'} 市價",
+                      f"{self.hm()} {'做多' if p['dir'] > 0 else '做空'} {p.get('t0') or ''} 進 {p['entry']:.2f} · {lots}張 · 預掛 · {p.get('judge') or ''} · 元大中繼", "warn")
+        except Exception as e: self.log(f"[交易] 預掛卡發送失敗 {e!r}")
 
     def cancel_ph(self, p, why):
         """取消這檔所有手動預掛(強平 / 緊急全平用);取消前成交的照「強平取消的預掛」處理(多出來的再強平)"""

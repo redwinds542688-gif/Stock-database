@@ -643,9 +643,14 @@ tm_.on_tick("6269", 89.0); ok(tm_.positions["6269"]["state"] == HOLDING and len(
 # 2026-12-04 台塑化:掛 85.7、再掛 85.8、取消 85.7 → 還有 85.8,不發「預掛已取消」、不跳「預掛單沒了」,程式照舊讓位
 tm_.on_report(50, "i00Pc", 0, 1000, 85.1, "", "6269", "B", "9"); ok(tm_.prehang.get("6269") == ["i00Pb", "i00Pc"], tm_.prehang)
 na_, np_ = len(tm_.alerts), len(tm_.posts); tm_.on_report(50, "i00Pb", 2, 1000, 85.0, "", "6269", "B", "9")
-ok(tm_.prehang.get("6269") == ["i00Pc"] and len(tm_.alerts) == na_ and not any("預掛已取消" in x[0] for x in tm_.posts[np_:]), (tm_.prehang, tm_.alerts[na_:], tm_.posts[np_:]))
+ok(tm_.prehang.get("6269") == ["i00Pc"] and len(tm_.alerts) == na_ and not any("預掛已取消" in x[0] for x in tm_.posts[np_:]) and any("預掛買回 85.1" in x[0] for x in tm_.posts[np_:]), (tm_.prehang, tm_.alerts[na_:], tm_.posts[np_:]))   # 預掛卡換成還掛著的 85.1
 tm_.on_tick("6269", 89.0); ok(tm_.positions["6269"]["state"] == HOLDING)                                               # 還有預掛 → 停損照舊讓位
 tm_.on_report(50, "i00Pc", 2, 1000, 85.1, "", "6269", "B", "9"); ok(not tm_.prehang and any("預掛單沒了" in a for a in tm_.alerts))
+# 對帳(回報漏了)也一樣:兩筆預掛、元大掛單只剩一筆 → 拿掉不在的那筆,不跳「預掛單已不在元大」、預掛卡換成剩下那筆
+tm_.on_report(50, "i00Pd", 0, 1000, 85.2, "", "6269", "B", "9"); tm_.on_report(50, "i00Pe", 0, 1000, 85.3, "", "6269", "B", "9")
+na_, np_ = len(tm_.alerts), len(tm_.posts); tm_.ph_stale([{"no": "i00Pd"}]); tm_.ph_stale([{"no": "i00Pd"}])
+ok(tm_.prehang.get("6269") == ["i00Pd"] and not any("已不在元大" in a for a in tm_.alerts[na_:]) and any("預掛買回 85.2" in x[0] for x in tm_.posts[np_:]), (tm_.prehang, tm_.alerts[na_:], tm_.posts[np_:]))
+tm_.on_report(50, "i00Pd", 2, 1000, 85.2, "", "6269", "B", "9"); ok(not tm_.prehang)
 tm_.on_tick("6269", 89.0); ok(tm_.positions["6269"]["state"] == EXITING)                                               # 預掛沒了 → 照停損平
 tm2, gm2 = mk(); tm2.on_tick("6269", 86.2); tm2.step([ENT]); tm2.on_report(51, "A0001", 0, 1000, 86.2)
 tm2.on_report(50, "i00Pc", 0, 1000, 85.0, "", "6269", "B", "9"); tm2.on_report(51, "i00Pc", 0, 1000, 85.0, "", "6269", "B", "9")
