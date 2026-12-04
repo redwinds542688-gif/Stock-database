@@ -5,6 +5,7 @@
   自己的 App 用 owner 鑰匙經 Worker 載入 judge.js;看盤版(viewer.html)沒有。交接先讀 交接說明.md。
   ★ 2026-11-03 20:01 使用者「現在所有圖完善 鎖定 不可修改」:K 線圖 / 指標二 / 乖離圖 / 壓力圖 / 漲跌圖 / 轉折圖(含價格刻度、十字線、資訊列、縮放、切換箭頭、線色)全部鎖定,使用者明確說「解鎖」或「改」才可以動;改別的功能也不可以影響到圖(交接說明.md 規矩 8)。
   變更紀錄(2026-10-29 搬家以後,只寫畫面 / 功能,規則細節寫在 Stock-logic):
+  · 2026-12-05 02:04 大盤分頁轉日期滾輪 → 資金、大盤 / 台指期線圖、寬度都換成那天(過去的日子昨收 = 前一交易日大盤最後一分;看過的日子記在記憶體,轉回來不重抓)(使用者「捲動日期 沒有改變大盤圖 資金也沒有改變」)
   · 2026-12-05 01:58 第一個分頁「進場」改「大盤」:通知欄高度不變,標題列(日期 / 資金)下面放大盤指數(紅)+ 台指期(白)線圖,寬度不畫線、只在標題那列最右邊顯示數字;十字線 / 縮放 / 平移照舊;監控區點「大盤」改成切到大盤分頁。明細和當沖統一:名稱 / 代碼靠右、漲跌幅放出場價下面、出場時間併到原因前面(使用者「直接把進場取消 原進場位置 顯示大盤/台指期/寬度」「寬度可以不用畫」「當沖跟明細 格式統一」→「改」)
   · 2026-12-05 01:46 中繼「通知裡找不到判別式」不進場的說明拿掉舊字樣「(判一~七)」(判八 / 九 / 十 早就會自動下單,只是註記漏改)
   · 2026-12-05 01:03 持倉被往不利方向衝破支撐 / 壓力:監控區改更淺的紫 + 網狀;進場卡、當沖卡同一檔也淺紫網狀並排到最前面;快到停損(≤0.5%)一樣淺紫網狀閃爍、排前面;回來就恢復原色原位(只顯示、不下單)(使用者「紫色太深 再淺一些 然後加網狀」「當紫色出現 進場,跟當沖裡 把這檔股票 一樣這樣顯示且移到第一個」→ 看影片 →「改」)
@@ -810,7 +811,7 @@ try{ if (localStorage.getItem('mysh.rw') !== '20261130v'){ ['mysh.backfill', 'my
   }catch(_){}
 }catch(e){} })();
 </script>
-  <meta name="app-build" content="202612050200">   <!-- 網頁版本戳(年月日時分);App 用它判斷下載的網頁是不是比內建的舊 -->
+  <meta name="app-build" content="202612050206">   <!-- 網頁版本戳(年月日時分);App 用它判斷下載的網頁是不是比內建的舊 -->
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="theme-color" content="#12151C">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -4943,15 +4944,17 @@ window.brBadge = brBadge; setInterval(brBadge, 15000); setTimeout(brBadge, 3000)
 const MKC = { open: false, d: '', ix: {}, fx: {}, br: {}, y0: 0, at: 0, busy: false, ci: -1 };
 /* 2026-11-26 10:52 使用者「進入這畫面 太慢了 好幾秒」:上次抓到的線存在手機裡,打開先畫上次的、背景再更新;台指期 / 寬度 / 昨收和大盤指數同時抓;台指期昨收(找前幾天)畫完再找 */
 try{ const o_ = JSON.parse(localStorage.getItem('mysh.mkc') || 'null'); if (o_ && o_.d){ Object.assign(MKC, {d: o_.d, ix: o_.ix || {}, fx: o_.fx || {}, br: o_.br || {}, y0: +o_.y0 || 0, fy0: +o_.fy0 || 0, fyd: o_.fyd || '', full: !!o_.full}); } }catch(e){}
-const mkcSave = () => { try{ localStorage.setItem('mysh.mkc', JSON.stringify({d: MKC.d, ix: MKC.ix, fx: MKC.fx, br: MKC.br, y0: MKC.y0, fy0: MKC.fy0, fyd: MKC.fyd, full: !!MKC.full})); }catch(e){} };
+const mkcSave = () => { try{ if (MKC.want) return; localStorage.setItem('mysh.mkc', JSON.stringify({d: MKC.d, ix: MKC.ix, fx: MKC.fx, br: MKC.br, y0: MKC.y0, fy0: MKC.fy0, fyd: MKC.fyd, full: !!MKC.full})); }catch(e){} };
 async function mkcFetch(force){
-  if (MKC.busy) return; MKC.busy = true; let fyLater = null;
+  /* 2026-12-05 02:04 使用者「捲動日期 沒有改變大盤圖 資金也沒有改變」:大盤分頁轉日期滾輪 → MKC.want = 那天;收盤後的完整日子記在手機記憶體,轉回來不重抓 */
+  if (MKC.want && MKC.cache && MKC.cache[MKC.want]){ const c = MKC.cache[MKC.want]; Object.assign(MKC, {d: MKC.want, ix: c.ix, fx: c.fx, br: c.br, y0: c.y0, fy0: c.fy0, fyd: c.fyd, full: true}); mkcDraw(); return; }
+  if (MKC.busy){ if (MKC.want && MKC.d !== MKC.want){ clearTimeout(MKC.wt); MKC.wt = setTimeout(() => mkcFetch(true), 400); } return; } MKC.busy = true; let fyLater = null;
   try{
     const U = BASE.liveUrl.replace(/\/$/, ''), J_ = async q => { try{ const r = await fetch(`${U}/?${q}&_=${Date.now()}`, {cache: 'no-store', signal: AbortSignal.timeout(9000)}); return r.ok ? await r.json() : null; }catch(e){ return null; } };
     const tw = new Date(Date.now() + 8 * 3600000), hm = tw.getUTCHours() * 60 + tw.getUTCMinutes();
-    let d = new Date(tw.getTime()); if (hm < 9 * 60) d.setUTCDate(d.getUTCDate() - 1);
+    let d = new Date(tw.getTime()); if (hm < 9 * 60) d.setUTCDate(d.getUTCDate() - 1); if (MKC.want) d = new Date(MKC.want + 'T00:00:00Z');
     let day = '', ix = null; const tdy_ = todayTW(), wd0_ = new Date(tdy_ + 'T00:00:00Z').getUTCDay();
-    const pre_ = hm >= 9 * 60 && wd0_ !== 0 && wd0_ !== 6 && (force || MKC.d !== tdy_ || inSession()) ? Promise.all([J_('fbars=' + tdy_), tdy_ === BREADTH.d && BREADTH.arr.length ? null : J_('breadth=' + tdy_), J_('codes=t00&mkt=tse&src=mis')]) : null;   // 今天的台指期 / 寬度 / 昨收和大盤指數同時抓
+    const pre_ = !MKC.want && hm >= 9 * 60 && wd0_ !== 0 && wd0_ !== 6 && (force || MKC.d !== tdy_ || inSession()) ? Promise.all([J_('fbars=' + tdy_), tdy_ === BREADTH.d && BREADTH.arr.length ? null : J_('breadth=' + tdy_), J_('codes=t00&mkt=tse&src=mis')]) : null;   // 今天的台指期 / 寬度 / 昨收和大盤指數同時抓
     for (let k = 0; k < 8 && !day; k++){ const wd = d.getUTCDay(), ds = d.toISOString().slice(0, 10);
       if (wd !== 0 && wd !== 6){ if (!force && MKC.d === ds && MKC.full && !(ds === todayTW() && inSession())){ day = ds; break; }   /* 2026-11-26 存在手機裡的那份要是收盤後抓的(完整)才不重抓 */
         const j = await J_('ixbars=' + ds); if (j && j.m && Object.keys(j.m).length){ day = ds; ix = j.m; break; }
@@ -4974,6 +4977,10 @@ async function mkcFetch(force){
       for (let k = 1; k <= 8 && !MKC.fy0; k++){ dd.setUTCDate(dd.getUTCDate() - 1); const wd = dd.getUTCDay(); if (wd === 0 || wd === 6) continue;
         const pf = await J_('fbars=' + dd.toISOString().slice(0, 10)); const bs = ((pf && pf.bars) || []).filter(b => b && +b[4] > 0); if (bs.length) MKC.fy0 = +bs[bs.length - 1][4]; }
       if (MKC.fy0) MKC.fyd = day; };
+    { const fy_ = fyLater; fyLater = async () => { if (fy_) await fy_();   /* 2026-12-05 過去的日子:證交所昨收只有當天 → 昨收 = 前一個交易日大盤 1 分 K 最後一分 */
+        if (!MKC.y0 && MKC.d === day && day !== todayTW()){ const dd = new Date(day + 'T00:00:00Z'); for (let k = 1; k <= 8 && !MKC.y0; k++){ dd.setUTCDate(dd.getUTCDate() - 1); const wd = dd.getUTCDay(); if (wd === 0 || wd === 6) continue;
+          const pj = await J_('ixbars=' + dd.toISOString().slice(0, 10)); const ks = pj && pj.m ? Object.keys(pj.m).filter(k2 => k2 <= '13:30' && +pj.m[k2] > 0).sort() : []; if (ks.length) MKC.y0 = +pj.m[ks[ks.length - 1]]; } }
+        if (MKC.d === day && day < todayTW()){ (MKC.cache || (MKC.cache = {}))[day] = {ix: MKC.ix, fx: MKC.fx, br: MKC.br, y0: MKC.y0, fy0: MKC.fy0, fyd: MKC.fyd}; } }; }
     const m = q && (q.msgArray || []).find(x => x.c === 't00'); MKC.y0 = m && String(m.d || '') === day.replace(/-/g, '') && +m.y > 0 ? +m.y : 0;   // 證交所 t00 的昨收(只有同一天才用)
     MKC.at = Date.now(); MKC.full = day < todayTW() || hm >= 13 * 60 + 31; mkcSave();
   }catch(e){}
@@ -5085,8 +5092,13 @@ function mkcEmbed(){ try{ const box = document.getElementById('notifLog'), host 
   el.style.display = 'block';
   if (!MKC.emb){ MKC.emb = true; MKC.open = true; MKC.ci = -1; MKC.z = 1; MKC.pan = 0; if (MKC.d && (Object.keys(MKC.ix).length || Object.keys(MKC.fx).length)) mkcDraw(); else el.innerHTML = '<div style="color:#8C96AB;font-size:13px;padding:14px">讀取大盤 / 台指期…</div>'; mkcFetch(false); }
   else mkcDraw(); }catch(e){} }
-function mkcUnembed(){ try{ if (!MKC.emb) return; MKC.emb = false; MKC.open = false; MKC.ci = -1; const el = document.getElementById('mkChart'); if (el){ el.style.display = 'none'; document.body.appendChild(el); } const box = document.getElementById('notifLog'); if (box) box.classList.remove('mkon'); }catch(e){} }
+function mkcUnembed(){ try{ if (!MKC.emb) return; MKC.emb = false; MKC.open = false; if (MKC.want){ MKC.want = ''; MKC.d = ''; } MKC.ci = -1; const el = document.getElementById('mkChart'); if (el){ el.style.display = 'none'; document.body.appendChild(el); } const box = document.getElementById('notifLog'); if (box) box.classList.remove('mkon'); }catch(e){} }
 window.mkcEmbed = mkcEmbed; window.mkcUnembed = mkcUnembed;
+/* 2026-12-05 02:04 使用者「捲動日期 沒有改變大盤圖 資金也沒有改變」:大盤分頁的日期滾輪轉到哪天 → 標題日期、資金、大盤圖都換成那天 */
+window.__mkDay = dd => { try{ window.NL_TOPDAY = dd; const box = document.getElementById('notifLog'); const dt = box && box.querySelector('.hd .dt'); if (dt) dt.textContent = dd.slice(5).replace('-', '/');
+  try{ const fb = box && box.querySelector('.hd.msg .cash .dnet'); if (fb && window.__fundFor) fb.textContent = window.__fundFor(dd); }catch(e){}
+  const want = dd === todayTW() ? '' : dd; if ((MKC.want || '') === want && (MKC.d === dd || (!want && MKC.d === todayTW()))) return; MKC.want = want; MKC.ci = -1; MKC.z = 1; MKC.pan = 0;
+  const el = document.getElementById('mkChart'); if (el && !(MKC.cache && MKC.cache[dd])) el.innerHTML = `<div style="color:#8C96AB;font-size:13px;padding:14px">讀取 ${dd.slice(5).replace('-', '/')} 大盤 / 台指期…</div>`; mkcFetch(true); }catch(e){} };
 function mkcToggle(){ if (MKC.emb) return; try{ const b = document.getElementById('refreshBtn'); if (b){ b.click(); return; } }catch(e){}   /* 2026-12-05 監控區點「大盤」= 切到大盤分頁 */
   MKC.open = !MKC.open; const el = mkcBox(); el.style.display = MKC.open ? 'block' : 'none'; MKC.ci = -1; if (MKC.open){ MKC.z = 1; MKC.pan = 0; }   /* 2026-11-23 每次打開回到整天 */
   if (MKC.open){ mkcPos(); if (MKC.d && (Object.keys(MKC.ix).length || Object.keys(MKC.fx).length)) mkcDraw(); else el.innerHTML = '<div style="color:#8C96AB;font-size:13px;padding:14px">讀取大盤 / 台指期 / 寬度…</div>'; mkcFetch(false); } }
@@ -9905,7 +9917,7 @@ window.bgTick = bgTick; window.BG = BG;
     // 2026-11-03 17:20 使用者「把 進場 日期 這 改成 與 明細那邊一樣 變成 進場+日期滾輪」:◀ ▶ 拿掉,日期改成滾輪(和明細同一種);轉到哪天清單跳到那天,捲清單滾輪跟著轉
     { const w = box.querySelector('.hd .mwh'); if (w){ mwSet(box, window.NL_TOPDAY || d);
         const touch = () => { box.__mwT = Date.now(); }; w.addEventListener('touchstart', touch, {passive: true}); w.addEventListener('touchmove', touch, {passive: true}); w.addEventListener('wheel', touch, {passive: true});
-        w.addEventListener('scroll', () => { if (Date.now() - (w.__set || 0) < 150) return; box.__mwT = Date.now(); clearTimeout(w.__end); w.__end = setTimeout(() => { const it = [...w.children], hh = it[0] ? it[0].offsetHeight : 1, i = Math.min(it.length - 1, Math.max(0, Math.round(w.scrollTop / hh))); const dd = it[i] && it[i].dataset.day; if (dd && typeof window.__nlScrollToDay === 'function') window.__nlScrollToDay(dd); }, 140); }, {passive: true}); } }
+        w.addEventListener('scroll', () => { if (Date.now() - (w.__set || 0) < 150) return; box.__mwT = Date.now(); clearTimeout(w.__end); w.__end = setTimeout(() => { const it = [...w.children], hh = it[0] ? it[0].offsetHeight : 1, i = Math.min(it.length - 1, Math.max(0, Math.round(w.scrollTop / hh))); const dd = it[i] && it[i].dataset.day; if (dd && window.MKC && MKC.emb){ window.__mkDay(dd); return; } if (dd && typeof window.__nlScrollToDay === 'function') window.__nlScrollToDay(dd); }, 140); }, {passive: true}); } }
     // 捲動時:畫面最上面那則(卡片)是哪一天,標題就顯示那天;◀ ▶ 捲到上一天 / 下一天的第一則
     if (!box.__dayScroll){ box.__dayScroll = true;
       box.addEventListener('scroll', () => { if (box.__msR) return; box.__msR = requestAnimationFrame(() => { box.__msR = 0; try{ if (window.NL_VIEW && window.NL_VIEW !== 'msg') return;   // 2026-11-02 23:40 捲動中一格畫面只算一次
