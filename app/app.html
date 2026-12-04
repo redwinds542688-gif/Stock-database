@@ -5,6 +5,7 @@
   自己的 App 用 owner 鑰匙經 Worker 載入 judge.js;看盤版(viewer.html)沒有。交接先讀 交接說明.md。
   ★ 2026-11-03 20:01 使用者「現在所有圖完善 鎖定 不可修改」:K 線圖 / 指標二 / 乖離圖 / 壓力圖 / 漲跌圖 / 轉折圖(含價格刻度、十字線、資訊列、縮放、切換箭頭、線色)全部鎖定,使用者明確說「解鎖」或「改」才可以動;改別的功能也不可以影響到圖(交接說明.md 規矩 8)。
   變更紀錄(2026-10-29 搬家以後,只寫畫面 / 功能,規則細節寫在 Stock-logic):
+  · 2026-12-04 10:56 進場 / 當沖 / 明細第四張下面不留縫:分不盡的 1~3px 分給前幾張(每張多 1px),底邊只留 1px(使用者「第4張卡片 下面有縫」電腦版)
   · 2026-12-04 02:35 主導$ 分流日 12/01 → 12/04(判別式聊天轉使用者「12/01~12/03 也改成新規則回測」):12/01~12/03 主導$ 明細 / 檢討 / 總額改看重寫的回測數字,12/04 起才看元大實際;版本 202612040235。
   · 2026-12-04 01:54 使用者「選股的機制 在開盤前也要一再核實才可以」(判別式聊天轉):中繼 08:52 / 08:59 開盤前核實(複檢有結果且沒抓失敗、名單是前一交易日收盤後的當天版、引擎監控名單是今天照最新複檢選的且沒有處置 / 注意 / 不可當沖),沒過推手機;引擎 08:50 / 08:58 重讀最新名單和複檢、盤中複檢一有新結果當輪重選(不等 09:06);監控不限只拿掉檔數上限,選股篩選照舊;版本 202612040154。
   · 2026-12-04 01:48 使用者「這樣會不會影響訊號」:GitHub 公開檔有 5 分鐘快取(實測加參數打不破),名單 pool.json 盤前 / 開盤會被複檢改 → 電腦引擎 / 中繼 / 複檢的 pool.json 照舊經 Worker;手機 08:15~09:50 先問 Worker、其他時間才直接讀 GitHub;版本 202612040148。
@@ -784,7 +785,7 @@ try{ if (localStorage.getItem('mysh.rw') !== '20261130v'){ ['mysh.backfill', 'my
   }catch(_){}
 }catch(e){} })();
 </script>
-  <meta name="app-build" content="202612040235">   <!-- 網頁版本戳(年月日時分);App 用它判斷下載的網頁是不是比內建的舊 -->
+  <meta name="app-build" content="202612041059">   <!-- 網頁版本戳(年月日時分);App 用它判斷下載的網頁是不是比內建的舊 -->
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="theme-color" content="#12151C">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -9566,7 +9567,7 @@ window.bgTick = bgTick; window.BG = BG;
       // 2026-10-27 12:05 使用者:「當沖 明細 要像 訊息那樣分四列 下面顯示三筆 再來就只有上滑才可以看到」:標題列(+ 欄名釘在標題下)以下平均分 3 列,
       //   每筆 / 日期分隔 / 合計各佔 1 列高,一列一列停(scroll-snap),第 4 筆以後要往上滑才看得到;前幾天重複的欄名列藏起來(上面釘住的那列共用)
       const fitLines = sel => { try{ const tb = box.querySelector(sel), hd = box.querySelector('.hd'); if (!tb) return;
-          box.style.bottom = ''; const H0 = box.clientHeight; if (!H0) return;
+          box.style.bottom = '1px'; const H0 = box.clientHeight; if (!H0) return;   // 2026-12-04 10:56 使用者「第4張卡片 下面有縫」(電腦版當沖):底邊從 3px 改 1px 起算
           const hh = hd ? hd.offsetHeight : 0; tb.style.paddingTop = tb.style.paddingBottom = '0';
           const hs = [...tb.querySelectorAll(':scope > .r.h')], h1 = hs[0];
           hs.slice(1).forEach(x => x.style.display = 'none');
@@ -9574,9 +9575,9 @@ window.bgTick = bgTick; window.BG = BG;
             try{ if (window.ResizeObserver && hd && !hd.__ro){ hd.__ro = new ResizeObserver(() => { try{ const t = box.querySelector('.tb > .r.h'); if (t) t.style.top = hd.offsetHeight + 'px'; }catch(e){} }); hd.__ro.observe(hd, {box: 'border-box'}); } }catch(e){} }   // 標題列高度之後有變(字型載入 / 縮字)欄名列跟著貼齊   // 2026-10-27 14:10 使用者:「第一列明顯背後有文字殘影」:標題列和欄名列中間的縫會露出捲上去的列 → 欄名列往上用底色蓋滿到頂
           const ch = h1 ? h1.offsetHeight : 0, avail = H0 - hh - ch;
           const H = Math.floor(avail / 4); if (H < 20) return;   // 2026-11-19 02:01 使用者「通知欄 三筆改四筆」→「改 不要切到」
-          const rem = avail - H * 4; if (rem > 0) box.style.bottom = (3 + rem) + 'px';
-          for (const x of tb.children){ if (x.classList.contains('h')) continue;
-            x.style.boxSizing = 'border-box'; x.style.height = H + 'px'; x.style.minHeight = H + 'px'; x.style.marginTop = x.style.marginBottom = '0'; x.style.paddingTop = x.style.paddingBottom = '0'; x.style.overflow = 'hidden';
+          let rem = Math.max(0, Math.min(3, avail - H * 4));   // 2026-12-04 分不盡的 1~3px 不再留在底下當縫,分給前幾列(每列多 1px,看不出來)
+          for (const x of tb.children){ if (x.classList.contains('h')) continue; const hx = H + (rem > 0 && x.offsetParent !== null ? (rem--, 1) : 0);
+            x.style.boxSizing = 'border-box'; x.style.height = hx + 'px'; x.style.minHeight = hx + 'px'; x.style.marginTop = x.style.marginBottom = '0'; x.style.paddingTop = x.style.paddingBottom = '0'; x.style.overflow = 'hidden';
             if (!x.classList.contains('r')){ x.style.display = 'flex'; x.style.alignItems = 'center'; }
             if (x.classList.contains('dsep')) x.style.fontSize = Math.min(34, Math.floor(H * 0.5)) + 'px'; }
           box.style.scrollPaddingTop = (hh + ch) + 'px'; box.classList.add('snapdt');
@@ -9858,11 +9859,11 @@ window.bgTick = bgTick; window.BG = BG;
         //   三列分不盡的餘數(含原本多扣的 3px)用通知欄自己的底邊吃掉,標題 + 3 列剛好填滿,下一則不會露出一條
         box.style.bottom = '1px'; const H0 = box.clientHeight; box.__hdH = hdH;   // 2026-12-03 12:05 使用者「卡片會上下抖動 第四張卡片下面的縫隙太大」:底邊從 3px 改 1px 起算(縫只剩 1~4px);記下這次用的標題列高,標題列之後又變高 / 變矮就重排(見 fitAll 尾)
         const rowH = Math.floor((H0 - hdH) / 4);   // 2026-11-19 02:01 使用者「通知欄 三筆改四筆」→「改 不要切到」(進場卡也是 4 張)
-        if (rowH > 20){ const rem = H0 - hdH - rowH * 4; if (rem > 0) box.style.bottom = (1 + rem) + 'px'; }   // 2026-10-27 08:05 使用者:「訊息 通知欄 分四列 文字最大化」→ 標題列 + 3 列 = 四列(原本五列);列變高,字級跟著放大
+        let remC = rowH > 20 ? Math.max(0, Math.min(3, H0 - hdH - rowH * 4)) : 0;   // 2026-12-04 分不盡的 1~3px 分給前幾張卡(每張多 1px),底下不留縫   // 2026-10-27 08:05 使用者:「訊息 通知欄 分四列 文字最大化」→ 標題列 + 3 列 = 四列(原本五列);列變高,字級跟著放大
         if (rowH > 20){
           box.classList.add('snap'); box.style.scrollPaddingTop = hdH + 'px';
           const cards = box.querySelectorAll('.card'), seps = box.querySelectorAll('.dsep');
-          cards.forEach(c => { c.style.height = rowH + 'px'; c.style.margin = '0'; c.style.boxSizing = 'border-box'; c.style.display = 'flex'; c.style.flexDirection = 'column'; c.style.justifyContent = 'center'; c.style.overflow = 'hidden'; });
+          cards.forEach(c => { c.style.height = (rowH + (remC > 0 ? (remC--, 1) : 0)) + 'px'; c.style.margin = '0'; c.style.boxSizing = 'border-box'; c.style.display = 'flex'; c.style.flexDirection = 'column'; c.style.justifyContent = 'center'; c.style.overflow = 'hidden'; });
           seps.forEach(e => { e.style.height = rowH + 'px'; e.style.margin = '0'; e.style.boxSizing = 'border-box'; e.style.fontSize = Math.max(16, Math.min(34, Math.floor(rowH * 0.62))) + 'px'; });
           const hfs = Math.floor((rowH - 6) / 2.35 * 2) / 2;   // 兩行(1.25 + 1.0 行高,再加第 2 列的負邊距)塞進 1 列高
           if (hfs < fs){ fs = Math.max(10, hfs); for (const ln of lns) ln.style.fontSize = (fs * Z) + 'px'; }
