@@ -1,7 +1,8 @@
-// note: 通知加速:每分鐘前 25 秒每 2 秒讀一次電腦通知;測試開關只在測試版有效
+// note: 鎖屏也能即時通知:雲端用 Google 推播(FCM)叫醒手機
 plugins {
     id("com.android.application")
     id("org.jetbrains.kotlin.android")
+    id("com.google.gms.google-services")
 }
 android {
     namespace = "tw.mysh.monitor"
@@ -10,8 +11,8 @@ android {
         applicationId = "tw.mysh.monitor"
         minSdk = 26
         targetSdk = 34
-        versionCode = 76
-        versionName = "1.5.70"
+        versionCode = 77
+        versionName = "1.5.71"
     }
     // 2026-10-29 看盤版(使用者:「如果 程式給別人用 但我要控制判123在手上」→「先做1.2.3」第 1 項):同一份程式兩個口味,
     //   owner = 自己用的(app.html 含判一二三)、viewer = 給別人的看盤版(內建 / 更新都抓 viewer.html,沒有判一二三;套件名多 .viewer,兩個可以同時裝)
@@ -54,4 +55,6 @@ dependencies {
     implementation("androidx.core:core-ktx:1.13.1")
     implementation("androidx.appcompat:appcompat:1.7.0")
     implementation("androidx.webkit:webkit:1.11.0")
+    implementation(platform("com.google.firebase:firebase-bom:33.7.0"))   // 2026-12-04 使用者「先1,2 然後再來做FCM」
+    implementation("com.google.firebase:firebase-messaging")
 }

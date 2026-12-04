@@ -31,6 +31,14 @@ class MonitorService : Service() {
         @Volatile var instance: MonitorService? = null
         /** 測試用:不管開不開盤都敲一次;replay = 今天所有點重新通知 */
         fun forceTick(replay: Boolean) { instance?.let { svc -> svc.handler.post { svc.web?.evaluateJavascript("(async()=>{ try{ return await bgTick(true, ${replay}); }catch(e){ return 'err '+e.message; } })().then(r=>Android.tickResult(String(r)))", null) } } }
+        /** 2026-12-04 FCM 推播到了:網頁已載好就叫它馬上讀一次通知(和 WebSocket 推來的一樣),回傳 true;還沒載好回 false */
+        fun nudge(vq: String): Boolean {
+            val svc = instance ?: return false
+            val w = svc.web ?: return false
+            if (!svc.pageReady) return false
+            w.evaluateJavascript("(function(){ try{ var v=$vq; if (window.wsNotify && v && wsNotify.v === v) return 'same'; if (window.wsNotify && v) wsNotify.v = v; if (window.cloudNotifyNew) cloudNotifyNew(true, v || undefined); return 'ok'; }catch(e){ return 'err'; } })()", null)
+            return true
+        }
         fun start(ctx: Context) {
             ctx.getSharedPreferences("mysh", Context.MODE_PRIVATE).edit().putBoolean("userStopped", false).apply()
             val i = Intent(ctx, MonitorService::class.java).setAction(ACTION_START)
@@ -138,6 +146,7 @@ class MonitorService : Service() {
         running = true; instance = this
         Watchdog.schedule(this)
         NotifLog.add(this, "背景監控啟動", "", "sys")
+        FcmService.register(this)   // 2026-12-04 把推播代碼交給雲端(一天最多一次)
     }
 
     /** 使用者從「最近使用」把 App 滑掉 → 服務會跟著被停,這裡立刻排程重啟 */

@@ -1,0 +1,48 @@
+{
+  "project_info": {
+    "project_number": "696148613969",
+    "project_id": "mysh-monitor",
+    "storage_bucket": "mysh-monitor.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:696148613969:android:a811d9a840ac9497f85170",
+        "android_client_info": {
+          "package_name": "tw.mysh.monitor"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyBKwQkXTwPegzpF8HF4pJcsATiBUoc7Yl0"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    },
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:696148613969:android:7af324d91c3cd8dcf85170",
+        "android_client_info": {
+          "package_name": "tw.mysh.monitor.viewer"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyBKwQkXTwPegzpF8HF4pJcsATiBUoc7Yl0"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

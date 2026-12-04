@@ -21,6 +21,7 @@ import androidx.core.content.ContextCompat
 import kotlin.concurrent.thread
 
 class MainActivity : AppCompatActivity() {
+    companion object { @Volatile var visible = false }   // 2026-12-04 FCM:畫面開著時它的網頁自己會跳通知,推播不另外跳
     private lateinit var web: WebView
     private var pendingCam: PermissionRequest? = null   // 2026-11-01 網頁要用相機(掃鑰匙 QR Code),等使用者在系統視窗按允許
 
@@ -58,13 +59,16 @@ class MainActivity : AppCompatActivity() {
         if (MonitorService.shouldRun()) { if (!MonitorService.running) MonitorService.start(this) }
         else { Watchdog.schedule(this); getSharedPreferences("mysh", MODE_PRIVATE).edit().putBoolean("userStopped", false).apply() }   // 非交易時段:只排鬧鐘,服務不啟動
         handleTest(intent)
+        FcmService.register(this)   // 2026-12-04 FCM 推播代碼交給雲端(鑰匙剛輸入也會在下次打開時送)
         web.postDelayed({ Updater.check(this, false) }, 4000)     // 打開 App 時靜靜檢查有沒有新版(6 小時一次)
     }
 
     private var lastAutoPage = 0L
     private var loadedBuild = 0L   // 這個畫面目前載入的網頁版本戳
+    override fun onPause() { visible = false; super.onPause() }
     override fun onResume() {
         super.onResume()
+        visible = true
         // 網頁自動更新(2026-10-18;同日 1.5.27 使用者:「不需要按更新程式就自動更新完畢」):每次回到前景都比對 GitHub(原本 10 分鐘一次,
         // 現在只擋 15 秒內重複);背景服務也每 15 分鐘自己查(MonitorService),服務換好檔案後這裡回前景看到檔案比載入的新就重新載入
         val now = System.currentTimeMillis()

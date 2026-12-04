@@ -579,6 +579,14 @@ export class Hub extends DurableObject {
     a.push(rec);
     if (a.length > 500) { const keyed = a.filter(x => x.k), free = a.filter(x => !x.k); a = keyed.length >= 500 ? keyed.slice(-500) : [...keyed, ...free.slice(-(500 - keyed.length))].sort((x, y) => (x.made || 0) - (y.made || 0)); }
     this.kvPut("pushsubs", a); return { ok: true, n: a.length }; }
+  // 2026-12-04 使用者「先1,2 然後再來做FCM」:Android App 的 Google 推播代碼 [{id, tok, k, app, made}];一把鑰匙最多 6 支、全部最多 300 支(新的取代舊的)
+  fcmSubPut(rec) {
+    let a = (this.kvGet("fcmsubs") || []).filter(x => x.id !== rec.id);
+    const same = a.filter(x => x.k === rec.k); if (same.length >= 6) { const drop = new Set(same.slice(0, same.length - 5).map(x => x.id)); a = a.filter(x => !drop.has(x.id)); }
+    a.push(rec); if (a.length > 300) a = a.slice(-300);
+    this.kvPut("fcmsubs", a); return { ok: true, n: a.length }; }
+  fcmSubDel(id) { this.kvPut("fcmsubs", (this.kvGet("fcmsubs") || []).filter(x => x.id !== id)); return { ok: true }; }
+  fcmSubs() { return this.kvGet("fcmsubs") || []; }
   pushSubDel(id) { const a = (this.kvGet("pushsubs") || []).filter(x => x.id !== id); this.kvPut("pushsubs", a); return { ok: true }; }
   pushSubs() { return this.kvGet("pushsubs") || []; }
   // 2026-10-29 安全修補:?keys=pick 取件碼嘗試次數(同步執行,一次一個請求,不會被並發繞過)。每 IP 10 分鐘 10 次、全體 10 分鐘 60 次
@@ -598,7 +606,7 @@ export class Hub extends DurableObject {
     }
     this.sql.exec("INSERT OR REPLACE INTO logs (d, k, t, item) VALUES (?, ?, ?, ?)", d, k, item.t, JSON.stringify(item));
     this.logBump(d);
-    return { ok: true, key: k };
+    return { ok: true, key: k, v: this.logVer() };
   }
   logGet(d) {
     return this.sql.exec("SELECT k, item FROM logs WHERE d = ? ORDER BY t DESC", d).toArray().map(r => ({ ...JSON.parse(r.item), _k: r.k.slice(15) }));
@@ -907,7 +915,44 @@ async function pushTier(env, s) {
 const isYt = x => /(^|:)yt\|/.test(String((x && (x._k || x.key)) || ""));
 const pushCanSee = (tier, x) => !!tier && !!x && (tier === "owner" ? (x.kind !== "sys" && x.kind !== "warn" && !/·\s*未進場/.test(String(x.body || "")))   // 2026-11-17 15:00 使用者「只有交易成功後 再顯示通知」:中繼沒進場的訊號(未進場:原因)不推給自己
   : PUSH_KINDS.has(x.kind) && !REAL_RE.test(String(x.body || "")) && !isYt(x) && !/·\s*未進場/.test(String(x.body || "")));   // 2026-12-02 13:28 使用者「改」:中繼沒進場那筆也不推給看盤版(進場、出場都不推)
+/* 2026-12-04 使用者「先1,2 然後再來做FCM」(12:20 預掛、12:22 才通知 = 手機鎖屏 / 省電時 WebSocket 被睡掉):
+   Android App 的 Google 推播(FCM HTTP v1,高優先 → 鎖屏也立刻叫醒)。服務帳戶金鑰在 Cloudflare 密碼 FCM_SA(JSON,不進 GitHub);
+   OAuth 存取憑證約 1 小時,這個 Worker 實例記住、快到期才換(不多打 Google)。推播帶 v(通知版本)+ 這則的標題 / 內容 / 類別:
+   手機背景監控在跑 → 用 v 去讀(和 WebSocket 同一條路、雲端同版本快取);沒在跑 → 直接用標題 / 內容跳。誰收得到什麼和 iPhone 推播同一套(pushCanSee) */
+async function fcmAuth(env) {
+  const c = MC.get("fcmTok"); if (c && c.exp > Date.now() + 120e3) return c;
+  const sa = JSON.parse(env.FCM_SA), now = Math.floor(Date.now() / 1000);
+  const pem = String(sa.private_key || "").replace(/-----[^-]+-----/g, "").replace(/\s+/g, "");
+  const der = Uint8Array.from(atob(pem), ch => ch.charCodeAt(0));
+  const key = await crypto.subtle.importKey("pkcs8", der, { name: "RSASSA-PKCS1-v1_5", hash: "SHA-256" }, false, ["sign"]);
+  const unsigned = b64uStr(JSON.stringify({ alg: "RS256", typ: "JWT" })) + "." + b64uStr(JSON.stringify({ iss: sa.client_email, scope: "https://www.googleapis.com/auth/firebase.messaging", aud: "https://oauth2.googleapis.com/token", iat: now, exp: now + 3600 }));
+  const sig = await crypto.subtle.sign("RSASSA-PKCS1-v1_5", key, new TextEncoder().encode(unsigned));
+  const r = await fetch("https://oauth2.googleapis.com/token", { method: "POST", headers: { "Content-Type": "application/x-www-form-urlencoded" }, body: "grant_type=" + encodeURIComponent("urn:ietf:params:oauth:grant-type:jwt-bearer") + "&assertion=" + unsigned + "." + b64u(sig) });
+  const j = await r.json(); if (!j.access_token) throw new Error("FCM OAuth " + r.status + " " + JSON.stringify(j).slice(0, 120));
+  const o = { tok: j.access_token, pid: sa.project_id, exp: Date.now() + (+j.expires_in || 3600) * 1000 }; MC.set("fcmTok", o); return o;
+}
+async function fcmFanout(env, item) {
+  if (!env.FCM_SA) return;
+  let subs = []; try { subs = await hubOf(env).fcmSubs(); } catch (e) { return; }
+  if (!subs.length) return;
+  let A; try { A = await fcmAuth(env); } catch (e) { console.log("FCM " + String(e && e.message || e).slice(0, 160)); return; }
+  const tiers = new Map(); let sent = 0;
+  for (const s of subs.slice().reverse()) {
+    if (sent >= 40) break;
+    try {
+      if (!tiers.has(s.k)) tiers.set(s.k, await pushTier(env, { k: s.k }));
+      const tier = tiers.get(s.k); if (!pushCanSee(tier, item)) continue;
+      const x = tier === "owner" ? item : unSkip(item); sent++;
+      const data = { v: String(item.v || ""), title: String(x.title || "").slice(0, 200), body: String(x.body || "").slice(0, 500), kind: String(x.kind || "").slice(0, 10) };
+      const r = await fetch(`https://fcm.googleapis.com/v1/projects/${A.pid}/messages:send`, { method: "POST", headers: { Authorization: "Bearer " + A.tok, "Content-Type": "application/json" },
+        body: JSON.stringify({ message: { token: s.tok, data, android: { priority: "HIGH", ttl: "120s" } } }) });
+      if (r.status === 404 || (r.status === 400 && /UNREGISTERED|registration token is not a valid/i.test(await r.text()))) await hubOf(env).fcmSubDel(s.id);
+      else if (r.status === 401) MC.delete("fcmTok");
+    } catch (e) {}
+  }
+}
 async function pushFanout(env, item) {
+  try { await fcmFanout(env, item); } catch (e) {}   // 2026-12-04 Android(FCM)先推:自己的三支手機最要緊
   let subs = []; try { subs = await hubOf(env).pushSubs(); } catch (e) { return; }
   // 2026-11-21 使用者「全改」(檢查 W1):原本推「最舊的 40 筆」,外人灌訂閱就把真的手機擠掉 → 有鑰匙的先(新到舊),再來免費的(新到舊);看不到這則的不算進 40 支
   const ord = [...subs.filter(s => s.k).reverse(), ...subs.filter(s => !s.k).reverse()];
@@ -1572,6 +1617,16 @@ const HANDLER = {
     if (pq && env && env.HUB) {
       if (pq === "key") return J({ pub: (await vapidKeys(env)).pub });
       let b = {}; try { b = await request.json(); } catch (e) {}
+      // 2026-12-04 Android App 的 Google 推播代碼(FCM):一定要鑰匙(owner / 看盤),免費不收
+      if (b.fcm != null) {
+        const tok = String(b.fcm || "");
+        if (!/^[\w:-]{20,400}$/.test(tok)) return J({ error: "不是推播代碼" }, 400);
+        const fid = b64u(await crypto.subtle.digest("SHA-256", new TextEncoder().encode("fcm:" + tok))).slice(0, 22);
+        if (pq === "unsub") return J(await hubOf(env).fcmSubDel(fid));
+        if (pq !== "sub") return J({ error: "push=sub / unsub" }, 400);
+        if (!KI) return J({ error: "要鑰匙才能收推播", badKey: true }, 403);
+        return J(await hubOf(env).fcmSubPut({ id: fid, tok, k: kq, app: String(b.app || "").slice(0, 40), made: Date.now() }));
+      }
       const ep = String((b.sub && b.sub.endpoint) || b.endpoint || "");
       // 2026-11-21 使用者「全改」(檢查 W1):原本 *.googleapis.com(含 storage.googleapis.com 等任何 Google 服務)都收 → 只收真的推播伺服器
       if (ep.length > 1000 || !/^https:\/\/(fcm\.googleapis\.com\/(fcm\/send|wp)\/|web\.push\.apple\.com\/|updates\.push\.services\.mozilla\.com\/|[\w-]+\.notify\.windows\.com\/)/.test(ep)) return J({ error: "不是推播網址" }, 400);
@@ -2392,7 +2447,7 @@ const HANDLER = {
           // 2026-11-22 使用者選 A:看盤會員 / 免費看到的是虛擬交易,「未進場:額度不夠」對他們就是一般進場 → 照樣推給他們;
           //   owner 不變:pushCanSee 的 owner 規則本來就擋掉所有「· 未進場」(含額度不夠),所以這裡不再整則擋
           if (res && !res.dup && it.d === ymdOf(twNow()) && ctx && ctx.waitUntil)
-            ctx.waitUntil(pushFanout(env, { ...item, key: String(it.key || "") }).catch(() => {}));
+            ctx.waitUntil(pushFanout(env, { ...item, key: String(it.key || ""), v: res.v || "" }).catch(() => {}));
           return J(res);
         }
         // 2026-10-20 部位鍵去重(使用者:同一筆平倉發三次 → 「改」):手機帶 pos = 判別式|代碼|進場時間,同一個部位的平倉雲端只留第一則(兩支手機、服務重啟都不重複)
