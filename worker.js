@@ -1664,7 +1664,8 @@ const HANDLER = {
       } } catch (e) {}
       const body = JSON.stringify(out);
       const resp = new Response(body, { status: 200, headers: { ...CORS, "Content-Type": "application/json; charset=utf-8" } });
-      const ttl = since ? 10 : 50;    // 全天的查詢要讀幾百個鍵,邊緣快取 50 秒;增量的 10 秒(2026-10-23 15:40 原 20 秒;手機每 10 秒問一次,快取 20 秒等於白問一半。KV get 一天約 2.5 萬次 / 支手機 < 10 萬)
+      const ttl = since ? 2 : 50;   // 2026-12-04 使用者「先1,2」(加快):增量 10 → 2 秒(手機每分鐘開頭每 3 秒問、拿到就停,快取 10 秒會把新的一根擋住)
+         // 全天的查詢要讀幾百個鍵,邊緣快取 50 秒;增量的 10 秒(2026-10-23 15:40 原 20 秒;手機每 10 秒問一次,快取 20 秒等於白問一半。KV get 一天約 2.5 萬次 / 支手機 < 10 萬)
       const cached = new Response(body, { status: 200, headers: { "Content-Type": "application/json; charset=utf-8", "Cache-Control": `public, max-age=${ttl}` } });
       if (ctx && ctx.waitUntil) ctx.waitUntil(cache.put(ck, cached)); else await cache.put(ck, cached);
       return resp;
@@ -2279,7 +2280,8 @@ const HANDLER = {
           if (y && y.br) { const f = x => { const r = {}; for (const k in (x || {})) if (!since || k >= since) r[k] = x[k]; return r; };
             o.br = { ...(o.br || {}), ...f(y.br) }; o.av = { ...(o.av || {}), ...f(y.av) }; o.src = "yuanta"; o.yn = Object.keys(y.br).length; } } catch (e) {}
         body = JSON.stringify(o); } catch (e) { return J({ error: "大盤寬度讀取失敗:" + String(e && e.message || e).slice(0, 200) }, 503); }
-      const cached = new Response(body, { status: 200, headers: { "Content-Type": "application/json; charset=utf-8", "Cache-Control": "public, max-age=50" } });
+      // 2026-12-04 使用者「先1,2」(加快):增量(since)原本也快取 50 秒 → 新一分鐘的寬度最多晚 50 秒才看得到(判別式聊天「雲端寬度一直慢一分鐘」);增量改 2 秒,整天的照舊 50 秒
+      const cached = new Response(body, { status: 200, headers: { "Content-Type": "application/json; charset=utf-8", "Cache-Control": `public, max-age=${since ? 2 : 50}` } });
       if (ctx && ctx.waitUntil) ctx.waitUntil(cache.put(ck, cached)); else await cache.put(ck, cached);
       return new Response(body, { status: 200, headers: { ...CORS, "Content-Type": "application/json; charset=utf-8" } });
     }
