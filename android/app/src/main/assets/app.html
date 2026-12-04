@@ -5,6 +5,7 @@
   自己的 App 用 owner 鑰匙經 Worker 載入 judge.js;看盤版(viewer.html)沒有。交接先讀 交接說明.md。
   ★ 2026-11-03 20:01 使用者「現在所有圖完善 鎖定 不可修改」:K 線圖 / 指標二 / 乖離圖 / 壓力圖 / 漲跌圖 / 轉折圖(含價格刻度、十字線、資訊列、縮放、切換箭頭、線色)全部鎖定,使用者明確說「解鎖」或「改」才可以動;改別的功能也不可以影響到圖(交接說明.md 規矩 8)。
   變更紀錄(2026-10-29 搬家以後,只寫畫面 / 功能,規則細節寫在 Stock-logic):
+  · 2026-12-04 12:33 電腦版當沖 / 明細滑鼠滾輪捲到底第 4 張下面不再露縫:每列一樣高、分不盡的零頭補在上面標題列下緣;捲到底停在最後一列貼底;底下 6px 空白拿掉(使用者「電腦版 當沖裡 滑鼠滾輪 上下滾動 第4張卡下面有縫隙 手機沒有」)
   · 2026-12-04 12:11 中繼:同一檔好幾筆手動預掛,其中一筆取消 / 失效 / 對帳不在 / 成交完、還有別筆 → 不跳「預掛單沒了 / 已不在元大」,重發一張預掛卡(還掛著那筆的價格),監控區照樣「預掛中」、進場卡預掛價對(使用者「看看還有沒有類似的問題」)
   · 2026-12-04 12:09 中繼:同一檔有兩筆以上手動預掛,取消其中一筆、還有別的預掛 → 不發「預掛已取消」卡、不跳「預掛單沒了」,程式照舊讓位(使用者「台塑化 掛85.7 後來我掛85.8 再取消85.7 結果 監控區 預掛不見了」)
   · 2026-12-04 12:06 個股看盤畫面:元大手動部位(電腦交易程式還沒接手、當沖頁照成交回報未沖張數列的那種)也算有部位,顯示持倉和強平拖曳桿;拖到底送手動強平(中繼查元大成交接成元三再平)(使用者截圖大聯大 3702「這明明有部位 為何沒有拖曳平倉機制」);版本 202612041206。
@@ -792,7 +793,7 @@ try{ if (localStorage.getItem('mysh.rw') !== '20261130v'){ ['mysh.backfill', 'my
   }catch(_){}
 }catch(e){} })();
 </script>
-  <meta name="app-build" content="202612041213">   <!-- 網頁版本戳(年月日時分);App 用它判斷下載的網頁是不是比內建的舊 -->
+  <meta name="app-build" content="202612041238">   <!-- 網頁版本戳(年月日時分);App 用它判斷下載的網頁是不是比內建的舊 -->
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="theme-color" content="#12151C">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -1140,7 +1141,7 @@ try{ if (localStorage.getItem('mysh.rw') !== '20261130v'){ ['mysh.backfill', 'my
   #notifLog .tb .tot{display:flex;justify-content:space-between;padding:8px 2px 2px;font-size:1em}
   #notifLog .tb .sd{display:inline-block;font-size:.78em;line-height:1.15;padding:0 .12em;margin-right:.18em;border:1px solid;border-radius:3px;vertical-align:.08em}   /* 2026-10-27 11:50 使用者:「當沖裡面 股票看不出來做多還是做空」:名稱前面加「多」紅框 /「空」綠框 */
   #notifLog .tb .sd.long{color:var(--up);border-color:var(--up)} #notifLog .tb .sd.short{color:var(--down);border-color:var(--down)}
-  #notifLog.snapdt{scroll-snap-type:none}   /* 2026-11-19 同上:改停下來才對齊 */ #notifLog.snapdt .tb > *{scroll-snap-align:start}   /* 2026-10-27 11:30 明細 / 當沖捲動時一列一列停,最下面那列不會切一半 */
+  #notifLog.snapdt{scroll-snap-type:none;padding-bottom:0}   /* 2026-12-04 12:33 當沖 / 明細捲到底不留底下 6px 空白(電腦滾輪捲到底會露縫) */ #notifLog.snapdt{scroll-snap-type:none}   /* 2026-11-19 同上:改停下來才對齊 */ #notifLog.snapdt .tb > *{scroll-snap-align:start}   /* 2026-10-27 11:30 明細 / 當沖捲動時一列一列停,最下面那列不會切一半 */
   #notifLog .tb .r.late{background:rgba(255,59,59,.18);border-radius:6px} #notifLog .tb .late-note{color:#FF3B3B;font-size:.75em;font-weight:600;padding:4px 2px;white-space:normal}
   .tool.rs{position:relative;overflow:visible}
   .tool.rs .mdot{display:none;position:absolute;top:-5px;right:-5px;width:12px;height:12px;border-radius:50%;box-shadow:0 0 4px rgba(0,0,0,.7)}
@@ -2765,7 +2766,9 @@ window.fmShow = fmShow;
       if (dn) tgt = R.find(x => x.getBoundingClientRect().top > top0 + 2);
       else for (const x of R) if (x.getBoundingClientRect().top < top0 - 2) tgt = x;
       if (!tgt) return;
-      sc.scrollTop += tgt.getBoundingClientRect().top - top0;
+      let ny = sc.scrollTop + tgt.getBoundingClientRect().top - top0;
+      { const last = R[R.length - 1], visB = sc.getBoundingClientRect().top + sc.clientTop + sc.clientHeight, endY = sc.scrollTop + last.getBoundingClientRect().bottom - visB; if (dn && endY >= 0) ny = Math.min(ny, Math.max(sc.scrollTop, Math.round(endY))); }   /* 2026-12-04 12:33 使用者「電腦版 當沖裡 滑鼠滾輪 … 第4張卡下面有縫隙」:往下捲到底時停在最後一列剛好貼底(不再捲進底下的空白) */
+      sc.scrollTop = ny;
     }catch(e){}
   }, {passive: false, capture: true});
 })();
@@ -9576,15 +9579,19 @@ window.bgTick = bgTick; window.BG = BG;
       //   每筆 / 日期分隔 / 合計各佔 1 列高,一列一列停(scroll-snap),第 4 筆以後要往上滑才看得到;前幾天重複的欄名列藏起來(上面釘住的那列共用)
       const fitLines = sel => { try{ const tb = box.querySelector(sel), hd = box.querySelector('.hd'); if (!tb) return;
           box.style.bottom = '1px'; const H0 = box.clientHeight; if (!H0) return;   // 2026-12-04 10:56 使用者「第4張卡片 下面有縫」(電腦版當沖):底邊從 3px 改 1px 起算
-          const hh = hd ? hd.offsetHeight : 0; tb.style.paddingTop = tb.style.paddingBottom = '0';
+          if (hd && hd.dataset.remPad != null){ hd.style.paddingBottom = hd.dataset.remPad; delete hd.dataset.remPad; }   // 上一次補給標題列的零頭先拿掉再量
+          let hh = hd ? hd.offsetHeight : 0; tb.style.paddingTop = tb.style.paddingBottom = '0';
           const hs = [...tb.querySelectorAll(':scope > .r.h')], h1 = hs[0];
           hs.slice(1).forEach(x => x.style.display = 'none');
           if (h1){ h1.style.position = 'sticky'; h1.style.top = hh + 'px'; h1.style.zIndex = '2'; h1.style.background = 'var(--panel)'; h1.style.boxShadow = '0 -16px 0 var(--panel)';   // 2026-10-27 14:25 原本整片往上搬 hh+4(蓋到標題、縫反而沒蓋到)→ 只往上補 16px 蓋住標題和欄名中間的縫(標題列 z 3 在上面,不會被蓋)
             try{ if (window.ResizeObserver && hd && !hd.__ro){ hd.__ro = new ResizeObserver(() => { try{ const t = box.querySelector('.tb > .r.h'); if (t) t.style.top = hd.offsetHeight + 'px'; }catch(e){} }); hd.__ro.observe(hd, {box: 'border-box'}); } }catch(e){} }   // 標題列高度之後有變(字型載入 / 縮字)欄名列跟著貼齊   // 2026-10-27 14:10 使用者:「第一列明顯背後有文字殘影」:標題列和欄名列中間的縫會露出捲上去的列 → 欄名列往上用底色蓋滿到頂
           const ch = h1 ? h1.offsetHeight : 0, avail = H0 - hh - ch;
           const H = Math.floor(avail / 4); if (H < 20) return;   // 2026-11-19 02:01 使用者「通知欄 三筆改四筆」→「改 不要切到」
-          let rem = Math.max(0, Math.min(3, avail - H * 4));   // 2026-12-04 分不盡的 1~3px 不再留在底下當縫,分給前幾列(每列多 1px,看不出來)
-          for (const x of tb.children){ if (x.classList.contains('h')) continue; const hx = H + (rem > 0 && x.offsetParent !== null ? (rem--, 1) : 0);
+          /* 2026-12-04 12:33 使用者「電腦版 當沖裡 滑鼠滾輪 上下滾動 第4張卡下面有縫隙 手機沒有」:零頭分給前幾列,捲到下面時最後 4 列加起來就少那幾 px → 下面露縫;
+             改成每列一樣高,零頭補在上面標題列的下緣(標題列多 1~3px),捲到哪裡 4 列都剛好填滿 */
+          const rem = Math.max(0, avail - H * 4);
+          if (hd && rem > 0){ hd.dataset.remPad = hd.style.paddingBottom || ''; hd.style.paddingBottom = (parseFloat(getComputedStyle(hd).paddingBottom) || 0) + rem + 'px'; hh += rem; if (h1) h1.style.top = hh + 'px'; }
+          for (const x of tb.children){ if (x.classList.contains('h')) continue; const hx = H;
             x.style.boxSizing = 'border-box'; x.style.height = hx + 'px'; x.style.minHeight = hx + 'px'; x.style.marginTop = x.style.marginBottom = '0'; x.style.paddingTop = x.style.paddingBottom = '0'; x.style.overflow = 'hidden';
             if (!x.classList.contains('r')){ x.style.display = 'flex'; x.style.alignItems = 'center'; }
             if (x.classList.contains('dsep')) x.style.fontSize = Math.min(34, Math.floor(H * 0.5)) + 'px'; }
