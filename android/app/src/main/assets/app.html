@@ -5,6 +5,7 @@
   自己的 App 用 owner 鑰匙經 Worker 載入 judge.js;看盤版(viewer.html)沒有。交接先讀 交接說明.md。
   ★ 2026-11-03 20:01 使用者「現在所有圖完善 鎖定 不可修改」:K 線圖 / 指標二 / 乖離圖 / 壓力圖 / 漲跌圖 / 轉折圖(含價格刻度、十字線、資訊列、縮放、切換箭頭、線色)全部鎖定,使用者明確說「解鎖」或「改」才可以動;改別的功能也不可以影響到圖(交接說明.md 規矩 8)。
   變更紀錄(2026-10-29 搬家以後,只寫畫面 / 功能,規則細節寫在 Stock-logic):
+  · 2026-12-05 02:23 大盤分頁箭頭:寬度只有 13:25 以後(收盤撮合沒新寬度)相同才往前找;盤中和上一筆相同 → 白 ○;台指期 / 大盤平盤也用白 ○(使用者「只有13.25跟13.30這二個 其他盤中 相同 用白 圓圈 大盤跟台指期 也一樣」)
   · 2026-12-05 02:21 大盤分頁寬度箭頭:前一筆一樣就再往前找到不一樣的那筆來比(使用者「相同 就沿用更前面一根」)
   · 2026-12-05 02:20 大盤分頁寬度箭頭:和寬度資料的前一筆比(收盤後十字線停 13:30、寬度最後一筆在 13:25,原本比到同一筆 → 沒箭頭)(使用者「寬度 沒有箭頭」)
   · 2026-12-05 02:12 大盤分頁標題:台指期白字、大盤黃字(線也改黃),漲跌幅前 ▲ 紅 / ▼ 綠 / 平白;寬度藍字 + 箭頭(和上一分鐘比)(使用者「台指期 白色 漲跌(紅白綠)+箭頭 大盤 黃色 … 寬度 藍色+箭頭」→「改」)
@@ -814,7 +815,7 @@ try{ if (localStorage.getItem('mysh.rw') !== '20261130v'){ ['mysh.backfill', 'my
   }catch(_){}
 }catch(e){} })();
 </script>
-  <meta name="app-build" content="202612050222">   <!-- 網頁版本戳(年月日時分);App 用它判斷下載的網頁是不是比內建的舊 -->
+  <meta name="app-build" content="202612050223">   <!-- 網頁版本戳(年月日時分);App 用它判斷下載的網頁是不是比內建的舊 -->
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="theme-color" content="#12151C">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -5080,11 +5081,11 @@ function mkcDraw(){ try{
       const fpr = vf != null && MKC.fy0 ? (vf / MKC.fy0 - 1) * 100 : null, fps = fpr == null ? '' : `${fpr > 0 ? '+' : ''}${fpr.toFixed(2)}%`;
       const A = `<tspan fill="#FF3B3B">大盤指數 ${fx_(vi)}</tspan>${pcs ? ` <tspan fill="${pcc}">${pcs}</tspan>` : ''}`, Bf = `<tspan fill="#FFFFFF">台指期 ${fx_(vf)}${fps ? ' ' + fps : ''}</tspan>`;
       /* 2026-12-05 02:12 使用者「台指期 白色 漲跌(紅白綠)+箭頭 大盤 黃色 漲跌也是(紅白綠)+箭头 寬度 藍色+箭頭」→「改」(大盤分頁):數字前 ▲ 紅 / ▼ 綠 / 平白,不帶正負號 */
-      const arw = v => v == null ? '' : v > 0 ? `<tspan fill="#FF3B3B">▲${Math.abs(v).toFixed(2)}%</tspan>` : v < 0 ? `<tspan fill="#1DD75B">▼${Math.abs(v).toFixed(2)}%</tspan>` : `<tspan fill="#E6EAF2">0.00%</tspan>`;
+      const arw = v => v == null ? '' : v > 0 ? `<tspan fill="#FF3B3B">▲${Math.abs(v).toFixed(2)}%</tspan>` : v < 0 ? `<tspan fill="#1DD75B">▼${Math.abs(v).toFixed(2)}%</tspan>` : `<tspan fill="#E6EAF2">○0.00%</tspan>`;   /* 02:23 「大盤跟台指期 也一樣」:平盤 → 白 ○ */
       const A2 = `<tspan fill="#FFD54F">大盤 ${fx_(vi)}</tspan> ${arw(pr)}`, B2_ = `<tspan fill="#FFFFFF">台指期 ${fx_(vf)}</tspan> ${arw(fpr)}`;
       const plain = MKC.emb ? `大盤 ${fx_(vi)} ▲${pcs}　台指期 ${fx_(vf)} ▲${fps}` : `大盤指數 ${fx_(vi)} ${pcs}　台指期 ${fx_(vf)} ${fps}`, wd = tw_(plain) * 1.08, aw = W - 12 - (MKC.emb ? 92 : 0), fs = wd > aw ? Math.max(10, Math.floor(16 * aw / wd)) : 16;   /* 2026-11-26 粗體比量的寬 ~8%:標題最後的 % 不再被切 */
       ttl = MKC.emb ? `<text x="6" y="19" font-size="${fs}" font-weight="700">${B2_ + '　' + A2}</text>` : `<text x="6" y="19" font-size="${fs}" font-weight="700">${fUp ? Bf + '　' + A : A + '　' + Bf}</text>`;
-      if (MKC.emb){ const bk_ = (() => { let k = -1; for (let j = 0; j < BR.length && BR[j][0] <= i; j++) k = j; return k; })(), vbp = (() => { for (let j = bk_ - 1; j >= 0; j--) if (vb != null && Math.abs(BR[j][1] - vb) >= 1e-9) return BR[j][1]; return null; })(),   /* 02:21 使用者「相同 就沿用更前面一根」:和前一筆一樣就再往前找到不一樣的那筆 */   /* 2026-12-05 02:20 使用者「寬度 沒有箭頭」:收盤前寬度停在 13:25,十字線在 13:30 時「上一分鐘」跟這分鐘是同一筆 → 改成和寬度資料的前一筆比 */ ba = vb == null || vbp == null || Math.abs(vb - vbp) < 1e-9 ? '' : vb > vbp ? '<tspan fill="#FF3B3B"> ▲</tspan>' : '<tspan fill="#1DD75B"> ▼</tspan>';   /* 寬度箭頭:和上一分鐘比(同監控區標題) */
+      if (MKC.emb){ const bk_ = (() => { let k = -1; for (let j = 0; j < BR.length && BR[j][0] <= i; j++) k = j; return k; })(), vbp = (() => { if (bk_ < 1) return null; if (BR[bk_][0] < 265 && i < 265) return BR[bk_ - 1][1]; for (let j = bk_ - 1; j >= 0; j--) if (vb != null && Math.abs(BR[j][1] - vb) >= 1e-9) return BR[j][1]; return BR[bk_ - 1][1]; })(),   /* 02:23 使用者「只有13.25跟13.30這二個 其他盤中 相同 用白 圓圈」:13:25 以後(收盤撮合沒新寬度)相同才往前找;盤中和上一筆相同 → 白 ○ */   /* 2026-12-05 02:20 使用者「寬度 沒有箭頭」:收盤前寬度停在 13:25,十字線在 13:30 時「上一分鐘」跟這分鐘是同一筆 → 改成和寬度資料的前一筆比 */ ba = vb == null || vbp == null ? '' : Math.abs(vb - vbp) < 1e-9 ? '<tspan fill="#E6EAF2"> ○</tspan>' : vb > vbp ? '<tspan fill="#FF3B3B"> ▲</tspan>' : '<tspan fill="#1DD75B"> ▼</tspan>';   /* 寬度箭頭:和上一分鐘比(同監控區標題) */
         ttl += `<text x="${W - 4}" y="19" font-size="${Math.min(15, fs)}" font-weight="700" fill="#5AB8FF" text-anchor="end">寬度 ${vb != null ? (Math.floor(vb * 10 + 1e-6) / 10).toFixed(1) + '%' : '—'}${ba}</text>`; } }   /* 2026-12-05 使用者「寬度可以不用畫 只要在台指期大盤那一列最右邊顯示數字就好」 */
     /* 2026-11-23 11:43 使用者「大盤寬度 也這樣改」:下格的寬度小框也拿掉,十字線那分鐘的寬度寫在下格標題列 */
     bttl = `<text x="6" y="${T2 - 6}" font-size="16" font-weight="700" fill="#FFD54F">寬度(上漲家數 %) ${vb != null ? (Math.floor(vb * 10 + 1e-6) / 10).toFixed(1) + '%' : '—'}</text>`;
