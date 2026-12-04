@@ -3915,7 +3915,7 @@ const wCnt = makeWheel('wCnt', buildVals(CFG.cnt  && CFG.cnt.range),
                        startVal('cnt', 49), cfgGuard('cnt', onFeeChange), {loop: true});   // 2026-10-18 使用者:最多 99,99/89/…/19 循環
 /* 2026-12-04 使用者「原位置 改成 進場檔數 目前是7」「這就是同時進場上限 區間是4-30 中繼必須也要讀取這個設定」:鐵律 ⑩ 同時進場上限滾輪 4~30 檔(預設 7);
    主導機存雲端 cap=set 的 set.pos,電腦中繼每分鐘讀 → trader.max_pos(只管程式真單;虛擬不套 ⑩) */
-const wPos = makeWheel('wPos', Array.from({length: 27}, (_, i) => String(30 - i))   /* 使用者「上滑 減 下滑 加」:由上往下 30→4,手指往上滑換到下面那格(變小) */, String(Math.min(30, Math.max(4, parseInt(startVal('pos', '7')) || 7))), cfgGuard('pos', onFeeChange));
+const wPos = makeWheel('wPos', Array.from({length: 27}, (_, i) => String(4 + i))   /* 2026-12-04 15:55 使用者「進場檔數 調整似乎顛倒了」:改成和其他滾輪一樣由上往下 4→30(原 30→4) */, String(Math.min(30, Math.max(4, parseInt(startVal('pos', '7')) || 7))), cfgGuard('pos', onFeeChange));
 function capFund(){ const v = parseFloat((wCap && wCap.value) || '') * 10000; return v > 0 ? v : 250000; }   // 2026-11-08 20:22 維持 25 萬;2026-11-07 初始 35 → 25 萬   // (判別式相關說明已移到私人庫)
 const wCap = makeWheel('wCap', buildVals(CFG.cap  && CFG.cap.range),
                        startVal('cap', '25萬'), cfgGuard('cap', onCapChange));
