@@ -5,6 +5,7 @@
   自己的 App 用 owner 鑰匙經 Worker 載入 judge.js;看盤版(viewer.html)沒有。交接先讀 交接說明.md。
   ★ 2026-11-03 20:01 使用者「現在所有圖完善 鎖定 不可修改」:K 線圖 / 指標二 / 乖離圖 / 壓力圖 / 漲跌圖 / 轉折圖(含價格刻度、十字線、資訊列、縮放、切換箭頭、線色)全部鎖定,使用者明確說「解鎖」或「改」才可以動;改別的功能也不可以影響到圖(交接說明.md 規矩 8)。
   變更紀錄(2026-10-29 搬家以後,只寫畫面 / 功能,規則細節寫在 Stock-logic):
+  · 2026-12-04 17:45 省 Cloudflare DO 額度(使用者「做」):① 推播叫醒才讀通知時帶版本,雲端同一版本只讀一次 Hub(多支手機 / 背景服務共用);② 上一分鐘的雲端 K / 元大 K / 寬度都拿到、這分鐘過 20 秒 → 這分鐘不再問,下一分鐘再問;③ 大盤指數 K 雲端快取 8 秒
   · 2026-12-04 17:37 大盤線圖十字線放手停在原地,不再跳回最新;縮放 / 平移 / 關掉再打開才回最新(使用者「這十字虛線 怎麼放手 就彈回去最新」)
   · 2026-12-04 16:48 下排按鍵切換加快:當沖 / 明細切走時把畫好的內容收起來,切回來內容沒變就直接放回(不重建、不重量字級);當沖長按沒開成選單 / 被系統取消時,不再吃掉下一次點擊(判別式聊天交接「切到明細再按當沖似乎沒作動」)
   · 2026-12-04 16:17 按鍵「噠」聲再降到原本的 10%(使用者「噠 聲音太大 改剩現在聲量的10%即可」)
@@ -801,7 +802,7 @@ try{ if (localStorage.getItem('mysh.rw') !== '20261130v'){ ['mysh.backfill', 'my
   }catch(_){}
 }catch(e){} })();
 </script>
-  <meta name="app-build" content="202612041737">   <!-- 網頁版本戳(年月日時分);App 用它判斷下載的網頁是不是比內建的舊 -->
+  <meta name="app-build" content="202612041745">   <!-- 網頁版本戳(年月日時分);App 用它判斷下載的網頁是不是比內建的舊 -->
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="theme-color" content="#12151C">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -4689,7 +4690,10 @@ async function loadCloudBars(){
   if (YH.cloudSnapEarly && inSession()){ const n = new Date(Date.now() + 8 * 3600000), sec = n.getUTCSeconds(), mk = n.toISOString().slice(0, 16);
     if (sec >= 1 && sec < 12 && CLOUD_BARS.snapMin !== mk){ CLOUD_BARS.snapMin = mk;
       fetch(`${BASE.liveUrl.replace(/\/$/, '')}/?bars=snap&_=${Date.now()}`, {cache: 'no-store'}).then(r => r.json()).then(x => { CLOUD_BARS.snap = (x && (x.msg || x.error)) || ''; CLOUD_BARS.at = 0; }).catch(() => {}); } }
-  if (CLOUD_BARS.busy || Date.now() - CLOUD_BARS.at < (YH.cloudPollMs || 20000)) return CLOUD_BARS.ok;   // 2026-10-23 15:10 55 秒 → 20 秒(使用者:「能夠盡量加快訊息發放的速度嗎」)
+  if (CLOUD_BARS.busy || Date.now() - CLOUD_BARS.at < (YH.cloudPollMs || 20000)) return CLOUD_BARS.ok;
+  /* 2026-12-04 使用者「做」(DO 推估月底 181%,bars / ybars / breadth 一天各 2,500~3,600 次):這一分鐘過了 20 秒、上一分鐘的雲端 K / 元大 K / 寬度都已經拿到 → 這分鐘不會再有新的完整 K,
+     等下一分鐘再問(原本每 20 秒問一次,一分鐘 3 次裡 2 次白問)。任何一份還沒到就照舊問 */
+  { const n_ = new Date(Date.now() + 8 * 3600000), mk_ = n_.toISOString().slice(0, 16); if (CLOUD_BARS.fresh === mk_) return CLOUD_BARS.ok; }   // 2026-10-23 15:10 55 秒 → 20 秒(使用者:「能夠盡量加快訊息發放的速度嗎」)
   CLOUD_BARS.busy = true;
   try{
     const u = `${BASE.liveUrl.replace(/\/$/, '')}/?bars=${d}${CLOUD_BARS.last ? '&since=' + CLOUD_BARS.last : ''}&_=${Date.now()}`;
@@ -4711,6 +4715,9 @@ async function loadCloudBars(){
     await loadBreadth(d);
     if (j.n > 0) { CLOUD_BARS.ok = true; CLOUD_BARS.n = j.n; }
     CLOUD_BARS.err = '';
+    try{ const n_ = new Date(Date.now() + 8 * 3600000), sec_ = n_.getUTCSeconds(), m_ = n_.getUTCHours() * 60 + n_.getUTCMinutes() - 1, pv = String(Math.floor(m_ / 60)).padStart(2, '0') + ':' + String(m_ % 60).padStart(2, '0');
+      const yOk = !YBARS.n || (YBARS.last || '') >= pv, bOk = BREADTH.d === d && BREADTH.arr.length && new Date((BREADTH.arr[BREADTH.arr.length - 1][0] + 8 * 3600) * 1000).toISOString().slice(11, 16) >= pv;
+      CLOUD_BARS.fresh = (inSession() && sec_ >= 20 && (CLOUD_BARS.last || '') >= pv && yOk && bOk) ? n_.toISOString().slice(0, 16) : ''; }catch(e){ CLOUD_BARS.fresh = ''; }
     // 補救:盤中雲端最後一根落後現在 2 分鐘以上(Cron 沒跑)→ 叫 Worker 現在就存一個快照,下一輪就有了;手機每 55 秒問一次,等於自己當排程
     if (inSession()){ const n = new Date(Date.now() + 8 * 3600000), nowHm = n.getUTCHours() * 60 + n.getUTCMinutes();
       const lastHm = CLOUD_BARS.last ? (+CLOUD_BARS.last.slice(0, 2)) * 60 + (+CLOUD_BARS.last.slice(3, 5)) : -1;
@@ -8892,7 +8899,7 @@ function wsEnsure(){
     const ws = new WebSocket(BASE.liveUrl.replace(/\/$/, '').replace(/^http/, 'ws') + '/?ws=log&k=' + encodeURIComponent(appKey.get()) + '&dv=' + appDev);
     WSN.ws = ws; let pg = null;
     ws.onopen = () => { WSN.ok = true; WSN.fail = 0; WSN.rx = Date.now(); pg = setInterval(() => { try{ ws.send('ping'); }catch(e){} }, 30000); };
-    ws.onmessage = ev => { WSN.rx = Date.now(); try{ if (ev.data === 'pong') return; const j = JSON.parse(ev.data); if (j && j.v && j.v !== WSN.v){ WSN.v = j.v; cloudNotifyNew(true); } }catch(e){} };
+    ws.onmessage = ev => { WSN.rx = Date.now(); try{ if (ev.data === 'pong') return; const j = JSON.parse(ev.data); if (j && j.v && j.v !== WSN.v){ WSN.v = j.v; cloudNotifyNew(true, j.v); } }catch(e){} };
     ws.onclose = ws.onerror = () => { clearInterval(pg); if (WSN.ws === ws){ WSN.ws = null; if (!WSN.ok) WSN.fail++; WSN.ok = false; } };
   }catch(e){}
 }
@@ -8908,12 +8915,12 @@ const NQ = {q: [], busy: false};
 function notifQ(fn){ NQ.q.push(fn); if (NQ.busy) return; NQ.busy = true;
   const pump = () => { const f = NQ.q.shift(); if (!f){ NQ.busy = false; return; } try{ f(); }catch(e){} setTimeout(pump, 1100); }; pump(); }
 window.notifQ = notifQ;
-async function cloudNotifyNew(force){
+async function cloudNotifyNew(force, wv){
   try{
     const now = Date.now(), sec_ = new Date(now).getSeconds(); const wsLive = WSN.ok && Date.now() - (WSN.rx || 0) < 75000; if (!force && now - (BG.vAt || 0) < (wsLive ? 60000 : 5000)) return 'ok ' + (BG.vN || 0);   /* 2026-12-04 使用者「再找找有沒有其他吃額度的怪物」(12/03 log=get 1.7 萬次):推播連著(75 秒內有收到東西)→ 推播一到馬上讀,另外每 60 秒保險問一次(原 15 / 30 秒);推播斷了 → 每 5 秒(原每分鐘前 25 秒每 0.9 秒、其他 3 秒,一分鐘約 39 次;11/12 使用者「5秒」當時只改了註解) */   /* 2026-11-12 21:00 使用者「都改」(Cloudflare 1):推送連著(WSN.ok)= 有新通知雲端會推過來叫我讀,這裡只剩保險 15 秒(看盤版 30 秒)讀一次;推送斷了才照舊輪詢 */   /* 2026-11-12 20:36 使用者「先把 永久會員 加快 這最重要」(已升級 Workers Paid):永久版每分鐘前 25 秒(電腦換分鐘第 2 秒開算、訊號都在這段出來)每 1 秒讀一次,其他時間 3 秒;一台約 1 萬次 / 天;看盤版照舊 15 秒 */   /* 2026-11-11 23:21 使用者「幫忙 加速 程式 程式通知」:每分鐘前 25 秒(電腦換分鐘第 2 秒開算、訊號都在這段出來)每 1.5 秒讀一次,其他時間照舊 5 秒 */   // 2026-11-07 使用者「看看還有什麼會拖慢速度的 再檢查」:自己的 App(永久版)讀電腦通知 15 → 5 秒(看盤版維持 15 秒,省 Worker 請求)
     BG.vAt = now;   /* 2026-11-12 15:33 使用者「5秒」→「改」:雲端一天 10 萬次請求額度用完(主因是 11/11 23:21 起每分鐘前 25 秒每 1.5 秒問一次)→ 一律每 5 秒問一次(sec_ 不再用) */
     const d = new Date(now + 8 * 3600000).toISOString().slice(0, 10);
-    const r = await fetch(cloudLogUrl() + 'get&d=' + d + '&_=' + now, {cache: 'no-store', signal: AbortSignal.timeout(9000)});
+    const r = await fetch(cloudLogUrl() + 'get&d=' + d + (wv ? '&v=' + encodeURIComponent(wv) : '') + '&_=' + now, {cache: 'no-store', signal: AbortSignal.timeout(9000)});   /* 2026-12-04 使用者「做」(DO 額度):推播叫醒的才帶版本 v → 雲端同一版本只讀 Hub 一次(多支手機 / 背景服務共用);保險輪詢不帶,照舊讀最新 */
     if (!r.ok) return 'http ' + r.status;
     const freeRes = r.headers && r.headers.get('X-Free-Stage') === 'results';   // 2026-11-01 免費第 8~30 天:只列結果,不跳通知
     const arr = await r.json(); if (!Array.isArray(arr)) return 'bad';

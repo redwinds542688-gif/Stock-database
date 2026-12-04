@@ -1328,10 +1328,15 @@ const HANDLER = {
         await hubOf(env).kvPut("ixy:" + dd, old); return J({ ok: true, n: Object.keys(old).length });
       }
       if (!/^\d{4}-\d\d-\d\d$/.test(d)) return J({ error: "日期格式 YYYY-MM-DD" }, 400);
+      // 2026-12-04 使用者「做」(DO 推估月底 181%):一次要讀 Hub 兩次 → 整份回應放邊緣快取 8 秒(公開資料,每分鐘才多一根;手機 / 背景服務同時問只讀一次)
+      const ick = new Request(`https://twse-proxy.internal/__ixbars/${d}`), icc = caches.default;
+      try { const hit = await icc.match(ick); if (hit) return new Response(hit.body, { status: 200, headers: { ...CORS, "Content-Type": "application/json; charset=utf-8" } }); } catch (e) {}
       const m0 = (env.HUB ? await hubOf(env).kvGet("ixbars:" + d) : null) || {}, y = await ixyGet(env, d), yk = Object.keys(y);   // 2026-11-28 #28 ② 元大蓋過證交所
-      if (!yk.length) return J({ d, m: m0 });
-      const m = { ...m0 }; for (const k of yk) m[k] = y[k][3];
-      return J({ d, m: Object.fromEntries(Object.keys(m).sort().map(k => [k, m[k]])), src: "yuanta", yn: yk.length });
+      let ob;
+      if (!yk.length) ob = { d, m: m0 };
+      else { const m = { ...m0 }; for (const k of yk) m[k] = y[k][3]; ob = { d, m: Object.fromEntries(Object.keys(m).sort().map(k => [k, m[k]])), src: "yuanta", yn: yk.length }; }
+      try { const pr = icc.put(ick, new Response(JSON.stringify(ob), { headers: { "Content-Type": "application/json; charset=utf-8", "Cache-Control": "public, max-age=8" } })); if (ctx && ctx.waitUntil) ctx.waitUntil(pr); else await pr; } catch (e) {}
+      return J(ob);
     }
     if (url.searchParams.get("taifex")) {   // 2026-11-13 20:00 使用者「台指期 略有參考價值 如何取得」:期交所「前 30 個交易日期貨每筆成交」zip 原封轉送(GitHub 機器直接連可能被擋時用)
       const d = String(url.searchParams.get("taifex")).replace(/-/g, "_").slice(0, 10);
@@ -2436,7 +2441,19 @@ const HANDLER = {
         };
         const scrub = a => freeStage === "results" ? closedOnly(scrub0(a)) : scrub0(a);
         const JL = a => freeStage || freeDay ? new Response(JSON.stringify(a), { headers: { ...CORS, "Content-Type": "application/json; charset=utf-8", ...(freeStage ? { "X-Free-Stage": freeStage } : {}), "X-Free-Day": String(freeDay) } }) : J(a);
-        if (d >= DO_SINCE && env.HUB) return JL(scrub(await hubOf(env).logGet(d)));   // 手機每分鐘、自動交易每 3 秒:讀 Hub,不 list
+        // 2026-12-04 使用者「做」(DO 推估月底 181%):App 收到推播(WebSocket 帶版本 v)才帶 &v= 來讀 → 同一個版本的內容放邊緣快取 2 分鐘,
+        //   同一則推播叫醒的每支手機 / 背景服務只讀 Hub 一次(版本只會往前,快取裡的一定 ≥ 那個版本;身分過濾照舊在後面做)。沒帶 v(保險輪詢 / 中繼 / 引擎)照舊直接讀 Hub
+        if (d >= DO_SINCE && env.HUB) {
+          const vq = url.searchParams.get("v") || "";
+          if (/^[a-z0-9]{1,12}:\d{1,9}$/.test(vq)) {
+            const lck = new Request(`https://twse-proxy.internal/__logv/${d}/${encodeURIComponent(vq)}`), lc = caches.default;
+            try { const hit = await lc.match(lck); if (hit) return JL(scrub(await hit.json())); } catch (e) {}
+            const arr = await hubOf(env).logGet(d);
+            try { const pr = lc.put(lck, new Response(JSON.stringify(arr), { headers: { "Content-Type": "application/json; charset=utf-8", "Cache-Control": "public, max-age=120" } })); if (ctx && ctx.waitUntil) ctx.waitUntil(pr); else await pr; } catch (e) {}
+            return JL(scrub(arr));
+          }
+          return JL(scrub(await hubOf(env).logGet(d)));   // 手機每分鐘、自動交易每 3 秒:讀 Hub,不 list
+        }   // 手機每分鐘、自動交易每 3 秒:讀 Hub,不 list
         // 2026-10-27 21:45 DO_SINCE 以前的日子:先看 Hub 有沒有搬過來,有就直接回(不 list);沒有才 list KV 一次、搬進 Hub(10/27 KV 一天 1,000 次 list 被用完過)
         if (env.HUB) { const h = await hubOf(env).logGet(d); if (h && h.length) return JL(scrub(h)); }
         const out = [], rows = []; let cursor;
