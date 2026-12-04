@@ -40,16 +40,16 @@
 "lots": 93181
 },
 {
+"code": "1303",
+"name": "南亞",
+"market": "twse",
+"lots": 78298
+},
+{
 "code": "1815",
 "name": "富喬",
 "market": "tpex",
 "lots": 77761
-},
-{
-"code": "1303",
-"name": "南亞",
-"market": "twse",
-"lots": 77363
 },
 {
 "code": "2344",
@@ -133,7 +133,7 @@
 "code": "2618",
 "name": "長榮航",
 "market": "twse",
-"lots": 26686
+"lots": 29088
 },
 {
 "code": "2471",
@@ -175,7 +175,7 @@
 "code": "2610",
 "name": "華航",
 "market": "twse",
-"lots": 21880
+"lots": 21882
 },
 {
 "code": "3704",
@@ -412,16 +412,16 @@
 "lots": 11538
 },
 {
+"code": "5347",
+"name": "世界",
+"market": "tpex",
+"lots": 11473
+},
+{
 "code": "5490",
 "name": "同亨",
 "market": "tpex",
 "lots": 11100
-},
-{
-"code": "5347",
-"name": "世界",
-"market": "tpex",
-"lots": 10926
 },
 {
 "code": "3006",
@@ -448,16 +448,16 @@
 "lots": 10479
 },
 {
+"code": "6505",
+"name": "台塑化",
+"market": "twse",
+"lots": 10387
+},
+{
 "code": "2465",
 "name": "麗臺",
 "market": "twse",
 "lots": 10385
-},
-{
-"code": "6505",
-"name": "台塑化",
-"market": "twse",
-"lots": 10315
 },
 {
 "code": "3714",
