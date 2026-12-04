@@ -1683,7 +1683,12 @@ const HANDLER = {
         await hubOf(env).kvPut("fbars:" + d, { code: String(b.code || "").slice(0, 20), bars: rows }); return J({ ok: true, n: rows.length });
       }
       if (!/^\d{4}-\d\d-\d\d$/.test(fb)) return J({ error: "日期格式 YYYY-MM-DD" }, 400);
-      return J({ d: fb, ...((await hubOf(env).kvGet("fbars:" + fb)) || { bars: [] }) });
+      // 2026-12-04 使用者「額度能安全」:台指期 1 分 K 讀取放邊緣快取 8 秒(公開資料,每分鐘才多一根;手機 / 背景服務同時問只讀一次 Hub)
+      const fck = new Request(`https://twse-proxy.internal/__fbars/${fb}`), fcc = caches.default;
+      try { const hit = await fcc.match(fck); if (hit) return new Response(hit.body, { status: 200, headers: { ...CORS, "Content-Type": "application/json; charset=utf-8" } }); } catch (e) {}
+      const fo = { d: fb, ...((await hubOf(env).kvGet("fbars:" + fb)) || { bars: [] }) };
+      try { const pr = fcc.put(fck, new Response(JSON.stringify(fo), { headers: { "Content-Type": "application/json; charset=utf-8", "Cache-Control": "public, max-age=8" } })); if (ctx && ctx.waitUntil) ctx.waitUntil(pr); else await pr; } catch (e) {}
+      return J(fo);
     }
     // ── 2026-11-28 使用者「回測要的資料趁早準備」:每檔每分鐘內外盤量(中繼把逐筆 InOutFlag 彙整後推,40 檔一包)
     //   POST ?iobars=push {d, part, n, bars:{代號:[[HH:MM,量0,量1,量2,量3,筆數],…]}}(要金鑰);GET ?iobars=日期(合併各包);GET ?iobars=days(有哪些日子)
