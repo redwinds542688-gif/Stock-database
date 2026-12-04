@@ -5,6 +5,7 @@
   自己的 App 用 owner 鑰匙經 Worker 載入 judge.js;看盤版(viewer.html)沒有。交接先讀 交接說明.md。
   ★ 2026-11-03 20:01 使用者「現在所有圖完善 鎖定 不可修改」:K 線圖 / 指標二 / 乖離圖 / 壓力圖 / 漲跌圖 / 轉折圖(含價格刻度、十字線、資訊列、縮放、切換箭頭、線色)全部鎖定,使用者明確說「解鎖」或「改」才可以動;改別的功能也不可以影響到圖(交接說明.md 規矩 8)。
   變更紀錄(2026-10-29 搬家以後,只寫畫面 / 功能,規則細節寫在 Stock-logic):
+  · 2026-12-04 13:10 當沖卡標籤改正方形單字「預」/「加」(使用者「正方形 預掛改“預” 加碼改 “加”」)
   · 2026-12-04 13:06 當沖卡「預掛 / 加碼」標籤靠格子左邊,名稱照舊靠右(使用者「預掛..這類 靠左顯示」)
   · 2026-12-04 13:03 當沖卡名稱前面顯示「預掛」(藍)/「加碼」(黃):有平倉預掛 / 預掛新進場 → 預掛,同方向加碼預掛 → 加碼(和監控區指針旁的 預 / 加 同一個判斷)(使用者「當沖裡 我有預掛看不到 在股票最前面那裡顯示預掛或者加碼」)
   · 2026-12-04 12:45 按鍵「噠」聲小聲一點(約一半音量)(使用者「噠 可以小聲一點嗎」)
@@ -797,7 +798,7 @@ try{ if (localStorage.getItem('mysh.rw') !== '20261130v'){ ['mysh.backfill', 'my
   }catch(_){}
 }catch(e){} })();
 </script>
-  <meta name="app-build" content="202612041307">   <!-- 網頁版本戳(年月日時分);App 用它判斷下載的網頁是不是比內建的舊 -->
+  <meta name="app-build" content="202612041311">   <!-- 網頁版本戳(年月日時分);App 用它判斷下載的網頁是不是比內建的舊 -->
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="theme-color" content="#12151C">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -1131,7 +1132,7 @@ try{ if (localStorage.getItem('mysh.rw') !== '20261130v'){ ['mysh.backfill', 'my
   #notifLog .tb .r.p2 .n{text-align:right;color:#E6EAF2}
   #notifLog .tb .r.p2 .pl{text-align:right}
   /* 2026-12-04 12:37 使用者「當沖裡 股票名稱 右邊上下對齊 股票代碼在股票下面 現價位置顯示漲跌幅」:名稱 / 代碼靠右切齊;「現價」那格改顯示漲跌幅(漲紅跌綠) */
-  #notifLog .tb .r.p2 .nm2 b .phb{font-style:normal;font-size:.7em;font-weight:500;border:1.5px solid currentColor;border-radius:4px;padding:0 3px;margin-right:.35em;vertical-align:.25em;color:#5AB8FF} #notifLog .tb .r.p2 .nm2 b .phb.add{color:#FFD24D} #notifLog .tb .r.p2 .nm2.nmr b:has(> .phb){display:flex;align-items:center;justify-content:flex-end} #notifLog .tb .r.p2 .nm2.nmr b > .phb{margin-right:auto;vertical-align:0;flex:0 0 auto}   /* 2026-12-04 13:06 使用者「預掛..這類 靠左顯示」:標籤靠格子左邊,名稱照舊靠右 */   /* 2026-12-04 13:03 使用者「當沖裡 我有預掛看不到 在股票最前面那裡顯示預掛或者加碼」:名稱前面 預掛(藍)/ 加碼(黃),和監控區指針旁的 預 / 加 同一個判斷 */
+  #notifLog .tb .r.p2 .nm2 b .phb{font-style:normal;font-size:.7em;font-weight:500;border:1.5px solid currentColor;border-radius:4px;padding:0 3px;margin-right:.35em;vertical-align:.25em;color:#5AB8FF} #notifLog .tb .r.p2 .nm2 b .phb.add{color:#FFD24D} #notifLog .tb .r.p2 .nm2.nmr b:has(> .phb){display:flex;align-items:center;justify-content:flex-end} #notifLog .tb .r.p2 .nm2.nmr b > .phb{margin-right:auto;vertical-align:0;flex:0 0 auto;font-size:.9em;width:1.45em;height:1.45em;padding:0;display:inline-flex;align-items:center;justify-content:center;box-sizing:border-box;line-height:1}   /* 2026-12-04 13:10 使用者「正方形 預掛改“預” 加碼改 “加”」 */   /* 2026-12-04 13:06 使用者「預掛..這類 靠左顯示」:標籤靠格子左邊,名稱照舊靠右 */   /* 2026-12-04 13:03 使用者「當沖裡 我有預掛看不到 在股票最前面那裡顯示預掛或者加碼」:名稱前面 預掛(藍)/ 加碼(黃),和監控區指針旁的 預 / 加 同一個判斷 */
   #notifLog .tb .r.p2 .nm2.nmr{text-align:right} #notifLog .tb .r.p2 .nm2.nmr .cd{justify-content:flex-end}
   #notifLog .tb .r.p2 .lb.now.pcu{color:#FF3B3B;font-size:.72em} #notifLog .tb .r.p2 .lb.now.pcd{color:#1DD75B;font-size:.72em}
   #notifLog .tb .r.p2 .lb{font-size:.62em;font-weight:600;color:#8C96AB;text-align:right;white-space:nowrap;line-height:1.2}
@@ -9631,7 +9632,7 @@ window.bgTick = bgTick; window.BG = BG;
           // 2026-11-18 13:01 使用者「圖一是主程式的當沖 圖二是夥伴看盤版的當沖 修改主程式讓他與看盤一致」:改成夥伴版的兩行排法 ——
           //   名稱(下一行 代碼 漲跌%)| 現價(下 現價)| 最低攤平點位(下 做空 / 做多 N張)| 輸贏(下 帳面)(13:05 使用者「主程式跟看盤 都改成 最低攤平點位」)
           const y_ = +(((LIVE.get(o.code) || {}).y) || 0) || yPrevOf(o.code, new Date(Date.now() + 8 * 3600000).toISOString().slice(0, 10)), pc_ = y_ > 0 ? (cur_ / y_ - 1) * 100 : null;   // 2026-11-19 沒報價 → yPrevOf 會向 Worker 要一次再重畫
-          body += `<div class="r p2${late ? ' late' : ''}" data-code="${esc(o.code)}" data-name="${esc(o.name)}"><span class="nm2 nmr"><b>${(k_ => k_ ? `<i class="phb${k_ === '加' ? ' add' : ''}">${k_ === '加' ? '加碼' : '預掛'}</i>` : '')((window.NL_PHK || {})[o.code])}${esc(o.name)}</b><span class="cd"><i>${esc(o.code)}</i></span></span><span class="num n">${cur_.toFixed(2)}</span><span class="num n">${be.toFixed(2)}</span>${amt(v).replace('class="num', 'class="num pl')}<span class="lb now${pc_ == null ? '' : pc_ > 0 ? ' pcu' : pc_ < 0 ? ' pcd' : ''}">${pc_ == null ? '現價' : `${pc_ > 0 ? '+' : pc_ < 0 ? '−' : ''}${Math.abs(pc_).toFixed(2)}%`}</span><span class="lb sub"><i class="sd2 ${dr > 0 ? 'long' : 'short'}">${dr > 0 ? '做多' : '做空'}</i>${lt}張</span><span class="lb tg">帳面</span></div>`;
+          body += `<div class="r p2${late ? ' late' : ''}" data-code="${esc(o.code)}" data-name="${esc(o.name)}"><span class="nm2 nmr"><b>${(k_ => k_ ? `<i class="phb${k_ === '加' ? ' add' : ''}">${k_ === '加' ? '加' : '預'}</i>` : '')((window.NL_PHK || {})[o.code])}${esc(o.name)}</b><span class="cd"><i>${esc(o.code)}</i></span></span><span class="num n">${cur_.toFixed(2)}</span><span class="num n">${be.toFixed(2)}</span>${amt(v).replace('class="num', 'class="num pl')}<span class="lb now${pc_ == null ? '' : pc_ > 0 ? ' pcu' : pc_ < 0 ? ' pcd' : ''}">${pc_ == null ? '現價' : `${pc_ > 0 ? '+' : pc_ < 0 ? '−' : ''}${Math.abs(pc_).toFixed(2)}%`}</span><span class="lb sub"><i class="sd2 ${dr > 0 ? 'long' : 'short'}">${dr > 0 ? '做多' : '做空'}</i>${lt}張</span><span class="lb tg">帳面</span></div>`;
         }
         // (判別式相關說明已移到私人庫)
         // 2026-10-27 10:30(實際時間)使用者:「當沖 通知欄 最下面的資訊 改在上面顯示 這邊不用」:「N 檔 未平倉 + 合計輸贏」改放標題列(取代 當日),最下面那列拿掉
