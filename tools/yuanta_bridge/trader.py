@@ -3326,7 +3326,7 @@ class Trader:
         if self.stop_file.exists():
             return "緊急停止(STOP 檔案存在)"
         if not judge:   # 2026-11-11 22:25 使用者「改13」:設定檔的開關不能關掉鐵律保護:通知裡找不到判別式 → 不知道套哪條規則,不進
-            return "通知裡找不到判別式(判一~七),不進場"
+            return "通知裡找不到判別式,不進場"
         if self.judges and judge not in self.judges:
             return f"{judge} 不在 TRADE_JUDGES"
         if code in self.positions:
