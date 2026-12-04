@@ -5,6 +5,7 @@
   自己的 App 用 owner 鑰匙經 Worker 載入 judge.js;看盤版(viewer.html)沒有。交接先讀 交接說明.md。
   ★ 2026-11-03 20:01 使用者「現在所有圖完善 鎖定 不可修改」:K 線圖 / 指標二 / 乖離圖 / 壓力圖 / 漲跌圖 / 轉折圖(含價格刻度、十字線、資訊列、縮放、切換箭頭、線色)全部鎖定,使用者明確說「解鎖」或「改」才可以動;改別的功能也不可以影響到圖(交接說明.md 規矩 8)。
   變更紀錄(2026-10-29 搬家以後,只寫畫面 / 功能,規則細節寫在 Stock-logic):
+  · 2026-12-04 11:33 監控區股票名稱靠右切齊(只改名稱對齊,指針 / 多空標籤 / 下面小字 / 價格欄都不動)(使用者「監控區股票名稱 上下右邊對齊」→「只影響股票名稱顯示 其他不能被影響」→「改」)
   · 2026-12-04 11:20 監控標題「大盤」後面改上下兩行:上 = 大盤漲跌幅、下 = 大盤寬度(原本寬度放在「成交價」前面);字放大、粗一點(使用者「這二個數值 改上下顯示 上面大盤 下面 大盤寬度 字體清晰 大一些」)
   · 2026-12-04 11:13 個股看盤畫面進出更順:從右邊滑入淡入 / 滑出淡出(0.15 秒);先讓畫面出來再算 / 抓資料、先清掉上一檔內容;一打開連畫 4~5 次合成每格只畫一次;畫布大小沒變不重配(使用者「這個畫面的進出 不太順暢」)
   · 2026-12-04 10:56 進場 / 當沖 / 明細第四張下面不留縫:分不盡的 1~3px 分給前幾張(每張多 1px),底邊只留 1px(使用者「第4張卡片 下面有縫」電腦版)
@@ -787,7 +788,7 @@ try{ if (localStorage.getItem('mysh.rw') !== '20261130v'){ ['mysh.backfill', 'my
   }catch(_){}
 }catch(e){} })();
 </script>
-  <meta name="app-build" content="202612041122">   <!-- 網頁版本戳(年月日時分);App 用它判斷下載的網頁是不是比內建的舊 -->
+  <meta name="app-build" content="202612041133">   <!-- 網頁版本戳(年月日時分);App 用它判斷下載的網頁是不是比內建的舊 -->
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="theme-color" content="#12151C">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -1326,6 +1327,7 @@ try{ if (localStorage.getItem('mysh.rw') !== '20261130v'){ ['mysh.backfill', 'my
   /* 2026-12-03 19:50 使用者「監控區 卡片內容重新排列」:一列 = 漲跌指針 2 | 股票名稱 10(超過切斷)| 漲跌 6(10.00%)| 成交價 6 | 成交量 5 | 萬張;共 33 格(字跟著縮成 30/33) */
   #result .grid{--u3:calc(var(--u) * 30 / 36);--uf3:calc(var(--uf) * 30 / 36);grid-template-columns:calc(var(--u3) * 2) calc(var(--u3) * 10) calc(var(--u3) * 1) calc(var(--u3) * 6) calc(var(--u3) * 2.5) calc(var(--u3) * 6) calc(var(--u3) * 1) minmax(calc(var(--u3) * 5), 1fr) max-content;font-size:calc(var(--fs, calc(var(--u) / 0.6)) * 30 / 36)}   /* 指針2 名稱10 空1 漲跌6 空1 成交價6 空1 成交量5 萬張4 = 36 格,一個數字一格 */
   #result .row .nm, #result.rows8 .row .nm{font-size:calc(var(--uf3) * 1.98 * var(--rk, 1));overflow:hidden;text-overflow:clip;white-space:nowrap;text-align:left}
+  #result .row .nm, #result.rows8 .row .nm{text-align:right}   /* 2026-12-04 11:27 使用者「監控區股票名稱 上下右邊對齊」「只影響股票名稱顯示 其他不能被影響」:只有名稱靠右切齊,其他不動 */
   #result .row .posline{display:none}
   #result .row .chg, #result .row .px, #result .row .vol{text-align:right;justify-self:stretch;font-size:var(--lnum, 1em);font-weight:300;letter-spacing:0;font-family:var(--sans);font-variant-numeric:tabular-nums}
   #result.rows8 .row .nm, #result .row .nm{font-size:var(--lnm, calc(var(--uf3) * 1.98))!important;font-weight:300}
