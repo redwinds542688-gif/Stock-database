@@ -951,6 +951,20 @@ async function fcmFanout(env, item) {
     } catch (e) {}
   }
 }
+// 2026-12-04 推播開通確認:每支手機只送一次「✅ 推播已開通」(沒送過的才送,送完記 hi),證明 雲端 → Google → 手機 整條路通
+async function fcmHello(env) {
+  if (!env.FCM_SA) return { n: 0, sent: 0, err: "沒有 FCM_SA" };
+  const hub = hubOf(env), subs = await hub.fcmSubs(), todo = subs.filter(x => !x.hi);
+  if (!todo.length) return { n: subs.length, sent: 0 };
+  const A = await fcmAuth(env); let sent = 0; const res = [];
+  for (const s of todo.slice(0, 20)) {
+    const r = await fetch(`https://fcm.googleapis.com/v1/projects/${A.pid}/messages:send`, { method: "POST", headers: { Authorization: "Bearer " + A.tok, "Content-Type": "application/json" },
+      body: JSON.stringify({ message: { token: s.tok, data: { v: "", title: "✅ 名揚四海 推播已開通", body: "這支手機鎖屏 / 省電時也會即時收到訊號通知", kind: "" }, android: { priority: "HIGH", ttl: "600s" } } }) });
+    res.push(r.status); if (r.ok) { sent++; s.hi = Date.now(); }
+  }
+  for (const s of todo) if (s.hi) await hub.fcmSubPut(s);
+  return { n: subs.length, sent, st: res };
+}
 async function pushFanout(env, item) {
   try { await fcmFanout(env, item); } catch (e) {}   // 2026-12-04 Android(FCM)先推:自己的三支手機最要緊
   let subs = []; try { subs = await hubOf(env).pushSubs(); } catch (e) { return; }
@@ -1616,6 +1630,7 @@ const HANDLER = {
     const pq = url.searchParams.get("push");
     if (pq && env && env.HUB) {
       if (pq === "key") return J({ pub: (await vapidKeys(env)).pub });
+      if (pq === "fcmhi") { try { return J(await fcmHello(env)); } catch (e) { return J({ error: String(e && e.message || e).slice(0, 200) }, 500); } }
       let b = {}; try { b = await request.json(); } catch (e) {}
       // 2026-12-04 Android App 的 Google 推播代碼(FCM):一定要鑰匙(owner / 看盤),免費不收
       if (b.fcm != null) {
@@ -1625,7 +1640,9 @@ const HANDLER = {
         if (pq === "unsub") return J(await hubOf(env).fcmSubDel(fid));
         if (pq !== "sub") return J({ error: "push=sub / unsub" }, 400);
         if (!KI) return J({ error: "要鑰匙才能收推播", badKey: true }, 403);
-        return J(await hubOf(env).fcmSubPut({ id: fid, tok, k: kq, app: String(b.app || "").slice(0, 40), made: Date.now() }));
+        const fr = await hubOf(env).fcmSubPut({ id: fid, tok, k: kq, app: String(b.app || "").slice(0, 40), made: Date.now() });
+        if (ctx && ctx.waitUntil) ctx.waitUntil(fcmHello(env).catch(() => {}));   // 新手機:馬上送一則「推播已開通」
+        return J(fr);
       }
       const ep = String((b.sub && b.sub.endpoint) || b.endpoint || "");
       // 2026-11-21 使用者「全改」(檢查 W1):原本 *.googleapis.com(含 storage.googleapis.com 等任何 Google 服務)都收 → 只收真的推播伺服器
