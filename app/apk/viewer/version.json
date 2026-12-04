@@ -1,1 +1,1 @@
-{"versionCode": 77, "versionName": "1.5.71-看盤", "note": "鎖屏也能即時通知:雲端用 Google 推播(FCM)叫醒手機"}
+{"versionCode": 78, "versionName": "1.5.72-看盤", "note": "推播登記結果寫進通知紀錄(看得出哪台卡在哪);雲端測試推播一律跳"}
