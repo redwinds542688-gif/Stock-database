@@ -5,6 +5,7 @@
   自己的 App 用 owner 鑰匙經 Worker 載入 judge.js;看盤版(viewer.html)沒有。交接先讀 交接說明.md。
   ★ 2026-11-03 20:01 使用者「現在所有圖完善 鎖定 不可修改」:K 線圖 / 指標二 / 乖離圖 / 壓力圖 / 漲跌圖 / 轉折圖(含價格刻度、十字線、資訊列、縮放、切換箭頭、線色)全部鎖定,使用者明確說「解鎖」或「改」才可以動;改別的功能也不可以影響到圖(交接說明.md 規矩 8)。
   變更紀錄(2026-10-29 搬家以後,只寫畫面 / 功能,規則細節寫在 Stock-logic):
+  · 2026-12-04 11:20 監控標題「大盤」後面改上下兩行:上 = 大盤漲跌幅、下 = 大盤寬度(原本寬度放在「成交價」前面);字放大、粗一點(使用者「這二個數值 改上下顯示 上面大盤 下面 大盤寬度 字體清晰 大一些」)
   · 2026-12-04 11:13 個股看盤畫面進出更順:從右邊滑入淡入 / 滑出淡出(0.15 秒);先讓畫面出來再算 / 抓資料、先清掉上一檔內容;一打開連畫 4~5 次合成每格只畫一次;畫布大小沒變不重配(使用者「這個畫面的進出 不太順暢」)
   · 2026-12-04 10:56 進場 / 當沖 / 明細第四張下面不留縫:分不盡的 1~3px 分給前幾張(每張多 1px),底邊只留 1px(使用者「第4張卡片 下面有縫」電腦版)
   · 2026-12-04 02:35 主導$ 分流日 12/01 → 12/04(判別式聊天轉使用者「12/01~12/03 也改成新規則回測」):12/01~12/03 主導$ 明細 / 檢討 / 總額改看重寫的回測數字,12/04 起才看元大實際;版本 202612040235。
@@ -786,7 +787,7 @@ try{ if (localStorage.getItem('mysh.rw') !== '20261130v'){ ['mysh.backfill', 'my
   }catch(_){}
 }catch(e){} })();
 </script>
-  <meta name="app-build" content="202612041116">   <!-- 網頁版本戳(年月日時分);App 用它判斷下載的網頁是不是比內建的舊 -->
+  <meta name="app-build" content="202612041122">   <!-- 網頁版本戳(年月日時分);App 用它判斷下載的網頁是不是比內建的舊 -->
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="theme-color" content="#12151C">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -1316,7 +1317,7 @@ try{ if (localStorage.getItem('mysh.rw') !== '20261130v'){ ['mysh.backfill', 'my
   .row .mv{text-align:center}
   #result .head .h-dot .hcnt{display:inline-block;padding-left:4px;font-family:var(--sans);font-weight:300;color:var(--dim);font-size:calc(var(--uf3) * 1.3);line-height:1;white-space:nowrap}   /* 2026-12-03 盤後左上顯示監控檔數 */
   #result .head .h-dot, #result .head .h-nm{display:flex;align-items:center;overflow:visible} #result .head .h-nm > span{display:inline-flex;align-items:center;line-height:1} #result .head .h-dot .hcnt{line-height:1} #result .head .hbr{display:inline-flex;align-items:center;line-height:1} #result .head .lsrt{line-height:1} #result .grid.head{padding-top:9px;padding-bottom:9px}   /* 2026-12-03 使用者「文字數字 在這列 上下置中」:標題列上 12 下 6 → 上下各 9,字和數字都對齊在列的正中間 */ #result .head .h-dot .hcnt.n3{font-size:calc(var(--uf3) * 0.95);padding-left:2px;letter-spacing:-.03em}   /* 2026-12-03 使用者「如果監控超過100呢」:三位數縮小,不碰到「大盤」 */
-  #listBr.br2{display:inline-flex;flex-direction:column;justify-content:center;vertical-align:middle;line-height:1.12;font-size:.5em!important;font-weight:700;letter-spacing:0} #listBr.br2 .brl{white-space:nowrap}   #result .head #listBr.br2{flex-direction:row;align-items:center;gap:.5em;margin-left:.3em!important;font-size:.5em!important} #result .head .hbr{font-size:.5em;font-weight:700;margin-right:2px;white-space:nowrap;font-family:var(--sans)} #result .head .hbr:empty{display:none} #result .head .hbr b{font-family:var(--sans)!important;font-size:1.2em} #result .head .brl b{display:inline-flex;align-items:center;line-height:1} #result .head .brl b i{display:block;line-height:1;transform:translateY(var(--brY,.5px))}   /* 2026-12-04 使用者「這二個數值 似乎沒有上下置中」:箭頭和數字各自置中,再往下微調到和「大盤」「成交價」字的中線同高 */   /* 2026-12-03 使用者「上下箭頭“100.00% 成交價”」:盤寬度貼在成交價字前面 */ /* 2026-12-04 使用者「大盤寬度往右靠」:和成交價的間距 1.4em → .45em;再「往右 貼近成交價 2px」→ 2px */ #result .head #listBr.br2 .k{margin-right:.1em}   /* 2026-12-03 使用者「不要上下顯示 要前後顯示」:大盤 / 盤寬度 排一行 */ #listBr.br2 .k{color:#C9D1E0;font-weight:600} #listBr.br2 b{font-weight:800}   /* 2026-11-26 股票後面:上台指期、下盤寬度,兩行小字 */
+  #listBr.br2{display:inline-flex;flex-direction:column;justify-content:center;vertical-align:middle;line-height:1.12;font-size:.5em!important;font-weight:700;letter-spacing:0} #listBr.br2 .brl{white-space:nowrap}   #result .head #listBr.br2{flex-direction:column;align-items:flex-start;justify-content:center;gap:0;margin-left:.3em!important;font-size:.72em!important;line-height:1.05}   /* 2026-12-04 11:20 使用者「改上下顯示 上面大盤 下面 大盤寬度 字體清晰 大一些」:上下兩行、字放大(.5 → .72)、粗一點 */ #result .head #listBr.br2 b, #result .head #listBr.br2 b i{font-weight:500!important} #result .head .hbr{font-size:.5em;font-weight:700;margin-right:2px;white-space:nowrap;font-family:var(--sans)} #result .head .hbr:empty{display:none} #result .head .hbr b{font-family:var(--sans)!important;font-size:1.2em} #result .head .brl b{display:inline-flex;align-items:center;line-height:1} #result .head .brl b i{display:block;line-height:1;transform:translateY(var(--brY,.5px))}   /* 2026-12-04 使用者「這二個數值 似乎沒有上下置中」:箭頭和數字各自置中,再往下微調到和「大盤」「成交價」字的中線同高 */   /* 2026-12-03 使用者「上下箭頭“100.00% 成交價”」:盤寬度貼在成交價字前面 */ /* 2026-12-04 使用者「大盤寬度往右靠」:和成交價的間距 1.4em → .45em;再「往右 貼近成交價 2px」→ 2px */ #result .head #listBr.br2 .k{margin-right:.1em}   /* 2026-12-03 使用者「不要上下顯示 要前後顯示」:大盤 / 盤寬度 排一行 */ #listBr.br2 .k{color:#C9D1E0;font-weight:600} #listBr.br2 b{font-weight:800}   /* 2026-11-26 股票後面:上台指期、下盤寬度,兩行小字 */
   .row .px{position:relative;overflow:visible!important} .row.hh .px{top:-.42em}
   .row .px .hn{position:absolute;right:.8em;width:3.4em;top:100%;margin-top:1px;font-size:.6em;font-weight:800;display:inline-flex;align-items:center;justify-content:center;box-sizing:border-box;height:1.5em;line-height:1;padding:0 .5em;border-radius:5px;white-space:nowrap;letter-spacing:0;text-align:center}   /* 2026-11-24 15:13 使用者「以 續抱 底色為基 在這裡面 置中」:字在底色裡上下左右置中(拿掉字距,不再偏左;行高 1 + flex 置中,不再偏上) */
   .row .px .hn.hs{top:50%;right:6.6em;margin:0!important;transform:translateY(-50%)}   /* 2026-11-25 很矮的列:提示放價格左邊(固定位置,上下對齊;6 位數價格也不壓到) */
@@ -4878,8 +4879,8 @@ function brBadge(){ try{ const el = document.getElementById('listBr'); if (!el) 
   /* 2026-11-30 09:31 使用者「兩個台指期的漲跌幅不一樣」:標題這裡原本只用每 60 秒抓一次的那一筆,大盤線圖用的是最新一分鐘 → 一律用兩邊裡最新的那一分鐘、同一個昨收算 */
   /* 2026-12-04 使用者「72.34% 用藍色顯示 上下箭頭一樣紅跟綠」:數字一律藍色,箭頭 ▲ 紅 / ▼ 綠 */
   const hb_ = `<span class="brl"><b>${bw ? `<i style="font-style:normal;color:${bw === '▲' ? '#FF3B3B' : '#1DD75B'}">${bw}</i>` : ''}<i style="font-style:normal;color:#4DA3FF">${p.toFixed(2)}%</i></b></span>`;
-  { const hb = document.getElementById('hBr'); if (hb && hb.innerHTML !== hb_) hb.innerHTML = hb_; }   // 2026-12-03 使用者「上下箭頭“100.00% 成交價”」:盤寬度放在「成交價」字的前面
-  if (el.innerHTML !== h_) el.innerHTML = h_; el.style.color = ''; el.classList.add('br2');
+  { const hb = document.getElementById('hBr'); if (hb && hb.innerHTML !== '') hb.innerHTML = ''; }   // 2026-12-04 11:20 使用者「這二個數值 改上下顯示 上面大盤 下面 大盤寬度 字體清晰 大一些」:盤寬度不再放「成交價」前面,改放大盤底下
+  { const h2 = h_ + hb_; if (el.innerHTML !== h2) el.innerHTML = h2; } el.style.color = ''; el.classList.add('br2');
   if (cn) cn.style.display = 'none'; el.style.marginLeft = '.45em'; el.style.fontSize = '';
 }catch(e){} }
 /* 2026-11-26 台指期漲跌幅(監控標題用):盤中每 60 秒抓一次台指期 1 分 K(?fbars=今天)最後一根;昨收 = 前一個有台指期 1 分 K 的交易日最後一根(和大盤線圖同一套,一天找一次、存手機) */
