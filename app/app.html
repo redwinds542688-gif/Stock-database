@@ -5,6 +5,7 @@
   自己的 App 用 owner 鑰匙經 Worker 載入 judge.js;看盤版(viewer.html)沒有。交接先讀 交接說明.md。
   ★ 2026-11-03 20:01 使用者「現在所有圖完善 鎖定 不可修改」:K 線圖 / 指標二 / 乖離圖 / 壓力圖 / 漲跌圖 / 轉折圖(含價格刻度、十字線、資訊列、縮放、切換箭頭、線色)全部鎖定,使用者明確說「解鎖」或「改」才可以動;改別的功能也不可以影響到圖(交接說明.md 規矩 8)。
   變更紀錄(2026-10-29 搬家以後,只寫畫面 / 功能,規則細節寫在 Stock-logic):
+  · 2026-12-04 11:13 個股看盤畫面進出更順:從右邊滑入淡入 / 滑出淡出(0.15 秒);先讓畫面出來再算 / 抓資料、先清掉上一檔內容;一打開連畫 4~5 次合成每格只畫一次;畫布大小沒變不重配(使用者「這個畫面的進出 不太順暢」)
   · 2026-12-04 10:56 進場 / 當沖 / 明細第四張下面不留縫:分不盡的 1~3px 分給前幾張(每張多 1px),底邊只留 1px(使用者「第4張卡片 下面有縫」電腦版)
   · 2026-12-04 02:35 主導$ 分流日 12/01 → 12/04(判別式聊天轉使用者「12/01~12/03 也改成新規則回測」):12/01~12/03 主導$ 明細 / 檢討 / 總額改看重寫的回測數字,12/04 起才看元大實際;版本 202612040235。
   · 2026-12-04 01:54 使用者「選股的機制 在開盤前也要一再核實才可以」(判別式聊天轉):中繼 08:52 / 08:59 開盤前核實(複檢有結果且沒抓失敗、名單是前一交易日收盤後的當天版、引擎監控名單是今天照最新複檢選的且沒有處置 / 注意 / 不可當沖),沒過推手機;引擎 08:50 / 08:58 重讀最新名單和複檢、盤中複檢一有新結果當輪重選(不等 09:06);監控不限只拿掉檔數上限,選股篩選照舊;版本 202612040154。
@@ -785,7 +786,7 @@ try{ if (localStorage.getItem('mysh.rw') !== '20261130v'){ ['mysh.backfill', 'my
   }catch(_){}
 }catch(e){} })();
 </script>
-  <meta name="app-build" content="202612041059">   <!-- 網頁版本戳(年月日時分);App 用它判斷下載的網頁是不是比內建的舊 -->
+  <meta name="app-build" content="202612041116">   <!-- 網頁版本戳(年月日時分);App 用它判斷下載的網頁是不是比內建的舊 -->
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="theme-color" content="#12151C">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -10104,7 +10105,7 @@ try{ setTimeout(() => logicLoad(true), 0); setInterval(() => logicLoad(false), 6
 <style>
 #sv{position:fixed;inset:0;z-index:9000;background:#fff;color:#222;overflow-y:auto;display:none;font-family:inherit;-webkit-overflow-scrolling:touch;-webkit-text-size-adjust:100%;text-size-adjust:100%;font-variant-numeric:tabular-nums;
   padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);box-sizing:border-box}
-#sv.on{display:block}
+#sv.on{display:block;animation:svIn .16s ease-out} #sv.out{animation:svOut .14s ease-in forwards} @keyframes svIn{from{opacity:0;transform:translateX(6%)}to{opacity:1;transform:none}} @keyframes svOut{to{opacity:0;transform:translateX(6%)}}   /* 2026-12-04 11:13 使用者「這個畫面的進出 不太順暢」:進來從右邊滑入淡入、出去滑出淡出(0.15 秒) */
 /* 2026-12-03 14:33 使用者「自動適應 手機 電腦 平板 蘋果」:< 600 單欄;600~900 單欄放寬;≥ 900 兩欄(左 K 圖 + 傾斜條,右 摘要 / 狀態 / 警示 / 大單展開)。每一塊固定高度(14:2x「格式 表格位置 都要固定」) */
 #sv .w{max-width:560px;margin:0 auto;padding:6px 12px 4px;display:grid;grid-template-columns:1fr;grid-template-areas:"hd" "bias" "lamp" "kc" "big" "st" "warn" "msg";column-gap:20px}
 @media (min-width:600px){ #sv .w{max-width:none;width:100%;box-sizing:border-box} }
@@ -10220,7 +10221,9 @@ try{ setTimeout(() => logicLoad(true), 0); setInterval(() => logicLoad(false), 6
       const other = wide ? (wh - Math.max(kch, w.getBoundingClientRect().height - kch) ) : wh - kch;
       let avail = wide ? H - 20 - ($('svMsg').offsetHeight || 0) - ($('svBig').offsetHeight || 0) - 6 : H - other - 4; avail = Math.max(150, avail);
       return [Math.round(avail * 0.77), Math.round(avail * 0.23) - 2]; }catch(e){ return [300, 90]; } }
-  function draw(){
+  /* 2026-12-04 11:13 使用者「這個畫面的進出 不太順暢」:一打開會連畫 4~5 次(打開、元大部位回來、歷史 K 回來、逐筆回來…)→ 同一個畫面更新(一格)只畫一次 */
+  function draw(){ if (S.rq) return; S.rq = requestAnimationFrame(() => { S.rq = 0; try{ draw0(); }catch(e){} }); }
+  function draw0(){
     const flow = S.rows.length > 0, R = flow ? S.rows : liveRows(S.code), n = R.length, L = liveOf(S.code);
     $('svMsg').textContent = flow ? '' : n ? '這檔電腦沒有訂閱逐筆,只顯示價格與 1 分 K(沒有主動買賣 / 大單)' : '這檔今天還沒有逐筆資料';
     const last = (L && +L.z > 0 ? +L.z : 0) || (n ? R[n - 1][1][7] : 0), prev = (L && +L.y > 0 ? +L.y : 0) || S.prev, ch = prev && last ? last - prev : 0;   // 現價 / 昨收先用手機即時報價
@@ -10281,7 +10284,9 @@ try{ setTimeout(() => logicLoad(true), 0); setInterval(() => logicLoad(false), 6
     if (ab && (d > 0 ? last >= ab : last <= ab)) return set('hold', `🟢 穩盤:${d > 0 ? '低點' : '高點'} ${f2(ab)} 守住`);
     return set('hold', '🟢 穩盤');
   }
-  function canvasCtx(cv, h){ const dpr = window.devicePixelRatio || 1, w = cv.clientWidth || 360; cv.width = Math.round(w * dpr); cv.height = Math.round(h * dpr); cv.style.height = h + 'px'; const g = cv.getContext('2d'); g.setTransform(dpr, 0, 0, dpr, 0, 0); return [g, w, h]; }
+  function canvasCtx(cv, h){ const dpr = window.devicePixelRatio || 1, w = cv.clientWidth || 360, W = Math.round(w * dpr), H = Math.round(h * dpr);
+    if (cv.width !== W) cv.width = W; if (cv.height !== H) cv.height = H; if (cv.style.height !== h + 'px') cv.style.height = h + 'px';   // 2026-12-04 大小沒變不重配畫布(每次重配要清整塊記憶體,打開時最慢的就是這裡)
+    const g = cv.getContext('2d'); g.setTransform(dpr, 0, 0, dpr, 0, 0); g.clearRect(0, 0, w, h); return [g, w, h]; }
   const FS = () => '300 ' + (window.innerWidth >= 900 ? 13 : 12) + 'px "Noto Sans TC",sans-serif';
   function drawK(R, hi, sp, hgt, up, dn, K){   // 2026-12-03 16:4x 使用者「把個股看盤 改成暗色系」:黑底,顏色和主畫面 K 線圖同一套(漲 #FF3B3B、跌 #1DD75B、Kb 黃、Ka 平盤白)
     const [g, w, h] = canvasCtx($('svK'), hgt), L = 48, T = 8, B = 20, n = Math.max(R.length, 30), p = S.pos;
@@ -10352,12 +10357,15 @@ try{ setTimeout(() => logicLoad(true), 0); setInterval(() => logicLoad(false), 6
       const c = (b || []).filter(x => x.time < t0 && +x.close > 0).slice(-27).map(x => +x.close); if (S.code === code){ S.hc = c; draw(); } }catch(e){} }
   window.svSync = () => { try{ if (!$('sv').classList.contains('on')) return; S.pos = posOf(S.code); realPos().then(draw); }catch(e){} };   // 2026-12-03 收到平倉通知 → 個股看盤也馬上重問元大部位(原本 60 秒一次),持倉 / 拖曳桿跟著拿掉
   window.openStockView = (code, name) => {
-    S.code = String(code); S.name = name || S.code; S.rows = []; S.spKeep = 0; S.last = ''; S.pos = posOf(code); S.prev = prevOf(code); S.real = undefined; S.hc = []; realPos().then(draw); histC(S.code);
-    $('svNm').textContent = `${S.name} ${S.code}`; $('sv').classList.add('on'); $('sv').scrollTop = 0; draw(); load();
+    S.code = String(code); S.name = name || S.code; S.rows = []; S.spKeep = 0; S.last = ''; S.pos = null; S.prev = 0; S.real = undefined; S.hc = [];
+    clearTimeout(S.outT); $('sv').classList.remove('out');
+    try{ for (const id of ['svK', 'svT']){ const c = $(id); c.getContext('2d').clearRect(0, 0, c.width, c.height); } for (const id of ['svBigL', 'svSt', 'svPos', 'svChg', 'svTp', 'svPx', 'svLamp']) $(id).textContent = ''; $('svBiasT').textContent = '—'; }catch(e){}   // 2026-12-04 先清掉上一檔的內容,滑進來不會閃一下上一檔
+    $('svNm').textContent = `${S.name} ${S.code}`; $('sv').classList.add('on'); $('sv').scrollTop = 0;
+    setTimeout(() => { if (S.code !== String(code)) return; S.pos = posOf(code); S.prev = prevOf(code); realPos().then(draw); histC(S.code); draw(); load(); }, 30);   // 2026-12-04 先讓畫面滑進來,再算 / 再抓資料(原本打開那一下要等算完才出現)
     clearInterval(S.timer); S.timer = setInterval(() => { if ($('sv').classList.contains('on')){ S.pos = posOf(S.code); realPos().then(load); } }, 60000);
     try{ history.pushState({sv: 1}, ''); }catch(e){}
   };
-  const close = () => { $('sv').classList.remove('on'); clearInterval(S.timer); };
+  const close = () => { clearInterval(S.timer); const sv = $('sv'); if (!sv.classList.contains('on')) return; sv.classList.add('out'); clearTimeout(S.outT); S.outT = setTimeout(() => { sv.classList.remove('on'); sv.classList.remove('out'); }, 140); };   // 2026-12-04 滑出去再收起來
   window.closeStockView = () => { close(); try{ if (history.state && history.state.sv) history.replaceState(null, ''); }catch(e){} };
   $('svBack').onclick = () => { try{ if (history.state && history.state.sv) history.back(); else close(); }catch(e){ close(); } };
   addEventListener('popstate', () => { if ($('sv').classList.contains('on')) close(); });
