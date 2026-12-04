@@ -640,7 +640,12 @@ at(11, 0); tm_, gm_ = mk(); tm_.on_tick("6269", 86.2); tm_.step([ENT]); tm_.on_r
 tm_.on_report(50, "i00Pb", 0, 1000, 85.0, "", "6269", "B", "9"); ok(tm_.prehang.get("6269") == ["i00Pb"] and any("看到你的預掛" in a for a in tm_.alerts), tm_.alerts)
 n0 = len(gm_.sent); tm_.on_tick("6269", 84.0); ok(tm_.positions["6269"]["state"] == HOLDING and len(gm_.sent) == n0)   # 停利到了也讓位
 tm_.on_tick("6269", 89.0); ok(tm_.positions["6269"]["state"] == HOLDING and len(gm_.sent) == n0)                       # 停損也讓位
-tm_.on_report(50, "i00Pb", 2, 1000, 85.0, "", "6269", "B", "9"); ok(not tm_.prehang and any("預掛單沒了" in a for a in tm_.alerts))
+# 2026-12-04 台塑化:掛 85.7、再掛 85.8、取消 85.7 → 還有 85.8,不發「預掛已取消」、不跳「預掛單沒了」,程式照舊讓位
+tm_.on_report(50, "i00Pc", 0, 1000, 85.1, "", "6269", "B", "9"); ok(tm_.prehang.get("6269") == ["i00Pb", "i00Pc"], tm_.prehang)
+na_, np_ = len(tm_.alerts), len(tm_.posts); tm_.on_report(50, "i00Pb", 2, 1000, 85.0, "", "6269", "B", "9")
+ok(tm_.prehang.get("6269") == ["i00Pc"] and len(tm_.alerts) == na_ and not any("預掛已取消" in x[0] for x in tm_.posts[np_:]), (tm_.prehang, tm_.alerts[na_:], tm_.posts[np_:]))
+tm_.on_tick("6269", 89.0); ok(tm_.positions["6269"]["state"] == HOLDING)                                               # 還有預掛 → 停損照舊讓位
+tm_.on_report(50, "i00Pc", 2, 1000, 85.1, "", "6269", "B", "9"); ok(not tm_.prehang and any("預掛單沒了" in a for a in tm_.alerts))
 tm_.on_tick("6269", 89.0); ok(tm_.positions["6269"]["state"] == EXITING)                                               # 預掛沒了 → 照停損平
 tm2, gm2 = mk(); tm2.on_tick("6269", 86.2); tm2.step([ENT]); tm2.on_report(51, "A0001", 0, 1000, 86.2)
 tm2.on_report(50, "i00Pc", 0, 1000, 85.0, "", "6269", "B", "9"); tm2.on_report(51, "i00Pc", 0, 1000, 85.0, "", "6269", "B", "9")

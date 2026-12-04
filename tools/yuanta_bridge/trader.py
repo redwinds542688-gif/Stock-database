@@ -1611,7 +1611,9 @@ class Trader:
                 lst.remove(no)
                 if not lst: self.prehang.pop(code, None)
                 self.man_meta.pop(no, None)
-                if p and p["state"] == HOLDING:
+                if p and p["state"] == HOLDING and lst:   # 2026-12-04 12:09 使用者「台塑化 掛85.7 後來我掛85.8 再取消85.7 結果 監控區 預掛不見了」:取消的只是其中一筆,還有別的預掛 → 不發「預掛已取消」卡、不跳「預掛單沒了」
+                    self.log(f"[交易] {code} 手動預掛 {no} 結束(狀態 {status}),還有 {len(lst)} 筆預掛({', '.join(lst)})→ 程式照舊讓位")
+                elif p and p["state"] == HOLDING:
                     self.log(f"[交易] {code} 手動預掛 {no} 結束(狀態 {status})→ 程式恢復盯停利 {p['tp']} / 停損 {p['sl']}")
                     self.alert(f"↩ {self.name_of(code)} {code} 預掛單沒了", f"程式恢復盯停利 {p['tp']} / 停損 {p['sl']}")
                     if not lst: self.oco_refresh(p, "預掛撤除 → 條件單補回")   # 2026-11-08 00:55 使用者「預掛撤除 條件單再補上去」
