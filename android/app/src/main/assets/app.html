@@ -5,6 +5,7 @@
   自己的 App 用 owner 鑰匙經 Worker 載入 judge.js;看盤版(viewer.html)沒有。交接先讀 交接說明.md。
   ★ 2026-11-03 20:01 使用者「現在所有圖完善 鎖定 不可修改」:K 線圖 / 指標二 / 乖離圖 / 壓力圖 / 漲跌圖 / 轉折圖(含價格刻度、十字線、資訊列、縮放、切換箭頭、線色)全部鎖定,使用者明確說「解鎖」或「改」才可以動;改別的功能也不可以影響到圖(交接說明.md 規矩 8)。
   變更紀錄(2026-10-29 搬家以後,只寫畫面 / 功能,規則細節寫在 Stock-logic):
+  · 2026-12-04 17:57 雲端額度守門等級變了不再跳「省用模式 / 快用完」提示,程式自己放慢(使用者「訊息不用顯示處理 程式自己接管即可」)
   · 2026-12-04 17:45 省 Cloudflare DO 額度(使用者「做」):① 推播叫醒才讀通知時帶版本,雲端同一版本只讀一次 Hub(多支手機 / 背景服務共用);② 上一分鐘的雲端 K / 元大 K / 寬度都拿到、這分鐘過 20 秒 → 這分鐘不再問,下一分鐘再問;③ 大盤指數 K 雲端快取 8 秒
   · 2026-12-04 17:37 大盤線圖十字線放手停在原地,不再跳回最新;縮放 / 平移 / 關掉再打開才回最新(使用者「這十字虛線 怎麼放手 就彈回去最新」)
   · 2026-12-04 16:48 下排按鍵切換加快:當沖 / 明細切走時把畫好的內容收起來,切回來內容沒變就直接放回(不重建、不重量字級);當沖長按沒開成選單 / 被系統取消時,不再吃掉下一次點擊(判別式聊天交接「切到明細再按當沖似乎沒作動」)
@@ -723,7 +724,7 @@
    等級 ≥ 1(省用):同一個雲端網址(去掉防快取的 _=)10 秒內不重問,直接用上一次的結果;等級 ≥ 2(緊縮):60 秒。POST / 長輪詢 / 即時推播照舊不擋 */
 (function(){ try{
   const of = window.fetch.bind(window), C = new Map(); window.CF_GUARD = 0;
-  const rd = r => { try{ const g = r.headers.get('X-Guard'); if (g != null && g !== ''){ const v = +g || 0; if (v !== window.CF_GUARD){ window.CF_GUARD = v; try{ if (v >= 1 && window.fmToast) fmToast(v >= 2 ? '雲端額度快用完:更新放慢到每分鐘' : '雲端額度省用模式:更新稍微放慢', 3000); }catch(e){} } } }catch(e){} return r; };
+  const rd = r => { try{ const g = r.headers.get('X-Guard'); if (g != null && g !== ''){ const v = +g || 0; if (v !== window.CF_GUARD){ window.CF_GUARD = v; /* 2026-12-04 使用者「訊息不用顯示處理 程式自己接管即可」:守門等級變了不跳提示,程式自己放慢 */ } } }catch(e){} return r; };
   window.fetch = function(u, o){
     try{
       const s = typeof u === 'string' ? u : (u && u.url) || '';
@@ -802,7 +803,7 @@ try{ if (localStorage.getItem('mysh.rw') !== '20261130v'){ ['mysh.backfill', 'my
   }catch(_){}
 }catch(e){} })();
 </script>
-  <meta name="app-build" content="202612041745">   <!-- 網頁版本戳(年月日時分);App 用它判斷下載的網頁是不是比內建的舊 -->
+  <meta name="app-build" content="202612041757">   <!-- 網頁版本戳(年月日時分);App 用它判斷下載的網頁是不是比內建的舊 -->
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="theme-color" content="#12151C">
 <meta name="apple-mobile-web-app-capable" content="yes">
