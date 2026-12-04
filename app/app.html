@@ -5,6 +5,7 @@
   自己的 App 用 owner 鑰匙經 Worker 載入 judge.js;看盤版(viewer.html)沒有。交接先讀 交接說明.md。
   ★ 2026-11-03 20:01 使用者「現在所有圖完善 鎖定 不可修改」:K 線圖 / 指標二 / 乖離圖 / 壓力圖 / 漲跌圖 / 轉折圖(含價格刻度、十字線、資訊列、縮放、切換箭頭、線色)全部鎖定,使用者明確說「解鎖」或「改」才可以動;改別的功能也不可以影響到圖(交接說明.md 規矩 8)。
   變更紀錄(2026-10-29 搬家以後,只寫畫面 / 功能,規則細節寫在 Stock-logic):
+  · 2026-12-04 12:45 按鍵「噠」聲小聲一點(約一半音量)(使用者「噠 可以小聲一點嗎」)
   · 2026-12-04 12:37 當沖卡:名稱 / 代碼靠右切齊,代碼在名稱下面;「現價」那格改顯示漲跌幅(漲紅跌綠)。監控區:名稱下面多一行代碼(靠右切齊,名稱字級跟著讓兩行裝得下)(使用者「當沖裡 股票名稱 右邊上下對齊 股票代碼在股票下面 現價位置顯示漲跌幅 監控區 股票下面也顯示股票代碼」)
   · 2026-12-04 12:33 電腦版當沖 / 明細滑鼠滾輪捲到底第 4 張下面不再露縫:每列一樣高、分不盡的零頭補在上面標題列下緣;捲到底停在最後一列貼底;底下 6px 空白拿掉(使用者「電腦版 當沖裡 滑鼠滾輪 上下滾動 第4張卡下面有縫隙 手機沒有」)
   · 2026-12-04 12:11 中繼:同一檔好幾筆手動預掛,其中一筆取消 / 失效 / 對帳不在 / 成交完、還有別筆 → 不跳「預掛單沒了 / 已不在元大」,重發一張預掛卡(還掛著那筆的價格),監控區照樣「預掛中」、進場卡預掛價對(使用者「看看還有沒有類似的問題」)
@@ -794,7 +795,7 @@ try{ if (localStorage.getItem('mysh.rw') !== '20261130v'){ ['mysh.backfill', 'my
   }catch(_){}
 }catch(e){} })();
 </script>
-  <meta name="app-build" content="202612041240">   <!-- 網頁版本戳(年月日時分);App 用它判斷下載的網頁是不是比內建的舊 -->
+  <meta name="app-build" content="202612041246">   <!-- 網頁版本戳(年月日時分);App 用它判斷下載的網頁是不是比內建的舊 -->
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="theme-color" content="#12151C">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -8699,10 +8700,10 @@ const CLICK_SEL = 'button, [role="button"], .vbtn, .lamp, .acb, .lotb, .wtab';
 function clickSnd(){ try{ if ((window.Android && Android.isService && Android.isService())) return; const nw = performance.now(); if (nw - (window.__csT || -1e9) < 250) return; window.__csT = nw;   /* 同一下按到按鈕又開 K 圖 → 只響一次 */ const c = wsCtx(); if (!c) return;
   const go = () => { const t = c.currentTime + 0.005, n = Math.floor(c.sampleRate * 0.025), buf = c.createBuffer(1, n, c.sampleRate), d = buf.getChannelData(0);
     for (let i = 0; i < n; i++) d[i] = (Math.random() * 2 - 1) * Math.exp(-i / (c.sampleRate * 0.0035));   // 很短的敲擊雜音
-    const src = c.createBufferSource(), bp = c.createBiquadFilter(), g = c.createGain(); src.buffer = buf; bp.type = 'bandpass'; bp.frequency.value = 2600; bp.Q.value = 1.2; g.gain.value = 0.9;
+    const src = c.createBufferSource(), bp = c.createBiquadFilter(), g = c.createGain(); src.buffer = buf; bp.type = 'bandpass'; bp.frequency.value = 2600; bp.Q.value = 1.2; g.gain.value = 0.4;   /* 2026-12-04 12:45 使用者「噠 可以小聲一點嗎」:0.9 → 0.4(約一半音量) */
     src.connect(bp); bp.connect(g); g.connect(c.destination); src.start(t);
     const o = c.createOscillator(), og = c.createGain(); o.type = 'sine'; o.frequency.setValueAtTime(1500, t); o.frequency.exponentialRampToValueAtTime(700, t + 0.03);   // 加一點「噠」的音頭
-    og.gain.setValueAtTime(0.0001, t); og.gain.exponentialRampToValueAtTime(0.18, t + 0.002); og.gain.exponentialRampToValueAtTime(0.0001, t + 0.04); o.connect(og); og.connect(c.destination); o.start(t); o.stop(t + 0.05); };
+    og.gain.setValueAtTime(0.0001, t); og.gain.exponentialRampToValueAtTime(0.08, t + 0.002); og.gain.exponentialRampToValueAtTime(0.0001, t + 0.04); o.connect(og); og.connect(c.destination); o.start(t); o.stop(t + 0.05); };
   if (c.state === 'running') go(); else c.resume().then(go).catch(() => {}); }catch(e){} }
 window.clickSnd = clickSnd;
 document.addEventListener('pointerdown', ev => { try{ if (ev.button > 0) return; const t = ev.target; if (!t || !t.closest || !t.closest(CLICK_SEL) || t.closest('#chartTop,#chartMid,#chartBot,.tv-lightweight-charts')) return; clickSnd(); }catch(e){} }, {capture: true, passive: true});
