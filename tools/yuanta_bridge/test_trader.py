@@ -466,7 +466,7 @@ s12.step([sig("k121", "short", "和桐 1714 做空進場 17.45", "10:00 空 · �
 ok(gs12.sent and gs12.sent[-1][1] == "S" and gs12.sent[-1][2] == 14 and s12.positions["1714"]["judge"] == "判四" and s12.positions["1714"]["sl"] == 18.04, (gs12.sent, s12.positions))
 s12.on_report(51, "A0001", 0, 14000, 17.45); s12.on_tick("1714", 18.05); ok(s12.positions["1714"]["state"] == EXITING, s12.positions["1714"])
 # S13) 2026-11-04 同時持倉:預設不限(0);bridge.env 舊的 2 / 5 / 10 也當不限;其他數字照用
-ok(mk()[0].max_pos == 7 and mk(TRADE_MAX_POS="2")[0].max_pos == 7 and mk(TRADE_MAX_POS="5")[0].max_pos == 7 and mk(TRADE_MAX_POS="10")[0].max_pos == 7 and mk(TRADE_MAX_POS="3")[0].max_pos == 3 and mk(TRADE_MAX_POS="4")[0].max_pos == 4 and mk(TRADE_MAX_POS="9")[0].max_pos == 7)   # 2026-12-04 ⑩ 預設 7(App「進場檔數」4~30 由中繼讀)   # 2026-12-03 鐵律 ⑩ 改 6 檔   # 2026-12-02 鐵律 ⑩ 同時最多 4 檔(0 / 舊的 2 5 10 / 更大 → 4;更小照用)
+ok(mk()[0].max_pos == 6 and mk(TRADE_MAX_POS="2")[0].max_pos == 6 and mk(TRADE_MAX_POS="5")[0].max_pos == 6 and mk(TRADE_MAX_POS="10")[0].max_pos == 6 and mk(TRADE_MAX_POS="3")[0].max_pos == 3 and mk(TRADE_MAX_POS="4")[0].max_pos == 4 and mk(TRADE_MAX_POS="9")[0].max_pos == 6)   # 2026-12-04 ⑩ 預設 7(App「進場檔數」4~30 由中繼讀)   # 2026-12-03 鐵律 ⑩ 改 6 檔   # 2026-12-02 鐵律 ⑩ 同時最多 4 檔(0 / 舊的 2 5 10 / 更大 → 4;更小照用)
 # S14) 2026-10-31 當天虧損保險(TRADE_KILL_LOSS):已平倉 + 持倉帳面虧到上限 → 全部平倉(漲停買回)、不再自動進場;重開還記得
 s14, g14 = mk(TRADE_CAP="250000", TRADE_KILL_LOSS="10000", TRADE_MAX_MOVE_PCT="99")
 ok(mk()[0].kill_loss == 50000)
@@ -2000,13 +2000,14 @@ print("情境回放 4:昨收晚到 → 停損收到 ±6.5% 線、條件單重掛
 # 2026-11-30 16:37 鐵律 ⑤ 15 萬分級(分級縮 lot_mode 3):≤50 元 3 張、≤75 元 2 張、≤150 元 1 張、>150 元超額
 Trader.IRON_LOTS = True
 import trader as _tr30
-ok([_tr30.tier321(x, 150000) for x in (11, 50, 50.1, 75, 75.5, 150, 150.5)] == [3, 3, 2, 2, 1, 1, 0])
+ok([_tr30.tier321(x, 150000) for x in (11, 50, 50.1, 75, 75.5, 150, 150.5)] == [3, 3, 2, 2, 1, 1, 0])   # 上限 15 萬:>150 元一張超過上限 = 超額
+ok([_tr30.tier321(x, 200000) for x in (11, 50, 75, 150, 150.5, 200, 200.5)] == [3, 3, 2, 1, 1, 1, 0])   # 2026-12-04 上限 20 萬:≤200 元 1 張、>200 元超額
 ok(_tr30.tier321(60, 100000) == 1 and _tr30.tier321(40, 100000) == 2 and _tr30.tier321(120, 100000) == 0)   # 上限 10 萬:縮到上限內、一張超過 = 超額
 _t30 = Trader({"TRADE_ENABLE": "1", "TRADE_CAP": "150000", "TRADE_STATE_FILE": str(tmp / "t30.json")}, GW(), logs.append, lambda: NOW[0])
 _t30.lot_mode = 3; _t30.cap = 150000
 ok([_t30.lots_for(x) for x in (11, 60, 100, 150)] == [3, 2, 1, 1], [_t30.lots_for(x) for x in (11, 60, 100, 150)])   # 中環 11 元 3 張(原本 13 張)
 ok(_t30.cap_lim() == 150000)
-_t30.cap = 250000; ok(_t30.cap_lim() == 150000, _t30.cap_lim())   # 分級縮:一張 > 150 元 = 超額(上限 25 萬也一樣)
+_t30.cap = 250000; ok(_t30.cap_lim() == 200000, _t30.cap_lim())   # 分級縮:一張 > 200 元 = 超額(上限 25 萬也一樣;2026-12-04 150 → 200)
 _t30.lot_mode = 1; ok(_t30.cap_lim() == 250000 and _t30.lots_for(11) == 22)   # 能買幾張照舊
 print("鐵律 ⑤ 15 萬分級(分級縮)OK")
 

@@ -320,7 +320,7 @@ print("停損加量能續抱 OK")
 
 # 2026-11-30 鐵律 ⑤ 15 萬分級:通知張數照主導機張數按鈕
 E.CLOUD_SET.clear(); E.CLOUD_SET["lot_mode"] = "3"
-assert E.lots_mode(11.25, 150000) == (3, False) and E.lots_mode(60, 150000) == (2, False) and E.lots_mode(120, 150000) == (1, False) and E.lots_mode(160, 250000)[1] is True
+assert E.lots_mode(11.25, 150000) == (3, False) and E.lots_mode(60, 150000) == (2, False) and E.lots_mode(120, 150000) == (1, False) and E.lots_mode(160, 250000)[1] is False and E.lots_mode(160, 150000)[1] is True and E.lots_mode(210, 250000)[1] is True
 E.CLOUD_SET["lot_mode"] = "1"; assert E.lots_mode(11.25, 150000) == (13, False) and E.lots_mode(160, 150000)[1] is True
 E.CLOUD_SET.clear(); assert E.lots_mode(11.25, 250000) == (22, False)
 print("15 萬分級通知張數 OK")
