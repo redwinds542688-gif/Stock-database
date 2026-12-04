@@ -580,8 +580,8 @@
 },
 {
 "code": "3163",
-"name": "3163",
-"market": "",
+"name": "波若威",
+"market": "tpex",
 "close": 401.0,
 "prev": 401.0,
 "date": ""
@@ -668,8 +668,8 @@
 },
 {
 "code": "3624",
-"name": "3624",
-"market": "",
+"name": "光頡",
+"market": "tpex",
 "close": 100.0,
 "prev": 100.0,
 "date": ""
@@ -812,8 +812,8 @@
 },
 {
 "code": "5457",
-"name": "5457",
-"market": "",
+"name": "宣德",
+"market": "tpex",
 "close": 32.7,
 "prev": 32.7,
 "date": ""
@@ -824,6 +824,14 @@
 "market": "",
 "close": 177.0,
 "prev": 177.0,
+"date": ""
+},
+{
+"code": "5490",
+"name": "同亨",
+"market": "tpex",
+"close": 29.6,
+"prev": 29.6,
 "date": ""
 },
 {
@@ -1148,8 +1156,8 @@
 },
 {
 "code": "8415",
-"name": "8415",
-"market": "",
+"name": "大國鋼",
+"market": "tpex",
 "close": 49.7,
 "prev": 49.7,
 "date": ""
