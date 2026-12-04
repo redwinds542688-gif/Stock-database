@@ -115,7 +115,9 @@ def main():
         used, proj = project(days, today, p_start, p_end)
         res[k] = {"used": used, "proj": round(proj), "quota": QUOTA[k], "used_pct": round(used / QUOTA[k] * 100, 1), "proj_pct": round(proj / QUOTA[k] * 100, 1)}
     u = max(res[k]["used"] / QUOTA[k] for k in res); pr = max(res[k]["proj"] / QUOTA[k] for k in res)
-    lv = level_of(u, pr)
+    # 2026-12-04 使用者「即便超過100萬 也不會有問題 只是我要多付費而已」→「那就不用管 只要程式全部正常使用 不浪費即可」:
+    #   守門只記錄、不動作 —— 等級一律 0(App / Worker 不放慢、不擋請求、不關 workers.dev),原本會到的等級記在 warn_level 給人看;超過額度照 Cloudflare 付費方案自動計費
+    wlv = level_of(u, pr); lv = 0
 
     # 每種請求各幾次(中繼金鑰讀;只存統計,不存任何金鑰)
     top = {}
@@ -134,9 +136,7 @@ def main():
     sub = old.get("subdomain_off", False); act = ""
     su = f"https://api.cloudflare.com/client/v4/accounts/{A}/workers/scripts/{SCRIPT}/subdomain"
     try:
-        if lv >= 3 and not sub:
-            req(su, {"enabled": False}, "POST"); sub = True; act = "已關掉 workers.dev 網址(額度保護)"
-        elif lv < 3 and sub:
+        if sub:   # 只記錄不動作:以前這支程式關掉的網址一律打開,不再關
             req(su, {"enabled": True}, "POST"); sub = False; act = "已重新打開 workers.dev 網址"
     except Exception as e: act = "切換 workers.dev 失敗:" + str(e)[:120]
     try: cur = (req(su).get("result") or {}).get("enabled")
@@ -153,8 +153,8 @@ def main():
                "warn": ("儲存庫變成私人:Actions 開始算分鐘數(每月有上限)" if j.get("private") else "") + (f" 儲存庫 {mb} MB ≥ 800 MB" if mb >= 800 else "")}
     except Exception as e: ghs = {"err": str(e)[:80]}
 
-    G = {"at": tw_now.strftime("%Y-%m-%d %H:%M"), "month": today[:7], "period": [p_start, p_end, p_src], "level": lv,
-         "rule": f"推估 ≥{L1_PROJ:.0%} 或已用 ≥{L1_USED:.0%} → 1;已用 ≥{L2_USED:.0%} → 2;≥{L3_USED:.0%} → 3(關網址)",
+    G = {"at": tw_now.strftime("%Y-%m-%d %H:%M"), "month": today[:7], "period": [p_start, p_end, p_src], "level": lv, "warn_level": wlv,
+         "rule": f"只記錄不動作(使用者 12/04「程式全部正常使用」;超過額度自動計費)。參考等級:推估 ≥{L1_PROJ:.0%} 或已用 ≥{L1_USED:.0%} → 1;已用 ≥{L2_USED:.0%} → 2;≥{L3_USED:.0%} → 3",
          "usage": res, "subdomain_off": sub, "subdomain_enabled_now": cur, "action": act, "top": top, "github": ghs}
     gp.write_text(json.dumps(G, ensure_ascii=False, indent=1), encoding="utf-8")
 
@@ -163,7 +163,7 @@ def main():
     nm = {0: "正常", 1: "省用", 2: "緊縮", 3: "停用"}[lv]
     L = ["# Cloudflare 每天用量(台北日界,每小時自動更新)", "",
          "額度(Workers Paid,每月):Worker 請求 1,000 萬次;Durable Object 請求 100 萬次(超過 Worker 每 100 萬次 0.30 美元、DO 每 100 萬次 0.15 美元)", "",
-         f"## 守門:{nm}(等級 {lv},{G['at']} 更新;計費週期 {p_start}~{p_end} {p_src})",
+         f"## 守門:只記錄(參考等級 {wlv},{G['at']} 更新;計費週期 {p_start}~{p_end} {p_src})",
          f"- Worker 已用 {res['worker']['used']:,}({res['worker']['used_pct']}%),推估月底 {res['worker']['proj']:,}({res['worker']['proj_pct']}%)",
          f"- DO 已用 {res['do']['used']:,}({res['do']['used_pct']}%),推估月底 {res['do']['proj']:,}({res['do']['proj_pct']}%)",
          f"- 規則:{G['rule']}" + (f";{act}" if act else ""),
