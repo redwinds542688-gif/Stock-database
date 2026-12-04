@@ -5,6 +5,7 @@
   自己的 App 用 owner 鑰匙經 Worker 載入 judge.js;看盤版(viewer.html)沒有。交接先讀 交接說明.md。
   ★ 2026-11-03 20:01 使用者「現在所有圖完善 鎖定 不可修改」:K 線圖 / 指標二 / 乖離圖 / 壓力圖 / 漲跌圖 / 轉折圖(含價格刻度、十字線、資訊列、縮放、切換箭頭、線色)全部鎖定,使用者明確說「解鎖」或「改」才可以動;改別的功能也不可以影響到圖(交接說明.md 規矩 8)。
   變更紀錄(2026-10-29 搬家以後,只寫畫面 / 功能,規則細節寫在 Stock-logic):
+  · 2026-12-05 01:58 第一個分頁「進場」改「大盤」:通知欄高度不變,標題列(日期 / 資金)下面放大盤指數(紅)+ 台指期(白)線圖,寬度不畫線、只在標題那列最右邊顯示數字;十字線 / 縮放 / 平移照舊;監控區點「大盤」改成切到大盤分頁。明細和當沖統一:名稱 / 代碼靠右、漲跌幅放出場價下面、出場時間併到原因前面(使用者「直接把進場取消 原進場位置 顯示大盤/台指期/寬度」「寬度可以不用畫」「當沖跟明細 格式統一」→「改」)
   · 2026-12-05 01:46 中繼「通知裡找不到判別式」不進場的說明拿掉舊字樣「(判一~七)」(判八 / 九 / 十 早就會自動下單,只是註記漏改)
   · 2026-12-05 01:03 持倉被往不利方向衝破支撐 / 壓力:監控區改更淺的紫 + 網狀;進場卡、當沖卡同一檔也淺紫網狀並排到最前面;快到停損(≤0.5%)一樣淺紫網狀閃爍、排前面;回來就恢復原色原位(只顯示、不下單)(使用者「紫色太深 再淺一些 然後加網狀」「當紫色出現 進場,跟當沖裡 把這檔股票 一樣這樣顯示且移到第一個」→ 看影片 →「改」)
   · 2026-12-05 00:42 電腦引擎 / 中繼接上判十第二套「十2 開高走低」(判別式任務 #49,使用者「解鎖 改」):09:01~09:29 開高 2.658% 以上做空,一天最多 3 檔,通知內文「空 開高走低 · 判十」;鐵律 ③ 09:30 前不進只對十2 放寬,其他判別式不變
@@ -809,7 +810,7 @@ try{ if (localStorage.getItem('mysh.rw') !== '20261130v'){ ['mysh.backfill', 'my
   }catch(_){}
 }catch(e){} })();
 </script>
-  <meta name="app-build" content="202612050146">   <!-- 網頁版本戳(年月日時分);App 用它判斷下載的網頁是不是比內建的舊 -->
+  <meta name="app-build" content="202612050200">   <!-- 網頁版本戳(年月日時分);App 用它判斷下載的網頁是不是比內建的舊 -->
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="theme-color" content="#12151C">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -1294,6 +1295,7 @@ try{ if (localStorage.getItem('mysh.rw') !== '20261130v'){ ['mysh.backfill', 'my
   #resultFrame{position:fixed;left:0;right:0;bottom:0;z-index:49;pointer-events:none;border:1px solid #FFD54F;box-sizing:border-box}   /* 2026-10-27 09:45 使用者:「股票監控區 一樣用黃色框起來」:與通知欄同色的黃框,top 由 sync 設 */
   #resultFrame.hidden{display:none}
   #result .grid.head{position:sticky;top:0;z-index:3;background:var(--ink);border-bottom-color:#FFD54F}   /* 2026-10-27 09:45 標題列底線也黃色,八列區四邊都是黃框 */
+  #notifLog.mkon{overflow:hidden!important} #mkHost{position:relative;width:100%} #mkHost #mkChart{position:absolute!important;inset:0!important;width:auto!important;height:auto!important;top:0!important;z-index:1;background:#1b2130}   /* 2026-12-05 大盤分頁:線圖住在通知欄(標題列下面),高度不變 */
   #mkChart{position:fixed;left:0;right:0;z-index:5;background:#141A26;display:none;touch-action:none;user-select:none;-webkit-user-select:none}   /* 2026-11-19 大盤 / 台指期 / 寬度線圖(蓋在監控區八檔上) */
   #result{will-change:scroll-position} #bands .row{contain:layout style}   /* 2026-11-02 22:58 清單捲動順暢:捲動區自己一層、每列重排不牽動整個清單 */
   #result.rows8{scroll-snap-type:none}   /* 2026-11-19 同上:監控區也改停下來才對齊 */   /* 2026-10-27 18:30 使用者:「點進k圖再退出」清單自己一直往下跳換股票 → 強制吸附(mandatory)改成靠近才吸附,手機 WebView 不會再自己重新對齊、一頁一頁跳 */
@@ -1554,8 +1556,8 @@ button,input,select,textarea{font-family:inherit}   /* 2026-11-27 按鈕預設�
 <div class="panel" id="panel">
   <div class="cover" id="cover"><div id="notifLog"><div class="empty">今日進場紀錄會顯示在這裡</div></div><div id="infoView" class="hidden"></div></div>
   <div class="toolbar">
-    <button class="tool txt" id="refreshBtn" aria-label="進場"
-            title="顯示監控訊息;長按重新讀取雲端資料">進場</button>   <!-- 2026-11-03 00:00 使用者「第一顆資訊改名 進場」(原「訊息」) -->
+    <button class="tool txt" id="refreshBtn" aria-label="大盤"
+            title="大盤指數 / 台指期線圖(寬度在右上);長按重新讀取雲端資料">大盤</button>   <!-- 2026-12-05 01:58 使用者「直接把進場取消 原進場位置 顯示大盤/台指期/寬度」→「改」 -->   <!-- 2026-11-03 00:00 使用者「第一顆資訊改名 進場」(原「訊息」) -->
     <button class="tool txt" id="btnState" aria-label="當沖" title="目前已進場的股票:名稱 / 現價 / 最低攤平點位 / 張數 / 目前輸贏">當沖</button>   <!-- 2026-10-27 00:40 使用者:「原判二 改名為“當沖”」 -->
     <button class="tool txt" id="btnRules" aria-label="明細" title="今天已平倉的股票、每筆輸贏與總輸贏">明細</button>   <!-- 2026-10-27 00:40 使用者:「原判三 改名為“明細”」 -->
     <button class="tool txt" id="btnReload" aria-label="公式" title="單擊 / 雙擊 → 下面跳出判一 / 判二 / 判三,各自右邊燈號:綠 = 開盤監控中、紅 = 開盤中沒啟動、灰 = 收盤;點一份 = 通知欄只列那份的通知。右上角點:開盤時 綠 = 三份都開著、黃 = 有沒開的、紅 = 完全沒在跑">公式<i class="mdot"></i></button>   <!-- 2026-10-27 00:40 使用者:「把判一二三都放在第二顆按鍵 判一那邊 這按鍵改名為“公式”」;2026-10-18 原本第二顆是判一 -->   <!-- 2026-10-18 使用者:第二顆設「判一」;同日加判二(判三加了又刪);mdot = 背景監控燈(亮在正在用的那顆右上角) -->   <!-- 2026-11-02 23:58 使用者「第一顆訊息 第二顆當沖 第三顆明細 第四顆公式 第五顆設定」:公式移到第四顆 -->
@@ -4993,10 +4995,10 @@ function mkcBox(){ let el = document.getElementById('mkChart'); if (!el){ el = d
     el.addEventListener('wheel', ev => { ev.preventDefault(); MKC.z = Math.max(1, Math.min(270 / 20, (MKC.z || 1) * Math.pow(2, -ev.deltaY / 240))); mkcDraw(); }, {passive: false});   // 電腦版:滾輪縮放
     const up = ev => { if (st && !st.mode && ev && ev.clientX != null) mkcPt(ev); st = null; mkcDraw(); };   /* 2026-12-04 17:37 使用者「這十字虛線 怎麼放手 就彈回去最新」:放手十字線停在原地(不再跳回最新);縮放 / 平移 / 關掉再開才回最新 */ el.addEventListener('pointerup', up); el.addEventListener('pointercancel', up); el.addEventListener('pointerleave', ev => { if (ev.pointerType === 'mouse') up(); }); }
   return el; }
-function mkcPos(){ const el = document.getElementById('mkChart'), rs = document.getElementById('result'), hd = rs && rs.querySelector('.grid.head'); if (!el || !rs || !hd) return;
+function mkcPos(){ if (MKC.emb) return; const el = document.getElementById('mkChart'), rs = document.getElementById('result'), hd = rs && rs.querySelector('.grid.head'); if (!el || !rs || !hd) return;
   const a = hd.getBoundingClientRect(), b = rs.getBoundingClientRect(); el.style.top = Math.round(a.bottom) + 'px'; el.style.height = Math.max(120, Math.round(b.bottom - a.bottom)) + 'px'; }
 const MKC_M = hm => (+hm.slice(0, 2)) * 60 + (+hm.slice(3, 5)) - 540;   // 09:00 → 0 … 13:30 → 270
-function mkcGeom(){ const el = document.getElementById('mkChart'); const W = el.clientWidth, H = el.clientHeight, L = 56, R = 20, T1 = 36, B1 = Math.round(H * 0.6), T2 = B1 + 30, B2 = H - 22;
+function mkcGeom(){ const el = document.getElementById('mkChart'); const W = el.clientWidth, H = el.clientHeight, L = 56, R = 20, T1 = MKC.emb ? 30 : 36, B1 = MKC.emb ? H - 22 : Math.round(H * 0.6), T2 = MKC.emb ? H - 22 : B1 + 30, B2 = H - 22;   /* 2026-12-05 大盤分頁(emb):不畫寬度格,台指期 / 大盤用滿 */
   /* 2026-11-23 11:52 使用者「上滑放大 下滑縮小 跟k 圖的操作一樣」:時間軸可縮放(MKC.z 倍,最多看 20 分鐘),右邊對齊最新一分鐘 */
   const keys = [...Object.keys(MKC.ix), ...Object.keys(MKC.fx), ...Object.keys(MKC.br)].map(MKC_M).filter(v => v >= 0 && v <= 270), last = keys.length ? Math.max(...keys) : 270;
   const z = Math.max(1, Math.min(270 / 20, MKC.z || 1)), span = 270 / z; let m1 = z <= 1.0001 ? 270 : Math.min(270, last + span * 0.06); if (z > 1.0001){ MKC.pan = Math.max(0, Math.min(m1 - span, MKC.pan || 0)); m1 -= MKC.pan; } else MKC.pan = 0; let m0 = Math.max(0, m1 - span); m1 = Math.min(270, m0 + span);
@@ -5025,10 +5027,10 @@ function mkcDraw(){ try{
     const line = (A, col, w) => A.length ? `<path d="${A.map((p, k) => (k ? 'L' : 'M') + x(p[0]).toFixed(1) + ' ' + y1(p[1]).toFixed(1)).join(' ')}" fill="none" stroke="${col}" stroke-width="${w}" stroke-linejoin="round"/>` : '';
     h += `<g clip-path="url(#mkcP)">` + line(FX, '#FFFFFF', 2) + line(IX, '#FF3B3B', 2.4) + '</g>'; g.y1 = y1; }
   else h += `<text x="${W / 2}" y="${(T1 + B1) / 2}" font-size="12" fill="#8C96AB" text-anchor="middle">還沒有大盤 / 台指期資料</text>`;
-  h += `<line x1="0" x2="${W}" y1="${B1 + 8}" y2="${B1 + 8}" stroke="#3A4356"/><!--BTTL-->`; const bttl0 = `<text x="6" y="${T2 - 6}" font-size="16" font-weight="700" fill="#FFD54F">寬度(上漲家數 %)</text>`; let bttl = '';
+  if (!MKC.emb) h += `<line x1="0" x2="${W}" y1="${B1 + 8}" y2="${B1 + 8}" stroke="#3A4356"/><!--BTTL-->`; const bttl0 = `<text x="6" y="${T2 - 6}" font-size="16" font-weight="700" fill="#FFD54F">寬度(上漲家數 %)</text>`; let bttl = '';
   const y2 = v => T2 + 6 + (B2 - T2 - 6) * (100 - v) / 100;
-  for (const v of [100, 50, 0]) h += `<line x1="${L}" x2="${W - R}" y1="${y2(v)}" y2="${y2(v)}" stroke="${v === 50 ? '#B89A3C' : '#2A3346'}" ${v === 50 ? 'stroke-dasharray="4 3"' : ''}/><text x="${L - 4}" y="${y2(v) + 4}" font-size="13" fill="#D4B65A" text-anchor="end">${v}%</text>`;
-  if (BR.length > 1){ const P = BR.map((p, k) => (k ? 'L' : 'M') + x(p[0]).toFixed(1) + ' ' + y2(p[1]).toFixed(1)).join(' '), A = `${P} L${x(BR[BR.length - 1][0])} ${y2(50)} L${x(BR[0][0])} ${y2(50)} Z`;
+  if (!MKC.emb) for (const v of [100, 50, 0]) h += `<line x1="${L}" x2="${W - R}" y1="${y2(v)}" y2="${y2(v)}" stroke="${v === 50 ? '#B89A3C' : '#2A3346'}" ${v === 50 ? 'stroke-dasharray="4 3"' : ''}/><text x="${L - 4}" y="${y2(v) + 4}" font-size="13" fill="#D4B65A" text-anchor="end">${v}%</text>`;
+  if (BR.length > 1 && !MKC.emb){ const P = BR.map((p, k) => (k ? 'L' : 'M') + x(p[0]).toFixed(1) + ' ' + y2(p[1]).toFixed(1)).join(' '), A = `${P} L${x(BR[BR.length - 1][0])} ${y2(50)} L${x(BR[0][0])} ${y2(50)} Z`;
     h += `<clipPath id="mkcU"><rect x="${L}" y="${T2}" width="${W - L - R}" height="${Math.max(0, y2(50) - T2)}"/></clipPath><clipPath id="mkcD"><rect x="${L}" y="${y2(50)}" width="${W - L - R}" height="${Math.max(0, B2 - y2(50))}"/></clipPath>`;
     h += `<g clip-path="url(#mkcQ)"><path d="${A}" fill="#FF3B3B" opacity=".3" clip-path="url(#mkcU)"/><path d="${A}" fill="#1DD75B" opacity=".3" clip-path="url(#mkcD)"/><path d="${P}" fill="none" stroke="#FFD54F" stroke-width="1.8"/></g>`; }
   const keys = [...IX, ...FX, ...BR].map(p => p[0]); const last = keys.length ? Math.max(...keys) : -1, dI = last >= 0 ? Math.min(last, Math.floor(m1)) : -1;   /* 平移後預設十字線停在畫面最右邊那分鐘 */
@@ -5047,7 +5049,7 @@ function mkcDraw(){ try{
     h += `<line x1="${cx}" x2="${cx}" y1="${T1}" y2="${B2}" stroke="#E6EAF2" stroke-dasharray="4 3"/>`;
     if (vi != null && g.y1){ const cy = g.y1(vi); h += `<line x1="${L}" x2="${W - R}" y1="${cy}" y2="${cy}" stroke="#E6EAF2" stroke-dasharray="4 3"/><rect x="0" y="${cy - 10}" width="${L - 2}" height="20" rx="3" fill="#E6EAF2"/><text x="${(L - 2) / 2}" y="${cy + 5}" font-size="13.5" font-weight="700" fill="#0B0F17" text-anchor="middle">${vi.toFixed(0)}</text><circle cx="${cx}" cy="${cy}" r="4" fill="#FF3B3B" stroke="#fff"/>`; }
     if (vf != null && g.y1) h += `<circle cx="${cx}" cy="${g.y1(vf)}" r="3.5" fill="#fff"/>`;
-    if (vb != null) h += `<circle cx="${cx}" cy="${y2(vb)}" r="3.5" fill="#FFD54F"/>`;
+    if (vb != null && !MKC.emb) h += `<circle cx="${cx}" cy="${y2(vb)}" r="3.5" fill="#FFD54F"/>`;
     /* 2026-11-19 16:46 使用者「十字虛線 點位說明 上面只顯示台指期跟大盤指數 下面另外多一個 說明寬度 都不可以壓線」:
        上格小框 = 時間 + 大盤 + 台指期;下格另一個小框 = 寬度;兩個框都找不壓到線的位置(十字左 / 右 × 上下各位置,壓到最少的點、同分取靠上) */
     const pts1 = [...IX, ...FX].map(p => [x(p[0]), g.y1 ? g.y1(p[1]) : -99]), pts2 = BR.map(p => [x(p[0]), y2(p[1])]);
@@ -5067,15 +5069,26 @@ function mkcDraw(){ try{
     { const fx_ = v => v != null ? v.toFixed(0) : '—', pcs = pr == null ? '' : `${pr > 0 ? '+' : ''}${pr.toFixed(2)}%`, pcc = pr > 0 ? '#FF3B3B' : pr < 0 ? '#1DD75B' : '#E6EAF2';
       const fpr = vf != null && MKC.fy0 ? (vf / MKC.fy0 - 1) * 100 : null, fps = fpr == null ? '' : `${fpr > 0 ? '+' : ''}${fpr.toFixed(2)}%`;
       const A = `<tspan fill="#FF3B3B">大盤指數 ${fx_(vi)}</tspan>${pcs ? ` <tspan fill="${pcc}">${pcs}</tspan>` : ''}`, Bf = `<tspan fill="#FFFFFF">台指期 ${fx_(vf)}${fps ? ' ' + fps : ''}</tspan>`;
-      const plain = `大盤指數 ${fx_(vi)} ${pcs}　台指期 ${fx_(vf)} ${fps}`, wd = tw_(plain) * 1.08, fs = wd > W - 12 ? Math.max(11, Math.floor(16 * (W - 12) / wd)) : 16;   /* 2026-11-26 粗體比量的寬 ~8%:標題最後的 % 不再被切 */
-      ttl = `<text x="6" y="19" font-size="${fs}" font-weight="700">${fUp ? Bf + '　' + A : A + '　' + Bf}</text>`; }
+      const plain = `大盤指數 ${fx_(vi)} ${pcs}　台指期 ${fx_(vf)} ${fps}`, wd = tw_(plain) * 1.08, aw = W - 12 - (MKC.emb ? 92 : 0), fs = wd > aw ? Math.max(10, Math.floor(16 * aw / wd)) : 16;   /* 2026-11-26 粗體比量的寬 ~8%:標題最後的 % 不再被切 */
+      ttl = `<text x="6" y="19" font-size="${fs}" font-weight="700">${fUp ? Bf + '　' + A : A + '　' + Bf}</text>`;
+      if (MKC.emb) ttl += `<text x="${W - 4}" y="19" font-size="${Math.min(15, fs)}" font-weight="700" fill="#FFD54F" text-anchor="end">寬度 ${vb != null ? (Math.floor(vb * 10 + 1e-6) / 10).toFixed(1) + '%' : '—'}</text>`; }   /* 2026-12-05 使用者「寬度可以不用畫 只要在台指期大盤那一列最右邊顯示數字就好」 */
     /* 2026-11-23 11:43 使用者「大盤寬度 也這樣改」:下格的寬度小框也拿掉,十字線那分鐘的寬度寫在下格標題列 */
     bttl = `<text x="6" y="${T2 - 6}" font-size="16" font-weight="700" fill="#FFD54F">寬度(上漲家數 %) ${vb != null ? (Math.floor(vb * 10 + 1e-6) / 10).toFixed(1) + '%' : '—'}</text>`;
     h += `<rect x="${Math.max(0, Math.min(W - 48, cx - 24))}" y="${B2 + 1}" width="48" height="20" rx="3" fill="#E6EAF2"/><text x="${Math.max(24, Math.min(W - 24, cx))}" y="${B2 + 16}" font-size="13.5" font-weight="700" fill="#0B0F17" text-anchor="middle">${tl}</text>`; }
   h = h.replace('<!--TTL-->', ttl || ttl0).replace('<!--BTTL-->', bttl || bttl0);
   el.innerHTML = `<svg width="${W}" height="${H}" style="display:block">${h}</svg>`;
 }catch(e){} }
-function mkcToggle(){ MKC.open = !MKC.open; const el = mkcBox(); el.style.display = MKC.open ? 'block' : 'none'; MKC.ci = -1; if (MKC.open){ MKC.z = 1; MKC.pan = 0; }   /* 2026-11-23 每次打開回到整天 */
+/* 2026-12-05 01:58 使用者「直接把進場取消 原進場位置 顯示大盤/台指期/寬度」「原始的通知欄尺寸不能改變」→「改」:第一個分頁 = 大盤,線圖住在通知欄標題列下面 */
+function mkcEmbed(){ try{ const box = document.getElementById('notifLog'), host = document.getElementById('mkHost'); if (!box || !host) return;
+  const el = mkcBox(); if (el.parentNode !== host) host.appendChild(el); box.classList.add('mkon'); box.scrollTop = 0;
+  const hd = box.querySelector(':scope > .hd'), hh = hd ? hd.offsetHeight : 0, hH = Math.max(120, box.clientHeight - hh); if (host.style.height !== hH + 'px') host.style.height = hH + 'px';
+  el.style.display = 'block';
+  if (!MKC.emb){ MKC.emb = true; MKC.open = true; MKC.ci = -1; MKC.z = 1; MKC.pan = 0; if (MKC.d && (Object.keys(MKC.ix).length || Object.keys(MKC.fx).length)) mkcDraw(); else el.innerHTML = '<div style="color:#8C96AB;font-size:13px;padding:14px">讀取大盤 / 台指期…</div>'; mkcFetch(false); }
+  else mkcDraw(); }catch(e){} }
+function mkcUnembed(){ try{ if (!MKC.emb) return; MKC.emb = false; MKC.open = false; MKC.ci = -1; const el = document.getElementById('mkChart'); if (el){ el.style.display = 'none'; document.body.appendChild(el); } const box = document.getElementById('notifLog'); if (box) box.classList.remove('mkon'); }catch(e){} }
+window.mkcEmbed = mkcEmbed; window.mkcUnembed = mkcUnembed;
+function mkcToggle(){ if (MKC.emb) return; try{ const b = document.getElementById('refreshBtn'); if (b){ b.click(); return; } }catch(e){}   /* 2026-12-05 監控區點「大盤」= 切到大盤分頁 */
+  MKC.open = !MKC.open; const el = mkcBox(); el.style.display = MKC.open ? 'block' : 'none'; MKC.ci = -1; if (MKC.open){ MKC.z = 1; MKC.pan = 0; }   /* 2026-11-23 每次打開回到整天 */
   if (MKC.open){ mkcPos(); if (MKC.d && (Object.keys(MKC.ix).length || Object.keys(MKC.fx).length)) mkcDraw(); else el.innerHTML = '<div style="color:#8C96AB;font-size:13px;padding:14px">讀取大盤 / 台指期 / 寬度…</div>'; mkcFetch(false); } }
 window.mkcToggle = mkcToggle; window.MKC = MKC;
 /* 2026-11-19 23:08 使用者「這畫面 除了移動十字虛線 區域外任何觸碰都是先關閉這個視窗 返回股票監控區」:
@@ -5085,7 +5098,7 @@ window.mkcToggle = mkcToggle; window.MKC = MKC;
   const outside = ev => { const el = document.getElementById('mkChart'); return !(el && ev.target instanceof Node && el.contains(ev.target)); };
   /* 2026-11-19 23:16 使用者「除了捲動檢討資料 否則觸碰其他地方皆關閉檢討 返回資訊」:檢討開著時,碰檢討內文以外(檢討鍵、日期、按鍵列、監控區…)只關檢討 */
   const rvOut = ev => { if (!window.__rvOn) return false; const rv = document.querySelector('#notifLog .rvw'); if (!rv || !rv.offsetParent) return false; return !(ev.target instanceof Node && rv.contains(ev.target)); };
-  const down = ev => { if (MKC.open && outside(ev)){ eat = 1; end = 0; mkcToggle(); ev.preventDefault(); ev.stopImmediatePropagation(); return; }
+  const down = ev => { if (MKC.open && !MKC.emb && outside(ev)){ eat = 1; end = 0; mkcToggle(); ev.preventDefault(); ev.stopImmediatePropagation(); return; }
     if (rvOut(ev)){ eat = 1; end = 0; window.__rvOn = false; try{ localStorage.setItem('mysh.rvSeen', rvKey()); }catch(e){} try{ if (window.nlRender) nlRender(); }catch(e){} ev.preventDefault(); ev.stopImmediatePropagation(); return; }
     if (on()){ ev.preventDefault(); ev.stopImmediatePropagation(); } else eat = 0; };
   const swallow = ev => { if (!on()){ eat = 0; return; } ev.preventDefault(); ev.stopImmediatePropagation();
@@ -5095,7 +5108,7 @@ window.mkcToggle = mkcToggle; window.MKC = MKC;
 })();
 setInterval(() => { if (MKC.open && MKC.d === todayTW() && inSession() && Date.now() - MKC.at > 60000) mkcFetch(true); }, 15000);
 setInterval(() => { if (MKC.open && MKC.d && MKC.d !== todayTW() && inSession()) mkcFetch(true); }, 60000);   // 隔天開盤 → 換新的一天
-window.addEventListener('resize', () => { if (MKC.open) mkcDraw(); });
+window.addEventListener('resize', () => { if (MKC.emb) mkcEmbed(); else if (MKC.open) mkcDraw(); });
 setTimeout(() => { try{ const hn = document.querySelector('#result .grid.head .h-nm'); if (hn){ hn.style.cursor = 'pointer'; hn.addEventListener('click', ev => { ev.stopPropagation(); mkcToggle(); }); } }catch(e){} }, 0);
 window.BREADTH = BREADTH;
 async function loadTodayBars(code, force){
@@ -9134,6 +9147,7 @@ window.bgTick = bgTick; window.BG = BG;
   window.nlRenderBg = () => render('bg');   // 2026-11-13 計時器 / 背景輪詢用:內容照樣重算,但手指在捲 / 慣性捲動中先不重畫,停下再補
   function render(force){
     const box = el('notifLog'); if (!box) return;
+    if ((window.NL_VIEW && window.NL_VIEW !== 'msg') || window.LOG_RS || window.NL_SHOW30) mkcUnembed();   /* 2026-12-05 離開大盤分頁 → 線圖收起來 */
     if (window.NL_VIEW !== 'pos' && window.NL_VIEW !== 'done') box.style.overflowY = '';   // 2026-11-26 當沖 / 明細四列以內不給捲,其他頁照常捲
     // 2026-11-02 左右拖動中不重畫(重畫會換掉手指下面的元素,拖到一半就斷掉);放開後再補畫一次
     if (window.__nlTouch && Date.now() - window.__nlTouch < 3000){ if (!render.__pend){ render.__pend = setTimeout(() => { render.__pend = 0; render(true); }, 350); } return; }
@@ -9515,9 +9529,9 @@ window.bgTick = bgTick; window.BG = BG;
           return best && bd <= Math.max(0.05, ex * 0.006) ? whyOf(best) : '元大成交'; }catch(e){ return '元大成交'; } };
         const p2Row = (q) => { const pc_ = q.y > 0 && q.ex > 0 ? (q.ex / q.y - 1) * 100 : null;
           try{ const k = [q.dd, q.code, q.ent, q.ex, q.lots, q.v, q.tx || ''].join('|'); if (!__WLk.has(k)){ __WLk.add(k); const w = __WL[q.dd] || (__WL[q.dd] = {w: 0, l: 0, n: 0}); w.n++; if (Math.round(+q.v || 0) > 0) w.w++; else if (Math.round(+q.v || 0) < 0) w.l++; } }catch(e){}
-          return `<div class="r p2${q.cls || ''}" data-day="${q.dd}" data-code="${esc(q.code)}" data-name="${esc(q.name)}"${q.sty ? ` style="${q.sty}"` : ''}><span class="nm2"><b>${esc(q.name)}${q.tag || ''}</b><span class="cd"><i>${esc(q.code)}</i>${pc_ == null ? '' : `<em class="${pc_ > 0 ? 'up' : pc_ < 0 ? 'dn' : ''}">${pc_ > 0 ? '+' : pc_ < 0 ? '−' : ''}${Math.abs(pc_).toFixed(2)}%</em>`}</span></span>`
+          return `<div class="r p2${q.cls || ''}" data-day="${q.dd}" data-code="${esc(q.code)}" data-name="${esc(q.name)}"${q.sty ? ` style="${q.sty}"` : ''}><span class="nm2 nmr"><b>${esc(q.name)}${q.tag || ''}</b><span class="cd"><i>${esc(q.code)}</i></span></span>`   /* 2026-12-05 01:58 使用者「當沖跟明細 格式統一」→「改」:名稱 / 代碼靠右;漲跌幅搬到出場價下面;出場時間併到原因前面 */
             + `<span class="num n">${(+q.ex).toFixed(2)}</span><span class="num n">${(+q.ent).toFixed(2)}</span>${amt(q.v).replace('class="num', 'class="num pl')}`
-            + `<span class="lb now">${q.tx ? '出場 ' + esc(q.tx) : '出場價'}</span><span class="lb sub"><i class="sd2 ${q.lg ? 'long' : 'short'}">${q.lg ? '做多' : '做空'}</i>${q.lots}張</span><span class="lb tg">${esc(q.lab || '元大成交')}</span></div>`; };
+            + `<span class="lb now${pc_ == null ? '' : pc_ > 0 ? ' pcu' : pc_ < 0 ? ' pcd' : ''}">${pc_ == null ? '出場價' : `${pc_ > 0 ? '+' : pc_ < 0 ? '−' : ''}${Math.abs(pc_).toFixed(2)}%`}</span><span class="lb sub"><i class="sd2 ${q.lg ? 'long' : 'short'}">${q.lg ? '做多' : '做空'}</i>${q.lots}張</span><span class="lb tg">${q.tx ? esc(q.tx) + ' ' : ''}${esc(q.lab || '元大成交')}</span></div>`; };
         const rowsOf = (arr, dd) => { let h = '', t = 0, c = 0, cm = 0, LS = null; const VS = new Set();
           // 2026-10-27 13:20 使用者:「股價照股價的顏色顯示」:進、出價和清單一樣比昨收,高紅、低綠、平白(昨收:紀錄自帶 prev;今天用即時報價的昨收,沒有用清單昨收)
           const pc = o => o.prev || (dd === today ? (((LIVE.get(o.code) || {}).y) || (() => { const sn = SNAPSHOT.find(q => q.code === o.code); return sn && sn.date < today ? +sn.close : 0; })()) : 0);
@@ -9592,7 +9606,7 @@ window.bgTick = bgTick; window.BG = BG;
           const en = pc.filter(o => (o.type === 'entry' || o.__phM) && !o._hide && !o.over && !o.notrade && !o.madd && !o.phNew);
           let nE = en.length, nX = en.filter(o => o._alert === 'exit' || o.__phM).length, dt = netOf(pc.filter(o => o.type === 'exit' && !o._hide && !o.over && !(o.rs === '元三' || o.rs === '強三')))[0];
           try{ const Y = !vwOnly() && !window.DONE_VIRT ? (yfillsFix(lampDay), yFillsOf(lampDay)) : null;   /* 2026-11-07 00:48 跟明細(dayRows)同一個條件:元大模式、手機有那天的元大成交就用成交,沒有才看重算的 */   /* 2026-11-06 02:27 使用者「燈號不對」:和明細同一個切點 —— 元大真實成交從 11/06 起(11/05 明細看重算的),切在虛擬也看重算的 */ if (Y && Array.isArray(Y.rows) && Y.rows.length){ const R = Y.rows.filter(r => (+r.lots || 0) > 0 || (+r.open || 0) !== 0); nE = R.length; nX = R.filter(r => (+r.lots || 0) > 0 && !(+r.open || 0)).length; dt = Y.rows.reduce((a, r) => a + (r.lots > 0 ? +r.net || 0 : 0), 0); } }catch(e){}
-          lampBtn('refreshBtn', '進場', 'cnt', lampOpen(lampDay), doneCnt(lampDay)); lampBtn('btnState', usLabel(), 'amt', 0); lampBtn('btnRules', '明細', 'amt', doneTot(lampDay));
+          lampBtn('refreshBtn', '大盤', 'cnt', lampOpen(lampDay), doneCnt(lampDay)); lampBtn('btnState', usLabel(), 'amt', 0); lampBtn('btnRules', '明細', 'amt', doneTot(lampDay));
         } else { if (inSession() && window.NL_VIEW !== 'pos'){ const tA = window.__tposAt || 0; if (Date.now() - tA > 30000) tposPoll(); }
           const en = cards.filter(o => (o.type === 'entry' || o.__phM) && !o._hide && !o.over && !o.notrade && !o.madd && !o.phNew);
           let pt = 0; try{ let C = {fee: 0, tax: 0}; try{ C = cost(); }catch(e){} const {open} = posOpen(); for (const o of open){ const lt = lotsOf(o), dr = o.side === 'long' ? 1 : -1, ent = +o.entP, cu = +(((LIVE.get(o.code) || {}).z) || 0) || ent;
@@ -9603,9 +9617,9 @@ window.bgTick = bgTick; window.BG = BG;
           let nE = en.length, nX = en.filter(o => o._alert === 'exit' || o.__phM).length;
           // 2026-11-05 01:56 使用者「我是永久會員 明天訊號燈接通元大」:永久版問得到元大成交明細 → 進場 = 今天元大有成交的檔數、平倉 = 已經沖銷完(沒有未平倉張數)的檔數
           try{ const F0 = window.__tfills, F = F0 && F0.ok && F0.d === today && Array.isArray(F0.rows) && Date.now() - (F0.at || 0) < 10 * 60000 ? F0 : (!inSession() && today >= '2026-11-05' ? yFillsOf(today) : null); if (!vwOnly() && today >= '2026-12-04' && F && Array.isArray(F.rows)){ const R = F.rows.filter(r => (+r.lots || 0) > 0 || (+r.open || 0) !== 0); if (R.length || !en.length){ nE = R.length; nX = R.filter(r => (+r.lots || 0) > 0 && !(+r.open || 0)).length; } } }catch(e){}
-          lampBtn('refreshBtn', '進場', 'cnt', lampOpen(lampDay), doneCnt(lampDay));   /* 2026-11-05 13:03 使用者「進場如果已經平倉 進場這邊就要退一個燈號」:黃 = 還在場上的檔數(進場 − 已平倉),藍 = 已平倉 */ lampBtn('btnState', usLabel(), 'amt', pt); lampBtn('btnRules', '明細', 'amt', doneTot(lampDay));
+          lampBtn('refreshBtn', '大盤', 'cnt', lampOpen(lampDay), doneCnt(lampDay));   /* 2026-11-05 13:03 使用者「進場如果已經平倉 進場這邊就要退一個燈號」:黃 = 還在場上的檔數(進場 − 已平倉),藍 = 已平倉 */ lampBtn('btnState', usLabel(), 'amt', pt); lampBtn('btnRules', '明細', 'amt', doneTot(lampDay));
         } }catch(e){}
-      if (!inSession()){ lampBtn('refreshBtn', '進場'); lampBtn('btnState', usLabel());
+      if (!inSession()){ lampBtn('refreshBtn', '大盤'); lampBtn('btnState', usLabel());
         try{ const tw_ = new Date(Date.now() + 8 * 3600000), hm_ = tw_.getUTCHours() * 60 + tw_.getUTCMinutes(); if (lampDay === today && hm_ >= 8 * 60 + 45 && hm_ < 9 * 60) lampBtn('btnRules', '明細'); }catch(e){} }
     if (window.NL_VIEW !== 'pos' && window.NL_VIEW !== 'done') window.__nlV = '';   // 回到訊息欄 → 下次切明細 / 當沖再從最上面開始
     box.__fitL = null;   // 2026-10-29 10:55 當沖 / 明細的列高要等標題列放大(fitAll)後再排一次
@@ -9886,7 +9900,8 @@ window.bgTick = bgTick; window.BG = BG;
     if (d === today) window.__fundLeft = fundLeft;   // 2026-10-28 強制進場:資金買不到 1 張 → 長按沒反應
     const ti = dayList.indexOf(window.NL_TOPDAY);
     const hdMsg = `<div class="hd msg"><span class="nav"><span class="lb">${window.LOG_RS ? `<span class="dlb">${window.LOG_RS}進場</span>` : '<span class="dlb ghost" aria-hidden="true">進場</span>'}<span class="dwh mwh">${dayList.map(x => `<span class="dwi" data-day="${x}">${x.slice(5).replace('-', '/')}</span>`).join('')}</span></span></span>${window.LOG_RS ? '<span class="cash"></span>' : `<span class="cash"><span class="mlb rlb">資金</span><b class="dnet" style="color:#FFD54F">${fundShow}</b></span>`}</div>`;   /* 2026-11-19 05:39 使用者(判三篩選畫面)「把資金跟後面的金額拿掉」:篩選判別式時不顯示資金 */   /* 2026-10-27 05:30 使用者「資金紅色 資金數字 黃色」 */   // 2026-10-27 05:25 使用者「進場與金額不用顯示」:只留 資金(2400000 − 進場中金額)   // 2026-10-27 05:15 使用者:「左鍵+“監控”+日期+右鍵 空1px “資金”+(…)空1px "進場"」
-    { const __H = hdMsg + html; if (nlSame(__H)) return; nlPut(__H); }
+    { const MKV = !window.LOG_RS && !window.NL_SHOW30;   /* 2026-12-05 大盤分頁:標題列(日期 / 資金)下面放線圖,不放進場卡(公式頁點判別式進來看的「判X進場」照舊列卡片) */
+      const __H = hdMsg + (MKV ? '<div id="mkHost"></div>' : html); const same_ = nlSame(__H); if (!same_) nlPut(__H); if (MKV) mkcEmbed(); else mkcUnembed(); if (same_) return; }
     // 2026-11-03 17:20 使用者「把 進場 日期 這 改成 與 明細那邊一樣 變成 進場+日期滾輪」:◀ ▶ 拿掉,日期改成滾輪(和明細同一種);轉到哪天清單跳到那天,捲清單滾輪跟著轉
     { const w = box.querySelector('.hd .mwh'); if (w){ mwSet(box, window.NL_TOPDAY || d);
         const touch = () => { box.__mwT = Date.now(); }; w.addEventListener('touchstart', touch, {passive: true}); w.addEventListener('touchmove', touch, {passive: true}); w.addEventListener('wheel', touch, {passive: true});
