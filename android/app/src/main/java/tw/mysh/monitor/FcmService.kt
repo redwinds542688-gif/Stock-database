@@ -99,6 +99,7 @@ class FcmService : FirebaseMessagingService() {
         main.post {
             val title0 = d["title"] ?: ""
             if (v.isEmpty() && title0.isNotEmpty()) { JsBridge(app, "fcm").notify(title0, d["body"] ?: "", d["kind"] ?: ""); return@post }   // 雲端的測試 / 開通確認(沒有通知版本):一律直接跳
+            MainActivity.nudge(vq)                                       // 畫面開著:畫面那份也馬上讀(進場 / 當沖 / 明細跟通知同步)
             if (MonitorService.nudge(vq)) return@post                  // 監控在跑:叫它的網頁讀(去重、中繼沒進場不跳 … 都照網頁原本的規則)
             if (stopped || MainActivity.visible) return@post            // 使用者自己按了停止監控 / 畫面開著(它的網頁自己會跳):不跳
             val title = d["title"] ?: return@post
