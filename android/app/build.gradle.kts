@@ -1,4 +1,4 @@
-// note: 推播登記結果寫進通知紀錄(看得出哪台卡在哪);雲端測試推播一律跳
+// note: 長按「設定」回報這台手機資訊(型號 / 推播登記),並重新登記推播
 plugins {
     id("com.android.application")
     id("org.jetbrains.kotlin.android")
@@ -11,8 +11,8 @@ android {
         applicationId = "tw.mysh.monitor"
         minSdk = 26
         targetSdk = 34
-        versionCode = 78
-        versionName = "1.5.72"
+        versionCode = 79
+        versionName = "1.5.73"
     }
     // 2026-10-29 看盤版(使用者:「如果 程式給別人用 但我要控制判123在手上」→「先做1.2.3」第 1 項):同一份程式兩個口味,
     //   owner = 自己用的(app.html 含判一二三)、viewer = 給別人的看盤版(內建 / 更新都抓 viewer.html,沒有判一二三;套件名多 .viewer,兩個可以同時裝)

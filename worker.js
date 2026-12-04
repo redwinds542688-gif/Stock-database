@@ -1635,7 +1635,9 @@ const HANDLER = {
         const subs = (await hubOf(env).fcmSubs()).slice().sort((x, y) => (x.made || 0) - (y.made || 0)), tiers = {};
         const list = []; for (let j = 0; j < subs.length; j++) { const s = subs[j]; if (!(s.k in tiers)) tiers[s.k] = await pushTier(env, { k: s.k });
           list.push({ i: j + 1, app: s.app, made: new Date((s.made || 0) + 8 * 3600e3).toISOString().slice(5, 16).replace("T", " "), tier: tiers[s.k] || "失效", main: /5861/.test(s.k || "") }); }
-        const i = +url.searchParams.get("i") || 0; if (!i) return J({ list });
+        const devs = ((await hubOf(env).kvGet("fcmdevs")) || []).map(x => ({ no: x.no, model: x.model, ver: x.ver, app: x.app, sdk: x.sdk, main: x.main, tier: x.tier, push: x.fid ? (subs.findIndex(s => s.id === x.fid) + 1 || "已刪") : "沒登記", err: x.err,
+          at: new Date((x.at || 0) + 8 * 3600e3).toISOString().slice(5, 16).replace("T", " ") }));
+        const i = +url.searchParams.get("i") || 0; if (!i) return J({ list, devs });
         const s = subs[i - 1]; if (!s) return J({ error: "沒有第 " + i + " 支", list }, 404);
         let g = { ok: true }; try { g = await hubOf(env).rateHit("fcmone", "*", 30, 86400e3); } catch (e) {}
         if (!g.ok) return J({ error: "今天測試次數用完" }, 429);
@@ -1643,6 +1645,24 @@ const HANDLER = {
         const r = await fetch(`https://fcm.googleapis.com/v1/projects/${A.pid}/messages:send`, { method: "POST", headers: { Authorization: "Bearer " + A.tok, "Content-Type": "application/json" },
           body: JSON.stringify({ message: { token: s.tok, data: { v: "", title: `🔔 推播測試:第 ${i} 支`, body: `這支是雲端登記的第 ${i} 支(${list[i - 1].made} 登記${list[i - 1].main ? "、主導鑰匙" : ""})`, kind: "" }, android: { priority: "HIGH", ttl: "600s" } } }) });
         return J({ i, status: r.status, list });
+      }
+      // 2026-12-04 使用者「長按設定 回傳手機資訊」:App 1.5.73 起長按設定 POST ?push=dev&k=<鑰匙> {fcm, err, model, sdk, ver, app, aid}
+      //   → 記 Hub fcmdevs(同一台 aid 取代舊的,照第一次回報的先後編號 no);有推播代碼就順便登記(和 ?push=sub 一樣)
+      if (pq === "dev") {
+        if (!KI) return J({ error: "要鑰匙", badKey: true }, 403);
+        let b = {}; try { b = await request.json(); } catch (e) {}
+        const hub = hubOf(env), tok = String(b.fcm || ""), aid = String(b.aid || "").replace(/[^\w-]/g, "").slice(0, 20);
+        let fid = "";
+        if (/^[\w:-]{20,400}$/.test(tok)) { fid = b64u(await crypto.subtle.digest("SHA-256", new TextEncoder().encode("fcm:" + tok))).slice(0, 22);
+          const had = (await hub.fcmSubs()).find(x => x.id === fid);
+          await hub.fcmSubPut({ ...(had || {}), id: fid, tok, k: kq, app: String(b.app || "").slice(0, 40), made: had ? had.made : Date.now() });
+          if (!had && ctx && ctx.waitUntil) ctx.waitUntil(fcmHello(env).catch(() => {})); }
+        const L = (await hub.kvGet("fcmdevs")) || [], old = L.find(x => x.aid === aid);
+        const rec = { aid, no: old ? old.no : (L.reduce((m, x) => Math.max(m, x.no || 0), 0) + 1), first: old ? old.first : Date.now(), at: Date.now(), model: String(b.model || "").slice(0, 60), sdk: +b.sdk || 0,
+          ver: String(b.ver || "").slice(0, 20), app: String(b.app || "").slice(0, 40), fid, err: String(b.err || "").slice(0, 100), main: /5861/.test(kq), tier: KI.role === "owner" ? "owner" : "viewer" };
+        const N = [...L.filter(x => x.aid !== aid), rec].sort((x, y) => x.no - y.no).slice(-50);
+        await hub.kvPut("fcmdevs", N);
+        return J({ ok: true, no: rec.no, fcm: !!fid });
       }
       if (pq === "fcmhi") { try { return J(await fcmHello(env)); } catch (e) { return J({ error: String(e && e.message || e).slice(0, 200) }, 500); } }
       let b = {}; try { b = await request.json(); } catch (e) {}

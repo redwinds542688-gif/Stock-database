@@ -55,6 +55,35 @@ class FcmService : FirebaseMessagingService() {
                 } catch (e: Exception) { Log.w("mysh", "fcm register failed " + e.message); state(ctx, "失敗(" + (e.message ?: e.javaClass.simpleName).take(60) + ")") }
             }
         }
+
+        fun report(act: android.app.Activity) {
+            thread {
+                var msg: String
+                try {
+                    var err = ""
+                    val token = try { com.google.android.gms.tasks.Tasks.await(FirebaseMessaging.getInstance().token, 20, java.util.concurrent.TimeUnit.SECONDS) } catch (e: Exception) { err = ((e.cause ?: e).message ?: e.javaClass.simpleName).take(80); "" }
+                    val key = act.getSharedPreferences("mysh.kv", Context.MODE_PRIVATE).getString("key", "") ?: ""
+                    val aid = try { android.provider.Settings.Secure.getString(act.contentResolver, android.provider.Settings.Secure.ANDROID_ID) ?: "" } catch (e: Exception) { "" }
+                    val model = (android.os.Build.MANUFACTURER + " " + android.os.Build.MODEL).trim()
+                    if (key.isEmpty()) msg = "這台還沒輸入鑰匙,推播無法登記(型號 $model)"
+                    else {
+                        val c = URL(Page.WORKER + "/?push=dev&k=" + key).openConnection() as HttpURLConnection
+                        c.requestMethod = "POST"; c.doOutput = true; c.connectTimeout = 10000; c.readTimeout = 10000
+                        c.setRequestProperty("Content-Type", "application/json")
+                        val j = JSONObject().put("fcm", token).put("err", err).put("model", model).put("sdk", android.os.Build.VERSION.SDK_INT)
+                            .put("ver", BuildConfig.VERSION_NAME).put("app", act.packageName).put("aid", aid.hashCode().toString(16))
+                        c.outputStream.use { it.write(j.toString().toByteArray()) }
+                        val code = c.responseCode
+                        val r = try { JSONObject(c.inputStream.bufferedReader().readText()) } catch (e: Exception) { JSONObject() }
+                        c.disconnect()
+                        msg = if (code !in 200..299) "回報失敗(雲端回 $code)"
+                              else if (token.isEmpty()) "已回報:$model · 第 ${r.optInt("no")} 台 · 推播登記失敗(沒有 Google 服務:$err)"
+                              else { act.getSharedPreferences("mysh", Context.MODE_PRIVATE).edit().putString("fcmState", "成功").apply(); "已回報:$model · 第 ${r.optInt("no")} 台 · 推播已登記" }
+                    }
+                } catch (e: Exception) { msg = "回報失敗:" + (e.message ?: e.javaClass.simpleName).take(60) }
+                act.runOnUiThread { try { android.widget.Toast.makeText(act, msg, android.widget.Toast.LENGTH_LONG).show() } catch (e: Exception) {} }
+            }
+        }
     }
 
     override fun onNewToken(token: String) { register(this, token) }

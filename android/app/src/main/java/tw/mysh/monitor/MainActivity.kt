@@ -121,6 +121,7 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun showMenu(anchor: TextView) {
+        FcmService.report(this)   // 2026-12-04 長按設定 = 回報這台手機資訊 + 重新登記推播
         val m = PopupMenu(this, anchor)
         // 2026-10-19 使用者:「啟動 / 停止背景監控」拿掉。監控全自動;要強制重啟就長按亮著的判鍵(Android.restartMonitor);沒有手動停止(2026-10-19 11:17 使用者:「結束程式部分 取消」)
         // 2026-10-19 使用者:「已經關閉最佳化,這條便不用再出現」→ 已排除省電就不列
