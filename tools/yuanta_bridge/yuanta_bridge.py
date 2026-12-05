@@ -1258,7 +1258,7 @@ class Bridge:
             otc = s.get("market") in ("tpex", "otc")
             out.append((str(s["code"]), Y.enumMarketType.TWOTC if otc else Y.enumMarketType.TWSE))
             y = s.get("close") if (s.get("date") or j.get("date", "")) < today else s.get("prev")     # 名單日期比今天早 → 那天的收盤 = 昨收
-            self.quotes.set_meta(str(s["code"]), s.get("name", ""), "otc" if otc else "tse", y)
+            self.quotes.set_meta(str(s["code"]), s.get("name", ""), "otc" if otc else "tse", y, s.get("date") or (j.get("date", "") if isinstance(j, dict) else ""), s.get("prev"))
         log(f"名單 {j.get('date', '') if isinstance(j, dict) else ''} 共 {len(out)} 檔")
         # 2026-10-27 21:30 早上用的名單存一份在本機:14:30 雲端名單換成明天的之後,17:05 補抓今天的 1 分 K 還找得到今天交易的是哪些股票(原本 0 檔)
         try: (HERE / f"pool_{today}.json").write_text(json.dumps(j, ensure_ascii=False), encoding="utf-8")

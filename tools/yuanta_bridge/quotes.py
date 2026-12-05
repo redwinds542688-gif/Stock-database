@@ -16,8 +16,10 @@ class QuoteBook:
         self.meta = {}                    # code -> {n, ex, y}
         self.last_ts = 0.0
 
-    def set_meta(self, code, name="", ex="tse", prev_close=None):
-        self.meta[code] = {"n": name, "ex": ex, "y": prev_close}
+    def set_meta(self, code, name="", ex="tse", prev_close=None, pdate=None, pprev=None):
+        # 2026-12-05 15:12 使用者(星期六監控區漲跌全是 0.00%):週末 / 收盤後重開中繼,元大清盤參考價是「下一個交易日」的(= 星期五收盤)→ 星期五的漲跌變 0。
+        #   名單那天(pd)的昨收(pp)也記著:報價的交易日 = 名單那天時,昨收改用 pp(星期五的漲跌照常顯示)
+        self.meta[code] = {"n": name, "ex": ex, "y": prev_close, "pd": str(pdate or "").replace("-", ""), "pp": pprev}
 
     def on_ref(self, code, ref_price):
         """序號 −1(清盤)那筆:成交價欄位 = 開盤參考價(= 昨收)"""
@@ -58,14 +60,18 @@ class QuoteBook:
     def mis(self, codes):
         """回傳 {"msgArray": [...], "src": "yuanta", "missing": [...], "age": 秒}"""
         out, missing = [], []
+        import datetime as _dt
+        _n = _dt.datetime.utcnow() + _dt.timedelta(hours=8); _hm = _n.strftime("%H:%M")
+        off = _n.weekday() >= 5 or not ("08:59" <= _hm <= "13:31")
         with self.lock:
             for c in codes:
                 r = self.q.get(c); m = self.meta.get(c, {})
-                if not r:
+                if not r or (off and not (r.get("v") or 0) > 0):   # 2026-12-05 盤外重開沒有累計量(晶技「—萬」)→ 當成缺,Worker 改問證交所(整天的量)
                     missing.append(c); continue
+                y0 = m.get("pp") if (m.get("pd") and r.get("d") == m.get("pd") and m.get("pp")) else m.get("y")
                 fmt = lambda x: f"{x:.2f}" if x is not None else "-"
                 out.append({"c": c, "n": m.get("n", ""), "ex": m.get("ex", "tse"), "z": fmt(r["z"]), "v": str(int(round(r["v"]))),
-                            "y": fmt(m.get("y")), "o": fmt(r["o"]), "h": fmt(r["h"]), "l": fmt(r["l"]),
+                            "y": fmt(y0), "o": fmt(r["o"]), "h": fmt(r["h"]), "l": fmt(r["l"]),
                             "b": (fmt(r["b"]) + "_") if r.get("b") else "-", "a": (fmt(r["a"]) + "_") if r.get("a") else "-",
                             "t": r["t"], "d": r["d"], "src": "yuanta"})
             age = time.time() - self.last_ts if self.last_ts else None
