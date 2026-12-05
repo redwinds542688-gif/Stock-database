@@ -1,0 +1,12 @@
+{
+ "name": "cloudbackup",
+ "cwd": "backtest/tools",
+ "cmds": [
+  "git -C ~/bt/Stock-database pull -q origin main || true",
+  "python3 ~/bt/Stock-database/tools/wsl/cloud_backup.py --bundle",
+  "du -sh ~/data/git ~/data/cloud 2>/dev/null; ls ~/data/git/bundles; cat ~/data/cloud/LAST.json"
+ ],
+ "outputs": [],
+ "timeout_min": 120,
+ "note": "使用者 12/06「雲端 一般性資料 電腦也都要備份 還有判別式 電腦也要備份」:第一次完整備份(GitHub 完整歷史 + R2 + D1);之後 data_archive 每天 14:30 後自動做"
+}

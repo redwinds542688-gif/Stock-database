@@ -9,6 +9,7 @@
                    engine_data(加權 ix / ix_live、寬度、名單平均、元大參考價 ref_、名單 codes_、引擎 live / blocked / verdict / engine_state …)、成交 fills
   ~/data/daily/<日期>/  每天收盤後一次:沒有日期的檔(寬度 breadth.json、名單 pool_today.json、elig …)當天的快照
   ~/data/check/<日期>.txt  每天一次:電腦(中繼 kline_yuanta)vs GitHub 同一天個股 1 分 K 比對
+  每天 14:30 後一次(假日也做):cloud_backup.py —— GitHub 完整歷史(判別式 Stock-logic + Stock-database,所有分支)、Cloudflare R2 每日歸檔、D1 資料表 → ~/data/git、~/data/cloud
   每週六:中繼才有的資料(擴大範圍 1 分 K、逐筆、日 K、台指期、大盤量)那一週的檔打包 → GitHub Release「data-<年>-W<週>」當備援;
           硬碟空間(~/data、C:)寫進 Stock-database data_report.md
 檔案變小(被截斷 / 壞掉)不直接蓋:舊的先另存 <檔名>.<時間>.old。金鑰檔(bridge.env、*.key、win_keys 產生的)不複製。
@@ -163,6 +164,11 @@ def main(force_weekly=False):
     n = tw(); day = n.strftime("%Y-%m-%d"); st = st_load()
     if n.weekday() < 5 and n.strftime("%H:%M") >= "14:30" and st.get("daily") != day:   # 收盤後一次:快照 + 比對
         k = daily_snapshot(day); daily_check(day); st["daily"] = day; st_save(st); log(f"{day} 快照 {k} 個檔")
+    if n.strftime("%H:%M") >= "14:30" and st.get("cloud") != day:   # 2026-12-06 使用者「雲端 一般性資料 電腦也都要備份 還有判別式 電腦也要備份」:每天一次(假日也做)
+        try:
+            sys.path.insert(0, os.path.dirname(os.path.abspath(__file__))); import cloud_backup
+            cloud_backup.main(); st = st_load(); st["cloud"] = day; st_save(st)
+        except Exception as e: log("雲端備份失敗", repr(e)[:120])
     weekly_backup(force_weekly)
 
 
