@@ -38,6 +38,28 @@ def prev_close_from_kline(code, d):
                     best = ((r["date"], r["time"]), float(r["close"]))
     return best[1] if best else None
 
+def prev_trade_day(d):
+    """d 之前最近一個交易日(看加權 1 分 K 有資料的日子)"""
+    best = None
+    for f in glob.glob(os.path.join(ROOT, "kline_index", "TAIEX", "*.csv")):
+        with open(f, encoding="utf-8") as fh:
+            for r in csv.DictReader(fh):
+                if r["date"] < d and (best is None or r["date"] > best): best = r["date"]
+    return best
+
+def prev_close_from_bars(code, d, pd):
+    """2026-12-05 使用者「所有回測該準備好的資料 都有了嗎」:程式聊天室查到 pool.json 沒有的股票昨收拿過期的 Yahoo K(例 12/04 6282 寫 29.6、官方 12/03 36.90)
+       → 先用自己存的前一個交易日(pd)最後一根 ≤13:30 收盤(= 官方收盤);只認 pd 那天,沒有才照舊"""
+    if not pd: return None
+    last = None
+    for sub in ("kline_yuanta", "kline_cloud"):
+        for f in glob.glob(os.path.join(ROOT, sub, code, "*.csv")):
+            with open(f, encoding="utf-8") as fh:
+                for r in csv.DictReader(fh):
+                    if r["date"] == pd and "09:00" <= r["time"] <= "13:30" and r.get("close") and (last is None or r["time"] >= last[0]): last = (r["time"], float(r["close"]))
+        if last: return last[1]
+    return None
+
 def save_yuanta(d):
     """2026-10-24 使用者「把元大資料作為使用第一首選」:桌機中繼程式推到 Worker 的元大 1 分 K(?ybars=日期)也存一份到 kline_yuanta/<代號>/<週>.csv,
     回測(sim_day.py KSRC 預設 yuanta)就有每天的元大 K。Worker 沒有元大 K(桌機沒開 / 還沒設推送金鑰)就不寫。一天只多 1 次 Worker 請求"""
@@ -180,6 +202,7 @@ def main():
     OLD = {s["code"]: s for s in json.load(open(old, encoding="utf-8"))["pool"]} if os.path.exists(old) else {}
     out_pool = []
     n = 0
+    PD = prev_trade_day(d)
     for code, rows in sorted(bars.items()):
         merged = []
         for t, o, h, l, c, v in rows:
@@ -192,8 +215,9 @@ def main():
         if not merged:
             continue
         s = P.get(code, {})
-        prev = None
-        if code in OLD:
+        prev = prev_close_from_bars(code, d, PD)
+        if prev: pass
+        elif code in OLD:
             prev = OLD[code]["prev"]; s = s or OLD[code]
         elif s:
             prev = s.get("close") if s.get("date", "") < d else s.get("prev")
