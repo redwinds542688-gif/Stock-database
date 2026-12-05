@@ -1,0 +1,47 @@
+完成 alloc1205|2026-12-06 02:43:22|耗時 12.7 分|stock-logic main de37f904|結果:桌面 bt_out/jobs/alloc1205/
+
+最後 150 行紀錄:
+工作 20261206_0026_alloc1205.json 開始 2026-12-06 02:30:46
+{
+ "name": "alloc1205",
+ "branch": "main",
+ "cwd": "backtest/tools",
+ "cmds": [
+  "git log --oneline -1; J=/mnt/c/Users/redwi/Desktop/bt_out/jobs/rebuild1205; n=0; for rs in 一 一2 二 三 三2 四 六 六3 八 六5 五 七 九 十 七2 七3 六4 六6 六7 十2; do for x in json fp dfp; do cp $J/$rs.$x table/ && n=$((n+1)); done; done; echo 複製 $n 個表檔; python3 mk_allsig.py | tail -1",
+  "python3 rewrite/mk_alloc_trades.py r A_1205f_r.json 2>&1 | tail -5",
+  "IRON_MAXPOS=999 python3 rewrite/mk_alloc_trades.py v A_1205f_v.json 2>&1 | tail -5",
+  "python3 data_check.py 2>&1 | tail -20"
+ ],
+ "outputs": [
+  "A_1205f_r.json",
+  "A_1205f_v.json"
+ ],
+ "timeout_min": 60
+}
+
+stock-logic main de37f904
+
+$ git log --oneline -1; J=/mnt/c/Users/redwi/Desktop/bt_out/jobs/rebuild1205; n=0; for rs in 一 一2 二 三 三2 四 六 六3 八 六5 五 七 九 十 七2 七3 六4 六6 六7 十2; do for x in json fp dfp; do cp $J/$rs.$x table/ && n=$((n+1)); done; done; echo 複製 $n 個表檔; python3 mk_allsig.py | tail -1
+de37f904 總表 20 個判別式重建(電腦 rebuild1205:回測扣滑價 SIMSLIP 0.55 + 名單昨收修正 + 稽核 1/2/4;規則指紋與 main 一致)
+複製 60 個表檔
+規則指紋 變了的判別式: (沒有)
+(結束碼 0,1 秒)
+
+$ python3 rewrite/mk_alloc_trades.py r A_1205f_r.json 2>&1 | tail -5
+r 272 筆 38 天 淨 +640,071 勝率 76.5% 金額勝率 86.8% 輸天 3 11/30 +5,954 六7 5 筆 []
+(結束碼 0,325 秒)
+
+$ IRON_MAXPOS=999 python3 rewrite/mk_alloc_trades.py v A_1205f_v.json 2>&1 | tail -5
+v 409 筆 41 天 淨 +1,433,859 勝率 77.0% 金額勝率 87.9% 輸天 6 11/30 -11,340 六7 6 筆 []
+(結束碼 0,371 秒)
+
+$ python3 data_check.py 2>&1 | tail -20
+  (已知缺 2026-10-23:元大歷史 1 分 K 只給近 20 天、當時沒抓到,補不回來)
+- 資料完整性檢查 2026-11-30~2026-12-04:⚠⚠ 5 項
+  ⚠ 2026-11-30 名單昨收錯 3 檔(回測已改用前一天收盤;例 1102 32.35→33.2、2485 31.2→28.85、5871 101.0→99.7)
+  ⚠ 2026-12-01 名單昨收錯 4 檔(回測已改用前一天收盤;例 2646 18.5→18.75、3374 330.5→362.5、3624 93.0→98.5)
+  ⚠ 2026-12-02 名單昨收錯 11 檔(回測已改用前一天收盤;例 1416 14.6→15.95、1714 13.55→13.35、2305 37.3→35.3)
+  ⚠ 2026-12-03 名單昨收錯 3 檔(回測已改用前一天收盤;例 1216 77.9→75.8、2027 43.95→46.25、9945 25.2→25.55)
+  ⚠ 2026-12-04 名單昨收錯 14 檔(回測已改用前一天收盤;例 2353 27.65→29.05、3163 401.0→441.0、3605 92.7→125.5)
+(結束碼 0,56 秒)
+
