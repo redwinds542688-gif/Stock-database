@@ -653,8 +653,14 @@ ok(tm_.prehang.get("6269") == ["i00Pd"] and not any("已不在元大" in a for a
 tm_.on_report(50, "i00Pd", 2, 1000, 85.2, "", "6269", "B", "9"); ok(not tm_.prehang)
 tm_.on_tick("6269", 89.0); ok(tm_.positions["6269"]["state"] == EXITING)                                               # 預掛沒了 → 照停損平
 tm2, gm2 = mk(); tm2.on_tick("6269", 86.2); tm2.step([ENT]); tm2.on_report(51, "A0001", 0, 1000, 86.2)
-tm2.on_report(50, "i00Pc", 0, 1000, 85.0, "", "6269", "B", "9"); tm2.on_report(51, "i00Pc", 0, 1000, 85.0, "", "6269", "B", "9")
-ok("6269" not in tm2.positions and not tm2.prehang); ok(any("預掛買回" in x[0] and x[2] == "warn" for x in tm2.posts) and any("元大預掛成交" in x[0] and x[1].endswith("· 元平 · 判二") for x in tm2.posts), tm2.posts)                                                                    # 預掛成交 → 部位結束、預掛清掉
+tm2.on_report(50, "i00Pc", 0, 1000, 85.0, "", "6269", "B", "9"); _n0 = NOW[0]; NOW[0] = NOW[0] + dt.timedelta(seconds=40); tm2.on_report(51, "i00Pc", 0, 1000, 85.0, "", "6269", "B", "9"); NOW[0] = _n0   # 2026-12-05 掛了 40 秒才成交 = 預掛
+ok("6269" not in tm2.positions and not tm2.prehang); ok(any("預掛買回" in x[0] and x[2] == "warn" for x in tm2.posts) and any("元大預掛成交" in x[0] and x[1].endswith("· 元平 · 判二") for x in tm2.posts), tm2.posts)
+# 2026-12-05 13:23 使用者「改」:手動直接平倉(掛出馬上成交 / 沒看到委託就成交)→ 標題寫「元大手動平倉」,不寫預掛成交;內文照舊「元平」
+tm2b, _ = mk(); tm2b.on_tick("6269", 86.2); tm2b.step([ENT]); tm2b.on_report(51, "A0001", 0, 1000, 86.2)
+tm2b.on_report(50, "i00Pq", 0, 1000, 85.0, "", "6269", "B", "9"); tm2b.on_report(51, "i00Pq", 0, 1000, 85.0, "", "6269", "B", "9")
+ok("6269" not in tm2b.positions and any("元大手動平倉" in x[0] and x[1].endswith("· 元平 · 判二") for x in tm2b.posts) and not any("元大預掛成交" in x[0] for x in tm2b.posts), tm2b.posts)
+tm2c, _ = mk(); tm2c.on_tick("6269", 86.2); tm2c.step([ENT]); tm2c.on_report(51, "A0001", 0, 1000, 86.2); tm2c.on_report(51, "M77", 0, 1000, 85.0, basket="", code="6269", bs="B")
+ok("6269" not in tm2c.positions and any("元大手動平倉" in x[0] for x in tm2c.posts), tm2c.posts)                                                                    # 預掛成交 → 部位結束、預掛清掉
 tm3, gm3 = mk(); tm3.on_tick("6269", 86.2); tm3.step([ENT]); tm3.on_report(51, "A0001", 0, 1000, 86.2)
 tm3.on_report(50, "i00Pd", 0, 1000, 85.0, "", "6269", "B", "9"); tm3.exit_pos(tm3.positions["6269"], "強平", 86.0, force_limit=True)
 ok(("cancel", "i00Pd", "6269", "B") in gm3.sent and tm3.positions["6269"]["state"] == EXITING, gm3.sent)

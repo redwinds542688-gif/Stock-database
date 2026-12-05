@@ -613,7 +613,7 @@ class Trader:
                 for w in working:
                     c = w["code"]; n = net.get(c, 0)
                     if n and not str(w.get("tag") or "").strip() and w["bs"] == ("S" if n > 0 else "B") and w.get("no"):
-                        self.prehang.setdefault(c, []).append(w["no"]); self.man_meta[w["no"]] = {"bs": w["bs"], "typ": w.get("typ", ""), "lots": w["lots"], "fl": 0, "px": w.get("px") or 0}
+                        self.prehang.setdefault(c, []).append(w["no"]); self.man_meta[w["no"]] = {"bs": w["bs"], "typ": w.get("typ", ""), "lots": w["lots"], "fl": 0, "px": w.get("px") or 0, "t": 0}   # t = 0:重開前就掛著 = 預掛
                         self.log(f"[交易] 接回:{c} 元大有手動預掛平倉 {w['lots']} 張(書號 {w['no']})→ 程式讓位、不掛條件單")
             for w in working:                                       # 2026-11-08 16:00 預掛扣額度:重開時元大上還掛著的手動新進場 / 加碼預掛也記起來(進場前先扣額度,不重發卡)
                 no = w.get("no")
@@ -1628,7 +1628,7 @@ class Trader:
                     except Exception as e: self.log(f"[交易] 預掛卡發送失敗 {e!r}")
             return
         if status != 0 or not p or p["state"] != HOLDING or bs != close_side(p["dir"]) or no in lst: return
-        lst.append(no); self.prehang[code] = lst; self.man_meta[no] = {"bs": bs, "typ": typ, "lots": qty_shares // 1000, "fl": 0, "px": price or 0}
+        lst.append(no); self.prehang[code] = lst; self.man_meta[no] = {"bs": bs, "typ": typ, "lots": qty_shares // 1000, "fl": 0, "px": price or 0, "t": self.now().timestamp()}   # t:掛出的時間(成交時判斷是預掛還是直接平)
         self.oco_refresh(p, "手動預掛:預掛的張數不掛條件單")   # 2026-11-08 00:55 使用者「預掛當下 條件單直接撤除」;18:30 只預掛一部分 → 刪掉重掛沒預掛的張數
         lots = qty_shares // 1000
         self.log(f"[交易] {code} 看到手動預掛平倉 {'買回' if bs == 'B' else '賣出'} {lots} 張 @ {price}(書號 {no})→ 程式讓位:停利 / 停損先不平,等預掛成交({self.prehang_deadline} 前沒成交由程式平)")
@@ -1798,6 +1798,9 @@ class Trader:
             if order_no and order_no in (self.prehang.get(code) or []):
                 self.__dict__.setdefault("_ph_filled", set()).add(order_no)
                 m = self.man_meta.get(order_no) or {}; m["fl"] = m.get("fl", 0) + lots
+                try:   # 2026-12-05 13:23 使用者「改」(漢唐直接在元大賣掉,卡片寫「元大預掛成交」):掛出後 PH_REAL_SEC 秒以上才成交 = 真的預掛;馬上成交 = 手動直接平倉
+                    if self.now().timestamp() - float(m.get("t") or 0) >= float(self.cfg.get("TRADE_PH_REAL_SEC", "5")): p["ph_fill"] = True
+                except Exception: p["ph_fill"] = True
                 if m.get("lots") and m["fl"] >= m["lots"]:            # 2026-11-08 01:00 預掛這張成交完了 → 從預掛清單拿掉(剩下的部位程式恢復盯 + 補條件單)
                     lst = self.prehang.get(code) or []; lst.remove(order_no); self.man_meta.pop(order_no, None); ph_done = not lst
                     if not lst: self.prehang.pop(code, None)
@@ -1985,7 +1988,7 @@ class Trader:
             ex = p["closed_cost"] / p["closed_lots"]; d = p["dir"]
             pl = (ex - p["entry"]) / p["entry"] * 100 * d if p["entry"] else 0
             ow = p.get("oco_why")   # 2026-11-13 條件單自己成交 → 標「條件單停利 / 停損」
-            self.post(f"{'✅ ' if pl >= 0 else '⚠ '}{self.name_of(c)} {c} 出場 {'+' if pl >= 0 else '−'}{abs(pl):.1f}%:" + (f"元大條件單{ow}" if ow else "元大預掛成交"),
+            self.post(f"{'✅ ' if pl >= 0 else '⚠ '}{self.name_of(c)} {c} 出場 {'+' if pl >= 0 else '−'}{abs(pl):.1f}%:" + (f"元大條件單{ow}" if ow else "元大預掛成交" if p.get("ph_fill") else "元大手動平倉"),   # 2026-12-05 13:23 直接平倉不再寫預掛成交
                       f"{self.hm()} {'做多' if d > 0 else '做空'} {p.get('t0') or self.hm()} 進 {p['entry']:.2f} → 現價 {ex:.2f} · {p['closed_lots']}張 · " + (f"條件單{ow}" if ow else "元平") + f" · {p.get('judge') or ''}",   # 2026-11-07 10:36 使用者「元大手動平倉是不是應該叫做元平」→「改」   # 標原判別式才會和那張進場卡配成同一筆、算進輸贏;「· 強平 ·」讓手機藏掉之後引擎的虛擬出場
                       "profit" if pl >= 0 else "loss")
 
