@@ -1,0 +1,14 @@
+{
+ "name": "datafill",
+ "cwd": "backtest/tools",
+ "cmds": [
+  "git -C ~/bt/Stock-database pull -q origin main || true",
+  "python3 ~/bt/Stock-database/tools/wsl/data_archive.py || true",
+  "python3 ~/bt/Stock-database/tools/wsl/bt_data_need.py 2026-10-06",
+  "STOCKDB=~/bt/Stock-database python3 data_check.py 30 || true",
+  "git -C ~/bt/Stock-database checkout -q -- reports/ 2>/dev/null || true"
+ ],
+ "outputs": [],
+ "timeout_min": 90,
+ "note": "使用者 12/05「電腦回測需要什麼資料 也一併補齊 存放在電腦裡」:盤點 GitHub 那份 / 中繼 / ~/data 每類資料缺哪天,中繼有 GitHub 沒有的複製到 ~/data/fill(只加不刪),報告 ~/data/fill/REPORT.txt"
+}
