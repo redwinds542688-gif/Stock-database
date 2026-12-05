@@ -44,6 +44,7 @@ def sub_rs(body, rs):
     if rs == '判三' and '判新' in b: return '判三(三2)'
     if rs == '判七' and '極端' in b: return '判七(七2)'
     if rs == '判七' and '大跌' in b: return '判七(七3)'
+    if rs == '判十' and '開高走低' in b: return '判十(十2)'   # 2026-12-05 #49
     return rs
 
 

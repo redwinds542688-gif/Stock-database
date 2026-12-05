@@ -869,7 +869,9 @@ async function dailyArchive(env, d, force) {
   // 2 R2
   if (env.R2) { try {
       const put = (k, v) => env.R2.put(`day/${d}/${k}`, typeof v === "string" ? v : JSON.stringify(v), { httpMetadata: { contentType: k.endsWith(".txt") ? "text/plain; charset=utf-8" : "application/json; charset=utf-8" } });
-      await put("logs.json", logs); let n = 1;
+      // 2026-12-05 已存的通知比這次多(Hub 21 天後清掉、補跑舊日子)→ 不覆蓋
+      let oldN = 0; try { const o = await env.R2.get(`day/${d}/logs.json`); if (o) { const a = JSON.parse(await o.text()); oldN = Array.isArray(a) ? a.length : 0; } } catch (e) {}
+      let n = 0; if (logs.length >= oldN) { await put("logs.json", logs); n = 1; } else out.r2keep = `logs.json 已存 ${oldN} > 這次 ${logs.length},保留舊的`;
       try { const yb = await hub.ybarAll(d); if (yb.length) { await put("ybars.json", yb); n++; } } catch (e) {}
       for (const [k, v] of Object.entries(pcb)) { await put(`pc_${k}.json`, v); n++; }
       if (rv) { await put("review.txt", rv.text); n++; }
@@ -884,13 +886,20 @@ async function dailyArchive(env, d, force) {
         DB.prepare("CREATE TABLE IF NOT EXISTS blocked (d TEXT, t TEXT, rs TEXT, code TEXT, name TEXT, line TEXT)"),
         DB.prepare("CREATE TABLE IF NOT EXISTS reviews (d TEXT PRIMARY KEY, model TEXT, text TEXT)"),
         DB.prepare("CREATE INDEX IF NOT EXISTS trades_d ON trades (d)"), DB.prepare("CREATE INDEX IF NOT EXISTS notes_d ON notes (d)"), DB.prepare("CREATE INDEX IF NOT EXISTS blocked_d ON blocked (d)")]);
-      const st = [P("DELETE FROM trades WHERE d = ?", d), P("DELETE FROM notes WHERE d = ?", d), P("DELETE FROM blocked WHERE d = ?", d)];
-      for (const g of legs) st.push(P("INSERT INTO trades VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?)", d, String(g.code || ""), String(g.name || ""), String(g.dir || ""), String(g.t0 || ""), String(g.t || ""), +g.ent || 0, +g.ex || 0, +g.lots || 0, +g.gross || 0, +g.fee || 0, +g.tax || 0, +g.net || 0));
-      for (const x of logs) st.push(P("INSERT INTO notes VALUES (?,?,?,?,?,?,?)", d, String(x.t || ""), String(x.kind || ""), ((String(x.title || "").match(/(\d{4,6}[A-Z]*)/) || [])[1]) || "", ((String(x.body || "").match(/(判[一二三四五六七八九十])/) || [])[1]) || "", String(x.title || ""), String(x.body || "")));
-      for (const b of blocked) st.push(P("INSERT INTO blocked VALUES (?,?,?,?,?,?)", d, String(b.t || ""), String(b.rs || ""), String(b.code || ""), String(b.name || ""), String(b.line || "")));
+      // 2026-12-05 使用者「這種資料遺漏是很嚴重的缺失」→ 每張表:這次的筆數比已存的少(通知 21 天後被 Hub 清掉、電腦沒上傳成交、補跑舊日子)就保留舊的,不先刪再寫少的
+      const cnt = async t => { try { return +((await P(`SELECT COUNT(*) AS n FROM ${t} WHERE d = ?`, d).first()) || {}).n || 0; } catch (e) { return 0; } };
+      const n0 = { trades: await cnt("trades"), notes: await cnt("notes"), blocked: await cnt("blocked") }, nn = { trades: legs.length, notes: logs.length, blocked: blocked.length };
+      const keep = Object.keys(n0).filter(t => nn[t] < n0[t]); if (keep.length) out.keep = keep.map(t => `${t} 已存 ${n0[t]} > 這次 ${nn[t]},保留舊的`);
+      const st = [];
+      if (!keep.includes("trades")) st.push(P("DELETE FROM trades WHERE d = ?", d));
+      if (!keep.includes("notes")) st.push(P("DELETE FROM notes WHERE d = ?", d));
+      if (!keep.includes("blocked")) st.push(P("DELETE FROM blocked WHERE d = ?", d));
+      if (!keep.includes("trades")) for (const g of legs) st.push(P("INSERT INTO trades VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?)", d, String(g.code || ""), String(g.name || ""), String(g.dir || ""), String(g.t0 || ""), String(g.t || ""), +g.ent || 0, +g.ex || 0, +g.lots || 0, +g.gross || 0, +g.fee || 0, +g.tax || 0, +g.net || 0));
+      if (!keep.includes("notes")) for (const x of logs) st.push(P("INSERT INTO notes VALUES (?,?,?,?,?,?,?)", d, String(x.t || ""), String(x.kind || ""), ((String(x.title || "").match(/(\d{4,6}[A-Z]*)/) || [])[1]) || "", ((String(x.body || "").match(/(判[一二三四五六七八九十])/) || [])[1]) || "", String(x.title || ""), String(x.body || "")));
+      if (!keep.includes("blocked")) for (const b of blocked) st.push(P("INSERT INTO blocked VALUES (?,?,?,?,?,?)", d, String(b.t || ""), String(b.rs || ""), String(b.code || ""), String(b.name || ""), String(b.line || "")));
       if (rv) st.push(P("INSERT OR REPLACE INTO reviews VALUES (?,?,?)", d, rv.model || "", rv.text));
       for (let i = 0; i < st.length; i += 90) await DB.batch(st.slice(i, i + 90));
-      out.db = { trades: legs.length, notes: logs.length, blocked: blocked.length }; } catch (e) { out.db = "失敗 " + String(e).slice(0, 160); } }
+      out.db = { trades: legs.length, notes: logs.length, blocked: blocked.length, keep }; } catch (e) { out.db = "失敗 " + String(e).slice(0, 160); } }
   else out.db = "沒有綁定 D1";
   // 2026-11-13 14:30 延遲紀錄:今天每個進場訊號各階段幾秒 → 存 Hub(?lat=day 讀)、D1 lat 表、手機「今日監控紀錄」一則
   try { const L = latOf(d, logs, pcb.signals, pcb.lat); if (L.rows.length) { await hub.kvPut("lat:" + d, L); out.lat = L.rows.length;
