@@ -5,6 +5,7 @@
   自己的 App 用 owner 鑰匙經 Worker 載入 judge.js;看盤版(viewer.html)沒有。交接先讀 交接說明.md。
   ★ 2026-11-03 20:01 使用者「現在所有圖完善 鎖定 不可修改」:K 線圖 / 指標二 / 乖離圖 / 壓力圖 / 漲跌圖 / 轉折圖(含價格刻度、十字線、資訊列、縮放、切換箭頭、線色)全部鎖定,使用者明確說「解鎖」或「改」才可以動;改別的功能也不可以影響到圖(交接說明.md 規矩 8)。
   變更紀錄(2026-10-29 搬家以後,只寫畫面 / 功能,規則細節寫在 Stock-logic):
+  · 2026-12-05 20:45 判別式漏洞稽核修正:中繼 十2 不再被套沒走(漏標子判別式)、判三假突破空單不套沒走、電腦引擎看寬度的判別式照私人庫(補 三 / 四)、十2 一天 3 檔重開接回;當沖頁 30 日金額補 判六~判十
   · 2026-12-05 20:15 雲端:看盤版 / 夥伴讀通知再多藏三種你元大的真實卡 —— 元大條件單觸發的平倉(· 條件單停利 / 停損 ·)、多平補回、元大手動加碼 / 對帳接回的進場卡(「HH:MM 元大 ·」開頭);判別式的訊號照給(夥伴版檢查發現)
   · 2026-12-05 19:46 中繼加「參考價診斷」:元大清盤筆(序號 < 0)記旗標 / 價到中繼 log(只記錄、不改行為;查元大參考價為什麼從沒收到)
   · 2026-12-05 17:30 監控區標題列(股票 N / 成交價 / 漲跌 / 成交量 + 排序箭頭):列高、列寬不變,字和箭頭放到每格裝得下的最大(手機 412 寬約 14 → 19px、電腦約 37px),四格同字級(使用者「整列高度寬度不變 文字 箭頭在裡面最大化」)
@@ -845,7 +846,7 @@ try{ if (localStorage.getItem('mysh.rw') !== '20261130v'){ ['mysh.backfill', 'my
   }catch(_){}
 }catch(e){} })();
 </script>
-  <meta name="app-build" content="202612052010">   <!-- 網頁版本戳(年月日時分);App 用它判斷下載的網頁是不是比內建的舊 -->
+  <meta name="app-build" content="202612052045">   <!-- 網頁版本戳(年月日時分);App 用它判斷下載的網頁是不是比內建的舊 -->
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="theme-color" content="#12151C">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -9582,7 +9583,8 @@ window.bgTick = bgTick; window.BG = BG;
         if (o.type === 'exit' && !(o.x && o.x.bt)){ const ek = kk + '|' + String((o.x && o.x.body) || '').replace(/^\d\d:\d\d\s*/, ''); if (seenExit.has(ek)) continue; seenExit.set(ek, true); }   /* 2026-11-25 09:42 使用者「要改可以看到」(台玻 09:07 移平平倉後 09:13 又手動進場、被鐵律平掉:第二張平倉卡跟第一張同檔同判別式、中間沒有進場卡 → 被當成重複的平倉卡丟掉):只丟內容一模一樣的(真的重複),不同筆交易的平倉卡都留著 */   /* 2026-11-03 16:15 重算的虛擬交易每筆都是獨立一趟(10/13 台塑判二做了兩趟),不併 */
         keep.push(o); }
       return fillEnt(keep.reverse()); };
-    const RSL = window.LOG_RS ? [window.LOG_RS] : ['判一', '判二', '判三', '判四', '判五'];
+    const RS10 = ['判一', '判二', '判三', '判四', '判五', '判六', '判七', '判八', '判九', '判十'];   /* 2026-12-05 程式聊天室稽核:30 日只算判一~五,判六~十(含 六3~六7 / 七2 / 七3 / 十2)整批漏 */
+    const RSL = window.LOG_RS ? [window.LOG_RS] : RS10;
     // (判別式相關說明已移到私人庫)
     // (判別式相關說明已移到私人庫)
     // 2026-10-24 16:36 使用者:「要記錄起來 個股輸贏 當日金額 30日金額 這樣切換日期 不用重算」:
@@ -9594,10 +9596,10 @@ window.bgTick = bgTick; window.BG = BG;
     const feeSig = C_ ? (C_.fee.toFixed(7) + '/' + C_.tax.toFixed(5)) : '';
     const unitOf = dd => {
       const nIt = dd === d ? cards.length : itemsFor(dd).length, nBt = (BTF_() && BTF_()[dd]) ? BTF_()[dd].length : 0;
-      const key = dd + '|' + nIt + '|' + nBt + '|' + capFund() + '|' + feeSig + '|5';   /* 2026-11-05 鍵加判五 */   // 2026-10-31 鍵加判四(舊的存檔只有判一二三的格子,讀判四是 undefined → 整支程式停住;手機回報 5922 行)
+      const key = dd + '|' + nIt + '|' + nBt + '|' + capFund() + '|' + feeSig + '|10';   /* 2026-12-05 鍵改 |10(判六~十加進來,舊格子重算) */   /* 2026-11-05 鍵加判五 */   // 2026-10-31 鍵加判四(舊的存檔只有判一二三的格子,讀判四是 undefined → 整支程式停住;手機回報 5922 行)
       if (dd !== today && PNLC[dd] && PNLC[dd].k === key) return PNLC[dd];
       const arr = arrOf(dd), u = {k: key, live: {}, bt: {}, un: netOf(arr.filter(o => !o.rs))};
-      for (const rs of ['判一', '判二', '判三', '判四', '判五']){
+      for (const rs of RS10){
         const live = arr.filter(o => o.rs === rs && (o.type === 'entry' || o.type === 'exit'));
         u.live[rs] = live.length ? netOf(live).concat([1]) : [0, 0, 0];
         const b = nBt ? prep(BTF_()[dd]).filter(o => o.rs === rs) : [];

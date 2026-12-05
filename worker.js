@@ -2558,7 +2558,7 @@ const HANDLER = {
         // 免費第 8~30 天:只留平倉的(kind loss / profit / exit)和配得上的進場(同代碼、同判別式、進場那根時間 = 平倉內容裡的「HH:MM 進」)
         const closedOnly = a => {
           if (!Array.isArray(a)) return a;
-          const codeOf = x => ((String(x.title || "").match(/(\d{4,6}[A-Z]*)/) || [])[1]) || "", rsOf = x => ((String(x.body || "").match(/·\s*(判[一二三四])\s*$/) || [])[1]) || "";
+          const codeOf = x => ((String(x.title || "").match(/(\d{4,6}[A-Z]*)/) || [])[1]) || "", rsOf = x => ((String(x.body || "").match(/·\s*(判[一二三四五六七八九十])\s*$/) || [])[1]) || "";
           const EX = new Set(["loss", "profit", "exit"]), done = new Set();
           for (const x of a) if (EX.has(x.kind)) { const t = (String(x.body || "").match(/(\d{2}:\d{2}) 進/) || [])[1]; if (t) done.add(codeOf(x) + "|" + rsOf(x) + "|" + t); }
           return a.filter(x => EX.has(x.kind) || ((x.kind === "long" || x.kind === "short") && done.has(codeOf(x) + "|" + rsOf(x) + "|" + ((String(x.body || "").match(/^(\d{2}:\d{2})/) || [])[1] || ""))));

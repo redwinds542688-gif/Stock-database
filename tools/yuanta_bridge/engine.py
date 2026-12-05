@@ -1379,7 +1379,7 @@ class Engine:
                 j = json.loads(self.state_f.read_text(encoding="utf-8"))
                 self.pos = {tuple(k.split("|")): v for k, v in j.get("pos", {}).items()}
                 self.emitted = set(tuple(x) for x in j.get("emitted", []))
-                self.j4 = set(j.get("j4", [])); self.j5 = set(j.get("j5", [])); self.j63 = set(j.get("j63", [])); self.j12 = set(j.get("j12", [])); self.j8 = set(j.get("j8", [])); self.j9 = set(j.get("j9", [])); self.j64 = set(j.get("j64", [])); self.j72 = set(j.get("j72", [])); self.j65 = set(j.get("j65", [])); self.j66 = set(j.get("j66", [])); self.entn = {tuple(x) for x in j.get("entn", [])}; self.vrv_at = j.get("vrv_at") or None
+                self.j4 = set(j.get("j4", [])); self.j5 = set(j.get("j5", [])); self.j63 = set(j.get("j63", [])); self.j12 = set(j.get("j12", [])); self.j8 = set(j.get("j8", [])); self.j9 = set(j.get("j9", [])); self.j64 = set(j.get("j64", [])); self.j72 = set(j.get("j72", [])); self.j65 = set(j.get("j65", [])); self.j66 = set(j.get("j66", [])); self.j102 = set(j.get("j102", [])); self.entn = {tuple(x) for x in j.get("entn", [])}; self.vrv_at = j.get("vrv_at") or None
                 self.drag = set(j.get("drag", []))
                 self.closed = j.get("closed", []); self.lat = j.get("lat", [])
                 self.emitted |= {(x[0], x[1], x[2]) for x in j.get("seen", []) if len(x) == 4 and x[3] == "entry"}   # 舊版狀態檔
@@ -1483,7 +1483,11 @@ class Engine:
         self.j72max = int(getattr(rs_env, "J11MAX", 0) or 0)   # 2026-11-30 14:12 七2 一天最多 J11MAX(8)檔(私人庫有才限制)
         self.j64max = int(getattr(rs_env, "J64MAX", 0) or 0)   # 2026-11-27 六4:私人庫 rs_env 有 J64MAX(判別式聊天合進 main 後)才限制;舊版 = 不限
         self.j5max = int(getattr(rs_env, "J5MAX", J5MAX))   # 2026-11-05 判五一天上限(私人庫 rs_env.J5MAX;apply 裡沒有 rs_env 這個名字)
-        self.br_rs = {"一", "一2", "二", "五", "六", "六3", "八", "九", "十", "三2", "六5"}   # 2026-11-28 #36 六5 看寬度(PVBR)   # 2026-11-21 使用者「B」:看寬度 / 名單平均的判別式
+        self.br_rs = {"一", "一2", "二", "五", "六", "六3", "八", "九", "十", "三2", "六5"}   # 2026-11-28 #36 六5 看寬度(PVBR)
+        try:   # 2026-12-05 程式聊天室稽核(使用者「檢查 所有判別式的漏洞」):寫死的清單漏 三 / 四(rs_env 有 NSBR、DGBR=3)、多了 九 / 十(寬度只用在出場 ④)→ 照私人庫 rs_env 的 IRON_DG_BR + IRON_DG_AV
+            _dgb = set(getattr(rs_env, "IRON_DG_BR", ()) or ()) | set(getattr(rs_env, "IRON_DG_AV", ()) or ())
+            if _dgb: self.br_rs = _dgb
+        except Exception: pass   # 2026-11-21 使用者「B」:看寬度 / 名單平均的判別式
         for rs in RS_ALL:
             try: self.envs[rs] = rs_env.env_of(rs, str(DATA / "breadth.json") if rs in ("一", "一2", "二", "五", "六", "六3", "八", "九", "十", "三2", "六4", "六5") else None)
             except Exception as e_:
@@ -1546,7 +1550,7 @@ class Engine:
     def save(self):
         self.vkill_check()   # 2026-11-30 虛擬虧 5 萬全平(每輪存檔前看一次;回放沒狀態檔也看)
         if not self.state_f: return
-        try: write_atomic(self.state_f, json.dumps({"emitted": sorted(self.emitted), "j4": sorted(self.j4), "j5": sorted(self.j5), "j63": sorted(getattr(self, "j63", set())), "j12": sorted(getattr(self, "j12", set())), "j8": sorted(getattr(self, "j8", set())), "j9": sorted(getattr(self, "j9", set())), "j64": sorted(getattr(self, "j64", set())), "j72": sorted(getattr(self, "j72", set())), "j65": sorted(getattr(self, "j65", set())), "j66": sorted(getattr(self, "j66", set())), "entn": sorted(getattr(self, "entn", set())), "vrv_at": getattr(self, "vrv_at", None), "drag": sorted(self.drag), "closed": self.closed, "lat": self.lat, "pos": {"|".join(k): v for k, v in self.pos.items()}, "ver": RULES["ver"]}, ensure_ascii=False))
+        try: write_atomic(self.state_f, json.dumps({"emitted": sorted(self.emitted), "j4": sorted(self.j4), "j5": sorted(self.j5), "j63": sorted(getattr(self, "j63", set())), "j12": sorted(getattr(self, "j12", set())), "j8": sorted(getattr(self, "j8", set())), "j9": sorted(getattr(self, "j9", set())), "j64": sorted(getattr(self, "j64", set())), "j72": sorted(getattr(self, "j72", set())), "j65": sorted(getattr(self, "j65", set())), "j66": sorted(getattr(self, "j66", set())), "j102": sorted(getattr(self, "j102", set())), "entn": sorted(getattr(self, "entn", set())), "vrv_at": getattr(self, "vrv_at", None), "drag": sorted(self.drag), "closed": self.closed, "lat": self.lat, "pos": {"|".join(k): v for k, v in self.pos.items()}, "ver": RULES["ver"]}, ensure_ascii=False))
         except Exception as e: log("!! 狀態檔寫不進去", e)
 
     def push(self, it):

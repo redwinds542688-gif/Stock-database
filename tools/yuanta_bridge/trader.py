@@ -688,6 +688,9 @@ class Trader:
                         elif "恐慌翻紅" in (body or ""): p["sub"] = "六4"
                         elif "強回" in (body or ""): p["sub"] = "六5"   # 2026-11-28 #36 六5(強勢股回檔做多):標記,鐵律照一般多單
                         elif "多 強勢" in (body or ""): p["sub"] = "六6"
+                        elif "急彈空" in (body or ""): p["sub"] = "一2"   # 2026-12-05 稽核:子判別式標記補齊(判一不在沒走名單,目前不影響)
+                        elif "開高走低" in (body or ""): p["sub"] = "十2"   # 2026-12-05 程式聊天室稽核:十2 漏標 → 被當判十套 45 分 0.3% 沒走(sim J102 沒有 TGNM)
+                        if "✓破" in (body or ""): p["fb"] = True   # 2026-12-05 稽核:判三假突破空單 sim 不走沒走(sim_day 假突破出場只有 13:20 / 停損 / 停利 / ④⑥⑧)
                         elif "多 強者" in (body or ""): p["sub"] = "六7"   # 2026-12-01 六7(強者恆強):標記,鐵律照一般多單   # 2026-11-29 #45 六6(強勢股做多・補空檔):標記,鐵律照一般多單
                         if ps_ > 0 and avg > 0: self.sig_rebase(p, avg)
                         mb_ = RE_BAR.match(body or "")
@@ -2180,7 +2183,7 @@ class Trader:
                       self.log(f"[交易] !! {p['code']} 碰到{w} {self.oco_grace:g} 秒元大條件單還沒平 → 程式刪條件單自己平")
                       self.alert(f"⚠ {self.name_of(p['code'])} {p['code']} 元大條件單沒觸發", f"碰到{w} {self.oco_grace:g} 秒還沒平,程式已自己平倉")
                       self.exit_pos(p, f"{w}(條件單沒觸發)", self.last_px.get(p["code"], p["entry"]), force_limit=True)
-                  if (p["state"] == HOLDING and p.get("judge") in self.nm_judges and not p.get("sub") and self.nm_min > 0 and p.get("t_sig") and not p.get("nm_done")
+                  if (p["state"] == HOLDING and p.get("judge") in self.nm_judges and not p.get("sub") and not p.get("fb") and self.nm_min > 0 and p.get("t_sig") and not p.get("nm_done")
                           and p.get("entry") and minutes_of(p["t_sig"]) is not None and minutes_of(hm) is not None
                           and minutes_of(hm) >= minutes_of(p["t_sig"]) + self.nm_min + 1):
                       # 2026-11-23 使用者「所有的停損 都必須照真正的進場價來算」:沒走 = 訊號那根後 nm_min 分鐘(那根收完、下一根開盤)時,
@@ -2892,6 +2895,9 @@ class Trader:
         elif "強回" in (body or ""): p["sub"] = "六5"   # 2026-11-28 #36 判六第五套(強勢股回檔做多):標記,鐵律照一般多單(⑥ 照套)
         elif "多 強勢" in (body or ""): p["sub"] = "六6"   # 2026-11-29 #45 判六第六套(強勢股做多・補空檔):標記,鐵律照一般多單(⑥ 照套)
         elif "多 強者" in (body or ""): p["sub"] = "六7"   # 2026-12-01 六7「強者恆強」:標記,鐵律照一般多單
+        elif "急彈空" in (body or ""): p["sub"] = "一2"   # 2026-12-05 稽核:子判別式標記補齊(判一不在沒走名單,目前不影響)
+        elif "開高走低" in (body or ""): p["sub"] = "十2"   # 2026-12-05 程式聊天室稽核(使用者「檢查 所有判別式的漏洞」):十2 漏標 → 被當判十套 45 分 0.3% 沒走,sim J102 沒有 TGNM → 標 sub 不套
+        if "✓破" in (body or ""): p["fb"] = True   # 2026-12-05 稽核:判三假突破空單 sim 不走沒走(sim_day「假突破空單自己的出場(不走判三的 4.5% / 6.5% / 沒走 / OBV)」)
         p["no_max_move"] = False   # 2026-11-11 14:17 使用者「全改」:假突破空單也套 ±6.5%(進場已限 ±5%)   # 原 "✓破" in body   # 2026-10-28 使用者選「元大那邊對假突破空單不套 6.5%」:判三「假突破跌破 Ka 空」(通知帶「空✓破」)常在離昨收 +6.5% 以上才進場,不套 ±6.5% 強制平倉(停利 / 停損 / 13:20 / 手機平倉通知照舊)
         if ekey:
             self.entered_keys.add(ekey); self.save_state()      # 2026-10-29 稽核 #3:送單就記(沒成交也不再追同一個訊號)

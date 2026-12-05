@@ -45,6 +45,7 @@ def sub_rs(body, rs):
     if rs == '判七' and '極端' in b: return '判七(七2)'
     if rs == '判七' and '大跌' in b: return '判七(七3)'
     if rs == '判十' and '開高走低' in b: return '判十(十2)'   # 2026-12-05 #49
+    if rs == '判六' and re.search(r'(^|\s)\d\d:\d\d 空(\s|·|$)', b): return '判六(六3)'   # 2026-12-05 稽核:判六做空 = 六3(recon / engine 同一套)
     return rs
 
 
