@@ -1,0 +1,70 @@
+完成 datafill|2026-12-06 02:06:22|耗時 5.6 分|stock-logic main de37f904|結果:桌面 bt_out/jobs/datafill/
+
+最後 150 行紀錄:
+工作 20261206_0024_datafill.json 開始 2026-12-06 02:00:46
+{
+ "name": "datafill",
+ "cwd": "backtest/tools",
+ "cmds": [
+  "git -C ~/bt/Stock-database pull -q origin main || true",
+  "python3 ~/bt/Stock-database/tools/wsl/data_archive.py || true",
+  "python3 ~/bt/Stock-database/tools/wsl/bt_data_need.py 2026-10-06",
+  "STOCKDB=~/bt/Stock-database python3 data_check.py 30 || true",
+  "git -C ~/bt/Stock-database checkout -q -- reports/ 2>/dev/null || true"
+ ],
+ "outputs": [],
+ "timeout_min": 90,
+ "note": "使用者 12/05「電腦回測需要什麼資料 也一併補齊 存放在電腦裡」:盤點 GitHub 那份 / 中繼 / ~/data 每類資料缺哪天,中繼有 GitHub 沒有的複製到 ~/data/fill(只加不刪),報告 ~/data/fill/REPORT.txt"
+}
+
+切分支前把追蹤中檔案的改動暫存:git stash「bt_jobd 自動暫存 2026-12-06 02:00:49(切到 main 前)」
+stock-logic main de37f904
+
+$ git -C ~/bt/Stock-database pull -q origin main || true
+(結束碼 0,1 秒)
+
+$ python3 ~/bt/Stock-database/tools/wsl/data_archive.py || true
+2026-12-06 02:01:17 [資料主庫] GitHub 那份 63 個檔、中繼資料夾 0 個檔 → ~/data(27 秒)
+(結束碼 0,27 秒)
+
+$ python3 ~/bt/Stock-database/tools/wsl/bt_data_need.py 2026-10-06
+== 回測資料盤點 2026-10-06~2026-12-04:42 個交易日(休市表 27 天)==
+- 台指期 1 分 K【⑧ / 判十量比 / ⑨ 量能】GitHub 41 天、中繼 15 天;中繼可補 0、不足 1、都沒有 1
+  不足:2026-11-24(173)
+  都沒有:2026-10-23
+- 加權 1 分 K【⑧ 備援 / 六4 / 七2 / 七3】GitHub 41 天、中繼 無 天;中繼可補 0、不足 0、都沒有 1
+  都沒有:2026-10-23
+- 大盤每分鐘量【七2 大盤量比】GitHub 41 天、中繼 32 天;中繼可補 0、不足 0、都沒有 1
+  都沒有:2026-10-23
+- 個股元大 1 分 K(檔數)【所有判別式】GitHub 42 天、中繼 52 天;中繼可補 0、不足 1、都沒有 1
+  不足:2026-10-12(96)
+  都沒有:2026-10-23
+- 個股擴大範圍 1 分 K(檔數)【名單外樣本(只在電腦)】GitHub 無 天、中繼 9 天;中繼可補 0、不足 0、都沒有 1
+  都沒有:2026-11-25
+- 名單(cache/pool):缺 1 天:2026-10-23
+- 盤中寬度 worker_archive(回測寬度 11/02 起):全部齊
+- breadth_yuanta.json(11/02 以前的寬度):缺 1 天:2026-10-23
+- mktavg_yuanta.json(11/02 以前的寬度):缺 1 天:2026-10-23
+- 元大參考價(中繼 engine_data/ref_、GitHub kline_yuanta/_ref):中繼 0 天、GitHub 0 天(12/05 查到從來沒存成功,週一 12/07 修)
+- 加權元大版(中繼 engine_data/ix*):0 天
+- 逐筆 ticks_yuanta:25 天(2026-11-02~2026-12-04);缺:無
+- 凍結資料 d25(phone_sim):9 天
+- phone_sim 用的 chromium:有 chromium_headless_shell-1254
+- 資料主庫 ~/data:github 有, stock-logic 有, bridge 有, daily 有
+== 已補進 ~/data/fill:0 個檔(沒有要補的)==
+(結束碼 0,53 秒)
+
+$ STOCKDB=~/bt/Stock-database python3 data_check.py 30 || true
+  (已知缺 2026-10-23:元大歷史 1 分 K 只給近 20 天、當時沒抓到,補不回來)
+- 資料完整性檢查 2026-10-22~2026-12-04:⚠⚠ 6 項
+  ⚠ 2026-11-30 名單昨收錯 3 檔(回測已改用前一天收盤;例 1102 32.35→33.2、2485 31.2→28.85、5871 101.0→99.7)
+  ⚠ 2026-12-01 名單昨收錯 4 檔(回測已改用前一天收盤;例 2646 18.5→18.75、3374 330.5→362.5、3624 93.0→98.5)
+  ⚠ 2026-12-02 名單昨收錯 11 檔(回測已改用前一天收盤;例 1416 14.6→15.95、1714 13.55→13.35、2305 37.3→35.3)
+  ⚠ 2026-12-03 名單昨收錯 3 檔(回測已改用前一天收盤;例 1216 77.9→75.8、2027 43.95→46.25、9945 25.2→25.55)
+  ⚠ 2026-12-04 名單昨收錯 14 檔(回測已改用前一天收盤;例 2353 27.65→29.05、3163 401.0→441.0、3605 92.7→125.5)
+  ⚠ 2026-11-20 六3 盤中發了 1 則,總表那天 0 列(資料缺 / 規則版本差,要查)
+(結束碼 0,251 秒)
+
+$ git -C ~/bt/Stock-database checkout -q -- reports/ 2>/dev/null || true
+(結束碼 0,0 秒)
+
