@@ -549,6 +549,11 @@ class Bridge:
                     if str(r.StkCode).strip() == IX_CODE:   # 2026-11-26 加權指數(元大,不是股票代號):只收資料,不進股票 K / 交易;放在內外盤過濾前面(指數的旗標不確定)
                         self.ix_tick(r.Time, int(r.SerialNo), float(r.DealPrice), getattr(r, "DealVol", None)); return
                     flag = int(r.InOutFlag)
+                    try:   # 2026-12-05 程式聊天室:元大參考價(yref)從沒收到過(電腦 engine_data 沒有 ref_*.json、Worker ?yref 全空)→ 先只記錄序號 < 0 的清盤筆長怎樣(旗標 / 價),不改行為;確認後再修
+                        if int(r.SerialNo) < 0 and getattr(self, "_refdiag_n", 0) < 20:
+                            self._refdiag_n = getattr(self, "_refdiag_n", 0) + 1
+                            log(f"[參考價診斷] {str(r.StkCode).strip()} 序號 {int(r.SerialNo)} 旗標 {flag} 價 {float(r.DealPrice)}" + (" ← 旗標 > 3 會被擋掉、沒進 on_ref" if flag > 3 else ""))
+                    except Exception: pass
                     if flag > 3:                 # 10~15 = 揭示 / 暫緩撮合 / 暫停交易,不是成交
                         return
                     t = r.Time
