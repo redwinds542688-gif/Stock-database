@@ -13,7 +13,7 @@ on:
   #   這個工作自己存的 實盤 / 對帳 不會再觸發(只看 總表_*,而且 GITHUB_TOKEN 推的 commit 本來就不觸發 workflow)
   push:
     branches: [main]
-    paths: ['reports/總表_*.json']
+    paths: ['reports/總表_*.json', 'reports/資料檢查_*.json']   # 2026-12-05 資料完整性檢查有問題也推手機
 
 permissions:
   contents: write
@@ -35,10 +35,10 @@ jobs:
         run: |
           if [ "$EV" = "push" ]; then
             if [ -n "$BEFORE" ] && ! echo "$BEFORE" | grep -q '^0*$' && git cat-file -e "$BEFORE" 2>/dev/null; then
-              git -c core.quotepath=false diff --name-only "$BEFORE" HEAD -- 'reports/總表_*.json'
+              git -c core.quotepath=false diff --name-only "$BEFORE" HEAD -- 'reports/總表_*.json' 'reports/資料檢查_*.json'
             else
-              git -c core.quotepath=false show --name-only --format= HEAD -- 'reports/總表_*.json'
-            fi | sed -n 's#^reports/總表_\([0-9-]\{10\}\)\.json$#\1#p' | sort -u > /tmp/days
+              git -c core.quotepath=false show --name-only --format= HEAD -- 'reports/總表_*.json' 'reports/資料檢查_*.json'
+            fi | sed -n 's#^reports/\(總表\|資料檢查\)_\([0-9-]\{10\}\)\.json$#\2#p' | sort -u > /tmp/days
           fi
           [ -s /tmp/days ] || echo "${D:-$(TZ=Asia/Taipei date +%Y-%m-%d)}" > /tmp/days
           echo "要對:$(tr '\n' ' ' < /tmp/days)"
@@ -83,6 +83,27 @@ jobs:
                   f"總表有實盤沒有 {len(A)}" + (f"({rs(A)})" if A else "") + f";實盤有總表沒有 {len(B)}" + (f"({rs(B)})" if B else "")
                   + f";兩邊都有但不同 {len(C)}" + (f"({rs(C)})" if C else "") + f" · 明細 reports/對帳_{d}.json · 每日對帳")
           it = {"d": d, "t": "15:59", "title": f"📋 {d[5:]} 實盤 vs 總表 對帳:{len(A) + len(B) + len(C)} 筆不同", "body": body[:900], "kind": "pc", "key": f"recon|{d}"}
+          try:
+              urllib.request.urlopen(urllib.request.Request("https://twse-proxy.redwinds542688.workers.dev/?log=add", data=json.dumps(it, ensure_ascii=False).encode(), method="POST",
+                                     headers={"X-Push-Key": K, "Content-Type": "application/json", "User-Agent": "recon/1"}), timeout=20)
+              print("已推手機:", it["title"])
+          except Exception as e: print("推手機失敗", type(e).__name__)
+          PY
+          done
+      - name: 資料完整性檢查有問題 → 推手機
+        env:
+          K: ${{ secrets.YT_PUSH_KEY }}
+        run: |
+          # 2026-12-05 使用者「這種資料遺漏是很嚴重的缺失」「不要只是看到一個問題查一個問題」:判別式電腦 daily.sh 跑 data_check.py 寫 reports/資料檢查_<日>.json
+          for d in $(cat /tmp/days); do
+          [ -f "reports/資料檢查_$d.json" ] || continue
+          D="$d" python3 - <<'PY' || true
+          import os, json, urllib.request
+          d = os.environ["D"]; K = os.environ.get("K", "")
+          P = json.load(open(f"reports/資料檢查_{d}.json", encoding="utf-8")).get("problems") or []
+          if not P: print(d, "資料檢查全部正常,不推"); raise SystemExit(0)
+          it = {"d": d, "t": "16:30", "title": f"⚠⚠ {d[5:]} 資料完整性檢查:{len(P)} 項有缺", "body": ";".join(P)[:900] + f" · 明細 reports/資料檢查_{d}.json",
+                "kind": "pc", "key": f"datachk|{d}|{len(P)}"}
           try:
               urllib.request.urlopen(urllib.request.Request("https://twse-proxy.redwinds542688.workers.dev/?log=add", data=json.dumps(it, ensure_ascii=False).encode(), method="POST",
                                      headers={"X-Push-Key": K, "Content-Type": "application/json", "User-Agent": "recon/1"}), timeout=20)
