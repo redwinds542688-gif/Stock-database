@@ -26,5 +26,5 @@ _o = _qb.mis(["2344"]); _r = (_o["msgArray"] or [{}])[0]
 _n = _dtm.datetime.utcnow() + _dtm.timedelta(hours=8); _off = _n.weekday() >= 5 or not ("08:59" <= _n.strftime("%H:%M") <= "13:31")
 assert _r.get("y") == "120.00", _o
 _qb.set_meta("3042", "晶技", "tse", None); _qb.on_ref("3042", 134.0); _qb.q["3042"] = {"o": 134.0, "h": 134.0, "l": 134.0, "v": 0.0, "z": 134.0, "t": "13:30:00", "d": "20261204"}
-_o2 = _qb.mis(["3042"]); assert (("3042" in _o2["missing"]) if _off else not _o2["missing"]), _o2
+_o2 = _qb.mis(["3042"]); assert not _o2["missing"], _o2   # 2026-12-06 撤回:盤外沒量也照舊回中繼的
 print("週末昨收 / 盤外沒量改問證交所 OK")

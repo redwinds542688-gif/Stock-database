@@ -66,7 +66,7 @@ class QuoteBook:
         with self.lock:
             for c in codes:
                 r = self.q.get(c); m = self.meta.get(c, {})
-                if not r or (off and not (r.get("v") or 0) > 0):   # 2026-12-05 盤外重開沒有累計量(晶技「—萬」)→ 當成缺,Worker 改問證交所(整天的量)
+                if not r:   # 2026-12-06 01:12 撤回 12/05「盤外沒量當成缺」:半夜證交所回的是下一個交易日的空白報價,整批改問證交所反而成交價 / 漲跌全空 → 照舊用中繼的
                     missing.append(c); continue
                 y0 = m.get("pp") if (m.get("pd") and r.get("d") == m.get("pd") and m.get("pp")) else m.get("y")
                 fmt = lambda x: f"{x:.2f}" if x is not None else "-"

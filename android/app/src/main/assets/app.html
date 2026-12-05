@@ -5,6 +5,7 @@
   自己的 App 用 owner 鑰匙經 Worker 載入 judge.js;看盤版(viewer.html)沒有。交接先讀 交接說明.md。
   ★ 2026-11-03 20:01 使用者「現在所有圖完善 鎖定 不可修改」:K 線圖 / 指標二 / 乖離圖 / 壓力圖 / 漲跌圖 / 轉折圖(含價格刻度、十字線、資訊列、縮放、切換箭頭、線色)全部鎖定,使用者明確說「解鎖」或「改」才可以動;改別的功能也不可以影響到圖(交接說明.md 規矩 8)。
   變更紀錄(2026-10-29 搬家以後,只寫畫面 / 功能,規則細節寫在 Stock-logic):
+  · 2026-12-06 01:20 第二支手機半夜成交價「—」/ 漲跌空白 / 大盤圖空白:① 證交所半夜回的是下一個交易日的空白報價(沒成交、量 0)→ App 不收,照名單那天的收盤 / 漲跌顯示 ② 撤回 12/05 中繼「盤外沒量當成缺」(反而整批改問證交所拿到空白)③ 大盤圖讀手機資料庫最多等 0.6 秒,卡住就改下載(使用者「大盤台指期圖呢」)
   · 2026-12-06 01:08 左上角日期滾輪:外面那圈淡框、上下漸層遮罩(斜線下半截被淡掉)拿掉,只留日期,照樣可以上下滾(使用者「左上角 日期滾輪 上下左右都有殘影」)
   · 2026-12-06 01:00 設定滾輪鎖住時,數值上下兩條框線也拿掉(第二列底色較亮,線看起來是黑的);第二列「監控高價」和「成交K棒」中間 1px 暗縫補掉;解鎖時照舊有線(使用者「監控高價 500上下面各有黑色一條橫線」)
   · 2026-12-06 00:45 設定滾輪鎖住(灰色)時只留中間的值,上下選項不露(原本數值底下露出下一個選項的半截殘影);解鎖滾動時照舊(使用者「殘影在哪 畫出來」→「改」)
@@ -854,7 +855,7 @@ try{ if (localStorage.getItem('mysh.rw') !== '20261130v'){ ['mysh.backfill', 'my
   }catch(_){}
 }catch(e){} })();
 </script>
-  <meta name="app-build" content="202612060108">   <!-- 網頁版本戳(年月日時分);App 用它判斷下載的網頁是不是比內建的舊 -->
+  <meta name="app-build" content="202612060115">   <!-- 網頁版本戳(年月日時分);App 用它判斷下載的網頁是不是比內建的舊 -->
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="theme-color" content="#12151C">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -4723,6 +4724,7 @@ function liveTick(m){
   // 2026-10-21 使用者(台郡「量不對」):證交所偶爾回舊資料(同一天、時間倒退、累計量變少),原本量差當 0 但「上次累計量」被拉回去,
   //   下一筆新資料又把同一段量算一次,價格也會跳回舊價 → 同一天時間比上一筆早的整筆不收
   if (prev.d && m.d === prev.d && prev.t && m.t && m.t < prev.t) return;
+  if (!isFinite(z) && !(v > 0) && !(prev.z > 0)) return;   /* 2026-12-06 01:12 使用者第二支手機(半夜成交價「—」、漲跌空白):證交所半夜回的是下一個交易日的空白報價(沒成交、量 0)→ 不收,清單照名單那天的收盤 / 漲跌顯示 */
   const price = isFinite(z) ? z : (prev.z > 0 ? prev.z : (String(m.t || '') < '09:00:00' && isFinite(y) && y > 0 ? y : prev.z));   /* 2026-11-19 08:39 使用者「寶成 成交價 怪怪的」:開盤前(試撮)還沒成交、z 是「-」→ 顯示昨收(= 平盤),不再顯示 — */
   const rec = {
     z: price, y: yrefOf(code, m.d) || (isFinite(y) && y > 0 ? y : (prev.y || liveYFallback(code))),   /* 2026-11-28 #28 ③ 元大參考價優先 */   /* 2026-11-26 11:27 使用者「鴻海 富喬 沒有漲跌幅」:名單外臨時訂閱的股票,電腦的報價沒有昨收 → 用名單(?extra)帶的昨收 */
@@ -5074,7 +5076,7 @@ async function mkcFetch(force){
   /* 2026-12-05 02:04 使用者「捲動日期 沒有改變大盤圖 資金也沒有改變」:大盤分頁轉日期滾輪 → MKC.want = 那天;收盤後的完整日子記在手機記憶體,轉回來不重抓 */
   /* 2026-12-05 15:06 使用者「改 最最好是後台也跟著存圖」:過去的日子(收盤後完整的)存進手機 IndexedDB(和 K 圖同一個庫,鍵 mkc.日期),轉到那天先讀手機,沒有才下載 */
   if (MKC.want && !(MKC.cache && MKC.cache[MKC.want]) && typeof KIDB !== 'undefined'){ const w_ = MKC.want; (MKC.idbT || (MKC.idbT = {}));
-    if (!MKC.idbT[w_]){ MKC.idbT[w_] = 1; try{ const v = await KIDB.get('mkc.' + w_); if (v && v.ix && Object.keys(v.ix).length) (MKC.cache || (MKC.cache = {}))[w_] = v; }catch(e){} if (MKC.want !== w_) return; } }
+    if (!MKC.idbT[w_]){ MKC.idbT[w_] = 1; try{ const v = await Promise.race([KIDB.get('mkc.' + w_), new Promise(r => setTimeout(() => r(null), 600))]);   /* 2026-12-06 01:12 手機的資料庫卡住(背景服務那份開著)也不能讓大盤圖永遠空白 → 0.6 秒讀不到就改下載 */ if (v && v.ix && Object.keys(v.ix).length) (MKC.cache || (MKC.cache = {}))[w_] = v; }catch(e){} if (MKC.want !== w_) return; } }
   if (MKC.want && MKC.cache && MKC.cache[MKC.want]){ const c = MKC.cache[MKC.want]; Object.assign(MKC, {d: MKC.want, ix: c.ix, fx: c.fx, br: c.br, y0: c.y0, fy0: c.fy0, fyd: c.fyd, full: true}); mkcDraw(); return; }
   if (MKC.busy){ MKC.pend = 1; return; } MKC.busy = true; MKC.pend = 0; let fyLater = null; const tgt_ = MKC.want || '', moved_ = () => (MKC.want || '') !== tgt_;   /* 2026-12-05 03:05 使用者「大盤按鍵 可以試著滾動日期 有時候12/01或直接跳了12/04」:滾太快時,前一天還在讀 → 讀完蓋掉新選的那天;改成讀完發現日期已換就丟掉、重讀新選的那天 */
   try{
