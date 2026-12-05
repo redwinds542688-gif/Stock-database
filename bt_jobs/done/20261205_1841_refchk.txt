@@ -1,0 +1,27 @@
+完成 refchk|2026-12-05 18:53:34|耗時 2.8 分|stock-logic main 03f8e7bd|結果:桌面 bt_out/jobs/refchk/
+
+最後 150 行紀錄:
+工作 20261205_1841_refchk.json 開始 2026-12-05 18:50:50
+{
+ "name": "refchk",
+ "branch": "main",
+ "cwd": "backtest/tools",
+ "timeout_min": 10,
+ "cmds": [
+  "for d in $(find /mnt/c /mnt/d -maxdepth 4 -type f -name 'yuanta_bridge.py' 2>/dev/null | grep -v '/bt/' | head -3); do b=$(dirname \"$d\"); echo \"== $b\"; echo '-- engine_data ref 檔(元大參考價,應該每天一個)'; ls -la \"$b\"/engine_data/ref_*.json 2>/dev/null | tail -8 || echo '沒有 ref_*.json'; f=$(ls -t \"$b\"/engine_data/ref_*.json 2>/dev/null | head -1); [ -n \"$f\" ] && python3 -c \"import json,sys;j=json.load(open(sys.argv[1]));print(len(j),'檔',list(j.items())[:5])\" \"$f\"; echo '-- 中繼 log 參考價'; for L in $(ls -t \"$b\"/log/*.log 2>/dev/null | head -3); do echo \"[$L]\"; grep -a '參考價' \"$L\" | tail -5; done; echo '-- 逐筆檔 序號 -1(清盤)筆數'; T=$(ls -t \"$b\"/log/tick* \"$b\"/ticks/* 2>/dev/null | head -1); [ -n \"$T\" ] && { echo \"$T\"; awk -F, '$3<0' \"$T\" | head -3; }; done; true"
+ ]
+}
+
+切分支前把擋路的未版控檔搬到 /home/redwi/bt/untracked_bak/20261205_185053
+stock-logic main 03f8e7bd
+
+$ for d in $(find /mnt/c /mnt/d -maxdepth 4 -type f -name 'yuanta_bridge.py' 2>/dev/null | grep -v '/bt/' | head -3); do b=$(dirname "$d"); echo "== $b"; echo '-- engine_data ref 檔(元大參考價,應該每天一個)'; ls -la "$b"/engine_data/ref_*.json 2>/dev/null | tail -8 || echo '沒有 ref_*.json'; f=$(ls -t "$b"/engine_data/ref_*.json 2>/dev/null | head -1); [ -n "$f" ] && python3 -c "import json,sys;j=json.load(open(sys.argv[1]));print(len(j),'檔',list(j.items())[:5])" "$f"; echo '-- 中繼 log 參考價'; for L in $(ls -t "$b"/log/*.log 2>/dev/null | head -3); do echo "[$L]"; grep -a '參考價' "$L" | tail -5; done; echo '-- 逐筆檔 序號 -1(清盤)筆數'; T=$(ls -t "$b"/log/tick* "$b"/ticks/* 2>/dev/null | head -1); [ -n "$T" ] && { echo "$T"; awk -F, '$3<0' "$T" | head -3; }; done; true
+== /mnt/c/Yuanta/bridge
+-- engine_data ref 檔(元大參考價,應該每天一個)
+-- 中繼 log 參考價
+[/mnt/c/Yuanta/bridge/log/bridge_2026-12-05.log]
+[/mnt/c/Yuanta/bridge/log/bridge_2026-12-04.log]
+[/mnt/c/Yuanta/bridge/log/engine_2026-12-04.log]
+-- 逐筆檔 序號 -1(清盤)筆數
+(結束碼 0,158 秒)
+
