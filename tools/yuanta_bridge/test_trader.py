@@ -1762,7 +1762,10 @@ tc_.step([sig("10:30:6269|台郡移平|判二", "loss", "⚠⚠ 台郡 6269 移�
 ok(tc_.positions["6269"]["state"] == EXITING, "移平照收")
 print("引擎停利停損沒走通知不理 OK")
 # 2026-11-24 七2(判七第二套「極端日」)/ 三2(判三第二套「判新」):標記 sub,不套判三的沒走;停利停損照成交均價
-at(10, 0); t72, g72 = mk(TRADE_CAP="250000"); t72._mt_test = True; t72.ref_of = lambda c: 18.55; t72.on_tick("2002", 18.8)
+at(10, 0); t7x, g7x = mk(TRADE_CAP="250000"); t7x.ref_of = lambda c: 18.55; t7x.on_tick("2002", 18.8)   # 2026-12-05 09:28 主導$ 不做七2
+t7x.step([sig("10:10:2002|中鋼|判七", "short", "中鋼 2002 做空進場 18.80", "10:09 空 極端 · 停利 18.23 停損 19.18 · 13張 · 極端日 加權 +5.45% · 判七")])
+ok("2002" not in t7x.positions and any("主導$ 不做七2" in x for x in logs[-5:]), "主導$ 不做七2")
+at(10, 0); t72, g72 = mk(TRADE_CAP="250000", TRADE_SKIP_72="0"); t72._mt_test = True; t72.ref_of = lambda c: 18.55; t72.on_tick("2002", 18.8)
 t72.step([sig("10:10:2002|中鋼|判七", "short", "中鋼 2002 做空進場 18.80", "10:09 空 極端 · 停利 18.23 停損 19.18 · 13張 · 極端日 加權 +5.45% · 判七")])
 p72 = t72.positions["2002"]; ok(p72.get("sub") == "七2", p72); t72.on_report(51, p72["order"]["no"], 0, 13000, 18.8); ok(p72["state"] == HOLDING)
 at(10, 0); t32, g32 = mk(TRADE_CAP="250000"); t32._mt_test = True; t32.ref_of = lambda c: 41.15; t32.on_tick("2489", 39.3)
@@ -2014,7 +2017,7 @@ print("鐵律 ⑤ 15 萬分級(分級縮)OK")
 # 2026-11-30 13:30 七2 / 六4 浮平 1:100:浮贏曾 ≥ 1% 後回到進場價 → 平(中繼即時版);沒開(iron_flags 沒 fp)不平
 Trader.IRON_LOTS = False
 _ff30 = tmp / "iron_flags_fp.json"; _ff30.write_text('{"fp": {"七2": "1:100", "六4": "1:100"}}', encoding="utf-8")
-_tf, _gf = mk(); _tf.flag_file = lambda: _ff30
+_tf, _gf = mk(TRADE_SKIP_72="0"); _tf.flag_file = lambda: _ff30
 _tf.on_tick("2323", 11.25); _tf.step([sig("fp1", "short", "中環 2323 做空進場 11.25", "09:31 空 極端 · 停利 10.80 停損 11.50 · 1張 · 極端日 +3.1% · 判七")])
 _tf.on_report(51, "A0001", 0, 1000, 11.25); _pf = _tf.positions["2323"]; ok(_pf["state"] == HOLDING and _pf.get("sub") == "七2", _pf)
 _tf.on_tick("2323", 11.20); ok(_pf["state"] == HOLDING)          # 浮贏 0.44%
@@ -2022,7 +2025,7 @@ _tf.on_tick("2323", 11.10); ok(_pf["state"] == HOLDING)          # 浮贏 1.33%(
 _tf.on_tick("2323", 11.20); ok(_pf["state"] == HOLDING)          # 還沒回到進場價
 _tf.on_tick("2323", 11.25); ok(_pf["state"] == EXITING, _pf)     # 回到進場價 → 浮平
 _tf.on_report(51, "A0002", 0, 1000, 11.25); ok("2323" not in _tf.positions and _tf.journal[-1]["why"] == "浮平", _tf.journal[-1])
-_tg, _gg = mk(); _ff31 = tmp / "iron_flags_nofp.json"; _ff31.write_text('{}', encoding="utf-8"); _tg.flag_file = lambda: _ff31
+_tg, _gg = mk(TRADE_SKIP_72="0"); _ff31 = tmp / "iron_flags_nofp.json"; _ff31.write_text('{}', encoding="utf-8"); _tg.flag_file = lambda: _ff31
 _tg.on_tick("2323", 11.25); _tg.step([sig("fp2", "short", "中環 2323 做空進場 11.25", "09:31 空 極端 · 停利 10.80 停損 11.50 · 1張 · 極端日 +3.1% · 判七")])
 _tg.on_report(51, "A0001", 0, 1000, 11.25); _pg = _tg.positions["2323"]
 for _x in (11.10, 11.25): _tg.on_tick("2323", _x)
@@ -2046,7 +2049,7 @@ print("手動加碼改元三 → real_ent man OK")
 # 2026-11-30 使用者「同這種 又重新接上k也不用通知」:持倉缺即時價,但證交所確認這段沒成交(冷門股)→ 不推缺價、恢復也不推;證交所沒確認照舊推
 at(9, 50)
 for _qz in (True, False):
-    _tq, _gq = mk(); _tq.on_tick("2377", 120.0); _tq.step([sig(f"qz{_qz}", "short", "微星 2377 做空進場 120.00", "09:31 空 極端 · 停利 115.20 停損 122.40 · 1張 · 極端日 +3.1% · 判七")])
+    _tq, _gq = mk(TRADE_SKIP_72="0"); _tq.on_tick("2377", 120.0); _tq.step([sig(f"qz{_qz}", "short", "微星 2377 做空進場 120.00", "09:31 空 極端 · 停利 115.20 停損 122.40 · 1張 · 極端日 +3.1% · 判七")])
     _tq.on_report(51, "A0001", 0, 1000, 120.0); _tq.alerts.clear()
     at(9, 53)
     if _qz: _tq.mis_quiet("2377", "09:49:58")

@@ -265,6 +265,7 @@ class Trader:
                     if c_: self.ignore.add(c_)
         except Exception: pass
         self.last_entry = cfg.get("TRADE_LAST_ENTRY", "13:10")
+        self.skip72 = str(cfg.get("TRADE_SKIP_72", "1")) != "0"   # 2026-12-05 09:28 🔓→🔒 主導$ 不做七2(測試可設 0 驗舊行為)
         self.over_min = min(float(cfg.get("TRADE_OVER_MIN", "10") or 10), 10.0)   # 2026-11-11 22:22 使用者「超額 補進 照程式最初發布時間為準的10分鐘內 10分鐘後自動取消 假設12.29發布 12.39即失效」(最多 10 分鐘)
         # ═══ 鐵律(2026-11-11 15:42 使用者「這三個 寫成鐵律 任何判別式都不可以違背」):設定只能收緊、不能放寬(bridge.env 寫更鬆也會被拉回)═══
         #   ① 進場時現價離昨收 ±5% 以內   ② 部位離昨收不利 6.5% 強制平倉(判別式 / 元三 / 強三都一樣)   ③ 只在 09:30~12:30 進場(判別式通知最晚 12:32 到)   ④ 總停損:虧 > 1.5% 且大盤寬度反向 ≥ 0.15 → 平倉
@@ -2787,6 +2788,8 @@ class Trader:
         if age is not None and age > self.sig_max_age and not it.get("_late"):   # 太晚補進場:原訊號本來就舊了,時間由 late_redo_min 管          # 2026-10-29 稽核 #1:太舊的進場通知(例如重開 / 讀取延遲才看到)不進
             self.log(f"[交易] 不進場 {title}:通知時間 {it.get('t')} 已經過 {age:.0f} 分鐘(上限 {self.sig_max_age:g},TRADE_SIGNAL_MAX_AGE_MIN)"); return
         mb_ = RE_BAR.match(body or ""); self._bar_now = mb_.group(1).zfill(5) if mb_ else ""   # 2026-11-11 23:05 使用者「全改」(第三輪) 8
+        if judge == "判七" and "極端" in (body or "") and getattr(self, "skip72", True):   # 2026-12-05 09:28 🔓→🔒 使用者「主導拿掉 反而比較好」→「解鎖 改」:主導$(元大實盤)不做七2(極端日做空);手機照通知、虛擬照算
+            self.log(f"[交易] 不進場 {title}:主導$ 不做七2(極端日)"); return
         self._gh_now = judge == "判十" and "開高走低" in (body or "")   # 2026-12-05 十2(開高走低):鐵律 ③ 例外 09:01~09:29
         why = self.can_enter(code, judge, kind, over=bool(it.get("_over") or it.get("_late")))
         if why:
