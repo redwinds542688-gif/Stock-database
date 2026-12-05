@@ -1,0 +1,20 @@
+{
+ "name": "rebuild1205",
+ "branch": "main",
+ "cwd": "backtest/tools",
+ "cmds": [
+  "git log --oneline -1; python3 mk_allsig.py | tail -1",
+  "for rs in 一 一2 二 三 三2 四 六 六3 八 六5 五 七 九 十 七2 七3 六4 六6 六7 十2; do python3 allsig.py $rs 2>&1 | grep -v '^⚠' | tail -1 | cut -c1-80; done",
+  "python3 rewrite/mk_alloc_trades.py r A_1205f_r.json 2>&1 | tail -5",
+  "IRON_MAXPOS=999 python3 rewrite/mk_alloc_trades.py v A_1205f_v.json 2>&1 | tail -5",
+  "python3 data_check.py 2>&1 | tail -20"
+ ],
+ "outputs": [
+  "table/*.json",
+  "table/*.fp",
+  "table/*.dfp",
+  "A_1205f_r.json",
+  "A_1205f_v.json"
+ ],
+ "timeout_min": 240
+}
