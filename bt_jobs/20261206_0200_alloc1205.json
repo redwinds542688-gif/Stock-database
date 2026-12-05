@@ -1,0 +1,16 @@
+{
+ "name": "alloc1205",
+ "branch": "main",
+ "cwd": "backtest/tools",
+ "cmds": [
+  "git log --oneline -1; J=/mnt/c/Users/redwi/Desktop/bt_out/jobs/rebuild1205; ls $J/table | wc -l; cp $J/table/*.json $J/table/*.fp $J/table/*.dfp table/ 2>/dev/null; python3 mk_allsig.py | tail -1",
+  "python3 rewrite/mk_alloc_trades.py r A_1205f_r.json 2>&1 | tail -5",
+  "IRON_MAXPOS=999 python3 rewrite/mk_alloc_trades.py v A_1205f_v.json 2>&1 | tail -5",
+  "python3 data_check.py 2>&1 | tail -20"
+ ],
+ "outputs": [
+  "A_1205f_r.json",
+  "A_1205f_v.json"
+ ],
+ "timeout_min": 60
+}
