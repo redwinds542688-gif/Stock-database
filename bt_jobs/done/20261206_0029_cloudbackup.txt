@@ -1,0 +1,43 @@
+完成 cloudbackup|2026-12-06 02:50:50|耗時 5.1 分|stock-logic main de37f904|結果:桌面 bt_out/jobs/cloudbackup/
+
+最後 150 行紀錄:
+工作 20261206_0029_cloudbackup.json 開始 2026-12-06 02:45:47
+{
+ "name": "cloudbackup",
+ "cwd": "backtest/tools",
+ "cmds": [
+  "git -C ~/bt/Stock-database pull -q origin main || true",
+  "python3 ~/bt/Stock-database/tools/wsl/cloud_backup.py --bundle",
+  "du -sh ~/data/git ~/data/cloud 2>/dev/null; ls ~/data/git/bundles; cat ~/data/cloud/LAST.json"
+ ],
+ "outputs": [],
+ "timeout_min": 120,
+ "note": "使用者 12/06「雲端 一般性資料 電腦也都要備份 還有判別式 電腦也要備份」:第一次完整備份(GitHub 完整歷史 + R2 + D1);之後 data_archive 每天 14:30 後自動做"
+}
+
+stock-logic main de37f904
+
+$ git -C ~/bt/Stock-database pull -q origin main || true
+(結束碼 0,1 秒)
+
+$ python3 ~/bt/Stock-database/tools/wsl/cloud_backup.py --bundle
+2026-12-06 02:50:47 [雲端備份] git {'Stock-logic': '67 個分支 / 標籤、2781 個提交、bundle 214 MB', 'Stock-database': '25 個分支 / 標籤、3694 個提交、bundle 279 MB'}
+2026-12-06 02:50:47 [雲端備份] R2 209 個檔(新存 / 更新 209)
+2026-12-06 02:50:47 [雲端備份] D1 失敗 <HTTPError 400: 'Bad Request'>
+(結束碼 0,299 秒)
+
+$ du -sh ~/data/git ~/data/cloud 2>/dev/null; ls ~/data/git/bundles; cat ~/data/cloud/LAST.json
+993M	/home/redwi/data/git
+21M	/home/redwi/data/cloud
+Stock-database_20261206.bundle
+Stock-logic_20261206.bundle
+{
+ "at": "2026-12-06 02:50:47",
+ "git": {
+  "Stock-logic": "67 個分支 / 標籤、2781 個提交、bundle 214 MB",
+  "Stock-database": "25 個分支 / 標籤、3694 個提交、bundle 279 MB"
+ },
+ "R2": "209 個檔(新存 / 更新 209)",
+ "D1": "失敗 <HTTPError 400: 'Bad Request'>"
+}(結束碼 0,0 秒)
+
