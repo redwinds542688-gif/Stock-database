@@ -1,0 +1,47 @@
+完成 d1backup|2026-12-06 03:50:57|耗時 0.2 分|stock-logic main bf8e31f8|結果:桌面 bt_out/jobs/d1backup/
+
+最後 150 行紀錄:
+工作 20261206_0350_d1backup.json 開始 2026-12-06 03:50:47
+{
+ "name": "d1backup",
+ "cwd": "backtest/tools",
+ "cmds": [
+  "git -C ~/bt/Stock-database pull -q origin main || true",
+  "python3 ~/bt/Stock-database/tools/wsl/cloud_backup.py",
+  "ls -la ~/data/cloud/d1; cat ~/data/cloud/LAST.json"
+ ],
+ "outputs": [],
+ "timeout_min": 60,
+ "note": "cloudbackup 的 D1 那段網址少了 db=q 回 400,修正後重跑(git / R2 已備份,這次只是補 D1;重跑 git 只做增量)"
+}
+
+stock-logic main bf8e31f8
+
+$ git -C ~/bt/Stock-database pull -q origin main || true
+(結束碼 0,1 秒)
+
+$ python3 ~/bt/Stock-database/tools/wsl/cloud_backup.py
+2026-12-06 03:50:55 [雲端備份] git {'Stock-logic': '67 個分支 / 標籤、2782 個提交', 'Stock-database': '25 個分支 / 標籤、3700 個提交'}
+2026-12-06 03:50:55 [雲端備份] R2 209 個檔(新存 / 更新 0)
+2026-12-06 03:50:55 [雲端備份] D1 trades 242、notes 1439、blocked 989、reviews 17、lat 65
+(結束碼 0,7 秒)
+
+$ ls -la ~/data/cloud/d1; cat ~/data/cloud/LAST.json
+total 564
+drwxr-xr-x 2 redwi redwi   4096 Dec  6 03:50 .
+drwxr-xr-x 4 redwi redwi   4096 Dec  6 03:50 ..
+-rw-r--r-- 1 redwi redwi 161498 Dec  6 03:50 blocked.json
+-rw-r--r-- 1 redwi redwi  11470 Dec  6 03:50 lat.json
+-rw-r--r-- 1 redwi redwi 320243 Dec  6 03:50 notes.json
+-rw-r--r-- 1 redwi redwi  18144 Dec  6 03:50 reviews.json
+-rw-r--r-- 1 redwi redwi  47182 Dec  6 03:50 trades.json
+{
+ "at": "2026-12-06 03:50:55",
+ "git": {
+  "Stock-logic": "67 個分支 / 標籤、2782 個提交",
+  "Stock-database": "25 個分支 / 標籤、3700 個提交"
+ },
+ "R2": "209 個檔(新存 / 更新 0)",
+ "D1": "trades 242、notes 1439、blocked 989、reviews 17、lat 65"
+}(結束碼 0,0 秒)
+
