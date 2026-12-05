@@ -1816,6 +1816,16 @@ class Trader:
             #   元大的條件單不會自己消失 → 程式刪掉;只平一部分 → 照剩下張數重掛。價格到了停利 / 停損 = 條件單自己在平,不動它
             oco_hit = p.get("oco_live") and p.get("tp") and p.get("sl") and ((price >= p["tp"] or price <= self.oco_sl(p)) if p["dir"] > 0 else (price <= p["tp"] or price >= self.oco_sl(p)))
             self.book_close(p, take, price); self.rt_mark(order_no, take)   # 2026-11-21 使用者「全改」(檢查 T7):記下這幾張已算過(之後對帳不再算)
+            if take > 0 and p["qty"] > 0 and not p.get("forced_close") and p.get("entry"):
+                # 2026-12-05 13:27 使用者「要補發通知」(南亞科 2 張手動回補 1 張,通知欄沒有任何出場通知):手動只平一部分 → 發一則「部分平倉」通知
+                #   kind = part:手機跳通知、明細對得到「元平」,但不當成平倉卡(部位還在,當沖 / 監控照舊);內文有「· 元平 ·」= 真實卡,看盤版看不到
+                try:
+                    d = p["dir"]; pl = (price - p["entry"]) / p["entry"] * 100 * d; ow = p.get("oco_why")
+                    hw = f"元大條件單{ow}" if ow else ("元大預掛成交" if p.get("ph_fill") else "元大手動平倉")
+                    self.post(f"{'✅ ' if pl >= 0 else '⚠ '}{self.name_of(code)} {code} 部分平倉 {take}張 {'+' if pl >= 0 else '−'}{abs(pl):.1f}%:{hw}",
+                              f"{self.hm()} {'做多' if d > 0 else '做空'} {p.get('t0') or self.hm()} 進 {p['entry']:.2f} → 現價 {price:.2f} · {take}張 · 元平 · 剩 {p['qty']}張 · {p.get('judge') or ''}", "part")
+                except Exception as e: self.log(f"[交易] 部分平倉通知發送失敗 {e!r}")
+                p.pop("ph_fill", None)
             if ph_done and p["state"] == HOLDING and p["qty"] > 0:
                 self.log(f"[交易] {code} 手動預掛成交完,還剩 {p['qty']} 張 → 程式恢復盯停利 {p['tp']} / 停損 {p['sl']}")
                 self.alert(f"↩ {self.name_of(code)} {code} 預掛成交完,還剩 {p['qty']} 張", f"程式恢復盯停利 {p['tp']} / 停損 {p['sl']}")

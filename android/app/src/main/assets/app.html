@@ -5,6 +5,7 @@
   自己的 App 用 owner 鑰匙經 Worker 載入 judge.js;看盤版(viewer.html)沒有。交接先讀 交接說明.md。
   ★ 2026-11-03 20:01 使用者「現在所有圖完善 鎖定 不可修改」:K 線圖 / 指標二 / 乖離圖 / 壓力圖 / 漲跌圖 / 轉折圖(含價格刻度、十字線、資訊列、縮放、切換箭頭、線色)全部鎖定,使用者明確說「解鎖」或「改」才可以動;改別的功能也不可以影響到圖(交接說明.md 規矩 8)。
   變更紀錄(2026-10-29 搬家以後,只寫畫面 / 功能,規則細節寫在 Stock-logic):
+  · 2026-12-05 13:35 部分平倉通知:手動只平一部分(南亞科 2 張回補 1 張)中繼發一則「✅ 名稱 代碼 部分平倉 N張 ±x%:元大手動平倉 / 預掛成交」(kind part,手機跳通知、看盤版看不到);App 不當成平倉卡(當沖 / 監控照舊有部位),明細對得到 →「元平」(使用者「要補發通知」)
   · 2026-12-05 13:30 中繼:手動直接在元大平倉(掛出 5 秒內成交 / 沒看到委託就成交)出場卡標題寫「元大手動平倉」,真的掛著等成交的才寫「元大預掛成交」;內文照舊「元平」(使用者「改」,模擬漢唐直接賣掉被寫成預掛成交)
   · 2026-12-05 13:20 明細出場名稱一律兩個字:反轉平→反轉、急彈平→急彈、急殺平→急殺、創高平→創高、大盤起跌→盤逆、條件單停利/停損→停利/停損、±6.5%→限平、多平補回→補回、對不到平倉卡→成交;其他(停利 停損 移平 浮平 沒走 出場 總平 終平 元平 強平 鐵律)照舊(使用者「你把所有的通通改成兩個字的 如果不會改再問我」)
   · 2026-12-05 13:10 大盤圖時間軸:右邊留白改 5 之後,沒資料時最右邊 13:30 會壓到 13:00(「13:0013:30」)→ 跟前一個時間字重疊就不寫(盤中全流程模擬檢查發現)
@@ -835,7 +836,7 @@ try{ if (localStorage.getItem('mysh.rw') !== '20261130v'){ ['mysh.backfill', 'my
   }catch(_){}
 }catch(e){} })();
 </script>
-  <meta name="app-build" content="202612051325">   <!-- 網頁版本戳(年月日時分);App 用它判斷下載的網頁是不是比內建的舊 -->
+  <meta name="app-build" content="202612051330">   <!-- 網頁版本戳(年月日時分);App 用它判斷下載的網頁是不是比內建的舊 -->
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="theme-color" content="#12151C">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -9282,6 +9283,7 @@ window.bgTick = bgTick; window.BG = BG;
     //   股票 10 | 1 | 價格 6 | 1 | 做多/做空 4 | 1 | 幾張 4 | 1 | 平倉通知(⚠ 1~4 個,依賠多少 ÷ 投入金額) | 1 | 輸/贏 2
     //   第 3 列 = 灰字明細(進場時間、停利停損價、平倉時間與原因、反彈提醒)
     const parse = x => {
+      if (x.kind === 'part') return null;   /* 2026-12-05 13:27 部分平倉通知:只跳通知 + 給明細對「元平」,不當成平倉卡(部位還在) */
       const m = (x.title || '').match(/^(?:⚠⚠ |⚠ |✅ )?(\S+) (\d{4,6}[A-Z]*)\s*(.*)$/); if (!m) return null;
       if (!vwOnly() && !window.DONE_VIRT && /·\s*已強平\s*·/.test(x.body || '')) return null;   /* 2026-11-06 14:18 使用者「虛擬 看盤版 該怎麼寫就怎麼寫 跟我強平不強平沒有關係」:切到虛擬也照列 */   // 2026-11-04 使用者「我強平過的 當沖最後就不用顯示未平倉的訊息 看盤版就是照程式設定來」:強平後引擎照算的虛擬出場,永久版不列(看盤版 Worker 已拿掉「已強平」照常列)
       const b = x.body || '', rest = m[3];
@@ -9617,7 +9619,10 @@ window.bgTick = bgTick; window.BG = BG;
           const m = /^(?:⚠⚠ |⚠ |✅ )?\S+ \d{4,6}[A-Z]* (\S+?) [+\-−]?\d/.exec(T); return why2(m ? m[1] : '', t5); }catch(e){ return '出場'; } };
         const whyReal = (dd, r, lg, ex) => { try{ const L = (dd === d ? cards : arrOf(dd)) || []; let best = null, bd = 1e9;
           for (const o of L){ if (o.type !== 'exit' || String(o.code) !== String(r.code) || (o.side && o.side !== (lg ? 'long' : 'short'))) continue; const df = Math.abs((+o.price || 0) - ex); if (df < bd){ bd = df; best = o; } }
-          return best && bd <= Math.max(0.05, ex * 0.006) ? whyOf(best) : '成交'; }catch(e){ return '成交'; } };
+          if (best && bd <= Math.max(0.05, ex * 0.006)) return whyOf(best);
+          /* 2026-12-05 13:27 使用者「要補發通知」:中繼的部分平倉通知(kind part,手動只平一部分)也對得上 → 元平 */
+          try{ for (const x of (itemsFor(dd) || [])){ if (x.kind !== 'part' || !String(x.title || '').includes(' ' + r.code + ' ')) continue; const xp = +((String(x.body || '').match(/現價 ([\d.]+)/) || [])[1]) || 0; if (xp && Math.abs(xp - ex) <= Math.max(0.05, ex * 0.006)) return why2(String(x.title || '').split(/[:：]/).pop(), ''); } }catch(e){}
+          return '成交'; }catch(e){ return '成交'; } };
         const p2Row = (q) => { const pc_ = q.y > 0 && q.ex > 0 ? (q.ex / q.y - 1) * 100 : null;
           try{ const k = [q.dd, q.code, q.ent, q.ex, q.lots, q.v, q.tx || ''].join('|'); if (!__WLk.has(k)){ __WLk.add(k); const w = __WL[q.dd] || (__WL[q.dd] = {w: 0, l: 0, n: 0}); w.n++; if (Math.round(+q.v || 0) > 0) w.w++; else if (Math.round(+q.v || 0) < 0) w.l++; } }catch(e){}
           return `<div class="r p2${q.cls || ''}" data-day="${q.dd}" data-code="${esc(q.code)}" data-name="${esc(q.name)}"${q.sty ? ` style="${q.sty}"` : ''}><span class="nm2 nmr"><b>${esc(q.name)}${q.tag || ''}</b><span class="cd"><i>${esc(q.code)}</i></span></span>`   /* 2026-12-05 01:58 使用者「當沖跟明細 格式統一」→「改」:名稱 / 代碼靠右;漲跌幅搬到出場價下面;出場時間併到原因前面 */

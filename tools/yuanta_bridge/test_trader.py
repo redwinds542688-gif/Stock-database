@@ -660,7 +660,12 @@ tm2b, _ = mk(); tm2b.on_tick("6269", 86.2); tm2b.step([ENT]); tm2b.on_report(51,
 tm2b.on_report(50, "i00Pq", 0, 1000, 85.0, "", "6269", "B", "9"); tm2b.on_report(51, "i00Pq", 0, 1000, 85.0, "", "6269", "B", "9")
 ok("6269" not in tm2b.positions and any("元大手動平倉" in x[0] and x[1].endswith("· 元平 · 判二") for x in tm2b.posts) and not any("元大預掛成交" in x[0] for x in tm2b.posts), tm2b.posts)
 tm2c, _ = mk(); tm2c.on_tick("6269", 86.2); tm2c.step([ENT]); tm2c.on_report(51, "A0001", 0, 1000, 86.2); tm2c.on_report(51, "M77", 0, 1000, 85.0, basket="", code="6269", bs="B")
-ok("6269" not in tm2c.positions and any("元大手動平倉" in x[0] for x in tm2c.posts), tm2c.posts)                                                                    # 預掛成交 → 部位結束、預掛清掉
+ok("6269" not in tm2c.positions and any("元大手動平倉" in x[0] for x in tm2c.posts), tm2c.posts)
+# 2026-12-05 13:27 使用者「要補發通知」:2 張手動只回補 1 張 → 發一則部分平倉通知(kind part,不是平倉卡;部位剩 1 張照舊)
+tpp, _ = mk(TRADE_QTY="2"); tpp.name_of = lambda c: "台郡"; tpp.on_tick("6269", 86.2); tpp.step([ENT]); tpp.on_report(51, "A0001", 0, 2000, 86.2)
+tpp.on_report(51, "M88", 0, 1000, 85.5, basket="", code="6269", bs="B")
+ok(tpp.positions["6269"]["qty"] == 1 and [x for x in tpp.posts if x[2] == "part"] and "部分平倉 1張" in [x for x in tpp.posts if x[2] == "part"][-1][0] and "· 1張 · 元平 · 剩 1張 · 判二" in [x for x in tpp.posts if x[2] == "part"][-1][1] and not [x for x in tpp.posts if x[2] in ("exit", "loss", "profit")], tpp.posts)
+tpp.on_report(51, "M89", 0, 1000, 85.4, basket="", code="6269", bs="B"); ok("6269" not in tpp.positions and len([x for x in tpp.posts if x[2] == "part"]) == 1 and [x for x in tpp.posts if x[2] in ("exit", "loss", "profit")], tpp.posts)   # 剩下的也平掉 → 照舊發平倉卡,不再發部分平倉                                                                    # 預掛成交 → 部位結束、預掛清掉
 tm3, gm3 = mk(); tm3.on_tick("6269", 86.2); tm3.step([ENT]); tm3.on_report(51, "A0001", 0, 1000, 86.2)
 tm3.on_report(50, "i00Pd", 0, 1000, 85.0, "", "6269", "B", "9"); tm3.exit_pos(tm3.positions["6269"], "強平", 86.0, force_limit=True)
 ok(("cancel", "i00Pd", "6269", "B") in gm3.sent and tm3.positions["6269"]["state"] == EXITING, gm3.sent)
