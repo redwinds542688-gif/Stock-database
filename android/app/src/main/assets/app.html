@@ -5,6 +5,7 @@
   自己的 App 用 owner 鑰匙經 Worker 載入 judge.js;看盤版(viewer.html)沒有。交接先讀 交接說明.md。
   ★ 2026-11-03 20:01 使用者「現在所有圖完善 鎖定 不可修改」:K 線圖 / 指標二 / 乖離圖 / 壓力圖 / 漲跌圖 / 轉折圖(含價格刻度、十字線、資訊列、縮放、切換箭頭、線色)全部鎖定,使用者明確說「解鎖」或「改」才可以動;改別的功能也不可以影響到圖(交接說明.md 規矩 8)。
   變更紀錄(2026-10-29 搬家以後,只寫畫面 / 功能,規則細節寫在 Stock-logic):
+  · 2026-12-06 01:45 抓 bug 框(左上角灰點)多兩項:鑰匙(尾 4 碼 + 正常 / 雲端拒絕原因)、最近 6 次雲端回應(時間 / 項目 / 狀態碼 / 錯誤字,鑰匙字串遮掉)→ 哪支手機看不到資料,點灰點就知道卡在哪(使用者「再查」)
   · 2026-12-06 01:40 鑰匙被雲端拒絕(到期 / 綁在別支手機 / 停用)時:公式選單的鑰匙燈變紅(原本只看手機有沒有存鑰匙,永遠綠);打開鑰匙視窗寫「雲端拒絕這把鑰匙:原因」;之後雲端回應正常就恢復綠燈(使用者「鑰匙還是綠色 標示可用」)
   · 2026-12-06 01:20 第二支手機半夜成交價「—」/ 漲跌空白 / 大盤圖空白:① 證交所半夜回的是下一個交易日的空白報價(沒成交、量 0)→ App 不收,照名單那天的收盤 / 漲跌顯示 ② 撤回 12/05 中繼「盤外沒量當成缺」(反而整批改問證交所拿到空白)③ 大盤圖讀手機資料庫最多等 0.6 秒,卡住就改下載(使用者「大盤台指期圖呢」)
   · 2026-12-06 01:08 左上角日期滾輪:外面那圈淡框、上下漸層遮罩(斜線下半截被淡掉)拿掉,只留日期,照樣可以上下滾(使用者「左上角 日期滾輪 上下左右都有殘影」)
@@ -856,7 +857,7 @@ try{ if (localStorage.getItem('mysh.rw') !== '20261130v'){ ['mysh.backfill', 'my
   }catch(_){}
 }catch(e){} })();
 </script>
-  <meta name="app-build" content="202612060137">   <!-- 網頁版本戳(年月日時分);App 用它判斷下載的網頁是不是比內建的舊 -->
+  <meta name="app-build" content="202612060140">   <!-- 網頁版本戳(年月日時分);App 用它判斷下載的網頁是不是比內建的舊 -->
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="theme-color" content="#12151C">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -4492,6 +4493,9 @@ function freeDev(){ try{ let a = (window.Android && Android.androidId) ? String(
       return Promise.reject(new Error('收盤後背景不問雲端(省額度)')); }catch(e){}
     try{ if (typeof u === 'string' && liveOn() && u.startsWith(BASE.liveUrl.replace(/\/$/, '')) && !/[?&]k=/.test(u)){ const k = appKey.get(); if (k) u += (u.includes('?') ? '&' : '?') + 'k=' + encodeURIComponent(k) + '&dv=' + appDev; else if (/[?&]log=get/.test(u)) u += '&dv=' + freeDev(); } }catch(e){}   // 2026-10-30 免費(沒鑰匙)讀通知也帶手機識別碼,Worker 算 7 天
     const pr = f0.call(this, u, o);
+    try{ if (typeof u === 'string' && BASE.liveUrl && u.startsWith(BASE.liveUrl.replace(/\/$/, ''))){ const q_ = ((u.split('?')[1] || '').split('&')[0] || '').slice(0, 24), at_ = new Date(Date.now() + 8 * 3600000).toISOString().slice(11, 19);   /* 2026-12-06 01:39 使用者「再查」(第三支 00:00 後看不到):記最後幾次雲端回應給 bug 框看(不含鑰匙) */
+      const put_ = x => { const L = window.__netL || (window.__netL = []); L.unshift(x); L.length = Math.min(L.length, 6); };
+      pr.then(r => { const x = {q: q_, st: r.status, at: at_}; put_(x); if (!r.ok) r.clone().text().then(t => { x.err = String(t || '').replace(/[a-f0-9]{16,}/gi, '•••').slice(0, 60); }).catch(() => {}); }).catch(e => put_({q: q_, st: '連不上', at: at_, err: String(e && e.message || e).slice(0, 60)})); } }catch(e){}
     // 2026-11-01 免鑰匙 30 天(使用者「免鑰匙 30天使用權 7天交易通知」「第 8~30 天 … 也能看到平倉後的結果」「30天後也不能使用了」→「改」):
     //   X-Free-End = 滿 30 天 → 整個畫面蓋上「免費使用期已結束,請輸入鑰匙」;X-Free-Stage: results = 第 8~30 天,只列已平倉的結果、不跳通知(提示一次)
     try{ if (typeof u === 'string' && /[?&]log=get/.test(u)) pr.then(r => { if (!r || !r.headers) return;
@@ -10289,6 +10293,8 @@ function bugPanel(){
     <div class="bp-r"><span>三張圖對不上(異常)</span><b style="color:${BUG.hits ? '#FF4D5E' : '#2EE59D'}">${BUG.hits} 次${BUG.firstHit ? '(第一次 ' + BUG.firstHit.slice(0, 8) + ')' : ''}</b></div>
     <div class="bp-r"><span>異常前 10 秒的完整紀錄</span><b>${(BUG.snaps || []).length} 份</b></div>
     <div class="bp-r"><span>版本</span><b>${(document.querySelector('meta[name="app-build"]') || {}).content || ''}</b></div>
+    <div class="bp-r"><span>鑰匙</span><b style="color:${window.__keyBad ? '#FF4D5E' : '#2EE59D'}">${(() => { try{ const k = appKey.get(); return k ? '••••' + String(k).slice(-4) + (window.__keyBad ? ' 雲端拒絕:' + window.__keyBad : ' 正常') : '沒有'; }catch(e){ return '?'; } })()}</b></div>
+    <div style="font-size:13px;color:#8C96AB;margin:6px 0 2px">最近雲端回應(2026-12-06 加)</div>${(window.__netL || []).map(x => `<div class="bp-r" style="font-size:13px"><span>${x.at} ${x.q}</span><b style="color:${x.st === 200 ? '#2EE59D' : '#FF4D5E'}">${x.st}${x.err ? ' ' + x.err.replace(/[<>&]/g, '') : ''}</b></div>`).join('') || '<div style="font-size:13px">還沒有</div>'}
     <div class="bp-b"><button id="bpUp">上傳給 Claude</button><button id="bpClr">清除</button><button id="bpX">關閉</button></div><div class="bp-msg"></div>`;
   pn.classList.add('on');
   const msg = pn.querySelector('.bp-msg');
