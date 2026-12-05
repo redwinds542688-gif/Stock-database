@@ -5,6 +5,7 @@
   自己的 App 用 owner 鑰匙經 Worker 載入 judge.js;看盤版(viewer.html)沒有。交接先讀 交接說明.md。
   ★ 2026-11-03 20:01 使用者「現在所有圖完善 鎖定 不可修改」:K 線圖 / 指標二 / 乖離圖 / 壓力圖 / 漲跌圖 / 轉折圖(含價格刻度、十字線、資訊列、縮放、切換箭頭、線色)全部鎖定,使用者明確說「解鎖」或「改」才可以動;改別的功能也不可以影響到圖(交接說明.md 規矩 8)。
   變更紀錄(2026-10-29 搬家以後,只寫畫面 / 功能,規則細節寫在 Stock-logic):
+  · 2026-12-05 09:07 資訊卡名稱縮成兩個字:台股 / 台指 / 日經 / 韓國 / 費半 / NS(使用者「把各種股票名稱縮減成兩個字 台灣加權改成台股 台指期改成台指 日經 韓國 費半 NS」)
   · 2026-12-05 09:01 資訊六張卡走勢圖往左加寬:文字欄縮到剛好放得下最長那行(字級不變),走勢圖填滿剩下寬度(使用者「走勢圖左邊還有空間 往左拉伸」「字不用變大 圖要變寬」)
   · 2026-12-05 08:58 大盤分頁線圖也改 Yahoo 畫法:昨收虛線為基準,大盤線高於昨收那段塗紅、低於塗綠(原本整片看收盤一個顏色);大盤黃線 / 台指期白線不變(使用者「按鍵 大盤 也採用同樣的畫法」)
   · 2026-12-05 08:55 資訊六張卡走勢圖改 Yahoo 畫法:以昨收虛線為基準,線和虛線中間塗色,高於昨收紅、低於昨收綠(線也分段上色),線從昨收那一點開始(使用者「都用yahoo畫法」)
@@ -829,7 +830,7 @@ try{ if (localStorage.getItem('mysh.rw') !== '20261130v'){ ['mysh.backfill', 'my
   }catch(_){}
 }catch(e){} })();
 </script>
-  <meta name="app-build" content="202612050901">   <!-- 網頁版本戳(年月日時分);App 用它判斷下載的網頁是不是比內建的舊 -->
+  <meta name="app-build" content="202612050907">   <!-- 網頁版本戳(年月日時分);App 用它判斷下載的網頁是不是比內建的舊 -->
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="theme-color" content="#12151C">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -2247,7 +2248,7 @@ const usSpark = (sp, prev, up) => { if (!Array.isArray(sp) || sp.length < 2) ret
     + `<line x1="0" x2="100" y1="${by}" y2="${by}" stroke="#8C96AB" stroke-width="1" stroke-dasharray="2 3" vector-effect="non-scaling-stroke"/>`
     + `<circle cx="100" cy="${Y(last)}" r="1.6" fill="${lc}"/></svg>`; };
 const usCards = () => { const U = window.__US; if (!U) return '';
-  const NM = {'道瓊': '道瓊工業', 'S&P 500': 'S&P 500', '台指期': '台指期', '台股': '台灣加權', '那斯達克': 'NASDAQ', '費半': '費城半導體', '日經': '日經225', '韓國': '韓國綜合'};   /* 23:02 道瓊拿掉;順序 費半 / 台灣加權 / NASDAQ / 日經225(Worker 決定) */   /* 2026-11-06 20:03 S&P 500 那格換台灣加權 */
+  const NM = {'道瓊': '道瓊', 'S&P 500': 'SP', '台指期': '台指', '台股': '台股', '那斯達克': 'NS', '費半': '費半', '日經': '日經', '韓國': '韓國'};   /* 2026-12-05 09:06 使用者「把各種股票名稱縮減成兩個字 台灣加權改成台股 台指期改成台指 日經 韓國 費半 NS」 */   /* 23:02 道瓊拿掉;順序 費半 / 台灣加權 / NASDAQ / 日經225(Worker 決定) */   /* 2026-11-06 20:03 S&P 500 那格換台灣加權 */
   const f = v => v == null ? '—' : (+v).toLocaleString('en-US', {minimumFractionDigits: 2, maximumFractionDigits: 2});
   let h = '<div class="usx">';
   for (const x of (U.idx || [])){ const up = (x.pct || 0) > 0, dn = (x.pct || 0) < 0, c = up ? 'up' : dn ? 'dn' : '';
