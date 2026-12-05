@@ -1825,7 +1825,7 @@ class Trader:
                     self.post(f"{'✅ ' if pl >= 0 else '⚠ '}{self.name_of(code)} {code} 部分平倉 {take}張 {'+' if pl >= 0 else '−'}{abs(pl):.1f}%:{hw}",
                               f"{self.hm()} {'做多' if d > 0 else '做空'} {p.get('t0') or self.hm()} 進 {p['entry']:.2f} → 現價 {price:.2f} · {take}張 · 元平 · 剩 {p['qty']}張 · {p.get('judge') or ''}", "part")
                 except Exception as e: self.log(f"[交易] 部分平倉通知發送失敗 {e!r}")
-                p.pop("ph_fill", None)
+                p.pop("ph_fill", None); p["part_lots"] = p.get("part_lots", 0) + take; p["part_cost"] = p.get("part_cost", 0) + price * take
             if ph_done and p["state"] == HOLDING and p["qty"] > 0:
                 self.log(f"[交易] {code} 手動預掛成交完,還剩 {p['qty']} 張 → 程式恢復盯停利 {p['tp']} / 停損 {p['sl']}")
                 self.alert(f"↩ {self.name_of(code)} {code} 預掛成交完,還剩 {p['qty']} 張", f"程式恢復盯停利 {p['tp']} / 停損 {p['sl']}")
@@ -1971,6 +1971,14 @@ class Trader:
             if no not in self.__dict__.setdefault("_ph_filled", set()):
                 self.gw.cancel(no, c, m.get("bs") or ("B" if p["dir"] < 0 else "S"), m.get("typ") or p["typ"]); self.ph_cancel[no] = time.time()
                 self.log(f"[交易] {c} 部位結束 → 取消還掛著的手動預掛 {no}")   # 2026-11-06 部位沒了,盤中記的預掛跟著清(13:20 後的由 prehang_pick / expire 管)
+        # 2026-12-05 13:33 使用者「平一張寫一張 都平了 也是一張 只是數量不同而已」:前面發過部分平倉通知的張數,最後這則平倉卡不再算進去(只寫這次平的張數 / 價格)
+        _pl0 = p.get("part_lots", 0); _cl0 = _cc0 = None
+        if _pl0 and p["closed_lots"] > _pl0: _cl0, _cc0 = p["closed_lots"], p["closed_cost"]; p["closed_lots"] -= _pl0; p["closed_cost"] -= p.get("part_cost", 0)
+        try: self._exit_cards(p, c)
+        finally:
+            if _cl0 is not None: p["closed_lots"], p["closed_cost"] = _cl0, _cc0
+
+    def _exit_cards(self, p, c):
         # 2026-10-28 強三的出場、任何部位的強平 → 寫一則平倉訊息到手機訊息欄(判一 / 二 / 三自己的平倉訊息照舊由手機發)
         if (p.get("forced") or p.get("forced_close") or p.get("over3")) and p.get("judge") in JUDGES_ALL + (FORCED, MANUAL) and p["closed_lots"]:   # 2026-11-13 10:37 超額補進場(強三)程式平倉也發卡   # 2026-11-13 10:27 使用者「頎邦已經強平 進場還沒顯示強平」:判六 / 判七強平原本不寫卡(清單只到判五)→ 改用全部判別式   # 2026-11-02 判四強平也要寫訊息(使用者「強制平倉 訊息欄要顯示」;欣銓 3264 判四強平沒出現)
             ex = p["closed_cost"] / p["closed_lots"]; d = p["dir"]
