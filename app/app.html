@@ -5,6 +5,7 @@
   自己的 App 用 owner 鑰匙經 Worker 載入 judge.js;看盤版(viewer.html)沒有。交接先讀 交接說明.md。
   ★ 2026-11-03 20:01 使用者「現在所有圖完善 鎖定 不可修改」:K 線圖 / 指標二 / 乖離圖 / 壓力圖 / 漲跌圖 / 轉折圖(含價格刻度、十字線、資訊列、縮放、切換箭頭、線色)全部鎖定,使用者明確說「解鎖」或「改」才可以動;改別的功能也不可以影響到圖(交接說明.md 規矩 8)。
   變更紀錄(2026-10-29 搬家以後,只寫畫面 / 功能,規則細節寫在 Stock-logic):
+  · 2026-12-05 21:05 顯示全面檢查(360 / 412 / 768 / 1024×1366 / 1366 寬,大盤 / 當沖 / 明細 / 公式 / 設定 / 個股看盤 / 資訊,盤中 + 盤後):① 監控區漲停「10.00%」在手機 / 平板被切一截(拿掉排名欄後欄寬變了,字級還照舊格數算)→ 改用真的格子量字寬 ② 360 寬手機個股看盤整片寬出 2px(右邊框被切)、底下說明兩頭被切 → 修正、說明折兩行(使用者「再檢查 所有顯示的漏洞」)
   · 2026-12-05 20:45 判別式漏洞稽核修正:中繼 十2 不再被套沒走(漏標子判別式)、判三假突破空單不套沒走、電腦引擎看寬度的判別式照私人庫(補 三 / 四)、十2 一天 3 檔重開接回;當沖頁 30 日金額補 判六~判十
   · 2026-12-05 20:45 當沖 / 明細卡片自動縮字:直立大平板(iPad Pro 1024×1366)卡片字照寬度放大、通知欄高度固定 → 兩行塞不進一列上下疊在一起;量第一張卡,比列高高就整批等比例縮到剛好(手機 / 電腦放得下的不動)(使用者「所有顯示都有自動適應的機制 手機 平板 蘋果 電腦..」)
   · 2026-12-05 20:15 雲端:看盤版 / 夥伴讀通知再多藏三種你元大的真實卡 —— 元大條件單觸發的平倉(· 條件單停利 / 停損 ·)、多平補回、元大手動加碼 / 對帳接回的進場卡(「HH:MM 元大 ·」開頭);判別式的訊號照給(夥伴版檢查發現)
@@ -847,7 +848,7 @@ try{ if (localStorage.getItem('mysh.rw') !== '20261130v'){ ['mysh.backfill', 'my
   }catch(_){}
 }catch(e){} })();
 </script>
-  <meta name="app-build" content="202612052045">   <!-- 網頁版本戳(年月日時分);App 用它判斷下載的網頁是不是比內建的舊 -->
+  <meta name="app-build" content="202612052105">   <!-- 網頁版本戳(年月日時分);App 用它判斷下載的網頁是不是比內建的舊 -->
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="theme-color" content="#12151C">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -3259,7 +3260,14 @@ function listFit(rowH){ try{
   const cs = getComputedStyle(document.documentElement), mono = cs.getPropertyValue('--mono') || 'monospace', sans = cs.getPropertyValue('--sans') || 'sans-serif';
   const fit = (cells, samples, fam) => Math.min(...samples.map(t => cells * cell * .97 / wOf(t, fam)));
   const hMax = rowH > 0 ? rowH * .62 : 1e9;
-  const num = Math.min(fit(6, ['10.00%'], sans), fit(6, ['1085.0', '888.88'], sans), fit(5, ['123.5', '88.88'], sans), hMax);   // 數字改細的比例字(等寬字的小數點也占一整格,字放不大)
+  /* 2026-12-05 20:53 使用者「再檢查 所有顯示的漏洞」:監控區拿掉排名欄後欄寬變了,漲停「10.00%」在手機 / 平板被切掉一截 → 照實際量到的欄寬算(量不到才用格數) */
+  const row0 = r.querySelector('#bands .row'), cw = (sel, n) => { const e = row0 && row0.querySelector(sel); const w = e && e.clientWidth; return w > 8 ? w - ((parseFloat(getComputedStyle(e).paddingLeft) || 0) + (parseFloat(getComputedStyle(e).paddingRight) || 0)) : n * cell; };
+  const fitW = (w, samples, fam) => Math.min(...samples.map(t => w * .97 / wOf(t, fam)));
+  const real = (sel, samples, n) => { try{ const e = row0 && row0.querySelector(sel); if (!e || !(e.clientWidth > 8)) return fitW(n * cell, samples, sans);   // 用真的格子量(字型和畫面上一樣,canvas 估得偏小)
+      const w0 = cw(sel, n), old = e.innerHTML, fs0 = e.style.fontSize; let best = 1e9; e.style.fontSize = '100px';
+      for (const t of samples){ e.textContent = t; const tw = e.scrollWidth - ((parseFloat(getComputedStyle(e).paddingLeft) || 0) + (parseFloat(getComputedStyle(e).paddingRight) || 0)); if (tw > 0) best = Math.min(best, 100 * w0 * .97 / tw); }
+      e.innerHTML = old; e.style.fontSize = fs0; return best < 1e9 ? best : fitW(w0, samples, sans); }catch(x){ return fitW(n * cell, samples, sans); } };
+  const num = Math.min(real('.chg', ['10.00%'], 6), real('.px', ['1085.0', '888.88'], 6), fit(5, ['123.5', '88.88'], sans), hMax);   // 數字改細的比例字(等寬字的小數點也占一整格,字放不大)
   const nmF = Math.min(fit(10, ['大聯大投控'], sans), hMax, rowH > 0 ? (rowH - 4) / 1.85 : 1e9),   /* 2026-12-04 12:37 名稱下面多一行代碼(名稱 × 0.6)→ 名稱字級 ≤ (列高 − 4) ÷ 1.85,兩行都裝得下 */ unF = Math.min(fit(4, ['萬張'], sans), num * .8);
   r.style.setProperty('--lnum', num.toFixed(2) + 'px'); r.style.setProperty('--lnm', nmF.toFixed(2) + 'px'); r.style.setProperty('--lunit', unF.toFixed(2) + 'px');
 }catch(e){} }
@@ -10354,7 +10362,7 @@ try{ setTimeout(() => logicLoad(true), 0); setInterval(() => logicLoad(false), 6
   padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);box-sizing:border-box}
 #sv.on{display:block;animation:svIn .16s ease-out} #sv.out{animation:svOut .14s ease-in forwards} @keyframes svIn{from{opacity:0;transform:translateX(6%)}to{opacity:1;transform:none}} @keyframes svOut{to{opacity:0;transform:translateX(6%)}}   /* 2026-12-04 11:13 使用者「這個畫面的進出 不太順暢」:進來從右邊滑入淡入、出去滑出淡出(0.15 秒) */
 /* 2026-12-03 14:33 使用者「自動適應 手機 電腦 平板 蘋果」:< 600 單欄;600~900 單欄放寬;≥ 900 兩欄(左 K 圖 + 傾斜條,右 摘要 / 狀態 / 警示 / 大單展開)。每一塊固定高度(14:2x「格式 表格位置 都要固定」) */
-#sv .w{max-width:560px;margin:0 auto;padding:6px 12px 4px;display:grid;grid-template-columns:1fr;grid-template-areas:"hd" "bias" "lamp" "kc" "big" "st" "warn" "msg";column-gap:20px}
+#sv .w{max-width:560px;margin:0 auto;padding:6px 12px 4px;box-sizing:border-box;display:grid;grid-template-columns:minmax(0,1fr);grid-template-areas:"hd" "bias" "lamp" "kc" "big" "st" "warn" "msg";column-gap:20px}
 @media (min-width:600px){ #sv .w{max-width:none;width:100%;box-sizing:border-box} }
 @media (min-width:900px){ #sv .w{grid-template-columns:minmax(0,1.6fr) minmax(320px,1fr);grid-template-areas:"kc hd" "kc bias" "kc lamp" "kc st" "kc warn" "kc ." "big ." "msg msg";grid-template-rows:max-content max-content max-content max-content max-content 1fr max-content max-content;align-content:start} }   /* 2026-12-03 使用者:最近大單移到傾斜條正下方(比較好對比) */
 #sv .lamp{grid-area:lamp;background:transparent;letter-spacing:0;flex:none;height:36px;line-height:32px;margin:0 0 4px;border-radius:10px;border:2px solid transparent;box-sizing:border-box;text-align:center;font-size:18px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;padding:0 8px;color:#bbb}   /* 2026-12-03 使用者「做成 續抱 小心…的參考機制」:有持倉才亮,只顯示不下單;16:4x 沒部位時是一條黑框(被監控燈的 .lamp 黑底蓋到)→ 底色透明 */
@@ -10394,7 +10402,7 @@ try{ setTimeout(() => logicLoad(true), 0); setInterval(() => logicLoad(false), 6
 #sv .big .ls div.rw{display:grid;grid-template-columns:3.2em 1fr 1fr 1.4em;column-gap:10px}#sv .big .ls div.rw .c{display:flex;justify-content:space-between;padding:0 6px;border-radius:4px}#sv .big .ls div.rw .c b{font-weight:400}#sv .big .ls div.rw .c em{font-style:normal}#sv .big .ls div.rw .hbB{background:#ffd8d8}#sv .big .ls div.rw .hbS{background:#c9f0d2}   /* 買 / 賣 字固定在格子左邊上下對齊、張數靠右;有 ≥ 50 張大單的格子換底色 */#sv .big .ls div.rw span{text-align:right}#sv .big .ls div.rw span:first-child{text-align:left}#sv .big .ls div.rw span:last-child{text-align:center}   /* 寬度用滿:時間 / 買 / 賣 / 箭頭 四欄撐滿整列 */
 #sv .big.open .ls{display:block}
 @media (max-height:740px) and (max-width:899px){ #sv .lamp{height:30px;line-height:26px;font-size:15px} #sv .top{height:36px} #sv .nm{font-size:21px} #sv .px{font-size:24px;height:34px;line-height:34px} #sv .bias{height:44px;line-height:40px;font-size:20px;margin:4px 0} #sv .bias .kn{width:36px;height:36px;line-height:32px;font-size:16px} #sv .stw h4{display:none} #sv .st{height:50px} #sv .st div{font-size:16px;height:25px;line-height:25px} #sv .warn{height:44px;margin:4px 0;font-size:14px;line-height:1.25} #sv .big .hd{height:18px;line-height:18px;font-size:13px} #sv .big .ls{height:150px} #sv .big .ls div{height:15px;line-height:15px;font-size:13px} }   /* 小螢幕(矮)也一頁放得下 */
-#sv .msg{color:#888;font-size:13px;text-align:center;margin:2px 0 0;height:18px;line-height:18px;overflow:hidden}
+#sv .msg{color:#888;font-size:13px;text-align:center;margin:2px 0 0;min-height:18px;line-height:17px;overflow:hidden;white-space:normal;max-height:36px}   /* 2026-12-05 20:53 顯示檢查:360 寬手機個股看盤整片寬出 2px(右邊框被切)、底下說明字兩頭被切 → 欄寬 minmax(0,1fr) + box-sizing;說明太長折成兩行 */
 /* 2026-12-03 16:4x 使用者「把個股看盤 改成暗色系」:黑底白字,紅綠和主畫面一樣(漲 #FF3B3B、跌 #1DD75B);下面整段蓋掉上面的淺色 */
 #sv{background:#000;color:#E6E6E6}
 #sv .bk{color:#bbb}#sv .tpsl{color:#aaa}#sv .up{color:#FF3B3B}#sv .dn{color:#1DD75B}#sv .gy{color:#888}
