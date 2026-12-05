@@ -5,6 +5,7 @@
   自己的 App 用 owner 鑰匙經 Worker 載入 judge.js;看盤版(viewer.html)沒有。交接先讀 交接說明.md。
   ★ 2026-11-03 20:01 使用者「現在所有圖完善 鎖定 不可修改」:K 線圖 / 指標二 / 乖離圖 / 壓力圖 / 漲跌圖 / 轉折圖(含價格刻度、十字線、資訊列、縮放、切換箭頭、線色)全部鎖定,使用者明確說「解鎖」或「改」才可以動;改別的功能也不可以影響到圖(交接說明.md 規矩 8)。
   變更紀錄(2026-10-29 搬家以後,只寫畫面 / 功能,規則細節寫在 Stock-logic):
+  · 2026-12-05 17:30 監控區標題列(股票 N / 成交價 / 漲跌 / 成交量 + 排序箭頭):列高、列寬不變,字和箭頭放到每格裝得下的最大(手機 412 寬約 14 → 19px、電腦約 37px),四格同字級(使用者「整列高度寬度不變 文字 箭頭在裡面最大化」)
   · 2026-12-05 15:25 App 也修週末漲跌 0.00%:雲端今天(星期六)的元大參考價是下一個交易日的,只套在「今天」的報價;星期五的報價昨收剛好等於星期五收盤 → 改用名單那天的昨收(不用等中繼換版就生效)(使用者「漲跌還是一樣」)
   · 2026-12-05 15:25 中繼報價:週末 / 收盤後重開中繼,元大參考價是下一個交易日的(= 星期五收盤)→ 監控區漲跌全變 0.00%;改成報價交易日 = 名單那天時昨收用名單的 prev。盤外沒有累計量的股票(晶技「—萬」)當成缺,Worker 改問證交所拿整天的量(使用者「晶技 沒有成交量」)
   · 2026-12-05 15:15 大盤圖存進手機:最近 20 個交易日(大盤 / 台指期 / 寬度 / 昨收)存在 IndexedDB(和 K 圖同一個庫),轉日期先讀手機、秒開;App 開著時背景盤外自動補存(平日 09:00~13:35 不跑、背景服務不跑、存過的不再抓,第一次約 60 次雲端請求,之後一天約 3 次),超過 20 天自動刪(使用者「改 最最好是後台也跟著存圖」)
@@ -842,7 +843,7 @@ try{ if (localStorage.getItem('mysh.rw') !== '20261130v'){ ['mysh.backfill', 'my
   }catch(_){}
 }catch(e){} })();
 </script>
-  <meta name="app-build" content="202612051519">   <!-- 網頁版本戳(年月日時分);App 用它判斷下載的網頁是不是比內建的舊 -->
+  <meta name="app-build" content="202612051727">   <!-- 網頁版本戳(年月日時分);App 用它判斷下載的網頁是不是比內建的舊 -->
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="theme-color" content="#12151C">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -3218,6 +3219,7 @@ function render(list){
 function fitBands(){ try{
   const r = el('result'), hd = r && r.querySelector('.grid.head'), rows = r ? r.querySelectorAll('#bands .row') : [];
   if (!r || !hd || !rows.length) return;
+  headFit(hd);
   const hdH = hd.offsetHeight, rowH = Math.floor((r.clientHeight - hdH) / 8);
   if (rowH < 24){ r.classList.remove('rows8'); rows.forEach(x => { x.style.height = ''; x.style.removeProperty('--rk'); }); return; }
   r.classList.add('rows8'); r.style.scrollPaddingTop = hdH + 'px';
@@ -3234,6 +3236,18 @@ function fitBands(){ try{
 /* 2026-12-03 使用者「在範圍裡 用細字體 顯示最大化」:監控區每一欄的字在自己的格數裡放到最大(細字):
    名稱 10 格放 5 個字、漲跌 6 格放「10.00%」、成交價 6 格放「1085.0 / 274.50」、成交量 5 格放「123.5 / 24.92」、萬張 4 格;
    三個數字欄用同一個字級(取最小的那個,上下大小一致),也不超過列高 */
+/* 2026-12-05 17:24 使用者(監控區標題列截圖)「整列高度寬度不變 文字 箭頭在裡面最大化」:標題列先量原本的高度鎖住,
+   上下留白拿掉,字(含排序箭頭,箭頭用 em 跟著放大)放到「每一格都不超出、也不超過列高」的最大字級,四格同一個字級 */
+function headFit(hd){ try{ if (!hd) return; const cs = [...hd.children].filter(c => getComputedStyle(c).display !== 'none');
+  const hk = hd.clientWidth + '|' + window.innerHeight + '|' + cs.map(c => c.textContent).join('|') + '|' + getComputedStyle(hd).getPropertyValue('--uf3'); if (hd.__hk === hk) return; hd.__hk = hk;   // 寬 / 字 / 字級基準沒變就不重算
+  hd.style.height = ''; hd.style.paddingTop = ''; hd.style.paddingBottom = ''; cs.forEach(c => { c.style.fontSize = ''; c.style.lineHeight = ''; });
+  const H = hd.offsetHeight; if (!(H > 10)) return; const bw = parseFloat(getComputedStyle(hd).borderBottomWidth) || 0;
+  hd.style.boxSizing = 'border-box'; hd.style.height = H + 'px'; hd.style.paddingTop = '0px'; hd.style.paddingBottom = '0px';
+  const inner = H - bw - 2, fits = f => { cs.forEach(c => { c.style.fontSize = f + 'px'; c.style.lineHeight = '1'; }); if (f > inner) return false;
+    const rg = document.createRange(); return cs.every(c => { if (!c.textContent.trim()) return true; rg.selectNodeContents(c); const w = rg.getBoundingClientRect().width, pl = parseFloat(getComputedStyle(c).paddingLeft) || 0, pr = parseFloat(getComputedStyle(c).paddingRight) || 0; const sp = x => (x && !x.textContent.trim() && getComputedStyle(x).display !== 'none') ? x.clientWidth : 0, rt = getComputedStyle(c).justifyContent === 'flex-end';
+      return w <= c.clientWidth - pl - pr + (rt ? sp(c.previousElementSibling) : sp(c.nextElementSibling)) - 4; }); };   // 旁邊空的間隔格也可以借用(靠右的往左借、靠左的往右借)   // 量格子裡內容實際的寬(靠右溢出在左邊 scrollWidth 量不到)
+  let lo = 8, hi = Math.max(9, inner); for (let k = 0; k < 14; k++){ const m = (lo + hi) / 2; if (fits(m)) lo = m; else hi = m; }
+  fits(Math.floor(lo * 10) / 10); }catch(e){} }
 function listFit(rowH){ try{
   const r = el('result'); if (!r) return; const W = r.clientWidth || document.documentElement.clientWidth, cell = W / 36;
   const cv = listFit.cv || (listFit.cv = document.createElement('canvas')), g = cv.getContext('2d');
