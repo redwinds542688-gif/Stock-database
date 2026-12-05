@@ -5,6 +5,7 @@
   自己的 App 用 owner 鑰匙經 Worker 載入 judge.js;看盤版(viewer.html)沒有。交接先讀 交接說明.md。
   ★ 2026-11-03 20:01 使用者「現在所有圖完善 鎖定 不可修改」:K 線圖 / 指標二 / 乖離圖 / 壓力圖 / 漲跌圖 / 轉折圖(含價格刻度、十字線、資訊列、縮放、切換箭頭、線色)全部鎖定,使用者明確說「解鎖」或「改」才可以動;改別的功能也不可以影響到圖(交接說明.md 規矩 8)。
   變更紀錄(2026-10-29 搬家以後,只寫畫面 / 功能,規則細節寫在 Stock-logic):
+  · 2026-12-06 01:08 左上角日期滾輪:外面那圈淡框、上下漸層遮罩(斜線下半截被淡掉)拿掉,只留日期,照樣可以上下滾(使用者「左上角 日期滾輪 上下左右都有殘影」)
   · 2026-12-06 01:00 設定滾輪鎖住時,數值上下兩條框線也拿掉(第二列底色較亮,線看起來是黑的);第二列「監控高價」和「成交K棒」中間 1px 暗縫補掉;解鎖時照舊有線(使用者「監控高價 500上下面各有黑色一條橫線」)
   · 2026-12-06 00:45 設定滾輪鎖住(灰色)時只留中間的值,上下選項不露(原本數值底下露出下一個選項的半截殘影);解鎖滾動時照舊(使用者「殘影在哪 畫出來」→「改」)
   · 2026-12-06 00:40 週末 / 國定假日 / 平日 09:00 前,明細、資金、燈號的「前一天」改找前一個交易日(原本找「有紀錄的前一天」,星期六中繼重開有雜訊紀錄 → 星期日凌晨明細停在 12/05「這天沒有平倉的股票」)(使用者「圖一這顯示是開盤時才會這樣顯示 目前應該圖二這樣」)
@@ -853,7 +854,7 @@ try{ if (localStorage.getItem('mysh.rw') !== '20261130v'){ ['mysh.backfill', 'my
   }catch(_){}
 }catch(e){} })();
 </script>
-  <meta name="app-build" content="202612060057">   <!-- 網頁版本戳(年月日時分);App 用它判斷下載的網頁是不是比內建的舊 -->
+  <meta name="app-build" content="202612060108">   <!-- 網頁版本戳(年月日時分);App 用它判斷下載的網頁是不是比內建的舊 -->
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="theme-color" content="#12151C">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -925,6 +926,7 @@ try{ if (localStorage.getItem('mysh.rw') !== '20261130v'){ ['mysh.backfill', 'my
   #notifLog .hd .vtag{display:inline-block;pointer-events:none}
   #notifLog .hd .dwh.dstat{overflow:hidden;pointer-events:none}   /* 2026-11-03 17:28 當沖的日期格:和明細滾輪同寬同樣子,但不能捲 */   /* 2026-11-03 17:27 當沖的「元大」:和明細按鍵同樣子,但只是標示、按了沒作用 */
   #notifLog .hd .lb .dwh{margin-left:6px;vertical-align:middle}  #notifLog .hd:not(.meas) .lb .dlb.ghost + .dwh{margin-left:0}  #notifLog .hd.meas .dlb.ghost{position:static!important}   /* 2026-11-19 進場框拿掉後日期貼最左,和資訊 / 當沖 / 明細同位置 */
+  #notifLog .hd .dwh{border-color:transparent!important;background:transparent!important;-webkit-mask-image:none!important;mask-image:none!important}   /* 2026-12-06 01:06 使用者「左上角 日期滾輪 上下左右都有殘影」:日期外面那圈淡框、上下漸層遮罩(斜線下半截被淡掉)拿掉,只留日期;照樣可以上下滾 */
   #notifLog .hd .dwh{font-size:30px!important}   /* 2026-11-03 19:10 使用者「進場日期字太小 要跟明細的一致」:日期滾輪一律 30px(標題列其他字照舊自動縮放) */   /* 2026-11-03 17:20 進場頁日期滾輪 */
   #notifLog .hd .dlb{color:#1DD75B;font-weight:700;flex:none;display:inline-block;margin-left:4px;padding:1px 10px;border-radius:7px;border:2px solid #1DD75B;box-shadow:0 0 0 2px #000,0 0 0 3.5px #8C96AB;background:#000;font-size:.85em;line-height:normal;vertical-align:middle}   /* 2026-11-03 15:30 使用者「明細 綠色 日期 銀色 顯示位置都固定」;17:35「進場 當沖 明細 也跟元大的按鍵一樣大小加框 只是這三個是綠色」 */
   #notifLog .hd.msg .dlb,#notifLog .hd.msg .cash .mlb.rlb{font-size:min(25.5px,6.2vw)!important}
