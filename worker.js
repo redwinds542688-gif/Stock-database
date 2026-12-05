@@ -126,8 +126,8 @@ async function twiiRow(env, name) {
   for (let k = 0; k < 15 && got.length < 2; k++) {
     const d = new Date(t.getTime() - k * 864e5).toISOString().slice(0, 10);
     if (k === 0 && hm < "13:31") continue;
-    let m = {}; try { m = (await hubOf(env).kvGet("ixbars:" + d)) || {}; } catch (e) {}
-    const y = await ixyGet(env, d); for (const x of Object.keys(y)) if (Array.isArray(y[x]) && +y[x][3] > 0) m[x] = +y[x][3];
+    let m = {}, y = {}; try { const [a, b] = await hubOf(env).kvGetN(["ixbars:" + d, "ixy:" + d]); m = a || {}; y = b || {}; } catch (e) {}   // 2026-12-06 使用者「速度不能慢 額度只要不浪費」:ixbars: / ixy: 一次讀(原本 2 個 Hub 請求)
+    for (const x of Object.keys(y)) if (Array.isArray(y[x]) && +y[x][3] > 0) m[x] = +y[x][3];
     const ks = Object.keys(m).filter(x => +m[x] > 0).sort();
     if (ks.length >= 30) got.push({ d, cl: ks.map(x => +m[x]) });   // 至少 30 分鐘才算一整天(避免只記到幾分鐘的日子)
   }
@@ -398,11 +398,11 @@ async function ixyTw(env, d8, o) {
   const m = {}; for (const b of o.bars) m[b[0]] = b; for (const k of ks) m[k] = [k, ...y[k]];
   return { ...o, bars: Object.keys(m).sort().map(k => m[k]), src: "yuanta", yn: ks.length };
 }
-async function dayBars(env, d, codes, since) {
+async function dayBars(env, d, codes, since, getVals) {   // 2026-12-06 使用者「速度不能慢 額度只要不浪費」:getVals = 呼叫端把「快照 + 別的東西」併成一次 Hub 請求時用(結果和 kvGetMany 一樣)
   const from = since ? addM(since, -2) : "09:00";             // 增量:多拿前 2 分鐘當基準(和判斷前一分鐘有沒有子快照)
   const keys = sortKeys([...minuteKeys(d, "bar", from), ...minuteKeys(d, "bas", from)]);
   // 增量:從 since 前 2 分鐘的快照開始(當基準,不出那根),回傳 since 起的 K(since 那根可能還沒拼完,整根重給)
-  const vals = await kvGetMany(env, keys);
+  const vals = getVals ? await getVals(keys) : await kvGetMany(env, keys);
   const want = codes && codes.length ? new Set(codes) : null, st = barsState();
   feedBars(st, keys, vals, since, want);
   return barsOut(d, st.bars, st.n, since, want);
@@ -480,7 +480,7 @@ async function dayBreadthFull(env, ctx, origin, d) {
 /* 2026-10-21 使用者「改 判二 大盤偏多只做黑盤空」:大盤寬度 = 名單上每檔最新價 > 昨收的比例(上漲 /(上漲 + 下跌),平盤不算),每分鐘一個值。
    標籤規則和 dayBars 一樣(快照 HH:MM = 上一分鐘的成交);昨收用快照裡的 y,舊快照沒有 y 的用 pool.json(當天的 prev,收盤後換成明天名單時用 close)。
    模擬器 BREADTH 檔(tools/backtest/results/breadth_*.json)是同一個算法 */
-async function dayBreadth(env, d, since) {
+async function dayBreadth(env, d, since, getVals) {   // 2026-12-06 使用者「速度不能慢 額度只要不浪費」:getVals 同 dayBars
   // 2026-10-22 12:05 不再 list(見 minuteKeys);since = 增量,只回 since 起的寬度(多讀前 3 分鐘當基準),手機每 55 秒只讀幾個鍵,不用整天重讀 270 個
   const keys = minuteKeys(d, "bar", since ? m2hm(hm2m(since) - 3) : "09:00");
   let pp = {};
@@ -492,7 +492,7 @@ async function dayBreadth(env, d, since) {
   const lbl = hm => { if (hm <= "09:00") return "09:00"; const m = +hm.slice(0, 2) * 60 + +hm.slice(3, 5) - 1; return String(Math.floor(m / 60)).padStart(2, "0") + ":" + String(m % 60).padStart(2, "0"); };
   const last = {}, br = {}, av = {};
   {
-    const part = keys, vals = await kvGetMany(env, keys);
+    const part = keys, vals = getVals ? await getVals(keys) : await kvGetMany(env, keys);
     part.forEach((k, j) => {
       if (!vals[j]) return; let s; try { s = JSON.parse(vals[j]); } catch (e) { return; }
       for (const c in s) {
@@ -651,6 +651,19 @@ export class Hub extends DurableObject {
     if (now - lc > 3600e3) { this.sql.exec("DELETE FROM rl WHERE t < ?", now - 86400e3); this.sql.exec("DELETE FROM kv WHERE k LIKE 'bugrate:%'"); this.kvPut("rlclean", now); }
     return { ok: n <= max, n };
   }
+  // 2026-12-06 使用者「速度不能慢 額度只要不浪費」:
+  //   kvGetN:一次讀幾個鍵(?ixbars 原本 ixbars: / ixy: 各讀一次 = 2 個 Hub 請求);
+  //   kvMerge:讀 → 合併 → 寫在 Hub 裡一次做完(?ixbars=push、?breadth=push、排程每分鐘記加權原本 kvGet + kvPut = 2 個請求;順便不怕兩個請求同時寫互相蓋掉)。
+  //     nest 裡的欄位(例如 br / av)是「物件再合併一層」,其他欄位直接蓋;回傳合併後的筆數(nest 有給就數 nest[0] 那層),不回整份(省傳輸)
+  //   snapYbars / snapGetKv:增量 ?bars(快照 + 元大 1 分 K)、增量 ?breadth(快照 + 元大寬度 bry:)原本各 2 個 Hub 請求 → 1 個,讀到的內容一樣
+  kvGetN(keys) { return keys.map(k => this.kvGet(k)); }
+  kvMerge(k, patch, nest) {
+    const o = this.kvGet(k) || {}, N = Array.isArray(nest) ? nest : [];
+    for (const x in patch) o[x] = N.includes(x) ? { ...(o[x] || {}), ...(patch[x] || {}) } : patch[x];
+    this.kvPut(k, o); return { n: Object.keys(N.length ? (o[N[0]] || {}) : o).length };
+  }
+  snapYbars(keys, d, since) { return [this.snapGet(keys), this.ybarGet(d, since)]; }
+  snapGetKv(keys, k) { return [this.snapGet(keys), this.kvGet(k)]; }
   kvInc(k, d) { const o = this.kvGet(k) || {}; for (const x in d) o[x] = (o[x] || 0) + (d[x] || 0); this.kvPut(k, o); return o; }
   // 2026-11-21 漏洞檢查(夥伴版):在 Hub 裡一次做完「讀 → 改 → 寫」,兩個請求同時來也不會互相蓋掉
   listPush(k, v, max) { const a = this.kvGet(k); const L = Array.isArray(a) ? a : []; L.push(v); this.kvPut(k, L.length > max ? L.slice(-max) : L); return true; }
@@ -694,6 +707,29 @@ const hubOf = env => {   // 2026-12-04 額度守門:順便記「哪個接口用�
   try { const C = globalThis.__reqcnt; if (C) { const k = "do|" + (globalThis.__ep || "?"); C.m[k] = (C.m[k] || 0) + 1; } } catch (e) {}
   return env.HUB.get(env.HUB.idFromName("main"));
 };
+// 2026-12-06 使用者「速度不能慢 額度只要不浪費」:
+//   手機每輪先問 ?bars=今天&since=,接著馬上(零點幾秒內)問 ?ybars=今天&since=,兩個請求在 Hub 讀的是同一份 ybarGet(d, since);
+//   這個執行個體記住剛讀到的那份 1 秒(同一個 d + since 才共用),1 秒內第二個請求不再問 Hub。只存讀好的結果、不共用讀到一半的請求(Worker 不能跨請求等同一個 I/O)。
+//   本機收到 ?ybars=push 立刻丟掉那天的記憶(不會多等);別的執行個體最多晚 1 秒 = 等於早 1 秒發問,不會變慢
+const YBM = globalThis.__ybm || (globalThis.__ybm = new Map());
+const YBM_MS = 1000;
+function ybMemoSet(d, since, v, at) { if (YBM.size > 200) YBM.clear(); YBM.set(d + "|" + (since || ""), { at, v }); }
+function ybMemoDrop(d) { for (const k of [...YBM.keys()]) if (k.startsWith(d + "|")) YBM.delete(k); }
+async function ybarGetM(env, d, since) {
+  const k = d + "|" + (since || ""), c = YBM.get(k);
+  if (c && Date.now() - c.at < YBM_MS) return c.v;
+  const at = Date.now(), v = await hubOf(env).ybarGet(d, since);   // at = 開始讀的時間(保守:記憶的年紀從發問那一刻算)
+  ybMemoSet(d, since, v, at); return v;
+}
+// kvMerge 的保險:部署那幾秒 Hub 還是舊版(沒有 kvMerge)→ 照原本 kvGet + kvPut 做(結果一樣)
+async function kvMergeH(env, k, patch, nest) {
+  const hub = hubOf(env);
+  try { return await hub.kvMerge(k, patch, nest); }
+  catch (e) { if (!/kvMerge/.test(String(e && e.message || e))) throw e;
+    const o = (await hub.kvGet(k)) || {}, N = Array.isArray(nest) ? nest : [];
+    for (const x in patch) o[x] = N.includes(x) ? { ...(o[x] || {}), ...(patch[x] || {}) } : patch[x];
+    await hub.kvPut(k, o); return { n: Object.keys(N.length ? (o[N[0]] || {}) : o).length }; }
+}
 /* 2026-12-04 使用者「修改程式 讓worker 額度 跟cloudeflare 額度 不可以超額」:GitHub Actions 每小時算本期用量寫 cf_guard.json(tools/cf_guard.py),
    這裡每 5 分鐘讀一次(GitHub 檔、Cache API 快取,不吃 KV / Hub):0 正常 / 1 省用 / 2 緊縮(只服務有鑰匙的)/ 3 停用(Actions 會關 workers.dev;排程也不做事) */
 async function guardLvl(env) {
@@ -1147,7 +1183,9 @@ function reqCount(env, ctx, request, url) {
     else if (sp.get(ep) && sp.get(ep).length <= 12 && !/^\d/.test(sp.get(ep))) ep += "=" + sp.get(ep);
     const key = who + "|" + ep; C.m[key] = (C.m[key] || 0) + 1; C.n++; globalThis.__ep = ep;
     const big = (globalThis.__guard && globalThis.__guard.v) >= 1;   // 2026-12-04 省用以上:統計少寫 Hub(滿 3000 次或 15 分鐘)
-    if ((C.n >= (big ? 3000 : 300) || Date.now() - C.at > (big ? 900e3 : 120e3)) && env.HUB) { const d = C.m; C.m = {}; C.n = 0; C.at = Date.now();
+    // 2026-12-06 使用者「速度不能慢 額度只要不浪費」:平常也從「滿 300 次或 2 分鐘」改成「滿 1000 次或 5 分鐘」才寫一次 Hub(只是 ?usage=get 的統計晚幾分鐘入帳,不影響任何回應;
+    //   請求少的執行個體原本幾乎每個請求都超過 2 分鐘 → 每個請求都多一個 Hub 寫入)
+    if ((C.n >= (big ? 3000 : 1000) || Date.now() - C.at > (big ? 900e3 : 300e3)) && env.HUB) { const d = C.m; C.m = {}; C.n = 0; C.at = Date.now();
       const p = hubOf(env).kvInc("reqcount:" + ymdOf(twNow()), d).catch(() => {}); if (ctx && ctx.waitUntil) ctx.waitUntil(p); }
   } catch (e) {}
 }
@@ -1267,8 +1305,8 @@ const HANDLER = {
     try { const wd = t.getUTCDay(), hm = t.getUTCHours() * 60 + t.getUTCMinutes();
       if (wd >= 1 && wd <= 5 && hm >= 9 * 60 + 1 && hm <= 13 * 60 + 31 && snap !== "holiday" && env.HUB) {
         const j = await misFresh("tse_t00.tw", 2), m = ((j && j.msgArray) || []).find(x => x && x.c === "t00"), z = m ? parseFloat(m.z) : NaN;
-        if (z > 0) { const pm = hm - 1, lab = `${String(Math.floor(pm / 60)).padStart(2, "0")}:${String(pm % 60).padStart(2, "0")}`, k = "ixbars:" + ymdOf(t), hub = hubOf(env);
-          const o = (await hub.kvGet(k)) || {}; o[lab] = z; await hub.kvPut(k, o); } } } catch (e) { console.log("加權指數記錄失敗 " + e); }
+        if (z > 0) { const pm = hm - 1, lab = `${String(Math.floor(pm / 60)).padStart(2, "0")}:${String(pm % 60).padStart(2, "0")}`, k = "ixbars:" + ymdOf(t);
+          await kvMergeH(env, k, { [lab]: z }); } } } catch (e) { console.log("加權指數記錄失敗 " + e); }   // 2026-12-06 使用者「速度不能慢 額度只要不浪費」:原本 kvGet + kvPut 兩個 Hub 請求 → kvMerge 一個(存的內容一樣)
     try { if (env.DB && env.HUB && ["13:52", "14:20", "16:20", "20:20"].includes(key)) await d1LegsFix(env); } catch (e) { console.log("D1 明細重新配對失敗 " + e); }   // 2026-11-26 一次性(收盤後幾個時間試,做完就跳過;不每分鐘查,不耗額度)
     // 2026-11-12 21:00 使用者「都改」:交易日 14:05~14:59 做每日備份(R2 / D1 / AI 檢討),做完一次就不再做
     try { const wd = t.getUTCDay(), hm = t.getUTCHours() * 60 + t.getUTCMinutes();
@@ -1393,19 +1431,29 @@ const HANDLER = {
         if (!pushOk) return J({ error: "要金鑰" }, 403);
         let b = {}; try { b = await request.json(); } catch (e) {}
         const dd = String(b.d || "").slice(0, 10); if (!/^\d{4}-\d\d-\d\d$/.test(dd) || !Array.isArray(b.bars)) return J({ error: "格式不對" }, 400);
-        const old = (await hubOf(env).kvGet("ixy:" + dd)) || {};
-        for (const r of b.bars.slice(0, 400)) if (Array.isArray(r) && /^\d\d:\d\d$/.test(r[0]) && r.slice(1, 5).every(x => isFinite(+x) && +x > 0)) old[r[0]] = r.slice(1, 5).map(Number);
-        await hubOf(env).kvPut("ixy:" + dd, old); return J({ ok: true, n: Object.keys(old).length });
+        const add = {};
+        for (const r of b.bars.slice(0, 400)) if (Array.isArray(r) && /^\d\d:\d\d$/.test(r[0]) && r.slice(1, 5).every(x => isFinite(+x) && +x > 0)) add[r[0]] = r.slice(1, 5).map(Number);
+        // 2026-12-06 使用者「速度不能慢 額度只要不浪費」:原本 kvGet + kvPut 兩個 Hub 請求 → kvMerge 一個(合併結果、回傳的 n 一樣)
+        const res = await kvMergeH(env, "ixy:" + dd, add);
+        //   過去的日子(prefetch.py 補推)→ 把這個機房快取的那天丟掉,下一個讀的人馬上拿到新的(過去的日子下面快取 1 小時)
+        if (dd < ymdOf(twNow())) { try { const pr = caches.default.delete(new Request(`https://twse-proxy.internal/__ixbars/${dd}`)); if (ctx && ctx.waitUntil) ctx.waitUntil(pr); } catch (e) {} }
+        return J({ ok: true, n: res.n });
       }
       if (!/^\d{4}-\d\d-\d\d$/.test(d)) return J({ error: "日期格式 YYYY-MM-DD" }, 400);
       // 2026-12-04 使用者「做」(DO 推估月底 181%):一次要讀 Hub 兩次 → 整份回應放邊緣快取 8 秒(公開資料,每分鐘才多一根;手機 / 背景服務同時問只讀一次)
       const ick = new Request(`https://twse-proxy.internal/__ixbars/${d}`), icc = caches.default;
       try { const hit = await icc.match(ick); if (hit) return new Response(hit.body, { status: 200, headers: { ...CORS, "Content-Type": "application/json; charset=utf-8" } }); } catch (e) {}
-      const m0 = (env.HUB ? await hubOf(env).kvGet("ixbars:" + d) : null) || {}, y = await ixyGet(env, d), yk = Object.keys(y);   // 2026-11-28 #28 ② 元大蓋過證交所
+      // 2026-12-06 使用者「速度不能慢 額度只要不浪費」:ixbars: / ixy: 原本 2 個 Hub 請求 → kvGetN 1 個(內容一樣、少一趟反而快)
+      let m0 = {}, y = {};
+      if (env.HUB) { const hub = hubOf(env); let a = null; try { [a, y] = await hub.kvGetN(["ixbars:" + d, "ixy:" + d]); } catch (e) { if (!/kvGetN/.test(String(e && e.message || e))) throw e; a = await hub.kvGet("ixbars:" + d); y = await ixyGet(env, d); } m0 = a || {}; y = y || {}; }   // 部署那幾秒 Hub 還是舊版 → 照原本分開讀
+      const yk = Object.keys(y);   // 2026-11-28 #28 ② 元大蓋過證交所
       let ob;
       if (!yk.length) ob = { d, m: m0 };
       else { const m = { ...m0 }; for (const k of yk) m[k] = y[k][3]; ob = { d, m: Object.fromEntries(Object.keys(m).sort().map(k => [k, m[k]])), src: "yuanta", yn: yk.length }; }
-      try { const pr = icc.put(ick, new Response(JSON.stringify(ob), { headers: { "Content-Type": "application/json; charset=utf-8", "Cache-Control": "public, max-age=8" } })); if (ctx && ctx.waitUntil) ctx.waitUntil(pr); else await pr; } catch (e) {}
+      // 2026-12-06 使用者「速度不能慢 額度只要不浪費」:過去的日子(台灣日期 < 今天)排程 / 中繼不會再寫(prefetch.py 補推時上面會丟掉快取)→ 快取 1 小時;今天照舊 8 秒。
+      //   App 背景存最近 20 天大盤圖(mkcBgFill 每 30 分鐘)、找台指期 / 大盤昨收都在讀過去的日子
+      const ittl = d < ymdOf(twNow()) ? 3600 : 8;
+      try { const pr = icc.put(ick, new Response(JSON.stringify(ob), { headers: { "Content-Type": "application/json; charset=utf-8", "Cache-Control": `public, max-age=${ittl}` } })); if (ctx && ctx.waitUntil) ctx.waitUntil(pr); else await pr; } catch (e) {}
       return J(ob);
     }
     if (url.searchParams.get("taifex")) {   // 2026-11-13 20:00 使用者「台指期 略有參考價值 如何取得」:期交所「前 30 個交易日期貨每筆成交」zip 原封轉送(GitHub 機器直接連可能被擋時用)
@@ -1767,11 +1815,17 @@ const HANDLER = {
       const cache = caches.default;
       const hit = await cache.match(ck);
       if (hit) { const h = new Headers(hit.headers); for (const [k, v] of Object.entries(CORS)) h.set(k, v); return new Response(hit.body, { status: 200, headers: h }); }
-      let out; try { out = since ? await dayBars(env, d, codes, since) : await dayBarsFull(env, ctx, url.origin, d, codes); } catch (e) { return J({ error: "雲端 K 讀取失敗:" + String(e && e.message || e).slice(0, 200) }, 503); }   // 2026-11-02 失敗回 503 + 原因(原本整個 Worker 例外 1101)
+      // 2026-12-06 使用者「速度不能慢 額度只要不浪費」:增量(since)原本快照 snapGet、元大 ybarGet 各一個 Hub 請求 → snapYbars 一個(同一次讀,內容一樣、少一趟反而快);
+      //   讀到的元大 K 順便記 1 秒給緊接著來的 ?ybars(見 ybarGetM)
+      let yRows = null;
+      const comb = since && env.HUB && d >= SNAP_SINCE ? async ks => { const at = Date.now(); let v, r;
+        try { [v, r] = await hubOf(env).snapYbars(ks, d, since); } catch (e) { if (!/snapYbars/.test(String(e && e.message || e))) throw e; return kvGetMany(env, ks); }   // 部署那幾秒 Hub 還是舊版 → 照原本分開讀
+        yRows = r; ybMemoSet(d, since, r, at); return v; } : null;
+      let out; try { out = since ? await dayBars(env, d, codes, since, comb) : await dayBarsFull(env, ctx, url.origin, d, codes); } catch (e) { return J({ error: "雲端 K 讀取失敗:" + String(e && e.message || e).slice(0, 200) }, 503); }   // 2026-11-02 失敗回 503 + 原因(原本整個 Worker 例外 1101)
       // 2026-11-28 使用者「全改一致元大 證交所備援」(判別式任務 #28 ①):中繼推上來的元大 1 分 K(?ybars)蓋過證交所快照拼的,
       //   同一分鐘以元大為準;元大沒有的股票 / 分鐘(中繼斷線、名單外)才用證交所 → 手機、雲端、引擎、回測(kline_yuanta)同一份。回傳 src / yn / ysrc 標記來源
       try { if (env.HUB) {
-        const rows = await hubOf(env).ybarGet(d, since), cut = d === ymdOf(twNow()) ? hhmmOf(twNow()) : "99:99", want = codes.length ? new Set(codes) : null, Y = {};
+        const rows = yRows || await ybarGetM(env, d, since), cut = d === ymdOf(twNow()) ? hhmmOf(twNow()) : "99:99", want = codes.length ? new Set(codes) : null, Y = {};
         for (const r of rows) { if (!(r.m < cut)) continue; let o; try { o = JSON.parse(r.bars || "{}"); } catch (e) { continue; }
           for (const c in o) if ((!want || want.has(c)) && Array.isArray(o[c])) (Y[c] = Y[c] || {})[r.m] = [r.m, ...o[c]]; }
         let yn = 0, last = out.last || "";
@@ -1798,14 +1852,20 @@ const HANDLER = {
         let b = {}; try { b = await request.json(); } catch (e) {}
         const d = String(b.d || "").slice(0, 10), rows = Array.isArray(b.bars) ? b.bars.filter(r => Array.isArray(r) && /^\d\d:\d\d$/.test(r[0])).slice(0, 400) : null;
         if (!/^\d{4}-\d\d-\d\d$/.test(d) || !rows) return J({ error: "格式不對" }, 400);
-        await hubOf(env).kvPut("fbars:" + d, { code: String(b.code || "").slice(0, 20), bars: rows }); return J({ ok: true, n: rows.length });
+        await hubOf(env).kvPut("fbars:" + d, { code: String(b.code || "").slice(0, 20), bars: rows });
+        // 2026-12-06 使用者「速度不能慢 額度只要不浪費」:過去的日子被重推 → 丟掉這個機房快取的那天(過去的日子下面快取 1 小時)
+        if (d < ymdOf(twNow())) { try { const pr = caches.default.delete(new Request(`https://twse-proxy.internal/__fbars/${d}`)); if (ctx && ctx.waitUntil) ctx.waitUntil(pr); } catch (e) {} }
+        return J({ ok: true, n: rows.length });
       }
       if (!/^\d{4}-\d\d-\d\d$/.test(fb)) return J({ error: "日期格式 YYYY-MM-DD" }, 400);
       // 2026-12-04 使用者「額度能安全」:台指期 1 分 K 讀取放邊緣快取 8 秒(公開資料,每分鐘才多一根;手機 / 背景服務同時問只讀一次 Hub)
       const fck = new Request(`https://twse-proxy.internal/__fbars/${fb}`), fcc = caches.default;
       try { const hit = await fcc.match(fck); if (hit) return new Response(hit.body, { status: 200, headers: { ...CORS, "Content-Type": "application/json; charset=utf-8" } }); } catch (e) {}
       const fo = { d: fb, ...((await hubOf(env).kvGet("fbars:" + fb)) || { bars: [] }) };
-      try { const pr = fcc.put(fck, new Response(JSON.stringify(fo), { headers: { "Content-Type": "application/json; charset=utf-8", "Cache-Control": "public, max-age=8" } })); if (ctx && ctx.waitUntil) ctx.waitUntil(pr); else await pr; } catch (e) {}
+      // 2026-12-06 使用者「速度不能慢 額度只要不浪費」:過去的日子(台灣日期 < 今天)中繼不會再推(重推時上面會丟掉快取)→ 快取 1 小時;今天照舊 8 秒。
+      //   App 找台指期昨收(往前一天一天找)、背景存 20 天大盤圖都在讀過去的日子
+      const fttl = fb < ymdOf(twNow()) ? 3600 : 8;
+      try { const pr = fcc.put(fck, new Response(JSON.stringify(fo), { headers: { "Content-Type": "application/json; charset=utf-8", "Cache-Control": `public, max-age=${fttl}` } })); if (ctx && ctx.waitUntil) ctx.waitUntil(pr); else await pr; } catch (e) {}
       return J(fo);
     }
     // ── 2026-11-28 使用者「回測要的資料趁早準備」:每檔每分鐘內外盤量(中繼把逐筆 InOutFlag 彙整後推,40 檔一包)
@@ -2226,18 +2286,18 @@ const HANDLER = {
         if (b && /^\d{4}-\d{2}-\d{2}$/.test(b.d || "") && Array.isArray(b.rows)) {
           const rows = b.rows.filter(r => Array.isArray(r) && /^\d{2}:\d{2}$/.test(r[0] || "") && r[1] && typeof r[1] === "object").slice(0, 400);
           if (!rows.length) return J({ error: "rows 是空的" }, 400);
-          await hubOf(env).ybarPutMany(b.d, rows, !!b.merge);
+          await hubOf(env).ybarPutMany(b.d, rows, !!b.merge); ybMemoDrop(b.d);   // 2026-12-06 使用者「速度不能慢 額度只要不浪費」:本機 1 秒記憶馬上作廢
           return J({ ok: true, rows: rows.length });
         }
         if (!b || !/^\d{4}-\d{2}-\d{2}$/.test(b.d || "") || !/^\d{2}:\d{2}$/.test(b.m || "") || typeof b.bars !== "object") return J({ error: "要有 d(YYYY-MM-DD)、m(HH:MM)、bars" }, 400);
-        await hubOf(env).ybarPut(b.d, b.m, b.bars, !!b.merge);   // 一分鐘一列(晚到的成交整分鐘重送覆蓋);2026-10-24 起存 Hub,不用 KV 寫入額度
+        await hubOf(env).ybarPut(b.d, b.m, b.bars, !!b.merge); ybMemoDrop(b.d);   // 2026-12-06 使用者「速度不能慢 額度只要不浪費」:本機 1 秒記憶馬上作廢   // 一分鐘一列(晚到的成交整分鐘重送覆蓋);2026-10-24 起存 Hub,不用 KV 寫入額度
         return J({ ok: true, n: Object.keys(b.bars).length });
       }
       if (yb === "days") return J({ days: await hubOf(env).ybarDays() });   // 2026-10-25 save_cloud_bars.py 存補抓的前幾天用
       const d = yb === "today" ? ymdOf(twNow()) : yb;
       if (!/^\d{4}-\d{2}-\d{2}$/.test(d)) return J({ error: "ybars 要是 push、days、today 或 YYYY-MM-DD" }, 400);
       const want = (url.searchParams.get("codes") || "").split(",").map(x => x.trim()).filter(Boolean), since = url.searchParams.get("since") || "";
-      const rows = await hubOf(env).ybarGet(d, since), bars = {};
+      const rows = await ybarGetM(env, d, since), bars = {};   // 2026-12-06 使用者「速度不能慢 額度只要不浪費」:1 秒內剛讀過同一份(多半是同一支手機剛問的 ?bars)就共用,見 ybarGetM
       for (const r of rows) { let o; try { o = JSON.parse(r.bars || "{}"); } catch (e) { continue; }
         for (const c in o) if (!want.length || want.includes(c)) (bars[c] = bars[c] || []).push([r.m, ...o[c]]); }
       return J({ d, src: "yuanta", last: rows.length ? rows[rows.length - 1].m : since, n: rows.length, bars });
@@ -2359,9 +2419,13 @@ const HANDLER = {
         catch (e) { const cf = await cloudFills(); if (cf) return J(cf); throw e; }
         if (!(j && j.ok)) { const cf = await cloudFills(); if (cf) return J(cf); }
         // 2026-11-07 電腦斷線警報用:手機問到元大部位 = 電腦活著;順便記最後一份持倉(每 30 秒最多寫一次)
-        if (tq === "pos" && j && j.ok && env.HUB && ctx && ctx.waitUntil && Date.now() - (MC.get("tposW") || 0) > 30e3) { MC.set("tposW", Date.now());
+        // 2026-12-06 使用者「速度不能慢 額度只要不浪費」:原本不管有沒有變每 30 秒寫一次 → 持倉有變(或換日)馬上寫(比原本快),沒變 60 秒寫一次當「電腦活著」;
+        //   pcWatch 判斷斷線的門檻是 3 分鐘,60 秒一次仍遠在門檻內(引擎每分鐘心跳也算活著),不會誤報、真斷線也不會晚報
+        if (tq === "pos" && j && j.ok && env.HUB && ctx && ctx.waitUntil) {
           const pos = (Array.isArray(j.pos) ? j.pos : []).filter(p => +p.qty > 0).slice(0, 20).map(p => ({ code: String(p.code || ""), name: String(p.name || "").slice(0, 12), dir: +p.dir || 0, qty: +p.qty || 0 }));
-          ctx.waitUntil(hubOf(env).kvPut("tposLast", { d: ymdOf(twNow()), at: Date.now(), pos }).catch(() => {})); }
+          const td = ymdOf(twNow()), sig = td + JSON.stringify(pos), w = MC.get("tposW2") || { at: 0, sig: "" };
+          if (Date.now() - w.at > (sig !== w.sig ? 0 : 60e3)) { MC.set("tposW2", { at: Date.now(), sig });
+            ctx.waitUntil(hubOf(env).kvPut("tposLast", { d: td, at: Date.now(), pos }).catch(() => {})); } }
         return J(j, r.ok ? 200 : r.status);
       } catch (e) {
         // 2026-11-21 使用者「全改」(檢查 d):等電腦 8 秒逾時 ≠ 沒下單(電腦可能已經送單只是回得慢)→ 下單指令逾時回 timeout:true 和「可能已送出」,手機照這句顯示
@@ -2381,9 +2445,10 @@ const HANDLER = {
         let b = {}; try { b = await request.json(); } catch (e) {}
         const d = String(b.d || "").slice(0, 10); if (!/^\d{4}-\d\d-\d\d$/.test(d)) return J({ error: "格式不對" }, 400);
         const cl = o => { const r = {}; for (const k in (o || {})) if (/^\d\d:\d\d$/.test(k) && isFinite(+o[k])) r[k] = +o[k]; return r; };
-        const old = (await hubOf(env).kvGet("bry:" + d)) || {};
-        const nv = { br: { ...(old.br || {}), ...cl(b.br) }, av: { ...(old.av || {}), ...cl(b.av) }, at: Date.now() };
-        await hubOf(env).kvPut("bry:" + d, nv); return J({ ok: true, n: Object.keys(nv.br).length });
+        // 2026-12-06 使用者「速度不能慢 額度只要不浪費」:原本 kvGet + kvPut 兩個 Hub 請求 → kvMerge 一個(br / av 照舊合併、at 蓋新的;回傳的 n 一樣)
+        const res = await kvMergeH(env, "bry:" + d, { br: cl(b.br), av: cl(b.av), at: Date.now() }, ["br", "av"]);
+        if (d < ymdOf(twNow())) { try { const pr = caches.default.delete(new Request(`${url.origin}/__breadth?d=${d}&since=`)); if (ctx && ctx.waitUntil) ctx.waitUntil(pr); } catch (e) {} }   // 過去的日子重推 → 丟掉這個機房快取的整天那份
+        return J({ ok: true, n: res.n });
       }
       const d = bq === "today" ? ymdOf(twNow()) : bq;
       if (!/^\d{4}-\d{2}-\d{2}$/.test(d)) return J({ error: "breadth 要是 YYYY-MM-DD 或 today" }, 400);
@@ -2392,13 +2457,19 @@ const HANDLER = {
       const ck = new Request(`${url.origin}/__breadth?d=${d}&since=${since}`), cache = caches.default;
       const hit = await cache.match(ck);
       if (hit) { const h = new Headers(hit.headers); for (const [k, v] of Object.entries(CORS)) h.set(k, v); return new Response(hit.body, { status: 200, headers: h }); }
-      let body; try { const o = since ? await dayBreadth(env, d, since) : await dayBreadthFull(env, ctx, url.origin, d);
-        try { const y = await hubOf(env).kvGet("bry:" + d);   // 2026-11-27 #25 元大寬度蓋過證交所的
+      // 2026-12-06 使用者「速度不能慢 額度只要不浪費」:增量(since)原本快照 snapGet、元大寬度 bry: 各一個 Hub 請求 → snapGetKv 一個(內容一樣、少一趟反而快)
+      let bry0 = null;
+      const combB = since && env.HUB && d >= SNAP_SINCE ? async ks => { let v, y;
+        try { [v, y] = await hubOf(env).snapGetKv(ks, "bry:" + d); } catch (e) { if (!/snapGetKv/.test(String(e && e.message || e))) throw e; return kvGetMany(env, ks); }   // 部署那幾秒 Hub 還是舊版 → 照原本分開讀
+        bry0 = { y }; return v; } : null;
+      let body; try { const o = since ? await dayBreadth(env, d, since, combB) : await dayBreadthFull(env, ctx, url.origin, d);
+        try { const y = bry0 ? bry0.y : await hubOf(env).kvGet("bry:" + d);   // 2026-11-27 #25 元大寬度蓋過證交所的
           if (y && y.br) { const f = x => { const r = {}; for (const k in (x || {})) if (!since || k >= since) r[k] = x[k]; return r; };
             o.br = { ...(o.br || {}), ...f(y.br) }; o.av = { ...(o.av || {}), ...f(y.av) }; o.src = "yuanta"; o.yn = Object.keys(y.br).length; } } catch (e) {}
         body = JSON.stringify(o); } catch (e) { return J({ error: "大盤寬度讀取失敗:" + String(e && e.message || e).slice(0, 200) }, 503); }
       // 2026-12-04 使用者「先1,2」(加快):增量(since)原本也快取 50 秒 → 新一分鐘的寬度最多晚 50 秒才看得到(判別式聊天「雲端寬度一直慢一分鐘」);增量改 2 秒,整天的照舊 50 秒
-      const cached = new Response(body, { status: 200, headers: { "Content-Type": "application/json; charset=utf-8", "Cache-Control": `public, max-age=${since ? 2 : 50}` } });
+      // 2026-12-06 使用者「速度不能慢 額度只要不浪費」:過去的日子(台灣日期 < 今天)整天那份快取 1 小時(快照不會再變;bry 重推時上面會丟掉快取);今天照舊 50 秒、增量照舊 2 秒
+      const cached = new Response(body, { status: 200, headers: { "Content-Type": "application/json; charset=utf-8", "Cache-Control": `public, max-age=${since ? 2 : d < ymdOf(twNow()) ? 3600 : 50}` } });
       if (ctx && ctx.waitUntil) ctx.waitUntil(cache.put(ck, cached)); else await cache.put(ck, cached);
       return new Response(body, { status: 200, headers: { ...CORS, "Content-Type": "application/json; charset=utf-8" } });
     }
