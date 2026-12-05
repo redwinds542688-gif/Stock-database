@@ -1977,6 +1977,9 @@ class Bridge:
         try:
             if self.trader: hold = self.trader.hold_reserve(("進場中", "持倉中"))
         except Exception: hold = 0.0
+        _qk = (now_tw().strftime("%Y-%m-%d"), round(fill), round(work), round(hold), total)   # 2026-12-06 使用者「額度只要不浪費」:數字沒變就不推(最多 5 分鐘補一次,手機顯示的時間才不會太舊)
+        if _qk == getattr(self, "_quota_last", None) and now - getattr(self, "_quota_sent", 0) < 300: return
+        self._quota_last = _qk; self._quota_sent = now
         body = json.dumps({"d": now_tw().strftime("%Y-%m-%d"), "hm": now_tw().strftime("%H:%M:%S"), "fill": round(fill), "work": round(work), "hold": round(hold), "total": total}).encode()
         def go():
             try:
@@ -2563,9 +2566,20 @@ class Bridge:
                     items["lat"] = t.lat_rows()
                     items["pnl_snaps"] = list(getattr(t, "pnl_snaps", []) or [])   # 2026-11-27 判別式任務 #16:輸贏通知當下每檔部位明細   # 2026-11-13 14:30 使用者「開始」(Cloudflare 第二輪 1):每個進場訊號 引擎→中繼→送單→成交 的時間
                 except Exception: pass
-            req = urllib.request.Request(CFG["WORKER_URL"].rstrip("/") + "/?pcbk=put", data=json.dumps({"d": day, "items": items}, ensure_ascii=False, default=str).encode(), method="POST",
+            # 2026-12-06 使用者「速度不能慢 額度只要不浪費」「能放在電腦減少額度的 也要放進電腦 雲端是備援」:Worker 每一項各寫一次 Hub(DO)→
+            #   只送內容有變的項目(沒變的雲端那份本來就是最新);每 10 分鐘或換日整包送一次保險。雲端讀到的內容和以前一樣
+            _sent = self.__dict__.setdefault("_bk_sent", {}); _full = _sent.get("_d") != day or time.time() - _sent.get("_full", 0) >= 600
+            _js = {k: json.dumps(v, ensure_ascii=False, default=str, sort_keys=True) for k, v in items.items()}
+            send = items if _full else {k: v for k, v in items.items() if _sent.get(k) != _js[k]}
+            if not send:   # Worker 用 pcbkLast 的時間當「電腦還活著」(5 分鐘沒更新會提醒)→ 3 分鐘都沒變也送一項小的
+                if time.time() - _sent.get("_at", 0) < 180 or not items: return
+                _k0 = "pnl" if "pnl" in items else next(iter(items)); send = {_k0: items[_k0]}
+            req = urllib.request.Request(CFG["WORKER_URL"].rstrip("/") + "/?pcbk=put", data=json.dumps({"d": day, "items": send}, ensure_ascii=False, default=str).encode(), method="POST",
                                          headers={"Content-Type": "application/json", "X-Push-Key": CFG.get("PUSH_KEY", "")})
             urllib.request.urlopen(req, timeout=15).read()
+            for k in send: _sent[k] = _js[k]
+            _sent["_at"] = time.time()
+            if _full: _sent["_full"] = time.time(); _sent["_d"] = day
         except Exception as e:
             n = getattr(self, "_bk_fail", 0) + 1; self._bk_fail = n
             if n == 1 or n % 30 == 0: log(f"雲端備份失敗(第 {n} 次)", e)
@@ -3119,8 +3133,8 @@ class Bridge:
                     subs, self.pending_sub = self.pending_sub, []
                     try: self.subscribe(subs)
                     except Exception as e: log("補訂閱失敗", e)
-                _lp = self.sig_waiter(day)   # 2026-11-12 21:00 使用者「都改」(Cloudflare 1):雲端有新通知才讀(長輪詢,手機下單 0.x 秒到);長輪詢不通就照舊每 SIG_POLL_SEC 秒讀
-                _due = (k % max(1, int(CFG.get("SIG_POLL_SEC", "1") or 1)) == 0) if not _lp else (self._sig_kick.is_set() or k % 15 == 0)
+                _lp = self.sig_waiter(day)   # 2026-12-06 使用者「額度只要不浪費」:長輪詢正常時的保險讀 15 → SIG_SAFE_SEC(預設 60)秒(雲端有新通知 / 手機指令照舊 0.x 秒叫醒,速度不變);2026-11-12 21:00 使用者「都改」(Cloudflare 1):雲端有新通知才讀(長輪詢,手機下單 0.x 秒到);長輪詢不通就照舊每 SIG_POLL_SEC 秒讀
+                _due = (k % max(1, int(CFG.get("SIG_POLL_SEC", "1") or 1)) == 0) if not _lp else (self._sig_kick.is_set() or k % max(1, int(CFG.get("SIG_SAFE_SEC", "60") or 60)) == 0)
                 if _lp and _due: self._sig_kick.clear()
                 sig = self.signals_fetch(day, due=_due) if (self.trader.enabled and (_due or self.sig_inflight())) else None   # 2026-11-21(檢查 R2):改背景抓、主迴圈最多等 SIG_WAIT_SEC 秒; 手機通知每 SIG_POLL_SEC 秒看一次(2026-11-12 20:22 使用者「改」:升級 Workers Paid 後 3 → 1 秒,手機強制進場 / 強平 1 秒內收到;約 +12,000 次 / 天)
                 if self.trader.enabled and not getattr(self.trader, "primed", False): self.prime_local_maybe(day)   # 2026-11-21 使用者「改 A」(A9)
