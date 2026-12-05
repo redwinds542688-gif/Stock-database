@@ -1,0 +1,12 @@
+{
+ "name": "datainv1206",
+ "branch": "main",
+ "cwd": "backtest/tools",
+ "cmds": [
+  "python3 data_check.py 60 2>&1 | tail -40",
+  "python3 - <<'PYEOF'\nimport bt29,json,os,glob\nDB=bt29.DB; print('STOCKDB =',DB)\ndays=bt29.days(); print('交易日',len(days),days[0],'~',days[-1])\nwa={os.path.basename(f)[:10]:f for f in glob.glob(os.path.join(DB,'worker_archive','breadth','*.json'))}\nbad=[]\nfor d in days:\n    m=bt29.day_missing(d)\n    n=0\n    if d in wa:\n        try:\n            j=json.load(open(wa[d])); n=len(j.get('br') or j) if isinstance(j,dict) else len(j)\n        except Exception: n=-1\n    if d>='2026-10-20' and n<200: m.append(f'盤中寬度 {n} 分鐘(<200 會改用元大重算)')\n    if m: bad.append(d); print(d,'缺:','、'.join(m))\nprint('有缺的日子',len(bad),'/',len(days))\nPYEOF",
+  "grep -c . /dev/null; python3 allsig.py 一 2>&1 | grep '^⚠' | sort | uniq -c | head -40"
+ ],
+ "outputs": [],
+ "timeout_min": 60
+}
