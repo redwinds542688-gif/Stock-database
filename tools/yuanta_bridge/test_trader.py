@@ -2099,3 +2099,12 @@ for _fb in (True, False):
     ok((not _cov) if _fb else bool(_cov), "假突破不套沒走 / 一般判三照套", _fb, hf5.sent)
 at(10, 0)
 print("判三假突破不套沒走 OK")
+# 2026-12-05 22:29 使用者「漏洞 修正」:同一檔有掛著的手動新進場預掛(還沒成交)→ 判別式訊號不進(12/02 敬鵬 2355 手動 2 張 + 一2 2 張 = 4 張)
+at(9, 31); m6, hm6 = mk(TRADE_CAP="200000"); m6.ref_of = lambda c: 70.0; m6.on_tick("2355", 71.5)
+m6.man_cards["PH001"] = {"lots": 2, "px": 71.6, "d": -1, "fl": 0, "code": "2355"}
+w6 = m6.can_enter("2355", "判一"); ok(w6 and "手動預掛" in w6, "手動預掛擋判別式", w6)
+m6.man_cards["PH001"]["fl"] = 2; ok(not (m6.can_enter("2355", "判一") or "").startswith("這檔有手動預掛"), "預掛全成交後不再用這條擋(改由部位擋)")
+m6.man_cards["PH002"] = {"lots": 1, "px": 71.6, "d": -1, "fl": 0, "code": "2355", "end": 2}; ok(not (m6.can_enter("2355", "判一") or "").startswith("這檔有手動預掛"), "預掛已取消不擋")
+m6.man_cards["PH003"] = {"lots": 1, "px": 50.0, "d": -1, "fl": 0, "code": "2330"}; ok(not (m6.can_enter("2355", "判一") or "").startswith("這檔有手動預掛"), "別檔預掛不擋")
+at(10, 0)
+print("手動預掛擋同檔判別式 OK")

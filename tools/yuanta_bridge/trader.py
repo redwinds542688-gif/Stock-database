@@ -3361,6 +3361,9 @@ class Trader:
             return f"{judge} 不在 TRADE_JUDGES"
         if code in self.positions:
             return f"這檔已經有部位({self.positions[code]['judge']} {self.positions[code]['state']})"
+        _mp = [n for n, m in (getattr(self, "man_cards", None) or {}).items() if str(m.get("code")) == str(code) and not m.get("end") and not m.get("late") and not m.get("iron") and int(m.get("fl", 0) or 0) < int(m.get("lots", 0) or 0)]
+        if _mp:   # 2026-12-05 22:29 使用者「漏洞 修正」:12/02 敬鵬 2355 09:30 手動預掛做空 2 張還沒成交、09:31 一2 訊號中繼又進 2 張 → 同檔 4 張一起硬停 −12,837;這檔有掛著的手動新進場 / 加碼預掛 → 判別式不進
+            return f"這檔有手動預掛還沒成交(書號 {_mp[0]}),判別式不進"
         if code in self.locked:
             return "今天強平過這檔,判一 / 二 / 三不再自動進場"
         if code in getattr(self, "brk_block", {}):
