@@ -1,0 +1,12 @@
+{
+ "name": "d1backup",
+ "cwd": "backtest/tools",
+ "cmds": [
+  "git -C ~/bt/Stock-database pull -q origin main || true",
+  "python3 ~/bt/Stock-database/tools/wsl/cloud_backup.py",
+  "ls -la ~/data/cloud/d1; cat ~/data/cloud/LAST.json"
+ ],
+ "outputs": [],
+ "timeout_min": 60,
+ "note": "cloudbackup 的 D1 那段網址少了 db=q 回 400,修正後重跑(git / R2 已備份,這次只是補 D1;重跑 git 只做增量)"
+}

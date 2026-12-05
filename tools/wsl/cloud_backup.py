@@ -4,7 +4,7 @@
        ~/data/git/<名稱>.git(git clone --mirror,之後每次 remote update)+ 每週一份 bundle ~/data/git/bundles/<名稱>_<日期>.bundle(單檔,可直接 git clone)
        名單:Stock-logic(判別式 judge.js / sim_day / rs_env / 鐵律 / 總表)、Stock-database(行情 / 工具 / 中繼 / 紀錄)
   ② Cloudflare R2 每日歸檔 day/<日期>/(通知 logs、雲端 1 分 K ybars、電腦心跳 pc_*、AI 檢討)→ ~/data/cloud/r2/(Worker ?r2=list / ?r2=get)
-  ③ Cloudflare D1 所有資料表(成交 trades、通知 notes、擋單 blocked、延遲 lat …)→ ~/data/cloud/d1/<表>.json(Worker ?sql=,只能 SELECT)
+  ③ Cloudflare D1 所有資料表(成交 trades、通知 notes、擋單 blocked、延遲 lat …)→ ~/data/cloud/d1/<表>.json(Worker ?db=q&sql=,只能 SELECT)
   (Worker 公開的寬度 / 加權 / 內外盤每天已由 GitHub 排程存進 Stock-database worker_archive/,隨 ① 和 data_archive 一起備份)
 ②③ 要中繼金鑰:從中繼資料夾 bridge.env 的 PUSH_KEY 讀(只放在請求標頭,不印、不寫檔)。讀不到就跳過②③,①照做。
 用法:python3 cloud_backup.py [--bundle](--bundle 立刻做一份 bundle,不等週六)"""
@@ -96,12 +96,13 @@ def r2_backup(W, key):
 
 
 def d1_backup(W, key):
-    tabs = [r["name"] for r in wget(W, key, "sql=" + urllib.parse.quote("select name from sqlite_master where type='table' and name not like 'sqlite_%' and name not like '_cf_%'")).get("rows") or []]
+    tabs = [r["name"] for r in wget(W, key, "db=q&sql=" + urllib.parse.quote("select name from sqlite_master where type='table' and name not like 'sqlite_%' and name not like '_cf_%'")).get("rows") or []]
     res = []
     for t in tabs:
         rows, off = [], 0
         while True:
-            j = wget(W, key, "sql=" + urllib.parse.quote(f"select * from {t} limit 2000 offset {off}"))
+            try: j = wget(W, key, "db=q&sql=" + urllib.parse.quote(f"select * from {t} limit 2000 offset {off}"))
+            except Exception as e: j = {"error": repr(e)[:80]}
             if j.get("error"): res.append(f"{t} 失敗"); rows = None; break
             rows += j.get("rows") or []
             if len(j.get("rows") or []) < 2000: break
