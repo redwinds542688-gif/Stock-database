@@ -6,6 +6,7 @@
   ★ 2026-11-03 20:01 使用者「現在所有圖完善 鎖定 不可修改」:K 線圖 / 指標二 / 乖離圖 / 壓力圖 / 漲跌圖 / 轉折圖(含價格刻度、十字線、資訊列、縮放、切換箭頭、線色)全部鎖定,使用者明確說「解鎖」或「改」才可以動;改別的功能也不可以影響到圖(交接說明.md 規矩 8)。
   變更紀錄(2026-10-29 搬家以後,只寫畫面 / 功能,規則細節寫在 Stock-logic):
   · 2026-12-05 20:45 判別式漏洞稽核修正:中繼 十2 不再被套沒走(漏標子判別式)、判三假突破空單不套沒走、電腦引擎看寬度的判別式照私人庫(補 三 / 四)、十2 一天 3 檔重開接回;當沖頁 30 日金額補 判六~判十
+  · 2026-12-05 20:45 當沖 / 明細卡片自動縮字:直立大平板(iPad Pro 1024×1366)卡片字照寬度放大、通知欄高度固定 → 兩行塞不進一列上下疊在一起;量第一張卡,比列高高就整批等比例縮到剛好(手機 / 電腦放得下的不動)(使用者「所有顯示都有自動適應的機制 手機 平板 蘋果 電腦..」)
   · 2026-12-05 20:15 雲端:看盤版 / 夥伴讀通知再多藏三種你元大的真實卡 —— 元大條件單觸發的平倉(· 條件單停利 / 停損 ·)、多平補回、元大手動加碼 / 對帳接回的進場卡(「HH:MM 元大 ·」開頭);判別式的訊號照給(夥伴版檢查發現)
   · 2026-12-05 19:46 中繼加「參考價診斷」:元大清盤筆(序號 < 0)記旗標 / 價到中繼 log(只記錄、不改行為;查元大參考價為什麼從沒收到)
   · 2026-12-05 17:30 監控區標題列(股票 N / 成交價 / 漲跌 / 成交量 + 排序箭頭):列高、列寬不變,字和箭頭放到每格裝得下的最大(手機 412 寬約 14 → 19px、電腦約 37px),四格同字級(使用者「整列高度寬度不變 文字 箭頭在裡面最大化」)
@@ -9799,7 +9800,7 @@ window.bgTick = bgTick; window.BG = BG;
       // 2026-10-27 12:05 使用者:「當沖 明細 要像 訊息那樣分四列 下面顯示三筆 再來就只有上滑才可以看到」:標題列(+ 欄名釘在標題下)以下平均分 3 列,
       //   每筆 / 日期分隔 / 合計各佔 1 列高,一列一列停(scroll-snap),第 4 筆以後要往上滑才看得到;前幾天重複的欄名列藏起來(上面釘住的那列共用)
       const fitLines = sel => { try{ const tb = box.querySelector(sel), hd = box.querySelector('.hd'); if (!tb) return;
-          box.style.bottom = '1px'; const H0 = box.clientHeight; if (!H0) return;   // 2026-12-04 10:56 使用者「第4張卡片 下面有縫」(電腦版當沖):底邊從 3px 改 1px 起算
+          box.style.bottom = '1px'; tb.style.fontSize = ''; const H0 = box.clientHeight; if (!H0) return;   // 2026-12-05 先拿掉上次縮的字再量   // 2026-12-04 10:56 使用者「第4張卡片 下面有縫」(電腦版當沖):底邊從 3px 改 1px 起算
           if (hd && hd.dataset.remPad != null){ hd.style.paddingBottom = hd.dataset.remPad; delete hd.dataset.remPad; }   // 上一次補給標題列的零頭先拿掉再量
           let hh = hd ? hd.offsetHeight : 0; tb.style.paddingTop = tb.style.paddingBottom = '0';
           const hs = [...tb.querySelectorAll(':scope > .r.h')], h1 = hs[0];
@@ -9816,6 +9817,10 @@ window.bgTick = bgTick; window.BG = BG;
             x.style.boxSizing = 'border-box'; x.style.height = hx + 'px'; x.style.minHeight = hx + 'px'; x.style.marginTop = x.style.marginBottom = '0'; x.style.paddingTop = x.style.paddingBottom = '0'; x.style.overflow = 'hidden';
             if (!x.classList.contains('r')){ x.style.display = 'flex'; x.style.alignItems = 'center'; }
             if (x.classList.contains('dsep')) x.style.fontSize = Math.min(34, Math.floor(H * 0.5)) + 'px'; }
+          /* 2026-12-05 20:34 使用者「所有顯示都有自動適應的機制 手機 平板 蘋果 電腦..」:直立的大平板(1024×1366)卡片字照寬度放大、通知欄高度固定 → 一張卡的兩行塞不進一列,上下疊在一起;
+             量第一張卡,內容比列高 → 整批卡片字等比例縮到剛好放得下(放得下就不動) */
+          { const r1 = [...tb.children].find(x => !x.classList.contains('h') && x.classList.contains('r') && x.offsetParent !== null);
+            if (r1){ for (let k = 0; k < 6 && r1.scrollHeight > H + 1; k++){ const fs = parseFloat(getComputedStyle(tb).fontSize) || 13; tb.style.fontSize = Math.max(8, fs * H / r1.scrollHeight * 0.97) + 'px'; } } }
           box.style.scrollPaddingTop = (hh + ch) + 'px'; box.classList.add('snapdt');
           /* 2026-11-26 12:51 使用者「滑鼠滾輪 富喬卡片下 有縫隙」:四列剛好放滿時,底下補的 3px 讓整片還能捲一點點(滾輪一推就露出縫、第一列被切)→ 四列以內不給捲 */
           { const nR = [...tb.children].filter(x => !x.classList.contains('h') && x.offsetParent !== null).length; if (nR <= 4){ box.style.overflowY = 'hidden'; box.scrollTop = 0; } else box.style.overflowY = ''; } }catch(e){} };
