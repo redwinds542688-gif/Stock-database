@@ -1,0 +1,81 @@
+完成 rebuild1205|2026-12-06 01:57:10|耗時 116.4 分|stock-logic main cca90584|結果:桌面 bt_out/jobs/rebuild1205/
+
+最後 150 行紀錄:
+工作 20261206_0000_rebuild1205.json 開始 2026-12-06 00:00:48
+{
+ "name": "rebuild1205",
+ "branch": "main",
+ "cwd": "backtest/tools",
+ "cmds": [
+  "git log --oneline -1; python3 mk_allsig.py | tail -1",
+  "for rs in 一 一2 二 三 三2 四 六 六3 八 六5 五 七 九 十 七2 七3 六4 六6 六7 十2; do python3 allsig.py $rs 2>&1 | grep -v '^⚠' | tail -1 | cut -c1-80; done",
+  "python3 rewrite/mk_alloc_trades.py r A_1205f_r.json 2>&1 | tail -5",
+  "IRON_MAXPOS=999 python3 rewrite/mk_alloc_trades.py v A_1205f_v.json 2>&1 | tail -5",
+  "python3 data_check.py 2>&1 | tail -20"
+ ],
+ "outputs": [
+  "table/*.json",
+  "table/*.fp",
+  "table/*.dfp",
+  "A_1205f_r.json",
+  "A_1205f_v.json"
+ ],
+ "timeout_min": 240
+}
+
+stock-logic main cca90584
+
+$ git log --oneline -1; python3 mk_allsig.py | tail -1
+cca90584 phone_sim_cmp 3310 檔 0 差異證明(稽核 1/2/4)
+規則指紋 變了的判別式: (沒有)
+(結束碼 0,0 秒)
+
+$ for rs in 一 一2 二 三 三2 四 六 六3 八 六5 五 七 九 十 七2 七3 六4 六6 六7 十2; do python3 allsig.py $rs 2>&1 | grep -v '^⚠' | tail -1 | cut -c1-80; done
+一 檔天 20 版本 40 超出 0 → /home/redwi/bt/stock-logic/backtest/tools/table/一.json
+一2 檔天 356 版本 1564 超出 0 → /home/redwi/bt/stock-logic/backtest/tools/table/一2.json
+二 檔天 114 版本 230 超出 0 → /home/redwi/bt/stock-logic/backtest/tools/table/二.json
+三 檔天 52 版本 106 超出 0 → /home/redwi/bt/stock-logic/backtest/tools/table/三.json
+三2 檔天 64 版本 194 超出 0 → /home/redwi/bt/stock-logic/backtest/tools/table/三2.json
+四 檔天 124 版本 248 超出 0 → /home/redwi/bt/stock-logic/backtest/tools/table/四.json
+六 檔天 38 版本 76 超出 0 → /home/redwi/bt/stock-logic/backtest/tools/table/六.json
+六3 檔天 145 版本 290 超出 0 → /home/redwi/bt/stock-logic/backtest/tools/table/六3.json
+八 檔天 143 版本 429 超出 0 → /home/redwi/bt/stock-logic/backtest/tools/table/八.json
+六5 檔天 80 版本 444 超出 0 → /home/redwi/bt/stock-logic/backtest/tools/table/六5.json
+五 檔天 103 版本 206 超出 0 → /home/redwi/bt/stock-logic/backtest/tools/table/五.json
+七 檔天 33 版本 66 超出 0 → /home/redwi/bt/stock-logic/backtest/tools/table/七.json
+九 檔天 728 版本 1693 超出 0 → /home/redwi/bt/stock-logic/backtest/tools/table/九.json
+十 檔天 1108 版本 9606 超出 0 → /home/redwi/bt/stock-logic/backtest/tools/table/十.json
+七2 檔天 139 版本 278 超出 0 → /home/redwi/bt/stock-logic/backtest/tools/table/七2.json
+七3 檔天 141 版本 282 超出 0 → /home/redwi/bt/stock-logic/backtest/tools/table/七3.json
+六4 檔天 8 版本 16 超出 0 → /home/redwi/bt/stock-logic/backtest/tools/table/六4.json
+六6 檔天 144 版本 775 超出 0 → /home/redwi/bt/stock-logic/backtest/tools/table/六6.json
+六7 檔天 12 版本 12 超出 0 → /home/redwi/bt/stock-logic/backtest/tools/table/六7.json
+十2 檔天 102 版本 455 超出 0 → /home/redwi/bt/stock-logic/backtest/tools/table/十2.json
+(結束碼 0,6910 秒)
+
+$ python3 rewrite/mk_alloc_trades.py r A_1205f_r.json 2>&1 | tail -5
+    OUT = A.alloc(A.capped(T))
+  File "/home/redwi/bt/stock-logic/backtest/tools/alloc.py", line 149, in alloc
+    if r['rs'] != '六6' and NEW(r['e']): nsent += 1   # 2026-12-05 20:49 使用者「其他 照建議 改」(程式聊天室稽核 2):引擎 entn = 發出的非超額進場通知;原本只算分到額度的(回測六6 比實盤多做)
+                                         ^^^^^
+UnboundLocalError: cannot access local variable 'nsent' where it is not associated with a value
+(結束碼 0,4 秒)
+
+$ IRON_MAXPOS=999 python3 rewrite/mk_alloc_trades.py v A_1205f_v.json 2>&1 | tail -5
+    OUT = A.alloc(A.capped(T))
+  File "/home/redwi/bt/stock-logic/backtest/tools/alloc.py", line 149, in alloc
+    if r['rs'] != '六6' and NEW(r['e']): nsent += 1   # 2026-12-05 20:49 使用者「其他 照建議 改」(程式聊天室稽核 2):引擎 entn = 發出的非超額進場通知;原本只算分到額度的(回測六6 比實盤多做)
+                                         ^^^^^
+UnboundLocalError: cannot access local variable 'nsent' where it is not associated with a value
+(結束碼 0,4 秒)
+
+$ python3 data_check.py 2>&1 | tail -20
+  (已知缺 2026-10-23:元大歷史 1 分 K 只給近 20 天、當時沒抓到,補不回來)
+- 資料完整性檢查 2026-11-30~2026-12-04:⚠⚠ 5 項
+  ⚠ 2026-11-30 名單昨收錯 3 檔(回測已改用前一天收盤;例 1102 32.35→33.2、2485 31.2→28.85、5871 101.0→99.7)
+  ⚠ 2026-12-01 名單昨收錯 4 檔(回測已改用前一天收盤;例 2646 18.5→18.75、3374 330.5→362.5、3624 93.0→98.5)
+  ⚠ 2026-12-02 名單昨收錯 11 檔(回測已改用前一天收盤;例 1416 14.6→15.95、1714 13.55→13.35、2305 37.3→35.3)
+  ⚠ 2026-12-03 名單昨收錯 3 檔(回測已改用前一天收盤;例 1216 77.9→75.8、2027 43.95→46.25、9945 25.2→25.55)
+  ⚠ 2026-12-04 名單昨收錯 14 檔(回測已改用前一天收盤;例 2353 27.65→29.05、3163 401.0→441.0、3605 92.7→125.5)
+(結束碼 0,56 秒)
+
