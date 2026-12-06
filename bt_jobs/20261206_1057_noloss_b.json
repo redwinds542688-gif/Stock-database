@@ -1,0 +1,13 @@
+{
+ "name": "noloss1206b",
+ "cwd": "backtest/tools",
+ "cmds": [
+  "git log --oneline -1; J=/mnt/c/Users/redwi/Desktop/bt_out/jobs/rebuild1205; n=0; for rs in 一 一2 二 三 三2 四 六 六3 八 六5 五 七 九 十 七2 七3 六4 六6 六7 十2; do for x in json fp dfp; do cp $J/$rs.$x table/ && n=$((n+1)); done; done; echo 複製 $n 個表檔",
+  "python3 ../studies/noloss_1206/noloss.py out/noloss_1206.json"
+ ],
+ "outputs": [
+  "out/noloss_1206.json"
+ ],
+ "timeout_min": 90,
+ "note": "使用者 12/06「你能找出不輸的判別式嗎」→「好」:全部訊號的不輸指標、輸單特徵、擋單條件(10 月找、11/02 後驗)。只研究、不改規則;第一次 0 筆(總表訊號沒有 net),改一律 1 張算後重跑"
+}
