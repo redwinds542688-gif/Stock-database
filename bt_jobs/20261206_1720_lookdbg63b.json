@@ -1,0 +1,10 @@
+{
+ "name": "lookdbg63b",
+ "branch": "main",
+ "cwd": "backtest/tools",
+ "cmds": [
+  "XONLYS=breadth,mkt,kline_futures,TAIEX,MKTVOL python3 lookdbg.py 六3 2026-12-01 4938 11:49 2>&1 | grep -v ^⚠ | head -80"
+ ],
+ "outputs": [],
+ "timeout_min": 10
+}
