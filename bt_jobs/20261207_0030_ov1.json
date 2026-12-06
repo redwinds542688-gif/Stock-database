@@ -1,0 +1,14 @@
+{
+  "name": "ov1",
+  "cwd": "backtest/tools",
+  "cmds": [
+    "git log --oneline -1",
+    "OV1=0 python3 rewrite/mk_alloc_trades.py r A_ov0.json 2>&1 | tail -2",
+    "OV1=1 OV1_Y=0 python3 rewrite/mk_alloc_trades.py r A_ov1n.json 2>&1 | tail -2",
+    "OV1=1 python3 rewrite/mk_alloc_trades.py r A_ov1y.json 2>&1 | tail -2",
+    "python3 ../studies/noloss_1206/cmp.py 現行=A_ov0.json 超額不讓位=A_ov1n.json 超額讓位=A_ov1y.json 2>&1 | tail -40"
+  ],
+  "outputs": ["A_ov0.json", "A_ov1n.json", "A_ov1y.json"],
+  "timeout_min": 60,
+  "note": "使用者 12/07「解鎖 改 用同時1檔的版本 但是如果超額跟一般訊號同時出現 超額要讓位」+「讓位的事 有沒有同時回測」:正式確認(雲端簡測 現行 +744,532 / 不讓位 +804,831 / 讓位 +815,882)"
+}
