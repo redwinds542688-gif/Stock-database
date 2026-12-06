@@ -1,0 +1,8 @@
+{
+ "name": "winrate1206",
+ "cwd": "backtest/tools",
+ "cmds": ["python3 ../studies/noloss_1206/winrate.py 主導$=out/D_r_base.json 虛擬=out/D_v_base.json"],
+ "outputs": [],
+ "timeout_min": 10,
+ "note": "使用者 12/06「把所有的判別式勝率都列出來」:主導$ / 虛擬 實際排單每個判別式勝率(drop66 跑好的現行結果檔,幾秒)"
+}
