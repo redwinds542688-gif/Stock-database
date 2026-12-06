@@ -1,0 +1,11 @@
+{
+ "name": "gapstop1206",
+ "branch": "main",
+ "cwd": "backtest/tools",
+ "cmds": [
+  "git log --oneline -1",
+  "python3 gapstop_chk.py 2>&1 | tail -45"
+ ],
+ "outputs": [],
+ "timeout_min": 30
+}
