@@ -1,0 +1,11 @@
+{
+ "name": "grpstop1206",
+ "branch": "main",
+ "cwd": "backtest/tools",
+ "cmds": [
+  "git log --oneline -1",
+  "python3 grpstop.py /mnt/c/Users/redwi/Desktop/bt_out/jobs/alloc1205/A_1205f_r.json /mnt/c/Users/redwi/Desktop/bt_out/jobs/alloc1205/A_1205f_v.json 2>&1 | grep -v ^⚠ | tail -40"
+ ],
+ "outputs": [],
+ "timeout_min": 60
+}
