@@ -1,106 +1,190 @@
 {
  "2026-12-06": {
   "d": "2026-12-06",
-  "tot": 2269,
+  "tot": 17799,
   "top": [
    [
     "do|log=get",
-    676
+    5117
    ],
    [
     "key|log=get",
-    638
+    4724
    ],
    [
     "key|trade=pos",
-    245
+    1851
    ],
    [
     "key|trade=fills",
-    139
+    1097
    ],
    [
     "key|cap=get",
-    79
+    588
    ],
    [
     "do|engine=get",
-    78
+    557
    ],
    [
     "key|engine=get",
-    61
-   ],
-   [
-    "do|trade=pos",
-    57
-   ],
-   [
-    "key|extra=get",
-    41
-   ],
-   [
-    "do|extra=get",
-    39
+    435
    ],
    [
     "do|cap=get",
-    33
+    431
    ],
    [
-    "do|trade=fills",
-    26
+    "do|trade=pos",
+    364
    ],
    [
-    "pc|gh:",
-    18
+    "do|extra=get",
+    305
    ],
    [
-    "key|yref",
-    15
-   ],
-   [
-    "key|review=get",
-    15
-   ],
-   [
-    "key|usmkt=get",
-    15
-   ],
-   [
-    "do|yref",
-    14
+    "key|extra=get",
+    292
    ],
    [
     "do|review=get",
-    12
+    273
+   ],
+   [
+    "do|trade=fills",
+    254
+   ],
+   [
+    "pc|r2=get",
+    209
+   ],
+   [
+    "pc|gh:",
+    161
    ],
    [
     "do|usmkt=get",
-    12
+    125
    ],
    [
-    "key|log=days",
-    8
+    "do|yref",
+    122
+   ],
+   [
+    "key|yref",
+    118
+   ],
+   [
+    "key|review=get",
+    118
+   ],
+   [
+    "key|usmkt=get",
+    118
    ],
    [
     "do|log=days",
-    8
+    62
+   ],
+   [
+    "key|log=days",
+    61
+   ],
+   [
+    "do|gh:pool.json",
+    46
+   ],
+   [
+    "pc|gh:backtest/tools",
+    43
+   ],
+   [
+    "pc|gh:review/*",
+    41
    ],
    [
     "key|keys=me",
+    37
+   ],
+   [
+    "key|gh:judge.js",
+    20
+   ],
+   [
+    "key|ixbars",
+    19
+   ],
+   [
+    "do|gh:",
+    17
+   ],
+   [
+    "do|keys=me",
+    15
+   ],
+   [
+    "do|ixbars",
+    13
+   ],
+   [
+    "key|fbars",
+    13
+   ],
+   [
+    "pc|gh:bt_jobs/done",
+    12
+   ],
+   [
+    "do|fbars",
+    10
+   ],
+   [
+    "do|breadth",
+    10
+   ],
+   [
+    "key|codes",
+    9
+   ],
+   [
+    "pc|gh:bt_jobs/running.txt",
+    8
+   ],
+   [
+    "key|breadth",
+    6
+   ],
+   [
+    "pc|db=q",
+    6
+   ],
+   [
+    "pc|gh:android/app",
     5
    ],
    [
     "pc|gh:tools/yuanta_bridge",
+    5
+   ],
+   [
+    "key|acct=list",
+    5
+   ],
+   [
+    "key|gh:pool.json",
     4
    ],
    [
-    "key|gh:judge.js",
+    "do|gh:judge.js",
     3
    ],
    [
-    "pc|gh:android/app",
+    "pc|yquote=register",
+    3
+   ],
+   [
+    "pc|gh:app/viewer.html",
     3
    ],
    [
@@ -108,19 +192,27 @@
     3
    ],
    [
-    "do|gh:",
+    "do|acct=list",
+    3
+   ],
+   [
+    "key|codes=t00",
+    3
+   ],
+   [
+    "do|codes",
+    3
+   ],
+   [
+    "do|gh:backtest/tools",
+    3
+   ],
+   [
+    "key|quota=get",
     2
    ],
    [
-    "do|gh:judge.js",
-    2
-   ],
-   [
-    "pc|yquote=register",
-    2
-   ],
-   [
-    "pc|gh:app/viewer.html",
+    "do|quota=get",
     2
    ],
    [
@@ -128,16 +220,32 @@
     2
    ],
    [
-    "key|quota=get",
-    1
+    "do|yquote=register",
+    2
    ],
    [
-    "do|quota=get",
-    1
+    "pc|gh:app/app.html",
+    2
    ],
    [
-    "pc|gh:bt_jobs/running.txt",
-    1
+    "pc|gh:app/bt_fill.json",
+    2
+   ],
+   [
+    "pc|gh:app/bt_fill_real.json",
+    2
+   ],
+   [
+    "pc|gh:app/log_backfill.json",
+    2
+   ],
+   [
+    "pc|gh:app/log_backfill_real.json",
+    2
+   ],
+   [
+    "pc|r2=list",
+    2
    ],
    [
     "pc|gh:bt_jobs/20261206_0000_rebuild1205.json",
@@ -164,15 +272,95 @@
     1
    ],
    [
-    "do|yquote=register",
-    1
-   ],
-   [
-    "pc|gh:app/app.html",
-    1
-   ],
-   [
     "do|gh:tools/yuanta_bridge",
+    1
+   ],
+   [
+    "pc|gh:bugs/bug_20261204232536.json",
+    1
+   ],
+   [
+    "do|gh:bugs/bug_20261204232536.json",
+    1
+   ],
+   [
+    "pc|gh:bugs/list.json",
+    1
+   ],
+   [
+    "key|elig=get",
+    1
+   ],
+   [
+    "do|elig=get",
+    1
+   ],
+   [
+    "pc|gh:bt_jobs/20261206_0200_alloc1205.json",
+    1
+   ],
+   [
+    "pc|gh:bt_jobs/20261206_0026_alloc1205.json",
+    1
+   ],
+   [
+    "pc|sql",
+    1
+   ],
+   [
+    "pc|gh:app/review_rebuilt.json",
+    1
+   ],
+   [
+    "pc|gh:app/review_rebuilt_real.json",
+    1
+   ],
+   [
+    "pc|gh:live_entries.json",
+    1
+   ],
+   [
+    "pc|gh:live_entries_real.json",
+    1
+   ],
+   [
+    "pc|gh:交接紀錄.md",
+    1
+   ],
+   [
+    "do|gh:review/*",
+    1
+   ],
+   [
+    "pc|gh:Cloudflare用量.md",
+    1
+   ],
+   [
+    "pc|gh:app/cf_usage.json",
+    1
+   ],
+   [
+    "do|gh:Cloudflare用量.md",
+    1
+   ],
+   [
+    "pc|gh:cf_guard.json",
+    1
+   ],
+   [
+    "pc|gh:bt_jobs/20261206_0350_d1backup.json",
+    1
+   ],
+   [
+    "pc|gh:tools/wsl",
+    1
+   ],
+   [
+    "do|gh:tools/wsl",
+    1
+   ],
+   [
+    "do|gh:bt_jobs/running.txt",
     1
    ]
   ]
