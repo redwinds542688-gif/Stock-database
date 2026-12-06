@@ -1,0 +1,14 @@
+{
+ "name": "lookahead1206b",
+ "branch": "main",
+ "cwd": "backtest/tools",
+ "cmds": [
+  "git log --oneline -1",
+  "python3 lookahead_chk.py 1 十2 2>&1 | grep -v ^⚠ | tail -12",
+  "python3 lookahead_chk.py 6 2>&1 | grep -v ^⚠ | tail -90"
+ ],
+ "outputs": [
+  "out/lookahead_*.json"
+ ],
+ "timeout_min": 240
+}
