@@ -1,0 +1,60 @@
+完成 lookdbg1206|2026-12-06 11:35:53|耗時 0.1 分|stock-logic main 18a35fd3|結果:桌面 bt_out/jobs/lookdbg1206/
+
+最後 150 行紀錄:
+工作 20261206_1129_lookdbg1206.json 開始 2026-12-06 11:35:48
+{
+ "name": "lookdbg1206",
+ "branch": "main",
+ "cwd": "backtest/tools",
+ "cmds": [
+  "python3 lookdbg.py 十2 2026-12-04 2344 09:24 1 2>&1 | grep -v ^⚠ | head -80",
+  "python3 lookdbg.py 六3 2026-11-27 2377 11:07 2>&1 | grep -v ^⚠ | head -80",
+  "python3 lookdbg.py 一2 2026-11-27 1303 11:20 2>&1 | grep -v ^⚠ | head -80",
+  "python3 lookdbg.py 九 2026-12-01 2316 12:15 2>&1 | grep -v ^⚠ | head -80"
+ ],
+ "outputs": [],
+ "timeout_min": 20
+}
+
+stock-logic main 18a35fd3
+
+$ python3 lookdbg.py 十2 2026-12-04 2344 09:24 1 2>&1 | grep -v ^⚠ | head -80
+Traceback (most recent call last):
+  File "/home/redwi/bt/stock-logic/backtest/tools/lookdbg.py", line 6, in <module>
+    import bt29, simfork, lookahead_chk as L
+  File "/home/redwi/bt/stock-logic/backtest/tools/lookahead_chk.py", line 14, in <module>
+    N = int(sys.argv[1]) if len(sys.argv) > 1 else 6
+        ~~~^^^^^^^^^^^^^
+ValueError: invalid literal for int() with base 10: '十2'
+(結束碼 0,1 秒)
+
+$ python3 lookdbg.py 六3 2026-11-27 2377 11:07 2>&1 | grep -v ^⚠ | head -80
+Traceback (most recent call last):
+  File "/home/redwi/bt/stock-logic/backtest/tools/lookdbg.py", line 6, in <module>
+    import bt29, simfork, lookahead_chk as L
+  File "/home/redwi/bt/stock-logic/backtest/tools/lookahead_chk.py", line 14, in <module>
+    N = int(sys.argv[1]) if len(sys.argv) > 1 else 6
+        ~~~^^^^^^^^^^^^^
+ValueError: invalid literal for int() with base 10: '六3'
+(結束碼 0,1 秒)
+
+$ python3 lookdbg.py 一2 2026-11-27 1303 11:20 2>&1 | grep -v ^⚠ | head -80
+Traceback (most recent call last):
+  File "/home/redwi/bt/stock-logic/backtest/tools/lookdbg.py", line 6, in <module>
+    import bt29, simfork, lookahead_chk as L
+  File "/home/redwi/bt/stock-logic/backtest/tools/lookahead_chk.py", line 14, in <module>
+    N = int(sys.argv[1]) if len(sys.argv) > 1 else 6
+        ~~~^^^^^^^^^^^^^
+ValueError: invalid literal for int() with base 10: '一2'
+(結束碼 0,1 秒)
+
+$ python3 lookdbg.py 九 2026-12-01 2316 12:15 2>&1 | grep -v ^⚠ | head -80
+Traceback (most recent call last):
+  File "/home/redwi/bt/stock-logic/backtest/tools/lookdbg.py", line 6, in <module>
+    import bt29, simfork, lookahead_chk as L
+  File "/home/redwi/bt/stock-logic/backtest/tools/lookahead_chk.py", line 14, in <module>
+    N = int(sys.argv[1]) if len(sys.argv) > 1 else 6
+        ~~~^^^^^^^^^^^^^
+ValueError: invalid literal for int() with base 10: '九'
+(結束碼 0,1 秒)
+
