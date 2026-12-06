@@ -1,0 +1,10 @@
+{
+ "name": "gapstop1206b",
+ "branch": "main",
+ "cwd": "backtest/tools",
+ "cmds": [
+  "python3 gapstop_chk.py 2>&1 | tail -25"
+ ],
+ "outputs": [],
+ "timeout_min": 30
+}
