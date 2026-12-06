@@ -1,0 +1,13 @@
+{
+ "name": "real14",
+ "branch": "main",
+ "cwd": "backtest/tools",
+ "cmds": [
+  "git log --oneline -1; python3 mk_allsig.py | tail -1",
+  "python3 rewrite/mk_alloc_trades.py r A_1206_r14.json 2>&1 | tail -3"
+ ],
+ "outputs": [
+  "A_1206_r14.json"
+ ],
+ "timeout_min": 40
+}
