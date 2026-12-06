@@ -100,6 +100,22 @@ def judge_of(body):
     return m.group(0) if m else None
 
 
+# 2026-12-06 使用者「主導只用前14個 解鎖 改 虛擬不變」:通知 → 細分判別式代號(和 recon.rs_of / engine_log.sub_rs 同一套關鍵字)
+RS_SUB_KW = (("一", "急彈空", "一2"), ("三", "判新", "三2"), ("七", "極端", "七2"), ("七", "大跌", "七3"), ("六", "恐慌翻紅", "六4"),
+             ("六", "強回", "六5"), ("六", "多 強勢", "六6"), ("六", "多 強者", "六7"), ("十", "開高走低", "十2"))
+RE_SHORT_BAR = re.compile(r"(^|\s)\d\d:\d\d 空(\s|·|$)")
+
+
+def rs_key(judge, body):
+    """判一 + 急彈空 → 一2、判三 + 判新 → 三2 …;判六做空 = 六3;看不懂回 ''"""
+    r = (judge or "").replace("判", "", 1) if (judge or "").startswith("判") else ""
+    b = body or ""
+    for base, kw, sub in RS_SUB_KW:
+        if r == base and kw in b: return sub
+    if r == "六" and RE_SHORT_BAR.search(b): return "六3"
+    return r
+
+
 def minutes_of(s):
     """'HH:MM' / 'HH:MM:SS' / '2026/10/29 下午 01:05:02' / 'HHMMSS' → 一天的第幾分鐘;看不懂回 None"""
     s = str(s or "")
@@ -265,7 +281,11 @@ class Trader:
                     if c_: self.ignore.add(c_)
         except Exception: pass
         self.last_entry = cfg.get("TRADE_LAST_ENTRY", "13:10")
-        self.skip72 = str(cfg.get("TRADE_SKIP_72", "1")) != "0"   # 2026-12-05 09:28 🔓→🔒 主導$ 不做七2(測試可設 0 驗舊行為)
+        # 2026-12-06 🔓→🔒 使用者「主導只用前14個 解鎖 改 虛擬不變」:主導$(元大實盤)只做 判十2 六7 一2 十 七3 六4 五 三2 二 六 六3 七 六6 六5;
+        #   不做 七2(12/05 起)+ 八 三 一 四 九。TRADE_SKIP_RS 可改(逗號分隔);TRADE_SKIP_72=0 = 七2 照做(測試驗舊行為)
+        self.skip_rs = {x.strip().replace("判", "") for x in str(cfg.get("TRADE_SKIP_RS", "七2,八,三,一,四,九")).split(",") if x.strip()}
+        if str(cfg.get("TRADE_SKIP_72", "1")) == "0": self.skip_rs.discard("七2")
+        self.skip72 = "七2" in self.skip_rs
         self.over_min = min(float(cfg.get("TRADE_OVER_MIN", "10") or 10), 10.0)   # 2026-11-11 22:22 使用者「超額 補進 照程式最初發布時間為準的10分鐘內 10分鐘後自動取消 假設12.29發布 12.39即失效」(最多 10 分鐘)
         # ═══ 鐵律(2026-11-11 15:42 使用者「這三個 寫成鐵律 任何判別式都不可以違背」):設定只能收緊、不能放寬(bridge.env 寫更鬆也會被拉回)═══
         #   ① 進場時現價離昨收 ±5% 以內   ② 部位離昨收不利 6.5% 強制平倉(判別式 / 元三 / 強三都一樣)   ③ 只在 09:30~12:30 進場(判別式通知最晚 12:32 到)   ④ 總停損:虧 > 1.5% 且大盤寬度反向 ≥ 0.15 → 平倉
@@ -2790,6 +2810,9 @@ class Trader:
             return
         if kind not in ("long", "short"):
             return
+        _rk = rs_key(judge, body)   # 2026-12-06 🔓→🔒 主導$ 只做前 14 個(放在超額 / 太晚補之前:不做的判別式也不記著等補)
+        if _rk and _rk in getattr(self, "skip_rs", ()):
+            self.log(f"[交易] 不進場 {title}:主導$ 不做{_rk}" + ("(極端日)" if _rk == "七2" else "") + "(只做前 14 個判別式)"); return
         if kind == "short" and self.noshort.get(code):
             self.log(f"[交易] 不進場 {title}:{self.noshort[code]},今天這檔不能空"); return
         if re.search(r"·\s*超額\s*·", body):                   # 2026-11-11 23:05 使用者「全改」(第三輪) 2:超額訊號一樣要在時段內(訊號那根 09:30~12:30、收到 ≤ 12:32)才記著等補
@@ -2812,8 +2835,6 @@ class Trader:
         if age is not None and age > self.sig_max_age and not it.get("_late"):   # 太晚補進場:原訊號本來就舊了,時間由 late_redo_min 管          # 2026-10-29 稽核 #1:太舊的進場通知(例如重開 / 讀取延遲才看到)不進
             self.log(f"[交易] 不進場 {title}:通知時間 {it.get('t')} 已經過 {age:.0f} 分鐘(上限 {self.sig_max_age:g},TRADE_SIGNAL_MAX_AGE_MIN)"); return
         mb_ = RE_BAR.match(body or ""); self._bar_now = mb_.group(1).zfill(5) if mb_ else ""   # 2026-11-11 23:05 使用者「全改」(第三輪) 8
-        if judge == "判七" and "極端" in (body or "") and getattr(self, "skip72", True):   # 2026-12-05 09:28 🔓→🔒 使用者「主導拿掉 反而比較好」→「解鎖 改」:主導$(元大實盤)不做七2(極端日做空);手機照通知、虛擬照算
-            self.log(f"[交易] 不進場 {title}:主導$ 不做七2(極端日)"); return
         self._gh_now = judge == "判十" and "開高走低" in (body or "")   # 2026-12-05 十2(開高走低):鐵律 ③ 例外 09:01~09:29
         why = self.can_enter(code, judge, kind, over=bool(it.get("_over") or it.get("_late")))
         if why:

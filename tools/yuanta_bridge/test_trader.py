@@ -29,7 +29,7 @@ Trader.IRON_LOTS = False   # 舊案例用固定張數(TRADE_QTY);鐵律 ⑤ 的�
 
 def mk(gw=GW, prime=True, **kw):
     NMK[0] += 1   # 2026-10-29 每個測試自己的狀態檔(今天進場過的訊號會存檔,不要互相影響)
-    cfg = {"TRADE_LOT_TIER": "0", "TRADE_BROKER_STOP": "0", "TRADE_CAP": "0", "TRADE_ENABLE": "1", "TRADE_AUTO": "1", "TRADE_STOP_FILE": str(stop), "TRADE_STATE_FILE": str(tmp / f"st{NMK[0]}.json"), "TRADE_REALENT_FILE": str(tmp / f"re{NMK[0]}.json"), "TRADE_Y3_POST_DELAY": "0", "TRADE_Y3_TP_PCT": "2.5"}; cfg.update(kw)
+    cfg = {"TRADE_SKIP_RS": "七2", "TRADE_LOT_TIER": "0", "TRADE_BROKER_STOP": "0", "TRADE_CAP": "0", "TRADE_ENABLE": "1", "TRADE_AUTO": "1", "TRADE_STOP_FILE": str(stop), "TRADE_STATE_FILE": str(tmp / f"st{NMK[0]}.json"), "TRADE_REALENT_FILE": str(tmp / f"re{NMK[0]}.json"), "TRADE_Y3_POST_DELAY": "0", "TRADE_Y3_TP_PCT": "2.5"}; cfg.update(kw)
     g = gw(); t = Trader(cfg, g, logs.append, lambda: NOW[0]); g.t = t; t.posts = []; t.alerts = []
     t.post = lambda a, b, k, t_=None, **kw: (t.posts.append((a, b, k)), t.__dict__.setdefault("pkeys", []).append(kw.get("pos"))); t.akinds = []; t.alert = lambda a, b="", k="pc": (t.alerts.append(a), t.akinds.append(k))
     t.tx_last = lambda kind: ("10:00", NOW[0].timestamp() + 999)   # 2026-11-26 情境回放:持倉台指期 / 加權新鮮度 → 測試預設新鮮(要測斷線的自己設)
@@ -1600,7 +1600,7 @@ print("停利 / 停損取到升降單位 OK")
 # ── 2026-11-22 使用者「全部做」(U3 / U5)──
 def _u_mk(**kw):
     NMK[0] += 1
-    cfg = {"TRADE_LOT_TIER": "0", "TRADE_BROKER_STOP": "0", "TRADE_CAP": "0", "TRADE_ENABLE": "1", "TRADE_AUTO": "1", "TRADE_STOP_FILE": str(tmp / "STOP_u"),
+    cfg = {"TRADE_SKIP_RS": "七2", "TRADE_LOT_TIER": "0", "TRADE_BROKER_STOP": "0", "TRADE_CAP": "0", "TRADE_ENABLE": "1", "TRADE_AUTO": "1", "TRADE_STOP_FILE": str(tmp / "STOP_u"),
            "TRADE_STATE_FILE": str(tmp / f"u_st{NMK[0]}.json"), "TRADE_Y3_POST_DELAY": "0"}; cfg.update(kw)
     g = GW(); t_ = Trader(cfg, g, logs.append, lambda: NOW[0]); g.t = t_; t_.post = lambda *a, **k: None; t_.alerts = []; t_.alert = lambda a, b="", k="pc": t_.alerts.append(a)
     t_.br_now = lambda: 0.5   # 2026-11-26 缺資料改擋:判二沒寬度不進 → 預設寬度 50%
@@ -2108,3 +2108,23 @@ m6.man_cards["PH002"] = {"lots": 1, "px": 71.6, "d": -1, "fl": 0, "code": "2355"
 m6.man_cards["PH003"] = {"lots": 1, "px": 50.0, "d": -1, "fl": 0, "code": "2330"}; ok(not (m6.can_enter("2355", "判一") or "").startswith("這檔有手動預掛"), "別檔預掛不擋")
 at(10, 0)
 print("手動預掛擋同檔判別式 OK")
+
+# 2026-12-06 使用者「主導只用前14個 解鎖 改 虛擬不變」:預設(不設 TRADE_SKIP_RS)主導$ 不做 七2 八 三 一 四 九;三2 / 一2 / 六 系列照做(上面舊測試 mk 設 TRADE_SKIP_RS=七2 照舊驗)
+import trader as _trm
+ok(_trm.rs_key("判一", "09:40 空 · 急彈空 寬度") == "一2" and _trm.rs_key("判一", "09:40 多 · 判一") == "一" and _trm.rs_key("判三", "10:01 空 · 判新 相似") == "三2"
+   and _trm.rs_key("判三", "10:01 多 · 判三") == "三" and _trm.rs_key("判六", "10:01 空 · 判六") == "六3" and _trm.rs_key("判十", "09:05 空 · 開高走低") == "十2", "rs_key")
+_t14 = Trader({"TRADE_ENABLE": "1", "TRADE_AUTO": "1", "TRADE_STATE_FILE": str(tmp / "t14.json")}, GW(), logs.append, lambda: NOW[0])
+ok(_t14.skip_rs == {"七2", "八", "三", "一", "四", "九"} and _t14.skip72, _t14.skip_rs)
+at(10, 0)
+for _j, _b, _want in (("判八", "10:00 多 · 停利 52 停損 49 · 1張 · 判八", "不做八"), ("判三", "10:00 多 · 停利 52 停損 49 · 1張 · 判三", "不做三"),
+                      ("判一", "10:00 多 · 停利 52 停損 49 · 1張 · 判一", "不做一"), ("判四", "10:00 多 · 停利 52 停損 49 · 1張 · 判四", "不做四"),
+                      ("判九", "10:00 空 · 停利 48 停損 51 · 1張 · 判九", "不做九"), ("判七", "10:00 空 極端 · 停利 48 停損 51 · 1張 · 極端日 · 判七", "不做七2"),
+                      ("判八", "10:00 多 · 停利 52 停損 49 · 1張 · 超額 · 判八", "不做八")):
+    _tx, _gx = mk(TRADE_SKIP_RS="七2,八,三,一,四,九"); _tx.on_tick("2002", 50.0); _n = len(logs)
+    _tx.step([sig(f"s14{_j}{_want}{len(_b)}", "short" if " 空" in _b else "long", "中鋼 2002 做多進場 50.00", _b)])
+    ok("2002" not in _tx.positions and not _tx.over_wait and any(_want in x for x in logs[_n:]), (_j, _b, logs[_n:]))
+for _j, _b in (("判一", "10:00 空 · 停利 48 停損 51 · 1張 · 急彈空 寬度 3分 +0.05 · 判一"), ("判三", "10:00 多 · 停利 52 停損 49 · 1張 · 判新 相似 · 判三")):
+    _tx, _gx = mk(TRADE_SKIP_RS="七2,八,三,一,四,九"); _tx.on_tick("2002", 50.0); _n = len(logs)
+    _tx.step([sig(f"k14{_j}", "short" if " 空" in _b else "long", "中鋼 2002 做多進場 50.00", _b)])
+    ok(logs[_n:] and not any("主導$ 不做" in x for x in logs[_n:]), (_j, logs[_n:]))
+print("主導$ 只做前 14 個 OK")
