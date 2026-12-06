@@ -1,0 +1,12 @@
+{
+ "name": "drop66",
+ "cwd": "backtest/tools",
+ "cmds": [
+  "git log --oneline -1; J=/mnt/c/Users/redwi/Desktop/bt_out/jobs/rebuild1205; n=0; for rs in 一 一2 二 三 三2 四 六 六3 八 六5 五 七 九 十 七2 七3 六4 六6 六7 十2; do for x in json fp dfp; do cp $J/$rs.$x table/ && n=$((n+1)); done; done; echo 複製 $n 個表檔",
+  "S=../studies/noloss_1206; python3 $S/drop.py r out/D_r_base.json 2>&1 | tail -1 & DROP=六6 python3 $S/drop.py r out/D_r_66.json 2>&1 | tail -1 & DROP=六6,八 python3 $S/drop.py r out/D_r_668.json 2>&1 | tail -1 & IRON_MAXPOS=999 python3 $S/drop.py v out/D_v_base.json 2>&1 | tail -1 & DROP=六6 IRON_MAXPOS=999 python3 $S/drop.py v out/D_v_66.json 2>&1 | tail -1 & DROP=六6,八 IRON_MAXPOS=999 python3 $S/drop.py v out/D_v_668.json 2>&1 | tail -1 & wait",
+  "S=../studies/noloss_1206; echo '== 主導$'; python3 $S/cmp.py 現在=out/D_r_base.json 拿掉六6=out/D_r_66.json 拿掉六6+八=out/D_r_668.json; echo; echo '== 虛擬'; python3 $S/cmp.py 現在=out/D_v_base.json 拿掉六6=out/D_v_66.json 拿掉六6+八=out/D_v_668.json"
+ ],
+ "outputs": ["out/D_r_base.json", "out/D_r_66.json", "out/D_r_668.json", "out/D_v_base.json", "out/D_v_66.json", "out/D_v_668.json"],
+ "timeout_min": 90,
+ "note": "使用者 12/06「判六6如果拿掉呢」:主導$ / 虛擬照正式排單(mk_alloc_trades,同一份 rebuild1205 表)比 現在 vs 拿掉六6 vs 拿掉六6+八。只研究、不改規則"
+}
