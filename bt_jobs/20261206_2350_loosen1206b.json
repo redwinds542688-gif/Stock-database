@@ -1,0 +1,10 @@
+{
+ "name": "loosen1206b",
+ "branch": "main",
+ "cwd": "backtest/tools",
+ "cmds": [
+  "python3 loosen.py r \"MP=8,EXP=400000\" \"MP=9,EXP=300000\" \"MP=9,EXP=400000\" \"MP=10,EXP=300000\" \"MP=10,EXP=400000\" \"MP=12\" \"MP=12,EXP=400000\" 2>&1 | grep -v ^⚠ | tail -12"
+ ],
+ "outputs": [],
+ "timeout_min": 90
+}
