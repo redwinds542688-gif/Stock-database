@@ -1,0 +1,11 @@
+{
+ "name": "tune1207",
+ "branch": "main",
+ "cwd": "backtest/tools",
+ "cmds": [
+  "git log --oneline -1",
+  "bash tune1207.sh"
+ ],
+ "outputs": [],
+ "timeout_min": 300
+}
