@@ -1,0 +1,13 @@
+{
+  "name": "maxpos7",
+  "cwd": "backtest/tools",
+  "cmds": [
+    "git log --oneline -1",
+    "python3 rewrite/mk_alloc_trades.py r A_mp6.json 2>&1 | tail -2",
+    "IRON_MAXPOS=7 python3 rewrite/mk_alloc_trades.py r A_mp7.json 2>&1 | tail -2",
+    "python3 ../studies/noloss_1206/cmp.py A_mp6.json A_mp7.json 2>&1 | tail -40"
+  ],
+  "outputs": ["A_mp6.json", "A_mp7.json"],
+  "timeout_min": 40,
+  "note": "使用者 12/06「覺得七張200000最划算」:主導$ 同時 6 檔 vs 7 檔(一張上限 20 萬不變),正式重寫含盤中停進 / 全平;雲端簡測 +93,647、輸天 4→3、最差日 −6,505"
+}
