@@ -5,6 +5,7 @@
   自己的 App 用 owner 鑰匙經 Worker 載入 judge.js;看盤版(viewer.html)沒有。交接先讀 交接說明.md。
   ★ 2026-11-03 20:01 使用者「現在所有圖完善 鎖定 不可修改」:K 線圖 / 指標二 / 乖離圖 / 壓力圖 / 漲跌圖 / 轉折圖(含價格刻度、十字線、資訊列、縮放、切換箭頭、線色)全部鎖定,使用者明確說「解鎖」或「改」才可以動;改別的功能也不可以影響到圖(交接說明.md 規矩 8)。
   變更紀錄(2026-10-29 搬家以後,只寫畫面 / 功能,規則細節寫在 Stock-logic):
+  · 2026-12-07 01:10 大盤分頁 09:00 還沒有今天大盤資料時,標題的大盤先寫昨收(前一個交易日大盤最後一分,先讀手機存的、沒有才下載)●0.00%,第一筆進來再換;證交所 t00 沒給昨收時也用它算漲跌(使用者「大盤不是應該有昨收嗎 今天開盤9.00可以沿用到最新數值出來再變」)
   · 2026-12-07 01:02 大盤分頁 09:00 還沒有大盤資料時,標題列的台指先寫數字和漲跌(台指期 08:45 就開盤,抓最新一筆;昨收 = 前一個交易日台指期最後一根),大盤 / 寬度照舊「—」等第一筆;換日時間照舊 09:00(使用者「時間走一樣是9點 只是台指期應該有數值了」)
   · 2026-12-07 00:55 大盤分頁標題列:台指 / 大盤 / 寬度三樣同一列,畫完量實際寬度把字放到剛好塞滿整列(原本 16 / 15px);拿掉名稱和數字間的空格、台指期 → 台指,字再大約 15%(使用者「台指期大盤還有大盤寬度這些字跟數值都有點太小看不太清楚」「這三個數值必須在同一列」→「用下面那一個」「改」)
   · 2026-12-07 00:06 🔓→🔒 超額單(使用者「解鎖 改 用同時1檔的版本 但是如果超額跟一般訊號同時出現 超額要讓位」):主導$ 判別式持倉不足 4 檔、手上沒有其他超額 → 超額訊號(一張 > 多空上限)進 1 張(一張 ≤ 40 萬);先讓一般訊號 15 秒再進;超額在線時同時上限 7 → 6;條件不合照舊只通知 / 記著等補
@@ -866,7 +867,7 @@ try{ if (localStorage.getItem('mysh.rw') !== '20261130v'){ ['mysh.backfill', 'my
   }catch(_){}
 }catch(e){} })();
 </script>
-  <meta name="app-build" content="202612070059">   <!-- 網頁版本戳(年月日時分);App 用它判斷下載的網頁是不是比內建的舊 -->
+  <meta name="app-build" content="202612070104">   <!-- 網頁版本戳(年月日時分);App 用它判斷下載的網頁是不是比內建的舊 -->
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="theme-color" content="#12151C">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -5106,6 +5107,12 @@ async function mkcBgFill(){ try{
     prev = {ix, fx}; await sl(1500); }
   }catch(e){} finally{ window.__mkcBg = 0; } }
 setTimeout(mkcBgFill, 20000); setInterval(mkcBgFill, 30 * 60000);
+/* 2026-12-07 01:01 使用者「大盤不是應該有昨收嗎 今天開盤9.00可以沿用到最新數值出來再變」:今天還沒有大盤資料 → 昨收 = 前一個交易日大盤最後一分(先讀手機存的,沒有才下載),標題的大盤先寫它(●0.00%),第一筆進來再換 */
+async function mkcY0Prev(day){ try{ if (MKC.y0Try === day) return; MKC.y0Try = day; const U = BASE.liveUrl.replace(/\/$/, ''), dd = new Date(day + 'T00:00:00Z');
+  for (let k = 1; k <= 10; k++){ dd.setUTCDate(dd.getUTCDate() - 1); const wd = dd.getUTCDay(), ds = dd.toISOString().slice(0, 10); if (wd === 0 || wd === 6 || (window.TW_HOL && TW_HOL.has(ds))) continue;
+    let m = null; try{ const c = await Promise.race([KIDB.get('mkc.' + ds), new Promise(r => setTimeout(() => r(null), 600))]); if (c && c.ix) m = c.ix; }catch(e){}
+    if (!m){ try{ const r = await fetch(`${U}/?ixbars=${ds}&_=${Date.now()}`, {cache: 'no-store', signal: AbortSignal.timeout(9000)}); const j = r.ok ? await r.json() : null; m = j && j.m; }catch(e){} }
+    const ks = m ? Object.keys(m).filter(k2 => k2 <= '13:30' && +m[k2] > 0).sort() : []; if (ks.length){ if (MKC.d === day && !(MKC.y0 > 0)){ MKC.y0 = +m[ks[ks.length - 1]]; MKC.y0d = day; mkcDraw(); } return; } } }catch(e){} }
 async function mkcFetch(force){
   /* 2026-12-05 02:04 使用者「捲動日期 沒有改變大盤圖 資金也沒有改變」:大盤分頁轉日期滾輪 → MKC.want = 那天;收盤後的完整日子記在手機記憶體,轉回來不重抓 */
   /* 2026-12-05 15:06 使用者「改 最最好是後台也跟著存圖」:過去的日子(收盤後完整的)存進手機 IndexedDB(和 K 圖同一個庫,鍵 mkc.日期),轉到那天先讀手機,沒有才下載 */
@@ -5126,7 +5133,9 @@ async function mkcFetch(force){
         if (ds === todayTW() && inSession()){ day = ds; ix = {}; break; } }
       d.setUTCDate(d.getUTCDate() - 1); }
     if (moved_()){ MKC.busy = false; mkcFetch(true); return; }
-    if (!day && only_){ try{ TXB.at = 0; txbPoll(); }catch(e){} MKC.busy = false; MKC.d = tdy_; MKC.ix = {}; MKC.fx = {}; MKC.br = {}; MKC.full = false; mkcDraw(); if (MKC.pend){ MKC.pend = 0; mkcFetch(true); } return; }
+    if (!day && only_){ try{ TXB.at = 0; txbPoll(); }catch(e){} MKC.busy = false; const y0k_ = MKC.y0d === tdy_ ? MKC.y0 : 0; MKC.d = tdy_; MKC.ix = {}; MKC.fx = {}; MKC.br = {}; MKC.full = false; MKC.y0 = y0k_; mkcDraw();
+      /* 2026-12-07 01:01 使用者「大盤不是應該有昨收嗎 今天開盤9.00可以沿用到最新數值出來再變」:還沒有今天大盤資料 → 標題的大盤先寫昨收(= 前一個交易日大盤最後一分),第一筆進來再換 */
+      if (!y0k_) mkcY0Prev(tdy_); if (MKC.pend){ MKC.pend = 0; mkcFetch(true); } return; }
     if (!day){ MKC.busy = false; if (MKC.want){ MKC.d = MKC.want; MKC.ix = {}; MKC.fx = {}; MKC.br = {}; const el_ = document.getElementById('mkChart'); if (el_) el_.innerHTML = `<div style="color:#8C96AB;font-size:13px;padding:14px">${MKC.want.slice(5).replace('-', '/')} 雲端沒有大盤資料</div>`; } if (MKC.pend){ MKC.pend = 0; mkcFetch(true); } return; }
     if (ix === null && MKC.d === day){ MKC.busy = false; mkcDraw(); return; }   // 過去那天已經抓過(收盤後不變)
     const [fb, br, q] = pre_ && day === tdy_ ? await pre_ : await Promise.all([J_('fbars=' + day), day === BREADTH.d && BREADTH.arr.length ? null : J_('breadth=' + day), J_('codes=t00&mkt=tse&src=mis')]);
@@ -5149,7 +5158,7 @@ async function mkcFetch(force){
         if (!MKC.y0 && MKC.d === day && day !== todayTW()){ const dd = new Date(day + 'T00:00:00Z'); for (let k = 1; k <= 8 && !MKC.y0 && MKC.d === day; k++){ dd.setUTCDate(dd.getUTCDate() - 1); const wd = dd.getUTCDay(); if (wd === 0 || wd === 6) continue;
           const pj = await J_('ixbars=' + dd.toISOString().slice(0, 10)); const ks = pj && pj.m ? Object.keys(pj.m).filter(k2 => k2 <= '13:30' && +pj.m[k2] > 0).sort() : []; if (ks.length && MKC.d === day) MKC.y0 = +pj.m[ks[ks.length - 1]]; } }
         if (MKC.d === day && (day < todayTW() || MKC.full)){ const rec_ = {ix: MKC.ix, fx: MKC.fx, br: MKC.br, y0: MKC.y0, fy0: MKC.fy0, fyd: MKC.fyd}; if (day < todayTW()) (MKC.cache || (MKC.cache = {}))[day] = rec_; if (MKC.y0 > 0 && Object.keys(MKC.ix).length >= 260) try{ (typeof KIDB !== 'undefined') && KIDB.put('mkc.' + day, rec_); }catch(e){} } }; }   /* 2026-12-05 15:06 收盤後完整的那天也存進手機 */
-    const m = q && (q.msgArray || []).find(x => x.c === 't00'); MKC.y0 = m && String(m.d || '') === day.replace(/-/g, '') && +m.y > 0 ? +m.y : 0;   // 證交所 t00 的昨收(只有同一天才用)
+    const m = q && (q.msgArray || []).find(x => x.c === 't00'); MKC.y0 = m && String(m.d || '') === day.replace(/-/g, '') && +m.y > 0 ? +m.y : (MKC.y0d === day && MKC.y0 > 0 ? MKC.y0 : 0);   // 2026-12-07 證交所沒給 → 保留前一個交易日最後一分算出的昨收   // 證交所 t00 的昨收(只有同一天才用)
     MKC.at = Date.now(); MKC.full = day < todayTW() || hm >= 13 * 60 + 31; mkcSave();
   }catch(e){}
   MKC.busy = false; if (MKC.pend || moved_()){ MKC.pend = 0; mkcFetch(true); return; } mkcDraw();
@@ -5204,10 +5213,11 @@ function mkcDraw(){ try{
     const line = (A, col, w) => A.length ? `<path d="${A.map((p, k) => (k ? 'L' : 'M') + x(p[0]).toFixed(1) + ' ' + y1(p[1]).toFixed(1)).join(' ')}" fill="none" stroke="${col}" stroke-width="${w}" stroke-linejoin="round"/>` : '';
     h += `<g clip-path="url(#mkcP)">` + line(FX, '#FFFFFF', 2) + line(IX, MKC.emb ? '#FFD54F' : '#FF3B3B', 2.4) + '</g>'; g.y1 = y1; }   /* 2026-12-05 大盤分頁:大盤線改黃(和標題字同色) */
   else h += `<text x="${W / 2}" y="${(T1 + B1) / 2}" font-size="${none_ ? 15 : 12}" fill="#8C96AB" text-anchor="middle">${none_ ? '還沒有今天的資料' : '還沒有大盤 / 台指期資料'}</text>`;
+  if (none_ && !(MKC.y0 > 0) && MKC.d) mkcY0Prev(MKC.d);
   if (none_){ const fl_ = MKC.fxLastD === MKC.d && MKC.fxLast > 0 ? MKC.fxLast : 0, fp_ = fl_ && MKC.fyd === MKC.d && MKC.fy0 > 0 ? (fl_ / MKC.fy0 - 1) * 100 : null;
     const fa_ = fp_ == null ? '' : fp_ > 0 ? `<tspan fill="#FF3B3B">▲${fp_.toFixed(2)}%</tspan>` : fp_ < 0 ? `<tspan fill="#1DD75B">▼${Math.abs(fp_).toFixed(2)}%</tspan>` : `<tspan fill="#E6EAF2">●0.00%</tspan>`;
     window.__txT = fl_ ? `<tspan fill="#FFFFFF">台指${fl_.toFixed(0)}</tspan>${fa_}` : '<tspan fill="#FFFFFF">台指—</tspan>'; }
-  if (none_) ttl = `<text class="mkT1" x="4" y="26" font-size="24" font-weight="700">${window.__txT} <tspan fill="#FFD54F">大盤—</tspan></text><text class="mkT2" x="${W - 3}" y="26" font-size="24" font-weight="700" fill="#5AB8FF" text-anchor="end">寬度—</text>`;
+  if (none_) ttl = `<text class="mkT1" x="4" y="26" font-size="24" font-weight="700">${window.__txT} <tspan fill="#FFD54F">大盤${MKC.y0 > 0 ? MKC.y0.toFixed(0) : '—'}</tspan>${MKC.y0 > 0 ? '<tspan fill="#E6EAF2">●0.00%</tspan>' : ''}</text><text class="mkT2" x="${W - 3}" y="26" font-size="24" font-weight="700" fill="#5AB8FF" text-anchor="end">寬度—</text>`;
   if (!MKC.emb) h += `<line x1="0" x2="${W}" y1="${B1 + 8}" y2="${B1 + 8}" stroke="#3A4356"/><!--BTTL-->`; const bttl0 = `<text x="6" y="${T2 - 6}" font-size="16" font-weight="700" fill="#FFD54F">寬度(上漲家數 %)</text>`; let bttl = '';
   const y2 = v => T2 + 6 + (B2 - T2 - 6) * (100 - v) / 100;
   if (!MKC.emb) for (const v of [100, 50, 0]) h += `<line x1="${L}" x2="${W - R}" y1="${y2(v)}" y2="${y2(v)}" stroke="${v === 50 ? '#B89A3C' : '#2A3346'}" ${v === 50 ? 'stroke-dasharray="4 3"' : ''}/><text x="${L - 4}" y="${y2(v) + 4}" font-size="13" fill="#D4B65A" text-anchor="end">${v}%</text>`;
@@ -5255,7 +5265,9 @@ function mkcDraw(){ try{
       const A = `<tspan fill="#FF3B3B">大盤指數 ${fx_(vi)}</tspan>${pcs ? ` <tspan fill="${pcc}">${pcs}</tspan>` : ''}`, Bf = `<tspan fill="#FFFFFF">台指期 ${fx_(vf)}${fps ? ' ' + fps : ''}</tspan>`;
       /* 2026-12-05 02:12 使用者「台指期 白色 漲跌(紅白綠)+箭頭 大盤 黃色 漲跌也是(紅白綠)+箭头 寬度 藍色+箭頭」→「改」(大盤分頁):數字前 ▲ 紅 / ▼ 綠 / 平白,不帶正負號 */
       const arw = v => v == null ? '' : v > 0 ? `<tspan fill="#FF3B3B">▲${Math.abs(v).toFixed(2)}%</tspan>` : v < 0 ? `<tspan fill="#1DD75B">▼${Math.abs(v).toFixed(2)}%</tspan>` : `<tspan fill="#E6EAF2">●0.00%</tspan>`;   /* 02:23 「大盤跟台指期 也一樣」:平盤 → 白 ○ */
-      const A2 = `<tspan fill="#FFD54F">大盤${fx_(vi)}</tspan>${arw(pr)}`, B2_ = `<tspan fill="#FFFFFF">台指${fx_(vf)}</tspan>${arw(fpr)}`;   /* 2026-12-07 00:52 使用者「用下面那一個」(D):拿掉名稱和數字間的空格、台指期 → 台指,省下的寬度拿去放大字 */
+      const y0v_ = vi == null && !IX.length && MKC.y0 > 0;   /* 2026-12-07 今天大盤還沒第一筆 → 先寫昨收 ●0.00% */
+      if (!(MKC.y0 > 0) && MKC.d) mkcY0Prev(MKC.d);   // 證交所 t00 沒給昨收也補得到
+      const A2 = `<tspan fill="#FFD54F">大盤${y0v_ ? MKC.y0.toFixed(0) : fx_(vi)}</tspan>${y0v_ ? '<tspan fill="#E6EAF2">●0.00%</tspan>' : arw(pr)}`, B2_ = `<tspan fill="#FFFFFF">台指${fx_(vf)}</tspan>${arw(fpr)}`;   /* 2026-12-07 00:52 使用者「用下面那一個」(D):拿掉名稱和數字間的空格、台指期 → 台指,省下的寬度拿去放大字 */
       const plain = MKC.emb ? `大盤 ${fx_(vi)} ▲${pcs}　台指期 ${fx_(vf)} ▲${fps}` : `大盤指數 ${fx_(vi)} ${pcs}　台指期 ${fx_(vf)} ${fps}`, wd = tw_(plain) * 1.08, aw = W - 12 - (MKC.emb ? 92 : 0), fs = wd > aw ? Math.max(10, Math.floor(16 * aw / wd)) : 16;   /* 2026-11-26 粗體比量的寬 ~8%:標題最後的 % 不再被切 */
       /* 2026-12-07 00:44 使用者「台指期大盤還有大盤寬度這些字跟數值都有點太小看不太清楚」:大盤分頁標題列加高(30 → 38),台指期 / 大盤 / 寬度放到這一列寬度裝得下的最大(最多 22px,原本 16 / 15) */
       const fsE = 24;   /* 2026-12-07 00:49 使用者「兩個都不行 這三個數值必須在同一列」:三樣同一列,先用 24px 畫,畫完量實際寬度再等比例縮到剛好塞滿這一列(mkcFitTtl) */
