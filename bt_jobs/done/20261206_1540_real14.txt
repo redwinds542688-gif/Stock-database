@@ -1,0 +1,29 @@
+完成 real14|2026-12-06 15:46:16|耗時 5.5 分|stock-logic main a6a2c450|結果:桌面 bt_out/jobs/real14/
+
+最後 150 行紀錄:
+工作 20261206_1540_real14.json 開始 2026-12-06 15:40:46
+{
+ "name": "real14",
+ "branch": "main",
+ "cwd": "backtest/tools",
+ "cmds": [
+  "git log --oneline -1; python3 mk_allsig.py | tail -1",
+  "python3 rewrite/mk_alloc_trades.py r A_1206_r14.json 2>&1 | tail -3"
+ ],
+ "outputs": [
+  "A_1206_r14.json"
+ ],
+ "timeout_min": 40
+}
+
+stock-logic main a6a2c450
+
+$ git log --oneline -1; python3 mk_allsig.py | tail -1
+a6a2c450 lookdbg:切法對齊 lookahead_chk(t 收盤訊號、t+1 開盤)
+規則指紋 變了的判別式: (沒有)
+(結束碼 0,0 秒)
+
+$ python3 rewrite/mk_alloc_trades.py r A_1206_r14.json 2>&1 | tail -3
+r 247 筆 38 天 淨 +650,018 勝率 80.2% 金額勝率 89.6% 輸天 4 11/30 +12,555 六7 5 筆 []
+(結束碼 0,327 秒)
+
