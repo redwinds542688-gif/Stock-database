@@ -1,0 +1,13 @@
+{
+ "name": "lookdbg1206",
+ "branch": "main",
+ "cwd": "backtest/tools",
+ "cmds": [
+  "python3 lookdbg.py 十2 2026-12-04 2344 09:24 1 2>&1 | grep -v ^⚠ | head -80",
+  "python3 lookdbg.py 六3 2026-11-27 2377 11:07 2>&1 | grep -v ^⚠ | head -80",
+  "python3 lookdbg.py 一2 2026-11-27 1303 11:20 2>&1 | grep -v ^⚠ | head -80",
+  "python3 lookdbg.py 九 2026-12-01 2316 12:15 2>&1 | grep -v ^⚠ | head -80"
+ ],
+ "outputs": [],
+ "timeout_min": 20
+}
