@@ -1,0 +1,10 @@
+{
+ "name": "lookdbg_6_3",
+ "branch": "main",
+ "cwd": "backtest/tools",
+ "cmds": [
+  "python3 lookdbg.py 六3 2026-12-01 4938 11:49 2>&1 | grep -v ^⚠ | head -60"
+ ],
+ "outputs": [],
+ "timeout_min": 10
+}
