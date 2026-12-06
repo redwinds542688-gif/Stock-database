@@ -1,0 +1,12 @@
+{
+ "name": "combo1206",
+ "cwd": "backtest/tools",
+ "cmds": [
+  "git log --oneline -1; J=/mnt/c/Users/redwi/Desktop/bt_out/jobs/rebuild1205; n=0; for rs in 一 一2 二 三 三2 四 六 六3 八 六5 五 七 九 十 七2 七3 六4 六6 六7 十2; do for x in json fp dfp; do cp $J/$rs.$x table/ && n=$((n+1)); done; done; echo 複製 $n 個表檔",
+  "python3 rewrite/mk_alloc_trades.py r out/combo_check_r.json 2>&1 | tail -1",
+  "python3 ../studies/noloss_1206/combo.py r 12 24 2>&1 | grep -v '^⚠'"
+ ],
+ "outputs": ["out/combo_r.json"],
+ "timeout_min": 240,
+ "note": "使用者 12/06「把所有的判別式全部拆開 用目前主導機的設定 重新搭配組合 找出最賺錢的判別式搭配組合」「要贏過目前的金額」:主導$ 設定,20 個判別式(含七2)自由組合,爬山法找最賺 + 前半找後半驗。第一行 mk_alloc_trades 現行 = 對照 combo 的「現行」要一樣。只研究、不改規則"
+}
