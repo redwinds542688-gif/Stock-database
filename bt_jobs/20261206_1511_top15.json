@@ -1,0 +1,11 @@
+{
+ "name": "top15",
+ "cwd": "backtest/tools",
+ "cmds": [
+  "S=../studies/noloss_1206; DROP=三,一,四,九 python3 $S/drop.py r out/D_r_t15_八.json 2>&1 | tail -1 & DROP=八,一,四,九 python3 $S/drop.py r out/D_r_t15_三.json 2>&1 | tail -1 & DROP=八,三,四,九 python3 $S/drop.py r out/D_r_t15_一.json 2>&1 | tail -1 & DROP=八,三,一,九 python3 $S/drop.py r out/D_r_t15_四.json 2>&1 | tail -1 & DROP=八,三,一,四 python3 $S/drop.py r out/D_r_t15_九.json 2>&1 | tail -1 & ADD72=1 DROP=八,三,一,四,九 python3 $S/drop.py r out/D_r_t15_七2.json 2>&1 | tail -1 & wait",
+  "S=../studies/noloss_1206; python3 $S/cmp.py 現在=out/D_r_base.json 前14=out/D_r_top14.json 前14+八=out/D_r_t15_八.json 前14+三=out/D_r_t15_三.json 前14+一=out/D_r_t15_一.json 前14+四=out/D_r_t15_四.json 前14+九=out/D_r_t15_九.json 前14+七2=out/D_r_t15_七2.json | grep -v '^  20'"
+ ],
+ "outputs": [],
+ "timeout_min": 40,
+ "note": "使用者 12/06「主導$用前14個再加一個試看看」:主導$ 平均前 14 個 + 剩下的(八 / 三 / 一 / 四 / 九 / 七2)各加一個試。只研究、不改規則"
+}
