@@ -5,6 +5,7 @@
   自己的 App 用 owner 鑰匙經 Worker 載入 judge.js;看盤版(viewer.html)沒有。交接先讀 交接說明.md。
   ★ 2026-11-03 20:01 使用者「現在所有圖完善 鎖定 不可修改」:K 線圖 / 指標二 / 乖離圖 / 壓力圖 / 漲跌圖 / 轉折圖(含價格刻度、十字線、資訊列、縮放、切換箭頭、線色)全部鎖定,使用者明確說「解鎖」或「改」才可以動;改別的功能也不可以影響到圖(交接說明.md 規矩 8)。
   變更紀錄(2026-10-29 搬家以後,只寫畫面 / 功能,規則細節寫在 Stock-logic):
+  · 2026-12-06 09:29 鑰匙失效燈還是綠的(使用者「鑰匙失效 為何鑰匙還是綠色的」):① 原本只要任何一個雲端請求成功(報價那些不用鑰匙)就把紅燈清掉 → 改成只有問鑰匙(?keys=me)成功才清 ② 主程式從來不主動問雲端鑰匙還能不能用 → 開 App 3 秒後、每 10 分鐘、回到前景、換鑰匙後都問一次,被拒絕就燈變紅、鑰匙視窗寫原因(到期 / 綁在別支手機 / 停用)
   · 2026-12-06 09:21 第三支手機週日早上成交價亂跳(華邦電 183.50、仁寶 43.20;12/04 收盤 118 / 26.30)、只有這支:證交所週末開測試盤,報價日期是今天、有成交 → App 當成行情。改成報價日期是週六日或休市日 → 整筆不收,已收的那天報價和自組 K 一併丟掉,清單照名單那天的收盤 / 漲跌。其他手機只是那時沒開著問價(使用者「而且只有這隻有問題 其他手機沒有」)
   · 2026-12-06 01:44 使用者「金額不同」(12/04 主導$ +26,143、檢討 +23,457):主導$ / 虛擬卡片、30 日統計的回測出場改用電腦算好的淨額(扣滑價 / 手續費 / 稅,和檢討同一個數),不再拿進出場價自己算
   · 2026-12-06 01:45 抓 bug 框(左上角灰點)多兩項:鑰匙(尾 4 碼 + 正常 / 雲端拒絕原因)、最近 6 次雲端回應(時間 / 項目 / 狀態碼 / 錯誤字,鑰匙字串遮掉)→ 哪支手機看不到資料,點灰點就知道卡在哪(使用者「再查」)
@@ -859,7 +860,7 @@ try{ if (localStorage.getItem('mysh.rw') !== '20261130v'){ ['mysh.backfill', 'my
   }catch(_){}
 }catch(e){} })();
 </script>
-  <meta name="app-build" content="202612060921">   <!-- 網頁版本戳(年月日時分);App 用它判斷下載的網頁是不是比內建的舊 -->
+  <meta name="app-build" content="202612060929">   <!-- 網頁版本戳(年月日時分);App 用它判斷下載的網頁是不是比內建的舊 -->
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="theme-color" content="#12151C">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -4504,7 +4505,7 @@ function freeDev(){ try{ let a = (window.Android && Android.androidId) ? String(
         if (r.headers.get('X-Free-End')) freeExpired();
         else if (r.headers.get('X-Free-Stage') === 'results' && !window.FREE_STAGE_SHOWN){ window.FREE_STAGE_SHOWN = true; const dd = +r.headers.get('X-Free-Day') || 0;
           setTimeout(() => { try{ fmToast('免費試用第 ' + (dd || '8~30') + ' 天:交易通知只有前 7 天,現在只顯示已平倉的結果;滿 30 天後要鑰匙才能使用', 8000); }catch(e){} }, 1500); } }).catch(() => {}); }catch(e){}
-    try{ if (typeof u === 'string' && liveOn() && u.startsWith(BASE.liveUrl.replace(/\/$/, ''))) pr.then(r => { try{ if (r && r.ok && window.__keyBad && appKey.get()){ window.__keyBad = ''; if (window.refreshToolbar) refreshToolbar(); } if (r && r.status === 403) r.clone().json().then(j => { if (j && j.badKey && j.error && window.__keyBad !== j.error){ window.__keyBad = j.error; try{ document.querySelectorAll('.rsm[data-rs="key"]').forEach(x => { x.classList.remove('g'); x.classList.add('r'); }); }catch(e){} } }).catch(() => {}); }catch(e){}   /* 2026-12-06 記下雲端拒絕的原因(鑰匙燈變紅、鑰匙視窗寫原因);之後有一次成功就清掉 */
+    try{ if (typeof u === 'string' && liveOn() && u.startsWith(BASE.liveUrl.replace(/\/$/, ''))) pr.then(r => { try{ if (r && r.ok && window.__keyBad && appKey.get() && /[?&]keys=me/.test(u)){ window.__keyBad = ''; if (window.refreshToolbar) refreshToolbar(); } if (r && r.status === 403) r.clone().json().then(j => { if (j && j.badKey && j.error && window.__keyBad !== j.error){ window.__keyBad = j.error; try{ document.querySelectorAll('.rsm[data-rs="key"]').forEach(x => { x.classList.remove('g'); x.classList.add('r'); }); }catch(e){} } }).catch(() => {}); }catch(e){}   /* 2026-12-06 記下雲端拒絕的原因(鑰匙燈變紅、鑰匙視窗寫原因);之後有一次成功就清掉 */
       if (r && r.status === 403 && Date.now() - askAt > 5 * 60000){ askAt = Date.now(); r.clone().json().then(j => { if (j && j.badKey && window.keyShow){ keyShow(j.needKey ? '這支手機要有鑰匙才能用' : (j.error || '鑰匙無效或已停用')); } }).catch(() => {}); } }).catch(() => {}); }catch(e){}
     return pr; };
 })();
@@ -4583,9 +4584,9 @@ function keyShow(msg){
     if (/^\d{6}$/.test(v)){ const er = w.querySelector('.fmerr'); er.textContent = '取件中…';
       fetch(BASE.liveUrl.replace(/\/$/, '') + '/?keys=pick&code=' + v + '&_=' + Date.now(), {cache: 'no-store', signal: AbortSignal.timeout(9000)}).then(r => r.json()).then(j => {
         if (!j || !j.ok || !j.k){ er.textContent = (j && j.error) || '取件失敗'; return; }
-        appKey.set(String(j.k).toLowerCase()); close(); fmToast('鑰匙已存在這支手機', 2500); try{ rsLampUpd(); }catch(e){} try{ KEYME.role = ''; keyMe(true); }catch(e){} }).catch(() => { er.textContent = '連不上雲端'; });
+        appKey.set(String(j.k).toLowerCase()); close(); fmToast('鑰匙已存在這支手機', 2500); try{ rsLampUpd(); }catch(e){} try{ KEYME.role = ''; keyMe(true); keyChk(true); }catch(e){} }).catch(() => { er.textContent = '連不上雲端'; });
       return; }
-    if (!/^[a-f0-9]{16,40}$/i.test(v)){ w.querySelector('.fmerr').textContent = '鑰匙格式不對(16~40 個 0-9 a-f,或 6 位數取件碼)'; return; } appKey.set(v.toLowerCase()); close(); fmToast('鑰匙已存在這支手機', 2500); try{ rsLampUpd(); }catch(e){} try{ KEYME.role = ''; keyMe(true); }catch(e){} });
+    if (!/^[a-f0-9]{16,40}$/i.test(v)){ w.querySelector('.fmerr').textContent = '鑰匙格式不對(16~40 個 0-9 a-f,或 6 位數取件碼)'; return; } appKey.set(v.toLowerCase()); close(); fmToast('鑰匙已存在這支手機', 2500); try{ rsLampUpd(); }catch(e){} try{ KEYME.role = ''; keyMe(true); keyChk(true); }catch(e){} });
   w.querySelector('input').addEventListener('keydown', e => { if (e.key === 'Enter'){ e.preventDefault(); w.querySelector('.save').click(); } });   // 2026-11-06 手動輸入:按鍵盤的完成就存
   // 2026-11-01 使用者「在輸入金鑰的旁邊增設一個掃描QR Code的功能」:掃到鑰匙(或 6 位數取件碼)→ 填進去直接存
   { const ip = w.querySelector('input'), qb = w.querySelector('.fmqr'); const upd = () => { const has = ip.value.trim() !== ''; qb.textContent = has ? '存檔' : '掃描'; qb.style.borderColor = has ? '#1DD75B' : '#4FC3F7'; qb.style.color = has ? '#1DD75B' : '#4FC3F7'; qb.style.background = has ? '#0F2A1A' : '#0B1A26'; }; ip.addEventListener('input', upd); upd(); }   // 2026-11-06 03:06 使用者「當輸入key裡有打上字時 “掃描”就變成“存檔”」
@@ -4699,6 +4700,20 @@ function keyMe(force){
   }catch(e){}
 }
 window.keyMe = keyMe;
+/* 2026-12-06 09:50 使用者「我覺得 是鑰匙失效 但問題是鑰匙失效 為何鑰匙還是綠色的」:
+   ① 原本鑰匙燈只看「有沒有被拒絕過」,而且任何一個雲端請求成功(報價那些不用鑰匙)就把紅燈清掉 → 失效的鑰匙也一直綠;
+   ② 主程式(非看盤版)從來不主動問雲端這把鑰匙還能不能用。
+   改:開 App 3 秒後、每 10 分鐘、回到前景時都問一次 ?keys=me;403 → 記原因、燈變紅;只有 ?keys=me 成功才把紅燈清掉 */
+function keyChk(force){ try{
+  if (!liveOn() || !appKey.get()) return; const now = Date.now(); if (!force && now - (keyChk.at || 0) < 10 * 60000) return; keyChk.at = now;
+  fetch(BASE.liveUrl.replace(/\/$/, '') + '/?keys=me&_=' + now, {cache: 'no-store', signal: AbortSignal.timeout(9000)}).then(r => r.json().then(j => {
+    if (r.status === 403 && j && j.badKey){ window.__keyBad = j.error || '鑰匙無效或已停用'; }
+    else if (r.ok && j && j.ok){ window.__keyBad = ''; }
+    else return;
+    try{ if (window.refreshToolbar) refreshToolbar(); }catch(e){} try{ if (window.rsLampUpd) rsLampUpd(); }catch(e){} })).catch(() => {});
+}catch(e){} }
+window.keyChk = keyChk;
+if (!window.VIEWER){ setTimeout(() => keyChk(true), 3000); setInterval(() => keyChk(false), 10 * 60000); document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') keyChk(false); }); }
 if (window.VIEWER){ setTimeout(() => keyMe(true), 3000); setInterval(() => keyMe(false), 10 * 60000); }
 
 /* 證交所 d="20261015" t="09:31:12" → epoch 秒(台北時間),並取整到分鐘 */
