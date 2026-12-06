@@ -1,0 +1,88 @@
+完成 fixbr1206|2026-12-06 22:15:49|耗時 255.1 分|stock-logic fix-br1206 980291fd|結果:桌面 bt_out/jobs/fixbr1206/
+
+最後 150 行紀錄:
+工作 20261206_1800_fixbr1206.json 開始 2026-12-06 18:00:47
+{
+ "name": "fixbr1206",
+ "branch": "fix-br1206",
+ "cwd": "backtest/tools",
+ "cmds": [
+  "git log --oneline -1",
+  "cd ../chk && python3 phone_sim_cmp.py 2>&1 | grep -v ^⚠ | tail -15; ls phone_sim_proof | tail -2",
+  "python3 mk_allsig.py | tail -1",
+  "for rs in 一 一2 二 三 三2 四 六 六3 八 六5 五 七 九 十 七2 七3 六4 六6 六7 十2; do python3 allsig.py $rs 2>&1 | grep -v ^⚠ | tail -1 | cut -c1-80; done",
+  "python3 rewrite/mk_alloc_trades.py r A_br_r.json 2>&1 | tail -2",
+  "IRON_MAXPOS=999 python3 rewrite/mk_alloc_trades.py v A_br_v.json 2>&1 | tail -2"
+ ],
+ "outputs": [
+  "../chk/phone_sim_proof/*.txt",
+  "table/*.json",
+  "table/*.fp",
+  "table/*.dfp",
+  "A_br_r.json",
+  "A_br_v.json"
+ ],
+ "timeout_min": 300
+}
+
+stock-logic fix-br1206 980291fd
+
+$ git log --oneline -1
+980291fd 🔓→🔒 使用者「改」:寬度 key 標分鐘開始,判二做多等回(kzBr)/ 判一判二不追多(LONGBRMAX)/ 判六3 順大盤等回與寬度中段(T63BRMID)原本讀 +1 分寬度 = 偷看下一分鐘 → 改讀訊號那根(模擬器 + 手機同改)
+(結束碼 0,0 秒)
+
+$ cd ../chk && python3 phone_sim_cmp.py 2>&1 | grep -v ^⚠ | tail -15; ls phone_sim_proof | tail -2
+判六: 比 677 檔(模擬器 92 筆)不一樣 0
+判七: 比 677 檔(模擬器 77 筆)不一樣 0
+判八: 比 677 檔(模擬器 45 筆)不一樣 0
+判九: 比 677 檔(模擬器 36 筆)不一樣 0
+判十: 比 677 檔(模擬器 229 筆)不一樣 0
+⑧ 台指期 11-04:比 2715 個情況 不一樣 0
+⑧ 台指期 11-05:比 2715 個情況 不一樣 0
+⑧ 台指期 11-06:比 2715 個情況 不一樣 0
+⑧ 台指期 11-10:比 2715 個情況 不一樣 0
+⑧ 台指期 11-11:比 2715 個情況 不一樣 0
+⑧ 台指期 11-12:比 2715 個情況 不一樣 0
+子判別式模擬器筆數:一 2、一2 38、二 26、三 8、三2 19、四 25、五 0、六 4、六3 35、六4 8、六5 10、六6 31、六7 4、七 8、七2 42、七3 27、八 45、九 36、十 215、十2 14
+合計 6770 檔,不一樣 0
+全部一致,已寫 .phone_sim_ok(可以推)
+已寫比對證明 backtest/chk/phone_sim_proof/7af7cfbfb19b….txt(要提交)
+f3430f1330cb54d6ed9eb3bfe6027914e0a41c930d88122ee6ee37c0ebb22817.txt
+f5c423ab1dfb33b91b8e0d9e9921aa9ff0d404154ea864c7cfb864d73425dad5.txt
+(結束碼 0,7424 秒)
+
+$ python3 mk_allsig.py | tail -1
+規則指紋 變了的判別式: 六 六3 五 七 一 一2 三 三2 四 二 八 九 十 七2 七3 六4 六5 七4 衝回 九2 多D 九3 衝回2 跌3空 六6 六7 十2
+(結束碼 0,0 秒)
+
+$ for rs in 一 一2 二 三 三2 四 六 六3 八 六5 五 七 九 十 七2 七3 六4 六6 六7 十2; do python3 allsig.py $rs 2>&1 | grep -v ^⚠ | tail -1 | cut -c1-80; done
+一 檔天 20 版本 40 超出 0 → /home/redwi/bt/stock-logic/backtest/tools/table/一.json
+一2 檔天 356 版本 1564 超出 0 → /home/redwi/bt/stock-logic/backtest/tools/table/一2.json
+二 檔天 115 版本 232 超出 0 → /home/redwi/bt/stock-logic/backtest/tools/table/二.json
+三 檔天 52 版本 106 超出 0 → /home/redwi/bt/stock-logic/backtest/tools/table/三.json
+三2 檔天 64 版本 194 超出 0 → /home/redwi/bt/stock-logic/backtest/tools/table/三2.json
+四 檔天 124 版本 248 超出 0 → /home/redwi/bt/stock-logic/backtest/tools/table/四.json
+六 檔天 38 版本 76 超出 0 → /home/redwi/bt/stock-logic/backtest/tools/table/六.json
+六3 檔天 144 版本 288 超出 0 → /home/redwi/bt/stock-logic/backtest/tools/table/六3.json
+八 檔天 143 版本 429 超出 0 → /home/redwi/bt/stock-logic/backtest/tools/table/八.json
+六5 檔天 80 版本 444 超出 0 → /home/redwi/bt/stock-logic/backtest/tools/table/六5.json
+五 檔天 103 版本 206 超出 0 → /home/redwi/bt/stock-logic/backtest/tools/table/五.json
+七 檔天 33 版本 66 超出 0 → /home/redwi/bt/stock-logic/backtest/tools/table/七.json
+九 檔天 728 版本 1693 超出 0 → /home/redwi/bt/stock-logic/backtest/tools/table/九.json
+十 檔天 1108 版本 9606 超出 0 → /home/redwi/bt/stock-logic/backtest/tools/table/十.json
+七2 檔天 139 版本 278 超出 0 → /home/redwi/bt/stock-logic/backtest/tools/table/七2.json
+七3 檔天 141 版本 282 超出 0 → /home/redwi/bt/stock-logic/backtest/tools/table/七3.json
+六4 檔天 8 版本 16 超出 0 → /home/redwi/bt/stock-logic/backtest/tools/table/六4.json
+六6 檔天 144 版本 775 超出 0 → /home/redwi/bt/stock-logic/backtest/tools/table/六6.json
+六7 檔天 12 版本 12 超出 0 → /home/redwi/bt/stock-logic/backtest/tools/table/六7.json
+十2 檔天 102 版本 455 超出 0 → /home/redwi/bt/stock-logic/backtest/tools/table/十2.json
+(結束碼 0,7185 秒)
+
+$ python3 rewrite/mk_alloc_trades.py r A_br_r.json 2>&1 | tail -2
+r 248 筆 38 天 淨 +650,885 勝率 79.8% 金額勝率 89.6% 輸天 4 11/30 +12,555 六7 5 筆 []
+(結束碼 0,295 秒)
+
+$ IRON_MAXPOS=999 python3 rewrite/mk_alloc_trades.py v A_br_v.json 2>&1 | tail -2
+v 409 筆 41 天 淨 +1,436,138 勝率 76.8% 金額勝率 88.0% 輸天 6 11/30 -11,340 六7 6 筆 ['11-05 擋 1718 +257', '11-05 停進 10:45 全平 -', '12-04 停進 09:55 全平 -']
+(結束碼 0,388 秒)
+
