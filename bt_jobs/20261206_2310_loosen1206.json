@@ -1,0 +1,13 @@
+{
+ "name": "loosen1206",
+ "branch": "main",
+ "cwd": "backtest/tools",
+ "cmds": [
+  "git log --oneline -1",
+  "python3 loosen.py r \"MP=8\" \"MP=9\" \"MP=10\" \"EXP=300000\" \"EXP=400000\" \"EXP=500000\" \"CAP:一2=7\" \"CAP:一2=10\" \"CAP:十2=5\" \"CAP:十2=8\" \"MP=8,EXP=300000\" \"MP=9,CAP:一2=10,CAP:十2=5\" 2>&1 | grep -v ^⚠ | tail -20"
+ ],
+ "outputs": [
+  "out/loosen/*.json"
+ ],
+ "timeout_min": 120
+}
