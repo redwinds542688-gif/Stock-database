@@ -249,6 +249,8 @@ class Trader:
         self.y3_free_mv = self.man_move > 0
         self.force_block_pct = float(cfg.get("TRADE_FORCE_BLOCK_PCT", "5"))   # 2026-11-11 15:36 同上:強制進場也照 ±5%(多空都擋,原本只擋不利方向 6.5%)   # 2026-11-03 強制進場:跌超過這麼多 % 不給做多、漲超過不給做空(0 = 不擋)   # 2026-11-03 手動單進場時離 ±6.5% 不到這麼多(%)= 已經接近 → 不套 ±6.5%   # 2026-11-03 元三進場卡等分批成交併完再發(秒)
         self.over_wait = {}
+        self.ov1_on = str(cfg.get("TRADE_OV1", "1")) != "0"   # 2026-12-07 超額單(測試舊情境可關)
+        self.ov_hold = {}   # 2026-12-07 超額單讓位:{code: {it, at}} 等 OV1_YIELD_S 秒再進
         self.fill_wait = float(cfg.get("TRADE_FILL_WAIT", "8"))    # 自動進場(限價 IOC)送單後等成交回報幾秒
         # 2026-10-29 稽核 #5:IOC 等 fill_wait 秒沒回報 → 不馬上拿掉部位,改「等確認」再等 TRADE_CONFIRM_WAIT 秒(晚到的 T 成交照樣接成持倉)
         self.confirm_wait = float(cfg.get("TRADE_CONFIRM_WAIT", "60"))
@@ -413,6 +415,33 @@ class Trader:
 
     def auto_count(self):
         return sum(1 for p in self.positions.values() if not p.get("forced"))
+
+    def ov_count(self):
+        """2026-12-07 超額單在線檔數:記 ov1 的,或中繼重開後接回的(非強制、一張 > 多空上限)"""
+        lim = self.cap_lim()
+        return sum(1 for p in self.positions.values() if p.get("ov1") or (not p.get("forced") and lim > 0 and (p.get("entry") or p.get("px_sig") or 0) * 1000 > lim + 1e-6))
+
+    def ov1_why(self, code, px=0.0):
+        """2026-12-07 超額單能不能直接進(回 '' = 可以):判別式持倉 < OV1_K 檔、沒有其他超額(在線 / 等讓位)、一張 ≤ OV1_CAP"""
+        if OV1_CAP <= 0 or not getattr(self, "ov1_on", True): return "超額單關閉"
+        if code in self.positions: return "這檔已經有部位"
+        n = self.auto_count()
+        if n >= OV1_K: return f"判別式持倉 {n} 檔,不足 {OV1_K} 檔才進超額"
+        if self.ov_count() + sum(1 for c in self.ov_hold if c != code) >= OV1_N: return f"已經有超額在線(同時最多 {OV1_N} 檔)"
+        if px and px * 1000 > OV1_CAP + 1e-6: return f"一張 {px * 1000:,.0f} 超過 {OV1_CAP:,.0f}"
+        return ""
+
+    def ov_go(self):
+        """2026-12-07 超額單讓位:收到後等 OV1_YIELD_S 秒(這段時間的一般訊號先進),條件還在才進 1 張"""
+        for code, h in list(self.ov_hold.items()):
+            if self.now().timestamp() - h["at"] < OV1_YIELD_S: continue
+            self.ov_hold.pop(code, None); it = h["it"]
+            why = self.ov1_why(code)
+            if why:
+                self.log(f"[交易] 不進場 {it.get('title', '')}:超額讓位後 {why}")
+                self.skipped.add(self.sig_key(code, judge_of(it.get("body", "")), it.get("body", ""))); continue
+            it2 = dict(it); it2["body"] = re.sub(r"·\s*超額\s*·", "·", it.get("body", "")); it2["_ovgo"] = True
+            self.on_signal(it2)
 
     def hm(self):
         return self.now().strftime("%H:%M")
@@ -2253,6 +2282,7 @@ class Trader:
             for it in (signals or []):
                 self.on_signal(it)
             self.over_check()
+            self.ov_go()
             self.late_check()
             try: self.data_watch()   # 2026-11-26 缺資料改擋:持倉保護缺資料 > 2 分鐘 → 高優先手機通知(只通知不平倉);手動預掛等不到昨收 → 取消
             except Exception as e_: self.log(f"[交易] !! 缺資料檢查出錯 {e_!r}")
@@ -2728,12 +2758,13 @@ class Trader:
         title, body, kind = it.get("title", ""), it.get("body", ""), it.get("kind", "")
         code = code_of(title) if kind in ("long", "short") else None
         before = self.positions.get(code) if code else None
-        seen0 = (it.get("_k") or (it.get("t", "") + title)) in self.seen
+        seen0 = (it.get("_k") or (it.get("t", "") + title)) in self.seen and not it.get("_ovgo")   # 2026-12-07 超額讓位後再進:同一則通知再走一次
+        self._ov_held_now = False
         cap = []; lg = self.log; t_seen = time.time()
         if code and self.primed and not seen0: self.log = lambda m, *a, _lg=lg: (cap.append(str(m)), _lg(m, *a))[1]   # 2026-11-13 記下不進場原因(給通知標「未進場」)
         try: self._on_signal(it)
         finally: self.log = lg
-        if code and self.primed and not seen0:
+        if code and self.primed and not seen0 and not self._ov_held_now:   # 超額單讓位中:等真的進 / 不進再記
             after = self.positions.get(code)
             sk = self.sig_key(code, judge_of(body), body)
             if after is not None and after is not before:
@@ -2770,7 +2801,7 @@ class Trader:
         if not self.primed:                                       # 2026-10-29 稽核 #1:還沒成功讀過一次通知 → 什麼都不做(也不標看過)
             return
         k = it.get("_k") or (it.get("t", "") + it.get("title", ""))
-        if k in self.seen:
+        if k in self.seen and not it.get("_ovgo"):
             return
         self.seen.add(k)
         title, body, kind = it.get("title", ""), it.get("body", ""), it.get("kind", "")
@@ -2785,6 +2816,9 @@ class Trader:
             w = self.over_wait.get(code)
             if w and (judge is None or judge == w["judge"] or (w["judge"] in ("強三", "元三") and judge == "判三")):
                 self.over_wait.pop(code, None); self.log(f"[交易] {code} 超額等補進場取消:{w['judge']} 已發平倉通知")
+            h = self.ov_hold.get(code)
+            if h and (judge is None or judge == judge_of(h["it"].get("body", ""))):
+                self.ov_hold.pop(code, None); self.log(f"[交易] {code} 超額單讓位中取消:已發平倉通知")
             w = self.late_wait.get(code)
             if w and (judge is None or judge == w["judge"]):
                 self.late_wait.pop(code, None); self.log(f"[交易] {code} 太晚了等補進場取消:{w['judge']} 已發平倉通知")
@@ -2820,6 +2854,12 @@ class Trader:
             _gh = judge == "判十" and "開高走低" in body   # 2026-12-05 十2 鐵律 ③ 例外 09:01~09:29
             if (_gh and ((bar and not (GH_FROM <= bar <= GH_TO_SIG)) or not (GH_FROM <= self.hm() <= GH_TO_RECV))) or (not _gh and ((bar and not (self.j_from <= bar <= IRON_TO)) or not (self.j_from <= self.hm() <= self.j_to))):
                 self.log(f"[交易] 不進場 {title}:超額訊號不在進場時段(訊號 {bar or '?'}、現在 {self.hm()};鐵律 ③ {self.j_from}~{IRON_TO}),不記著補"); return
+        if re.search(r"·\s*超額\s*·", body):                   # 2026-12-07 🔓→🔒 使用者「解鎖 改 用同時1檔的版本 … 超額要讓位」:持倉不足 4 檔、沒有其他超額 → 先讓一般訊號 OV1_YIELD_S 秒再進 1 張
+            mp0 = RE_PX_END.search(title); ow = self.ov1_why(code, num(mp0.group(1)) if mp0 else 0)
+            if not ow and code not in self.ov_hold:
+                self.ov_hold[code] = {"it": dict(it), "at": self.now().timestamp()}; self._ov_held_now = True
+                self.log(f"[交易] {code} 超額單:判別式持倉 {self.auto_count()} 檔(< {OV1_K})、沒有其他超額 → 先讓一般訊號 {OV1_YIELD_S} 秒,再進 1 張(一張 ≤ {OV1_CAP:,.0f})"); return
+            if ow != "超額單關閉": self.log(f"[交易] {code} 超額單不能直接進:{ow or '已在讓位等'}")
         if re.search(r"·\s*超額\s*·", body):                   # 2026-10-30 使用者「超過限額的股票 … 只是註記“超額”不交易」:只通知,要做請用手機強制進場
             self.log(f"[交易] 不進場 {title}:超額(一張就超過多空上限),只通知;要做請用強制進場")
             tpsl = RE_TPSL.search(body); mp = RE_PX_END.search(title)
@@ -2876,7 +2916,7 @@ class Trader:
         if self.ent_pct > 0 and not ref_e > 0:   # 2026-11-11 16:28 鐵律檢查(使用者「檢查 鐵律」→「改」):沒有昨收就沒辦法確認 ±5%(也沒有 6.5% 保護)→ 不進
             self.ref_ask(code)   # 2026-11-26 缺資料改擋:順便請中繼背景查證交所昨收(下一個訊號就有)
             self.log(f"[交易] 不進場 {title}:缺資料:昨收(還沒有 {code} 的昨收,沒辦法確認鐵律 ±{self.ent_pct:g}%)"); return
-        lim = self.cap_lim()   # 2026-11-11 21:34 使用者「一定要在主導機的多空限額裡面才能交易」:一張超過主導機多空上限 = 超額,不進(原本只看通知有沒有標「超額」)
+        lim = OV1_CAP if it.get("_ovgo") else self.cap_lim()   # 2026-12-07 超額單:一張上限 40 萬   # 2026-11-11 21:34 使用者「一定要在主導機的多空限額裡面才能交易」:一張超過主導機多空上限 = 超額,不進(原本只看通知有沒有標「超額」)
         pck = last if it.get("_over") else max(last, px_sig)   # 超額補進場:本來就是現價回到上限內才補,看現價
         if lim > 0 and pck * 1000 > lim + 1e-6:
             self.log(f"[交易] 不進場 {title}:一張 {pck * 1000:,.0f} 超過多空上限 {lim:,.0f}(超額,鐵律 ⑤)"); return
@@ -2893,7 +2933,8 @@ class Trader:
         if lim > 0 and price * 1000 > lim + 1e-6:   # 2026-11-11 23:06 使用者「全改」(第三輪) 6:一張上限也看委託價(現價讓 2 檔)
             self.log(f"[交易] 不進場 {title}:委託價 {price} 一張 {price * 1000:,.0f} 超過多空上限 {lim:,.0f}(超額,鐵律 ⑤)"); return
         lots = self.lots_for(max(px_sig, price))   # 2026-11-11 22:44 使用者「全改」 10:張數分級照訊號價和委託價較高的算(金額不超過 16 萬 / 25 萬)   # 2026-11-11 14:49 張數分級   # 原 max(1, int(self.cap // (px_sig * 1000)))   # 2026-10-30 張數照多空上限(訊號價算,和通知上的張數一樣)
-        if it.get("_over") and self.cap > 0: lots = self.lots_for(max(last, price))   # 超額補進場:照現價(和委託價較高的)算張數
+        if it.get("_over") and self.cap > 0: lots = self.lots_for(max(last, price))
+        if it.get("_ovgo"): lots = 1   # 2026-12-07 超額單固定 1 張   # 超額補進場:照現價(和委託價較高的)算張數
         if self.max_amount > 0:                                 # 2026-10-27 一天成交總金額上限(買 + 賣都算):剩的額度夠幾張就掛幾張
             hold = self.hold_reserve(); lu = self.lu_of(code, price); pend = self.pend_reserve()
             room = self.max_amount - self.amount_today - hold - pend   # 2026-11-02 照元大:持倉的部位先用漲停價扣贖回額度;2026-11-08 手動預掛還掛著的也先扣
@@ -2903,6 +2944,7 @@ class Trader:
             if fit < lots:
                 self.log(f"[交易] 額度只夠 {fit} 張(今天成交金額 {self.amount_today:,.0f} / 上限 {self.max_amount:,.0f}),{lots} 張改掛 {fit} 張"); lots = fit
         p = self.new_pos(code, d, judge, title, tp=tp_sig, sl=sl_sig)
+        if it.get("_ovgo"): p["ov1"] = True   # 2026-12-07 超額單(在線時同時上限扣 1;停利停損照原判別式)
         if it.get("_over"):   # 2026-11-11 16:49 使用者「超額補進場 手動進場或加碼 強制進場 都受判三管轄」:超額補進場改由判三管(停利 / 停損照判三 %,成交後從實際均價算;記「強三」)
             p.update({"judge0": judge, "judge": FORCED, "tp_pct": self.y3_tp, "sl_pct": self.y3_sl, "over3": True})
         p["t_sig"] = (RE_BAR.match(body or "") and RE_BAR.match(body or "").group(1).zfill(5)) or it.get("t") or ""   # 2026-11-13 訊號時間(平倉卡部位鍵,和引擎同一把)
@@ -3389,8 +3431,9 @@ class Trader:
             return "今天強平過這檔,判一 / 二 / 三不再自動進場"
         if code in getattr(self, "brk_block", {}):
             return f"元大今天拒絕過這檔({self.brk_block[code]})"
-        if self.max_pos > 0 and self.auto_count() >= self.max_pos:
-            return f"已經有 {self.auto_count()} 檔部位(上限 {self.max_pos})"
+        _mp = self.max_pos - (OV1_DEDUCT if self.max_pos > 0 and self.ov_count() else 0)   # 2026-12-07 超額在線:同時上限扣 1(7 → 6)
+        if self.max_pos > 0 and self.auto_count() >= _mp:
+            return f"已經有 {self.auto_count()} 檔部位(上限 {_mp}" + (",超額在線扣 1" if _mp != self.max_pos else "") + ")"
         if getattr(self, "killed", False):
             return f"今天已虧到 {self.kill_loss:,.0f} 全部平倉過,不再自動進場"
         _tot = self.pnl + self.unreal_pnl()   # 2026-11-17 15:20 使用者「浮虧也是虧」:停止新進場看 已平倉 + 持倉帳面
@@ -3893,6 +3936,7 @@ def _replace_retry(src, dst, tries=8):
 
 AMT_YES = ("額度", "金額", "上限", "限額", "超過", "不足")
 IRON_MAX_POS = 7; IRON_MAX_POS_LO, IRON_MAX_POS_HI = 4, 30   # 2026-12-06 🔓→🔒 使用者「7檔 解鎖 改」(主導$ 只做前 14 個後:6 檔 +650,018 報酬風險比 44.8 → 7 檔 +743,665 / 46.6、輸天 4→3):預設 6 → 7   # 2026-12-04 使用者「監控檔數…原位置 改成 進場檔數 目前是7」「這就是同時進場上限 區間是4-30 中繼必須也要讀取這個設定」:⑩ 預設 7,主導機 App「進場檔數」滾輪(雲端 set.pos,4~30)由中繼 cap_sync 套用   # 舊:鐵律 ⑩:判別式自動進場同時最多 6 檔(只收緊不放寬)   # 2026-12-03 21:39 🔓→🔒 使用者「4檔改六檔 解鎖改」(原 4;39 天主導$ 4 檔 +386,673 / 6 檔 +527,226)   # 2026-12-04 14:31 🔓→🔒 使用者「解鎖 改」(6 檔、200 元;報酬風險比 / 資金使用率最好):預設 7 → 6(主導機「進場檔數」滾輪有設照滾輪)
+OV1_CAP, OV1_K, OV1_N, OV1_DEDUCT, OV1_YIELD_S = 400000.0, 4, 1, 1, 15   # 2026-12-07 00:1x 🔓→🔒 使用者「解鎖 改 用同時1檔的版本 但是如果超額跟一般訊號同時出現 超額要讓位」:超額單(一張 > 多空上限)判別式持倉不足 4 檔、手上沒有其他超額 → 進 1 張(一張 ≤ 40 萬);超額在線時同時上限 7 → 6;先讓一般訊號 15 秒再進(雲端簡測 38 天 7 檔:+744,532 → +790,005、報酬風險比 46.7 → 49.5、最高同時本金 118.1 萬 → 116.6 萬)
 AMT_NO = ("券", "庫存", "資格", "暫停", "停止", "處置", "全額", "注意股", "漲停", "跌停", "價格", "未開放", "權限")
 def stop_path(cfg):
     """2026-10-31 緊急停止檔:這個檔案存在 = 不再自動進場(已有部位照常平倉、手機強制進場照常)。

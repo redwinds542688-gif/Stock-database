@@ -29,7 +29,7 @@ Trader.IRON_LOTS = False   # 舊案例用固定張數(TRADE_QTY);鐵律 ⑤ 的�
 
 def mk(gw=GW, prime=True, **kw):
     NMK[0] += 1   # 2026-10-29 每個測試自己的狀態檔(今天進場過的訊號會存檔,不要互相影響)
-    cfg = {"TRADE_SKIP_RS": "七2", "TRADE_LOT_TIER": "0", "TRADE_BROKER_STOP": "0", "TRADE_CAP": "0", "TRADE_ENABLE": "1", "TRADE_AUTO": "1", "TRADE_STOP_FILE": str(stop), "TRADE_STATE_FILE": str(tmp / f"st{NMK[0]}.json"), "TRADE_REALENT_FILE": str(tmp / f"re{NMK[0]}.json"), "TRADE_Y3_POST_DELAY": "0", "TRADE_Y3_TP_PCT": "2.5"}; cfg.update(kw)
+    cfg = {"TRADE_SKIP_RS": "七2", "TRADE_OV1": "0", "TRADE_LOT_TIER": "0", "TRADE_BROKER_STOP": "0", "TRADE_CAP": "0", "TRADE_ENABLE": "1", "TRADE_AUTO": "1", "TRADE_STOP_FILE": str(stop), "TRADE_STATE_FILE": str(tmp / f"st{NMK[0]}.json"), "TRADE_REALENT_FILE": str(tmp / f"re{NMK[0]}.json"), "TRADE_Y3_POST_DELAY": "0", "TRADE_Y3_TP_PCT": "2.5"}; cfg.update(kw)
     g = gw(); t = Trader(cfg, g, logs.append, lambda: NOW[0]); g.t = t; t.posts = []; t.alerts = []
     t.post = lambda a, b, k, t_=None, **kw: (t.posts.append((a, b, k)), t.__dict__.setdefault("pkeys", []).append(kw.get("pos"))); t.akinds = []; t.alert = lambda a, b="", k="pc": (t.alerts.append(a), t.akinds.append(k))
     t.tx_last = lambda kind: ("10:00", NOW[0].timestamp() + 999)   # 2026-11-26 情境回放:持倉台指期 / 加權新鮮度 → 測試預設新鮮(要測斷線的自己設)
@@ -1600,7 +1600,7 @@ print("停利 / 停損取到升降單位 OK")
 # ── 2026-11-22 使用者「全部做」(U3 / U5)──
 def _u_mk(**kw):
     NMK[0] += 1
-    cfg = {"TRADE_SKIP_RS": "七2", "TRADE_LOT_TIER": "0", "TRADE_BROKER_STOP": "0", "TRADE_CAP": "0", "TRADE_ENABLE": "1", "TRADE_AUTO": "1", "TRADE_STOP_FILE": str(tmp / "STOP_u"),
+    cfg = {"TRADE_SKIP_RS": "七2", "TRADE_OV1": "0", "TRADE_LOT_TIER": "0", "TRADE_BROKER_STOP": "0", "TRADE_CAP": "0", "TRADE_ENABLE": "1", "TRADE_AUTO": "1", "TRADE_STOP_FILE": str(tmp / "STOP_u"),
            "TRADE_STATE_FILE": str(tmp / f"u_st{NMK[0]}.json"), "TRADE_Y3_POST_DELAY": "0"}; cfg.update(kw)
     g = GW(); t_ = Trader(cfg, g, logs.append, lambda: NOW[0]); g.t = t_; t_.post = lambda *a, **k: None; t_.alerts = []; t_.alert = lambda a, b="", k="pc": t_.alerts.append(a)
     t_.br_now = lambda: 0.5   # 2026-11-26 缺資料改擋:判二沒寬度不進 → 預設寬度 50%
@@ -2128,3 +2128,55 @@ for _j, _b in (("判一", "10:00 空 · 停利 48 停損 51 · 1張 · 急彈空
     _tx.step([sig(f"k14{_j}", "short" if " 空" in _b else "long", "中鋼 2002 做多進場 50.00", _b)])
     ok(logs[_n:] and not any("主導$ 不做" in x for x in logs[_n:]), (_j, logs[_n:]))
 print("主導$ 只做前 14 個 OK")
+
+# 2026-12-07 使用者「解鎖 改 用同時1檔的版本 但是如果超額跟一般訊號同時出現 超額要讓位」:
+#   超額單(一張 > 多空上限 20 萬、≤ 40 萬)判別式持倉 < 4 檔、沒有其他超額 → 先讓 15 秒再進 1 張;超額在線同時上限 7 → 6
+import datetime as _dt7
+def _ov_mk():
+    at(10, 0); t, g = mk(TRADE_CAP="200000", TRADE_OV1="1"); PX = {}
+    t.ref_of = lambda c: PX.get(c, 0); return t, g, PX
+def _ov_in(t, g, PX, code, px, kind="long", body_ex="", k=None):
+    PX[code] = px; t.on_tick(code, px)
+    tp, sl = (px * 1.03, px * 0.98) if kind == "long" else (px * 0.97, px * 1.02)
+    t.step([sig(k or f"ov{code}{len(PX)}", kind, f"股{code} {code} 做{'多' if kind == 'long' else '空'}進場 {px:.2f}", f"10:00 {'多' if kind == 'long' else '空'} · 停利 {tp:.2f} 停損 {sl:.2f} · 1張{body_ex} · 判二")])
+def _fill(t, code):
+    p = t.positions[code]; t.on_report(51, "A0001", 0, p["order"]["want"], p["entry"] or t.last_px[code], basket=p["order"]["tag"])
+def _sec(t, s): NOW[0] = NOW[0] + _dt7.timedelta(seconds=s); t.step([])
+# A) 沒部位:超額 300 元 → 先讓位,15 秒後進 1 張、記 ov1
+oa, ga, pa = _ov_mk(); _ov_in(oa, ga, pa, "3008", 300.0, body_ex=" · 超額")
+ok("3008" not in oa.positions and "3008" in oa.ov_hold, "讓位中先不進", oa.ov_hold)
+_sec(oa, 10); ok("3008" not in oa.positions, "10 秒還在讓位")
+_sec(oa, 6); ok("3008" in oa.positions and oa.positions["3008"].get("ov1") and oa.positions["3008"]["order"]["want"] == 1000, "15 秒後進 1 張", oa.positions.get("3008"))
+_fill(oa, "3008"); ok(oa.ov_count() == 1)
+# A2) 超額在線 → 同時上限 6:再進 5 檔一般單後第 6 檔一般單被擋(上限 6)
+for i, c in enumerate(("1101", "1102", "1103", "1104", "1105")):
+    _ov_in(oa, ga, pa, c, 50.0); _fill(oa, c)
+ok(oa.auto_count() == 6, oa.auto_count()); _n = len(logs)
+_ov_in(oa, ga, pa, "1106", 50.0); ok("1106" not in oa.positions and any("上限 6" in x for x in logs[_n:]), logs[_n:])
+# A3) 已經有超額在線 → 第二檔超額不直接進(照舊記著等補)
+ob, gb, pb = _ov_mk(); _ov_in(ob, gb, pb, "3008", 300.0, body_ex=" · 超額"); _sec(ob, 16); _fill(ob, "3008"); _n = len(logs)
+_ov_in(ob, gb, pb, "3034", 350.0, body_ex=" · 超額"); ok("3034" not in ob.ov_hold and any("同時最多 1 檔" in x for x in logs[_n:]), logs[_n:])
+_sec(ob, 16); ok("3034" not in ob.positions)
+# B) 讓位:手上 3 檔,超額和一般訊號同一批 → 一般先進(變 4 檔),超額 15 秒後不足 4 檔不成立 → 不進
+oc, gc, pc_ = _ov_mk()
+for c in ("1101", "1102", "1103"): _ov_in(oc, gc, pc_, c, 50.0); _fill(oc, c)
+pc_["3008"] = 300.0; pc_["1201"] = 50.0; oc.on_tick("3008", 300.0); oc.on_tick("1201", 50.0)
+oc.step([sig("b-ov", "long", "股3008 3008 做多進場 300.00", "10:00 多 · 停利 309.00 停損 294.00 · 1張 · 超額 · 判二"),
+         sig("b-n", "long", "股1201 1201 做多進場 50.00", "10:00 多 · 停利 51.50 停損 49.00 · 1張 · 判二")])
+ok("1201" in oc.positions and "3008" not in oc.positions, "一般先進")
+_sec(oc, 16); ok("3008" not in oc.positions and "3008|判二|10:00" in oc.skipped, "超額讓位後名額不足不進", oc.skipped)
+# B2) 讓位中一般訊號晚幾秒才到 → 一樣先進
+od, gd, pd_ = _ov_mk()
+for c in ("1101", "1102", "1103"): _ov_in(od, gd, pd_, c, 50.0); _fill(od, c)
+_ov_in(od, gd, pd_, "3008", 300.0, body_ex=" · 超額"); NOW[0] = NOW[0] + _dt7.timedelta(seconds=5)
+_ov_in(od, gd, pd_, "1201", 50.0); _sec(od, 11); ok("1201" in od.positions and "3008" not in od.positions)
+# C) 持倉 4 檔 → 超額不直接進;一張 > 40 萬 → 不直接進
+oe, ge, pe = _ov_mk()
+for c in ("1101", "1102", "1103", "1104"): _ov_in(oe, ge, pe, c, 50.0); _fill(oe, c)
+_ov_in(oe, ge, pe, "3008", 300.0, body_ex=" · 超額"); ok("3008" not in oe.ov_hold)
+of_, gf_, pf_ = _ov_mk(); _ov_in(of_, gf_, pf_, "5274", 450.0, body_ex=" · 超額"); ok("5274" not in of_.ov_hold); _sec(of_, 16); ok("5274" not in of_.positions)
+# D) 讓位中原判別式發平倉通知 → 取消
+og, gg, pg = _ov_mk(); _ov_in(og, gg, pg, "3008", 300.0, body_ex=" · 超額")
+og.step([sig("d-x", "exit", "股3008 3008 出場:停損 294.00", "10:00 · 判二")]); ok("3008" not in og.ov_hold, og.ov_hold)
+at(10, 0)
+print("超額單 1 檔 + 讓位 OK")
