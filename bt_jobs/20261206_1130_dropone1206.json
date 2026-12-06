@@ -1,0 +1,13 @@
+{
+ "name": "dropone1206",
+ "branch": "main",
+ "cwd": "backtest/tools",
+ "cmds": [
+  "git log --oneline -1",
+  "python3 dropone.py r,v 4 2>&1 | grep -v ^⚠ | tail -50"
+ ],
+ "outputs": [
+  "out/drop/*現行.json"
+ ],
+ "timeout_min": 240
+}
