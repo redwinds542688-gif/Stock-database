@@ -1,0 +1,11 @@
+{
+ "name": "top14",
+ "cwd": "backtest/tools",
+ "cmds": [
+  "S=../studies/noloss_1206; DROP=八,三,一,四,九 python3 $S/drop.py r out/D_r_top14.json 2>&1 | tail -1 & DROP=三,三2,一,六6,六5,七2 IRON_MAXPOS=999 python3 $S/drop.py v out/D_v_top14.json 2>&1 | tail -1 & wait",
+  "S=../studies/noloss_1206; echo '== 主導$'; python3 $S/cmp.py 現在=out/D_r_base.json 平均前14=out/D_r_top14.json; python3 $S/winrate.py 平均前14=out/D_r_top14.json; echo; echo '== 虛擬'; python3 $S/cmp.py 現在=out/D_v_base.json 平均前14=out/D_v_top14.json; python3 $S/winrate.py 平均前14=out/D_v_top14.json"
+ ],
+ "outputs": ["out/D_r_top14.json", "out/D_v_top14.json"],
+ "timeout_min": 30,
+ "note": "使用者 12/06「把平均最好的14個拿出來放在一起試看看」:照平均每筆淨賺排前 14。主導$(19 個取 14,拿掉 八 三 一 四 九);虛擬(20 個取 14,拿掉 三 三2 一 六6 六5 七2)。只研究、不改規則"
+}
