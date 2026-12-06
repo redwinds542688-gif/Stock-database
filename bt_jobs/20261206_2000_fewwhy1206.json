@@ -1,0 +1,13 @@
+{
+ "name": "fewwhy1206",
+ "branch": "main",
+ "cwd": "backtest/tools",
+ "cmds": [
+  "git log --oneline -1",
+  "python3 dropwhy.py v 2>&1 | grep -v ^⚠ | tail -25",
+  "python3 dropwhy.py r 2>&1 | grep -v ^⚠ | tail -25",
+  "python3 blockwhy.py 一,六4,六7,七,六,三 2>&1 | grep -v ^⚠ | tail -200"
+ ],
+ "outputs": [],
+ "timeout_min": 150
+}
