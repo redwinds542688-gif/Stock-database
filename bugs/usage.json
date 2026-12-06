@@ -1,27 +1,27 @@
 {
  "2026-12-06": {
   "d": "2026-12-06",
-  "tot": 17799,
+  "tot": 17848,
   "top": [
    [
     "do|log=get",
-    5117
+    5133
    ],
    [
     "key|log=get",
-    4724
+    4731
    ],
    [
     "key|trade=pos",
-    1851
+    1852
    ],
    [
     "key|trade=fills",
-    1097
+    1102
    ],
    [
     "key|cap=get",
-    588
+    590
    ],
    [
     "do|engine=get",
@@ -33,7 +33,7 @@
    ],
    [
     "do|cap=get",
-    431
+    435
    ],
    [
     "do|trade=pos",
@@ -41,19 +41,19 @@
    ],
    [
     "do|extra=get",
-    305
+    306
    ],
    [
     "key|extra=get",
-    292
+    293
    ],
    [
     "do|review=get",
-    273
+    275
    ],
    [
     "do|trade=fills",
-    254
+    257
    ],
    [
     "pc|r2=get",
@@ -69,15 +69,15 @@
    ],
    [
     "do|yref",
-    122
+    123
    ],
    [
     "key|yref",
-    118
+    119
    ],
    [
     "key|review=get",
-    118
+    119
    ],
    [
     "key|usmkt=get",
@@ -113,7 +113,7 @@
    ],
    [
     "key|ixbars",
-    19
+    20
    ],
    [
     "do|gh:",
@@ -125,7 +125,7 @@
    ],
    [
     "do|ixbars",
-    13
+    14
    ],
    [
     "key|fbars",
@@ -136,16 +136,16 @@
     12
    ],
    [
+    "key|codes",
+    10
+   ],
+   [
     "do|fbars",
     10
    ],
    [
     "do|breadth",
     10
-   ],
-   [
-    "key|codes",
-    9
    ],
    [
     "pc|gh:bt_jobs/running.txt",
@@ -170,6 +170,10 @@
    [
     "key|acct=list",
     5
+   ],
+   [
+    "do|codes",
+    4
    ],
    [
     "key|gh:pool.json",
@@ -197,10 +201,6 @@
    ],
    [
     "key|codes=t00",
-    3
-   ],
-   [
-    "do|codes",
     3
    ],
    [
