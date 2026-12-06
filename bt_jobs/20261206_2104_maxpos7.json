@@ -3,7 +3,7 @@
   "cwd": "backtest/tools",
   "cmds": [
     "git log --oneline -1",
-    "python3 rewrite/mk_alloc_trades.py r A_mp6.json 2>&1 | tail -2",
+    "IRON_MAXPOS=6 python3 rewrite/mk_alloc_trades.py r A_mp6.json 2>&1 | tail -2",
     "IRON_MAXPOS=7 python3 rewrite/mk_alloc_trades.py r A_mp7.json 2>&1 | tail -2",
     "python3 ../studies/noloss_1206/cmp.py A_mp6.json A_mp7.json 2>&1 | tail -40"
   ],
