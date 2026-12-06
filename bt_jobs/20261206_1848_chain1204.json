@@ -1,0 +1,11 @@
+{
+  "name": "chain1204",
+  "cwd": "backtest/tools",
+  "cmds": [
+    "cd ~/bt/Stock-database && git log --oneline -1 && FAKE_SL=$HOME/bt/stock-logic python3 tools/wsl/fake_replay.py 2026-12-04 2>&1 | tail -60",
+    "cd ~/bt/Stock-database/tools/yuanta_bridge && for t in test_trader test_bridge test_engine; do timeout 900 python3 $t.py > /tmp/chain_$t.log 2>&1; echo \"$t 結束碼 $?\"; tail -3 /tmp/chain_$t.log; done"
+  ],
+  "outputs": [],
+  "timeout_min": 90,
+  "note": "使用者 12/06「檢測 訊息發布 進場 平倉 明細 運作正常嗎」:12/04 假盤全鏈路(引擎發通知 vs 總表)+ 中繼進場 / 平倉 / 明細情境測試在電腦上跑"
+}
