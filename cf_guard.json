@@ -1,5 +1,5 @@
 {
- "at": "2026-12-06 03:11",
+ "at": "2026-12-06 09:36",
  "month": "2026-12",
  "period": [
   "2026-12-01",
@@ -11,17 +11,17 @@
  "rule": "只記錄不動作(使用者 12/04「程式全部正常使用」;超過額度自動計費)。參考等級:推估 ≥90% 或已用 ≥60% → 1;已用 ≥85% → 2;≥97% → 3",
  "usage": {
   "worker": {
-   "used": 351325,
+   "used": 358081,
    "proj": 3478351,
    "quota": 10000000,
-   "used_pct": 3.5,
+   "used_pct": 3.6,
    "proj_pct": 34.8
   },
   "do": {
-   "used": 222840,
+   "used": 228659,
    "proj": 1800085,
    "quota": 1000000,
-   "used_pct": 22.3,
+   "used_pct": 22.9,
    "proj_pct": 180.0
   }
  },
@@ -30,174 +30,210 @@
  "action": "",
  "top": {
   "2026-12-06": {
-   "tot": 6245,
+   "tot": 18203,
    "top": [
     [
      "do|log=get",
-     1654
+     5229
     ],
     [
      "key|log=get",
-     1594
+     4820
     ],
     [
      "key|trade=pos",
-     642
+     1887
     ],
     [
      "key|trade=fills",
-     419
+     1127
     ],
     [
      "key|cap=get",
-     209
+     602
+    ],
+    [
+     "do|engine=get",
+     566
+    ],
+    [
+     "do|cap=get",
+     445
+    ],
+    [
+     "key|engine=get",
+     443
+    ],
+    [
+     "do|trade=pos",
+     369
+    ],
+    [
+     "do|extra=get",
+     313
+    ],
+    [
+     "key|extra=get",
+     300
+    ],
+    [
+     "do|review=get",
+     278
+    ],
+    [
+     "do|trade=fills",
+     271
     ],
     [
      "pc|r2=get",
      209
     ],
     [
-     "do|engine=get",
-     186
-    ],
-    [
-     "do|review=get",
-     170
-    ],
-    [
-     "key|engine=get",
-     143
-    ],
-    [
-     "key|extra=get",
-     105
-    ],
-    [
-     "do|extra=get",
-     103
-    ],
-    [
-     "do|cap=get",
-     94
-    ],
-    [
-     "do|trade=pos",
-     89
-    ],
-    [
-     "do|trade=fills",
-     67
-    ],
-    [
      "pc|gh:",
-     50
+     164
+    ],
+    [
+     "do|usmkt=get",
+     129
+    ],
+    [
+     "do|yref",
+     125
+    ],
+    [
+     "key|yref",
+     121
+    ],
+    [
+     "key|review=get",
+     121
+    ],
+    [
+     "key|usmkt=get",
+     120
+    ],
+    [
+     "do|log=days",
+     63
+    ],
+    [
+     "key|log=days",
+     62
+    ],
+    [
+     "do|gh:pool.json",
+     46
     ],
     [
      "pc|gh:backtest/tools",
      43
     ],
     [
-     "key|yref",
-     41
-    ],
-    [
-     "key|review=get",
-     41
-    ],
-    [
-     "key|usmkt=get",
-     41
-    ],
-    [
-     "do|usmkt=get",
-     41
-    ],
-    [
      "pc|gh:review/*",
      41
     ],
     [
-     "do|yref",
-     39
+     "key|keys=me",
+     37
     ],
     [
-     "key|log=days",
+     "key|gh:judge.js",
      22
     ],
     [
-     "do|log=days",
-     21
+     "key|ixbars",
+     20
     ],
     [
-     "key|ixbars",
+     "do|gh:",
      17
     ],
     [
+     "do|keys=me",
+     15
+    ],
+    [
      "do|ixbars",
-     13
-    ],
-    [
-     "key|keys=me",
-     11
-    ],
-    [
-     "key|fbars",
-     10
+     14
     ],
     [
      "do|breadth",
-     10
+     14
+    ],
+    [
+     "key|fbars",
+     13
     ],
     [
      "pc|gh:bt_jobs/done",
+     12
+    ],
+    [
+     "key|codes",
      10
     ],
     [
      "do|fbars",
-     9
+     10
     ],
     [
      "pc|gh:bt_jobs/running.txt",
-     7
-    ],
-    [
-     "key|gh:judge.js",
-     7
-    ],
-    [
-     "do|gh:",
-     5
-    ],
-    [
-     "pc|gh:android/app",
-     5
-    ],
-    [
-     "pc|gh:tools/yuanta_bridge",
-     5
+     8
     ],
     [
      "key|breadth",
+     8
+    ],
+    [
+     "pc|gh:android/app",
+     7
+    ],
+    [
+     "pc|gh:tools/yuanta_bridge",
+     6
+    ],
+    [
+     "pc|db=q",
+     6
+    ],
+    [
+     "key|acct=list",
      5
     ],
     [
-     "key|codes",
+     "key|gh:pool.json",
+     5
+    ],
+    [
+     "pc|gh:app/viewer.html",
      4
+    ],
+    [
+     "key|gh:app/app.html",
+     4
+    ],
+    [
+     "do|codes",
+     4
+    ],
+    [
+     "do|gh:judge.js",
+     3
     ],
     [
      "pc|yquote=register",
      3
     ],
     [
-     "pc|gh:app/viewer.html",
+     "pc|gh:app/app.html",
      3
     ],
     [
-     "key|gh:app/app.html",
+     "do|acct=list",
      3
     ],
     [
-     "key|acct=list",
+     "key|codes=t00",
      3
     ],
     [
@@ -205,11 +241,11 @@
      3
     ],
     [
-     "do|keys=me",
-     3
+     "key|quota=get",
+     2
     ],
     [
-     "do|gh:judge.js",
+     "do|quota=get",
      2
     ],
     [
@@ -221,15 +257,11 @@
      2
     ],
     [
-     "pc|gh:app/app.html",
+     "key|elig=get",
      2
     ],
     [
-     "do|acct=list",
-     2
-    ],
-    [
-     "key|codes=t00",
+     "do|elig=get",
      2
     ],
     [
@@ -239,38 +271,6 @@
     [
      "pc|gh:app/bt_fill_real.json",
      2
-    ],
-    [
-     "pc|gh:app/log_backfill.json",
-     2
-    ],
-    [
-     "pc|gh:app/log_backfill_real.json",
-     2
-    ],
-    [
-     "key|quota=get",
-     1
-    ],
-    [
-     "do|quota=get",
-     1
-    ],
-    [
-     "pc|gh:bt_jobs/20261206_0000_rebuild1205.json",
-     1
-    ],
-    [
-     "pc|gh:backtest/chk",
-     1
-    ],
-    [
-     "pc|gh:judge.js",
-     1
-    ],
-    [
-     "pc|gh:bt_jobs/20261206_0024_datafill.json",
-     1
     ]
    ]
   },
@@ -521,7 +521,7 @@
   }
  },
  "github": {
-  "repo_mb": 244.5,
+  "repo_mb": 244.6,
   "private": false,
   "warn": ""
  }
