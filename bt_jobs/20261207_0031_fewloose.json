@@ -4,7 +4,7 @@
  "cwd": "backtest/tools",
  "cmds": [
   "git log --oneline -1",
-  "WATCH=六4,六7,五,七,六5,三2,六 python3 loosen.py r \"NO8:五\" \"NO8:六5\" \"NO8:六\" \"NO8:五+六5+六\" \"CAP:五=10\" \"NO8:五,CAP:五=10\" \"NO8:五+六5+六,CAP:五=10\" 2>&1 | grep -v ^⚠ | tail -20"
+  "WATCH=一2,十,七3,六3,六6,五,二,十2,六5,三2,六,七,六4,六7 python3 loosen.py r \"NO8:五\" \"NO8:六5\" \"NO8:六\" \"NO8:六3\" \"NO8:五+六5+六+六3\" \"CAP:五=10\" \"CAP:六3=8\" \"CAP:一2=8,CAP:六3=8,CAP:五=10\" \"NO8:五+六5+六+六3,CAP:六3=8,CAP:五=10\" 2>&1 | grep -v ^⚠ | tail -30"
  ],
  "outputs": [],
  "timeout_min": 90
