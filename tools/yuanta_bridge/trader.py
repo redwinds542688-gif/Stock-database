@@ -344,7 +344,6 @@ class Trader:
         self.man_cards = {}  # 2026-11-06 14:26 手動預掛(新進場 / 加碼)發過卡的書號 → {lots, px, d, end}
         self.man_meta = {}  # 2026-11-06 手動預掛的書號 → {bs, typ}(強平時取消用)
         self.ph_cancel = {}  # 2026-11-07 23:34 強平時程式取消掉的手動委託書號 → 時間;取消前一兩秒它還是成交了 → 多出來的部位程式馬上再強平
-        self.noshort = dict(self.load_state().get("noshort") or {})   # 2026-11-06 今天元大回 21352(無券)的股票 → 原因;之後的空單訊號不再送
         self.alert = lambda title, body="", kind="pc": None      # bridge 會換成「發提醒到手機」(kind:pc = 一般、lv1~lv5 = 虧損分級)
         self.post = lambda title, body, kind, t=None: None    # bridge 會換成「寫一則交易訊息到手機的訊息欄」(強三進出場、強平)
         self.ref_of = lambda code: None                # bridge 會換成「這檔的昨收」(±6.5% 用)
@@ -365,6 +364,9 @@ class Trader:
             log(f"[交易] 檢查停止檔失敗 {e!r}")
         sf = cfg.get("TRADE_STATE_FILE", "")
         self.state_file = Path(sf) if sf else None                 # 強三的停利 / 停損 % 和今天強平過的股票(程式重開接回用)
+        self.noshort = dict(self.load_state().get("noshort") or {})   # 2026-11-06 今天元大回 21352(無券)的股票 → 原因;之後的空單訊號不再送   # 2026-12-07 修:原本在 state_file 設定前讀 → 一定是空的,中繼重開後無券的股票又會送空單;移到 state_file 之後
+        try: self.late_exits = {c: v for c, v in (self.load_state().get("late_exits") or {}).items() if isinstance(v, dict) and v.get("title")}   # 2026-12-07 重開接回晚到的平倉通知(部位接回後 step 照樣再算)
+        except Exception: self.late_exits = {}
         self.lock = threading.RLock()
         self.reset_day()
 
@@ -467,6 +469,7 @@ class Trader:
                 js["forced"].setdefault(c, v)                       # 已平倉的也留著(同一天程式重開接回時還找得到)
             js["entered"] = sorted(set(old.get("entered") or []) | self.entered_keys)   # 2026-10-29 稽核 #3
             js["killed"] = bool(getattr(self, "killed", False) or old.get("killed"))
+            js["late_exits"] = {c: v for c, v in (getattr(self, "late_exits", None) or {}).items() if c in self.positions}   # 2026-12-07 晚到、再算不成立先不平的平倉通知(重開接回照樣每輪再算)
             js["win_hit"] = sorted({float(x) for x in (old.get("win_hit") or [])} | getattr(self, "win_hit", set()))      # 2026-10-31 賺錢慶祝
             js["loss_hit"] = sorted({float(x) for x in (old.get("loss_hit") or [])} | getattr(self, "loss_hit", set()))   # 2026-10-31 虧損級距通知
             js["closed_ok"] = sorted(set(old.get("closed_ok") or []) | getattr(self, "closed_ok", set()))   # 2026-11-03 程式自己平掉的部位(手機照常顯示平倉卡)
@@ -2232,6 +2235,7 @@ class Trader:
                 if not q_ or q_["state"] != HOLDING or hm >= self.force_exit: self.late_exits.pop(c_, None); continue
                 x_ = self.last_px.get(c_)
                 ok_, m_ = self.live_recheck(q_, L_["title"], L_["x"], L_.get("rk"), L_.get("t"))
+                self.rc_note(q_, L_["title"], L_.get("t"), ok_, m_)
                 if x_ and ok_:
                     self.late_exits.pop(c_, None); self.log(f"[交易] {c_} 晚到的平倉通知:現在再算成立({m_})→ 平倉")
                     self.exit_pos(q_, "手機平倉通知:" + L_["title"], x_)
@@ -2790,8 +2794,19 @@ class Trader:
         if m0 is None or m1 - m0 <= 2: return None
         x = float(mx.group(1)) if mx else 0.0; rk = rs_key(judge, body)
         ok_, m_ = self.live_recheck(p, title, x, rk, mb.group(1).zfill(5))
+        self.rc_note(p, title, mb.group(1).zfill(5), ok_, m_)
         if ok_: return None
         return x, f"出場 {mb.group(1)}、晚 {m1 - m0} 分,現在再算不成立:{m_}", rk, mb.group(1).zfill(5)
+
+    def rc_note(self, p, title, xt, ok_, m_):
+        """平倉再檢查的結果記到 engine_data/recheck_<日期>.jsonl(中繼雲端備份 rechecks);同一檔同一結果只記一次"""
+        k = (ok_, str(m_)[:40])
+        if p.get("_rc_nt") == k: return
+        p["_rc_nt"] = k
+        try:
+            import recheck as rc
+            rc.note(self.flag_file().parent, self.now().strftime("%Y-%m-%d"), {"src": "中繼", "code": p["code"], "judge": p.get("judge"), "dir": p["dir"], "entry": p.get("entry"), "title": title, "xt": xt, "now": self.hm(), "ok": ok_, "msg": m_, "px": self.last_px.get(p["code"])})
+        except Exception: pass
 
     def rc_env(self, rk):
         try: return (((json.loads(self.flag_file().read_text(encoding="utf-8")) or {}).get("rc") or {}).get(rk)) or {}
@@ -2941,7 +2956,7 @@ class Trader:
                 if p["state"] == HOLDING:
                     _lw = self.late_exit_why(p, title, body, judge)
                     if _lw:   # 2026-12-07 🔓→🔒 使用者「所有的平倉 … 觸發到執行 都要再檢查條件是否全部成立」「都要改」:晚到的平倉通知,現價已經比通知的出場價對部位有利 → 先不平,每輪再看
-                        self.__dict__.setdefault("late_exits", {})[code] = {"title": title, "x": _lw[0], "judge": judge, "rk": _lw[2], "t": _lw[3]}
+                        self.__dict__.setdefault("late_exits", {})[code] = {"title": title, "x": _lw[0], "judge": judge, "rk": _lw[2], "t": _lw[3]}; self.save_state()
                         self.log(f"[交易] {code} 平倉通知晚到({_lw[1]})→ 先不平,每輪再算、成立再平;停利 / 停損 / ±6.5% / 13:20 照管:{title}")
                         return
                     self.exit_pos(p, "手機平倉通知:" + title, self.last_px.get(code, p["entry"]))

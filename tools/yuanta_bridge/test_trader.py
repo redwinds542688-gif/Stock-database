@@ -2223,3 +2223,17 @@ at(11, 27); fo, go = mk(); fo.on_tick("6269", 86.2); fo.step([sig("11:00:6269|�
 fo.on_tick("6269", 86.0); fo.step([sig("fo-x", "exit", "台郡 6269 出場:超6.5%", "11:05 做空 11:00 進 86.20 → 現價 86.60 · 1張 · 判二")]); ok(qo["state"] == EXITING, "6.5% 晚到照平")
 at(10, 0)
 print("晚到的平倉通知再檢查 OK")
+# 2026-12-07 晚到平倉通知存檔:重開接回照樣每輪再算;再檢查結果寫 recheck_<日期>.jsonl
+import tempfile as _tf2, os as _os2
+at(11, 27); _sd = _tf2.mkdtemp(); _sf = _os2.path.join(_sd, "st.json"); _os2.environ["ENGINE_DIR"] = _sd
+fr_, gr_ = mk(TRADE_STATE_FILE=_sf); fr_.on_tick("6269", 86.2); fr_.step([sig("11:00:6269|台郡做空進場|判二", "short", "台郡 6269 做空進場 86.20", "11:00 空✓ · 停利 84.05 停損 88.70 · 判二")]); fr_.on_report(51, "A0001", 0, 1000, 86.1)
+fr_.on_tick("6269", 86.0); fr_.step([sig("fr-x", "exit", "台郡 6269 出場 -0.6%:OBV", "11:05 做空 11:00 進 86.20 → 現價 86.60 · 1張 · 判二")])
+ok("6269" in (fr_.load_state().get("late_exits") or {}), fr_.load_state().get("late_exits"))
+fr2, gr2 = mk(TRADE_STATE_FILE=_sf); ok("6269" in fr2.late_exits)
+_rl = [l for l in open(_os2.path.join(_sd, f"recheck_{fr_.now().strftime('%Y-%m-%d')}.jsonl"), encoding="utf-8")]; ok(len(_rl) >= 1 and '"src": "中繼"' in _rl[0], _rl)
+_os2.environ.pop("ENGINE_DIR", None); at(10, 0)
+print("晚到平倉通知存檔 / 再檢查紀錄 OK")
+# 2026-12-07 修:無券可空(noshort)重開後要記得
+_sd3 = _tf2.mkdtemp(); _sf3 = _os2.path.join(_sd3, "st.json"); fn_, gn_ = mk(TRADE_STATE_FILE=_sf3); fn_.no_short("6269", "元大 21352 無券")
+fn2, gn2 = mk(TRADE_STATE_FILE=_sf3); ok("6269" in fn2.noshort, fn2.noshort)
+print("無券可空重開記得 OK")

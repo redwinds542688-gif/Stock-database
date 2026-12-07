@@ -2247,6 +2247,11 @@ class Engine:
                 #   回頭判到的平倉(出場那根比現在早 > 2 分)→ late_recheck 用現在的資料再檢查;不成立 → 不推、不鎖空單,部位續抱(照停利 / 停損 / 13:20),下一輪再看
                 if _xt < hm_add(upto, -2) and not p.get("fc"):
                     _ok, _m = self.late_recheck(rs, code, p, _xw, float(tr[1][1]["px"]), upto)
+                    if p.get("_late_nt") != (_ok, _m):
+                        p["_late_nt"] = (_ok, _m)
+                        try:
+                            import recheck as _rcm; _rcm.note(Path(os.environ.get("ENGINE_DIR") or (HERE / "engine_data")), self.day, {"src": "引擎", "rs": JUDGE[rs], "code": code, "t": p.get("t"), "side": p["side"], "why": exit_text(_xw), "xt": _xt, "now": hm_add(upto, -1), "ok": _ok, "msg": _m, "px": self.px.get(code)})
+                        except Exception: pass
                     if not _ok:
                         if p.get("_late_rc") != _m: p["_late_rc"] = _m; log(f"{JUDGE[rs]} {code} 平倉「{exit_text(_xw)}」{_xt} 是回頭判到的,現在 {hm_add(upto, -1)} 再檢查不成立({_m})→ 不平倉{'、不鎖空單' if '反轉平' in _xw else ''},續抱")
                         px_ = self.px.get(code, p["px"]); sd = p["side"]   # 續抱期間照停利 / 停損 / 13:20 出

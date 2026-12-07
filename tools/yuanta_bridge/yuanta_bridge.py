@@ -2566,6 +2566,10 @@ class Bridge:
                     items["lat"] = t.lat_rows()
                     items["pnl_snaps"] = list(getattr(t, "pnl_snaps", []) or [])   # 2026-11-27 判別式任務 #16:輸贏通知當下每檔部位明細   # 2026-11-13 14:30 使用者「開始」(Cloudflare 第二輪 1):每個進場訊號 引擎→中繼→送單→成交 的時間
                 except Exception: pass
+            try: items["rechecks"] = [json.loads(x) for x in (ed / f"recheck_{day}.jsonl").read_text(encoding="utf-8").splitlines() if x.strip()][-400:]   # 2026-12-07 使用者「看還缺哪些資料一併補上讓電腦備份」:每次平倉再檢查(回頭判到 / 晚到)的結果
+            except Exception: pass
+            try: items["flags"] = json.loads((ed / "iron_flags.json").read_text(encoding="utf-8"))   # 同上:鐵律參數(停損 / 移平量能、浮平、創高平、平倉再檢查 rc)當天用的是哪一版
+            except Exception: pass
             # 2026-12-06 使用者「速度不能慢 額度只要不浪費」「能放在電腦減少額度的 也要放進電腦 雲端是備援」:Worker 每一項各寫一次 Hub(DO)→
             #   只送內容有變的項目(沒變的雲端那份本來就是最新);每 10 分鐘或換日整包送一次保險。雲端讀到的內容和以前一樣
             _sent = self.__dict__.setdefault("_bk_sent", {}); _full = _sent.get("_d") != day or time.time() - _sent.get("_full", 0) >= 600
@@ -2574,10 +2578,15 @@ class Bridge:
             if not send:   # Worker 用 pcbkLast 的時間當「電腦還活著」(5 分鐘沒更新會提醒)→ 3 分鐘都沒變也送一項小的
                 if time.time() - _sent.get("_at", 0) < 180 or not items: return
                 _k0 = "pnl" if "pnl" in items else next(iter(items)); send = {_k0: items[_k0]}
-            req = urllib.request.Request(CFG["WORKER_URL"].rstrip("/") + "/?pcbk=put", data=json.dumps({"d": day, "items": send}, ensure_ascii=False, default=str).encode(), method="POST",
-                                         headers={"Content-Type": "application/json", "X-Push-Key": CFG.get("PUSH_KEY", "")})
-            urllib.request.urlopen(req, timeout=15).read()
-            for k in send: _sent[k] = _js[k]
+            # 2026-12-07 使用者「看還缺哪些資料一併補上讓電腦備份」:Worker 一次只收前 12 項(worker.js pcbk put slice(0, 12))→ 原本 13 項時整包送會漏最後一項(pnl_snaps)
+            #   → 每包最多 10 項分開送,哪一包失敗就只那包下次重送
+            _ks = list(send)
+            for _i in range(0, len(_ks), 10):
+                _part = {k: send[k] for k in _ks[_i:_i + 10]}
+                req = urllib.request.Request(CFG["WORKER_URL"].rstrip("/") + "/?pcbk=put", data=json.dumps({"d": day, "items": _part}, ensure_ascii=False, default=str).encode(), method="POST",
+                                             headers={"Content-Type": "application/json", "X-Push-Key": CFG.get("PUSH_KEY", "")})
+                urllib.request.urlopen(req, timeout=15).read()
+                for k in _part: _sent[k] = _js[k]
             _sent["_at"] = time.time()
             if _full: _sent["_full"] = time.time(); _sent["_d"] = day
         except Exception as e:

@@ -133,3 +133,12 @@ def vol_ok(txdir, day, tm, ratio, win=15):
         avg = sum(sw(d) for d in prev) / len(prev)
         return True if avg <= 0 else sw(day) >= avg * ratio - 1e-9
     except Exception: return True
+
+
+def note(edir, day, rec):
+    """2026-12-07 使用者「看還缺哪些資料一併補上讓電腦備份」:每一次平倉再檢查的結果寫 <engine_data>/recheck_<日期>.jsonl(中繼 pc_backup 送雲端)"""
+    try:
+        import json, time
+        rec = dict(rec); rec.setdefault("at", time.strftime("%H:%M:%S", time.gmtime(time.time() + 8 * 3600)))
+        with open(os.path.join(str(edir), f"recheck_{day}.jsonl"), "a", encoding="utf-8") as fh: fh.write(json.dumps(rec, ensure_ascii=False) + "\n")
+    except Exception: pass
