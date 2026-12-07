@@ -2778,6 +2778,7 @@ def live():
     except Exception: start_sec = 2
     pre = {"for": "", "cand": set(), "done": set(), "fast": set(), "ok": False, "rs_block": {}}
     try:
+        _pre_hb = 0.0   # 2026-12-07 開算前「準備中」心跳的時間
         while True:
             n = now_tw(); hm = n.strftime("%H:%M")
             if hm >= "13:32":
@@ -2855,6 +2856,8 @@ def live():
                         log(set_desc(eng.uni.get("j") or j, cap))
                         eng.set_universe(nu)
                 except Exception as e: log("開盤前讀主導機設定失敗", repr(e))
+            if "08:40" <= hm < "09:01" and time.time() - _pre_hb >= 60:   # 2026-12-07 09:00 使用者「電腦也8.45 綠色」→「現在改」:09:01 開算前每分鐘送「準備中」心跳(引擎在跑 = 電腦版燈號 08:45 起就綠,和手機一樣;引擎沒開 / 當掉 3 分鐘才紅)
+                _pre_hb = time.time(); eng.heartbeat(True, f"{hm} 準備中(09:01 開算)")
             if hm < "09:01" or n.second < start_sec or hm in done:   # 2026-11-07 中繼換分鐘第 1 秒就推 K → 開算從第 4 秒提早到第 2 秒(ENGINE_START_SEC;下面還是會等 hm-1 那根到齊)
                 time.sleep(0.2); continue   # 2026-11-07 等開算 1 → 0.2 秒(第 2 秒準時開)
             done.add(hm); _tm = {"開始": _msec()}   # 2026-11-20 使用者「改1,4」:每輪各段在整分後第幾秒完成(log + 心跳)
