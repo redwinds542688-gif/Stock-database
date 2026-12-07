@@ -2180,3 +2180,25 @@ og, gg, pg = _ov_mk(); _ov_in(og, gg, pg, "3008", 300.0, body_ex=" · 超額")
 og.step([sig("d-x", "exit", "股3008 3008 出場:停損 294.00", "10:00 · 判二")]); ok("3008" not in og.ov_hold, og.ov_hold)
 at(10, 0)
 print("超額單 1 檔 + 讓位 OK")
+
+# 2026-12-07 使用者「只有預掛加碼還沒成交 才需要暫停程式平倉 成交後平倉點位重算 之後 還是照程式走」:
+def _ap(): at(10, 0); f, g = mk(); f.name_of = lambda c: "台郡"; f.ref_of = lambda c: 83.0; f.on_tick("6269", 86.2); f.step([ENT]); f.on_report(51, "A0001", 0, 1000, 86.1); return f, g, f.positions["6269"]
+fa, ga, qa = _ap(); fa.man_order("6269", "M900", 0, 2000, 86.4, "S")
+ok(fa.add_pending("6269") == ["M900"] and any("程式暫停平倉" in a for a in fa.alerts) and not fa.oco_ok("6269"), fa.alerts[-3:])
+_n = len(ga.sent); fa.on_tick("6269", 83.9); fa.step([]); ok(qa["state"] == HOLDING and len(ga.sent) == _n, "等成交:停利不平", ga.sent[_n:])
+fa.on_tick("6269", 88.3); fa.step([]); ok(qa["state"] == HOLDING and len(ga.sent) == _n, "等成交:停損不平")
+fa.on_tick("6269", 88.5); fa.step([]); ok(qa["state"] == EXITING and ga.sent[-1][:2] == ("6269", "B"), "等成交:±6.5% 照平", ga.sent[-1])
+# 成交 → 停利停損照新均價重算、照程式走
+fb, gb, qb = _ap(); tp0 = qb["tp"]; fb.man_order("6269", "M900", 0, 2000, 86.4, "S"); fb.on_report(51, "M900", 0, 2000, 86.4, basket="", code="6269", bs="S")
+ok(qb["qty"] == 3 and not fb.add_pending("6269") and qb["tp"] != tp0, (qb["qty"], qb["tp"], tp0))
+fb.on_tick("6269", qb["tp"] - 0.05); fb.step([]); ok(qb["state"] == EXITING and gb.sent[-1][:3] == ("6269", "B", 3), "成交後照新停利平", gb.sent[-1])
+# 取消 → 恢復
+fc, gc, qc = _ap(); fc.man_order("6269", "M900", 0, 2000, 86.4, "S"); fc.on_tick("6269", 83.9); fc.step([]); ok(qc["state"] == HOLDING)
+fc.man_order("6269", "M900", 2, 2000, 86.4, "S"); ok(not fc.add_pending("6269") and any("程式恢復平倉" in a for a in fc.alerts))
+fc.on_tick("6269", 83.9); fc.step([]); ok(qc["state"] == EXITING, "取消後照停利平")
+# 等成交時虧損全平照平
+fd, gd, qd = _ap(); fd.man_order("6269", "M900", 0, 2000, 86.4, "S"); fd.close_all("今天虧損全部平倉"); ok(qd["state"] == EXITING, "全平照平")
+# 13:21 備援照平
+fe, ge, qe = _ap(); fe.man_order("6269", "M900", 0, 2000, 86.4, "S"); at(13, 21); fe.on_tick("6269", 86.0); fe.step([]); ok(qe["state"] == EXITING, "13:21 照平", qe["state"])
+at(10, 0)
+print("加碼預掛等成交暫停平倉 / 成交後照程式 OK")

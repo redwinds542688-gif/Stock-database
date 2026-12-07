@@ -1657,8 +1657,18 @@ class Trader:
                 except Exception as e: self.log(f"[交易] 預掛卡發送失敗 {e!r}")
                 try: self.alert(f"📌 {self.name_of(code)} {code} {what} {price:g}" if price else f"📌 {self.name_of(code)} {code} {what} 市價", f"{lots} 張,成交後變元三由程式管")   # 2026-11-07 10:36 使用者「改」:新進場 / 加碼預掛手機也跳通知
                 except Exception as e: self.log(f"[交易] 預掛通知失敗 {e!r}")
+                if p and p["state"] == HOLDING and p["dir"] == d:   # 2026-12-07 加碼預掛等成交 → 暫停程式平倉、撤條件單
+                    self.log(f"[交易] {code} 加碼預掛 {no} 等成交 → 暫停程式停利 / 停損 / 移平 / 總平(±6.5% / {self.force_exit} / 全平 / 強平照平)")
+                    try: self.alert(f"⏸ {self.name_of(code)} {code} 加碼預掛等成交,程式暫停平倉", f"成交後停利停損照新均價重算、照程式走;取消 / 失效就恢復原本的停利停損(±6.5% / {self.force_exit} 照平)")
+                    except Exception: pass
+                    self.oco_refresh(p, "加碼預掛等成交,先撤條件單")
             elif status in (1, 2, 24, 25) and mc and not mc.get("end"):
                 mc["end"] = status; why = {1: "被元大退回", 2: "已取消", 24: "失效", 25: "價穩失效"}[status]
+                if p and p["state"] == HOLDING and p["dir"] == mc.get("d") and not self.add_pending(code):   # 2026-12-07 加碼預掛沒成交就結束 → 程式恢復平倉、補回條件單
+                    self.log(f"[交易] {code} 加碼預掛 {no} {why} → 程式恢復盯停利 {p['tp']} / 停損 {p['sl']}")
+                    try: self.alert(f"▶ {self.name_of(code)} {code} 加碼預掛{why},程式恢復平倉", f"停利 {p['tp']} / 停損 {p['sl']}")
+                    except Exception: pass
+                    self.oco_refresh(p, "加碼預掛結束 → 條件單補回")
                 try: self.post(f"{self.name_of(code)} {code} 預掛{why}", f"{self.hm()} {'做多' if mc['d'] > 0 else '做空'} · {mc['lots']}張 @ {mc['px'] or '市價'} · 預掛 · 元三", "warn")
                 except Exception as e: self.log(f"[交易] 預掛卡發送失敗 {e!r}")
             return
@@ -2068,9 +2078,24 @@ class Trader:
             self.post(f"⚠ {self.name_of(c)} {c} 出場:多平補回",
                       f"{self.hm()} {'做多' if d > 0 else '做空'} {p.get('t0') or self.hm()} 進 {p['entry']:.2f} → 現價 {ex:.2f} · {p['closed_lots']}張 · 多平補回", "exit")
 
+    def add_pending(self, c):
+        """2026-12-07 🔓→🔒 使用者「只有預掛加碼還沒成交 才需要暫停程式平倉 成交後平倉點位重算 之後 還是照程式走」:
+           程式持倉中、元大手動掛了同方向加碼還沒(全部)成交 → 回傳書號清單;成交 / 取消 / 失效後就是空的"""
+        p = self.positions.get(c)
+        if not p or p.get("state") != HOLDING: return []
+        return [n for n, m in (getattr(self, "man_cards", None) or {}).items() if str(m.get("code")) == str(c) and m.get("d") == p.get("dir")
+                and not m.get("end") and not m.get("late") and not m.get("iron") and int(m.get("fl", 0) or 0) < int(m.get("lots", 0) or 0)]
+
+    def add_exit_ok(self, why, kill_ph=False):
+        """加碼預掛等成交期間還是照平的:±6.5%(超N%)、13:20 強制平倉、虧損全平 / 緊急全平(kill_ph)、手機強平、多平補回、鐵律"""
+        w = str(why or "")
+        if kill_ph or w.startswith(("強平", "多平補回", "鐵律")) or "強制平倉" in w: return True
+        return bool(re.match(r"超過?\s*[\d.]+\s*%", w))
+
     def oco_ok(self, c):
         """2026-11-08 00:55 使用者:13:20 以後一律處在平倉狀態(接回 / 加碼都不再掛條件單);手動預掛跟條件單不會同時存在(有預掛就不掛)
            2026-11-08 18:30 使用者「取消4張條件單 再改掛6張條件單」:預掛只蓋住一部分 → 沒預掛的張數照掛條件單(同一張不會同時有預掛和條件單)"""
+        if self.add_pending(c): return False   # 2026-12-07 加碼預掛還沒成交:先撤元大停利停損條件單(成交後照新均價重掛)
         if (self.positions.get(c) or {}).get("carry"): return False   # 留倉部位不掛條件單(條件單是當沖委託種類),程式自己盯
         return self.broker_stop and self.hm() < self.force_exit and self.oco_lots(c) > 0
 
@@ -3638,6 +3663,11 @@ class Trader:
 
     def exit_pos(self, p, why, px, force_limit=False, kill_ph=False):
         if not p or p["state"] != HOLDING:
+            return
+        _ap = self.add_pending(p["code"])
+        if _ap and not self.add_exit_ok(why, kill_ph):   # 2026-12-07 🔓→🔒 使用者「只有預掛加碼還沒成交 才需要暫停程式平倉 成交後平倉點位重算 之後 還是照程式走」
+            k = str(why).split()[0] if str(why).split() else ""
+            if p.get("_ap_skip") != k: p["_ap_skip"] = k; self.log(f"[交易] {p['code']} 加碼預掛還沒成交(書號 {', '.join(_ap)})→ 暫停程式平倉,「{why}」先不平(±6.5% / {self.force_exit} / 全平 / 強平照平)")
             return
         iron = bool(RE_IRON_EXIT.search(str(why)))   # 2026-11-11 21:34 使用者「鐵律檢測到平倉訊息 有權取消預掛 立即平倉」:6.5% / 總停損 / 移動停損利 / 手動單違反鐵律 / 13:20 → 先取消預掛(含元大手動預掛)再平,不讓位
         if (str(why).startswith(f"{self.force_exit} 強制平倉") and not kill_ph and self.prehang.get(p["code"]) and getattr(self, "prehang_hard", "")
