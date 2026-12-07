@@ -1,5 +1,5 @@
 {
- "at": "2026-12-07 03:10",
+ "at": "2026-12-07 09:49",
  "month": "2026-12",
  "period": [
   "2026-12-01",
@@ -11,17 +11,17 @@
  "rule": "只記錄不動作(使用者 12/04「程式全部正常使用」;超過額度自動計費)。參考等級:推估 ≥90% 或已用 ≥60% → 1;已用 ≥85% → 2;≥97% → 3",
  "usage": {
   "worker": {
-   "used": 360614,
+   "used": 373738,
    "proj": 3468969,
    "quota": 10000000,
-   "used_pct": 3.6,
+   "used_pct": 3.7,
    "proj_pct": 34.7
   },
   "do": {
-   "used": 230966,
+   "used": 238872,
    "proj": 1794161,
    "quota": 1000000,
-   "used_pct": 23.1,
+   "used_pct": 23.9,
    "proj_pct": 179.4
   }
  },
@@ -30,95 +30,247 @@
  "action": "",
  "top": {
   "2026-12-07": {
-   "tot": 139,
+   "tot": 18447,
    "top": [
     [
-     "pc|gh:",
-     50
+     "key|codes",
+     2244
     ],
     [
-     "pc|gh:review/*",
-     30
+     "do|log=get",
+     1923
+    ],
+    [
+     "key|log=get",
+     1767
+    ],
+    [
+     "key|breadth",
+     1342
+    ],
+    [
+     "key|fbars",
+     800
+    ],
+    [
+     "key|yahoo",
+     775
+    ],
+    [
+     "do|breadth",
+     707
+    ],
+    [
+     "key|ixbars",
+     551
+    ],
+    [
+     "key|bars",
+     425
+    ],
+    [
+     "key|ybars",
+     399
+    ],
+    [
+     "do|ybars",
+     339
+    ],
+    [
+     "do|fbars",
+     335
+    ],
+    [
+     "do|ixbars",
+     332
+    ],
+    [
+     "do|bars",
+     327
+    ],
+    [
+     "key|codes=t00",
+     308
+    ],
+    [
+     "key|trade=pos",
+     295
+    ],
+    [
+     "do|codes",
+     284
+    ],
+    [
+     "key|trade=fills",
+     216
+    ],
+    [
+     "do|engine=get",
+     193
+    ],
+    [
+     "do|log=wait",
+     185
+    ],
+    [
+     "key|engine=get",
+     181
+    ],
+    [
+     "pc|log=wait",
+     179
+    ],
+    [
+     "pc|gh:",
+     171
+    ],
+    [
+     "do|trade=pos",
+     160
+    ],
+    [
+     "do|extra=get",
+     150
+    ],
+    [
+     "none|codes",
+     146
+    ],
+    [
+     "key|extra=get",
+     141
+    ],
+    [
+     "do|quota=get",
+     136
+    ],
+    [
+     "pc|log=get",
+     134
+    ],
+    [
+     "key|quota=get",
+     129
+    ],
+    [
+     "do|review=get",
+     102
+    ],
+    [
+     "do|gh:pool.json",
+     83
+    ],
+    [
+     "do|bars=snap",
+     83
+    ],
+    [
+     "do|yref",
+     74
+    ],
+    [
+     "do|cap=get",
+     73
+    ],
+    [
+     "do|usmkt=get",
+     72
+    ],
+    [
+     "key|bars=snap",
+     70
+    ],
+    [
+     "key|cap=get",
+     69
+    ],
+    [
+     "do|elig=get",
+     69
+    ],
+    [
+     "key|gh:pool.json",
+     66
+    ],
+    [
+     "key|usmkt=get",
+     66
+    ],
+    [
+     "key|review=get",
+     66
+    ],
+    [
+     "key|yref",
+     65
+    ],
+    [
+     "do|codes=t00",
+     63
+    ],
+    [
+     "key|elig=get",
+     61
+    ],
+    [
+     "do|fbars=push",
+     61
+    ],
+    [
+     "pc|fbars=push",
+     60
+    ],
+    [
+     "none|breadth",
+     51
     ],
     [
      "do|gh:",
-     16
+     50
     ],
     [
-     "pc|gh:android/app",
-     5
+     "do|tflow=push",
+     49
     ],
     [
-     "pc|gh:bt_jobs/running.txt",
-     4
+     "do|ybars=push",
+     49
     ],
     [
-     "pc|gh:tools/yuanta_bridge",
-     4
+     "do|acct=list",
+     48
     ],
     [
-     "pc|gh:判別式任務.md",
-     4
+     "do|pcbk=put",
+     48
     ],
     [
-     "do|gh:bt_jobs/running.txt",
-     3
+     "none|ybars",
+     47
     ],
     [
-     "pc|gh:app/viewer.html",
-     3
+     "pc|ybars=push",
+     47
     ],
     [
-     "pc|gh:bt_jobs/done",
-     3
+     "do|ixbars=push",
+     46
     ],
     [
-     "pc|gh:backtest/tools",
-     3
+     "none|ixbars",
+     46
     ],
     [
-     "pc|gh:bt_jobs/20261207_0031_fewloose.json",
-     2
+     "do|log=days",
+     45
     ],
     [
-     "pc|gh:app/app.html",
-     2
+     "pc|pcbk=put",
+     45
     ],
     [
-     "do|yquote=register",
-     2
-    ],
-    [
-     "do|gh:bt_jobs/20261207_0031_fewloose.json",
-     1
-    ],
-    [
-     "pc|gh:app/bt_fill_real.json",
-     1
-    ],
-    [
-     "pc|gh:bt_jobs/20261207_0030_ov1.json",
-     1
-    ],
-    [
-     "pc|gh:app/log_backfill_real.json",
-     1
-    ],
-    [
-     "do|gh:app/log_backfill_real.json",
-     1
-    ],
-    [
-     "pc|gh:live_entries_real.json",
-     1
-    ],
-    [
-     "pc|yquote=register",
-     1
-    ],
-    [
-     "pc|gh:bt_jobs/20261207_0125_tune1207.json",
-     1
+     "pc|tflow=push",
+     45
     ]
    ]
   },
