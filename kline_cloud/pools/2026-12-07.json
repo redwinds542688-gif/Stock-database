@@ -28,8 +28,8 @@
 },
 {
 "code": "1416",
-"name": "1416",
-"market": "",
+"name": "廣豐",
+"market": "twse",
 "close": 17.75,
 "prev": 17.75,
 "date": ""
@@ -148,8 +148,8 @@
 },
 {
 "code": "2323",
-"name": "2323",
-"market": "",
+"name": "中環",
+"market": "twse",
 "close": 11.3,
 "prev": 11.3,
 "date": ""
@@ -292,8 +292,8 @@
 },
 {
 "code": "2412",
-"name": "2412",
-"market": "",
+"name": "中華電",
+"market": "twse",
 "close": 161.0,
 "prev": 161.0,
 "date": ""
@@ -364,8 +364,8 @@
 },
 {
 "code": "2471",
-"name": "2471",
-"market": "",
+"name": "資通",
+"market": "twse",
 "close": 87.5,
 "prev": 87.5,
 "date": ""
@@ -468,8 +468,8 @@
 },
 {
 "code": "3036",
-"name": "3036",
-"market": "",
+"name": "文曄",
+"market": "twse",
 "close": 169.0,
 "prev": 169.0,
 "date": ""
@@ -788,8 +788,8 @@
 },
 {
 "code": "6116",
-"name": "6116",
-"market": "",
+"name": "彩晶",
+"market": "twse",
 "close": 11.6,
 "prev": 11.6,
 "date": ""
