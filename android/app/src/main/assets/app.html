@@ -5,6 +5,7 @@
   自己的 App 用 owner 鑰匙經 Worker 載入 judge.js;看盤版(viewer.html)沒有。交接先讀 交接說明.md。
   ★ 2026-11-03 20:01 使用者「現在所有圖完善 鎖定 不可修改」:K 線圖 / 指標二 / 乖離圖 / 壓力圖 / 漲跌圖 / 轉折圖(含價格刻度、十字線、資訊列、縮放、切換箭頭、線色)全部鎖定,使用者明確說「解鎖」或「改」才可以動;改別的功能也不可以影響到圖(交接說明.md 規矩 8)。
   變更紀錄(2026-10-29 搬家以後,只寫畫面 / 功能,規則細節寫在 Stock-logic):
+  · 2026-12-07 18:10 大盤分頁轉日期:昨收記下是哪一天的,轉到別天再轉回來不再沿用別天的昨收(之前 12/07 會變成昨收 39152、紅綠色塊整片畫錯);舊版存的沒標日期的昨收不用,改用前一個交易日最後一分
   · 2026-12-07 18:03 大盤圖台指期的線和點也改紫色
   · 2026-12-07 18:01 大盤分頁標題和監控區標題的「台指xxxxx」改紫色
   · 2026-12-07 17:58 大盤圖昨收(0.00%)線改白色實線
@@ -883,7 +884,7 @@ try{ if (localStorage.getItem('mysh.rw') !== '20261130v'){ ['mysh.backfill', 'my
   }catch(_){}
 }catch(e){} })();
 </script>
-  <meta name="app-build" content="202612071804">   <!-- 網頁版本戳(年月日時分);App 用它判斷下載的網頁是不是比內建的舊 -->
+  <meta name="app-build" content="202612071811">   <!-- 網頁版本戳(年月日時分);App 用它判斷下載的網頁是不是比內建的舊 -->
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="theme-color" content="#12151C">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -5125,8 +5126,8 @@ window.brBadge = brBadge; setInterval(brBadge, 15000); setTimeout(brBadge, 3000)
    資料:雲端現成的三份 —— 加權每分鐘 ?ixbars、台指期 1 分 K ?fbars(電腦每分鐘推)、寬度 ?breadth;只在圖打開時抓,開盤中每 60 秒更新 */
 const MKC = { open: false, d: '', ix: {}, fx: {}, br: {}, y0: 0, at: 0, busy: false, ci: -1 };
 /* 2026-11-26 10:52 使用者「進入這畫面 太慢了 好幾秒」:上次抓到的線存在手機裡,打開先畫上次的、背景再更新;台指期 / 寬度 / 昨收和大盤指數同時抓;台指期昨收(找前幾天)畫完再找 */
-try{ const o_ = JSON.parse(localStorage.getItem('mysh.mkc') || 'null'); if (o_ && o_.d){ Object.assign(MKC, {d: o_.d, ix: o_.ix || {}, fx: o_.fx || {}, br: o_.br || {}, y0: +o_.y0 || 0, fy0: +o_.fy0 || 0, fyd: o_.fyd || '', full: !!o_.full}); } }catch(e){}
-const mkcSave = () => { try{ if (MKC.want) return; localStorage.setItem('mysh.mkc', JSON.stringify({d: MKC.d, ix: MKC.ix, fx: MKC.fx, br: MKC.br, y0: MKC.y0, fy0: MKC.fy0, fyd: MKC.fyd, full: !!MKC.full})); }catch(e){} };
+try{ const o_ = JSON.parse(localStorage.getItem('mysh.mkc') || 'null'); if (o_ && o_.d){ Object.assign(MKC, {d: o_.d, ix: o_.ix || {}, fx: o_.fx || {}, br: o_.br || {}, y0: o_.y0d === o_.d ? +o_.y0 || 0 : 0, y0d: o_.y0d === o_.d ? o_.y0d : '', fy0: +o_.fy0 || 0, fyd: o_.fyd || '', full: !!o_.full}); } }catch(e){}   /* 2026-12-07 18:07 使用者「捲動日期 圖沒有跟上 這不是12/7的圖」:昨收要標明是哪一天的(y0d),對不上的不用,重找 */
+const mkcSave = () => { try{ if (MKC.want) return; localStorage.setItem('mysh.mkc', JSON.stringify({d: MKC.d, ix: MKC.ix, fx: MKC.fx, br: MKC.br, y0: MKC.y0, y0d: MKC.y0d === MKC.d ? MKC.y0d : '', fy0: MKC.fy0, fyd: MKC.fyd, full: !!MKC.full})); }catch(e){} };
 /* 2026-12-05 15:06 使用者「最最好是後台也跟著存圖」:App 開著時背景把最近 20 個交易日的大盤圖(大盤 / 台指期 / 寬度 / 昨收)一天一天存進手機,之後轉日期秒開。
    只在盤外跑(平日 09:00~13:35 不跑,不跟盤中搶)、背景服務那份網頁不跑;手機已經有的那天不再抓(一天約 3 次雲端請求,存過就不再花) */
 async function mkcBgFill(){ try{
@@ -5149,12 +5150,13 @@ async function mkcBgFill(){ try{
     if (Object.keys(ix).length < 260){ prev = Object.keys(ix).length ? {ix, fx} : null; await sl(1500); continue; }   // 雲端那天不完整 → 不存
     const lastOf = o => { const ks = Object.keys(o || {}).sort(); return ks.length ? +o[ks[ks.length - 1]] : 0; };
     if (i === 0){ prev = null; }   // 最舊那天只當昨收用,不存
-    else if (prev){ const r2 = {ix, fx, br: bm, y0: lastOf(prev.ix), fy0: lastOf(prev.fx), fyd: ds}; if (r2.y0 > 0) try{ await KIDB.put('mkc.' + ds, r2); }catch(e){} }
+    else if (prev){ const r2 = {ix, fx, br: bm, y0: lastOf(prev.ix), y0d: ds, fy0: lastOf(prev.fx), fyd: ds}; if (r2.y0 > 0) try{ await KIDB.put('mkc.' + ds, r2); }catch(e){} }
     prev = {ix, fx}; await sl(1500); }
   }catch(e){} finally{ window.__mkcBg = 0; } }
 setTimeout(mkcBgFill, 20000); setInterval(mkcBgFill, 30 * 60000);
 /* 2026-12-07 01:01 使用者「大盤不是應該有昨收嗎 今天開盤9.00可以沿用到最新數值出來再變」:今天還沒有大盤資料 → 昨收 = 前一個交易日大盤最後一分(先讀手機存的,沒有才下載),標題的大盤先寫它(●0.00%),第一筆進來再換 */
-async function mkcY0Prev(day){ try{ if (MKC.y0Try === day) return; MKC.y0Try = day; const U = BASE.liveUrl.replace(/\/$/, ''), dd = new Date(day + 'T00:00:00Z');
+async function mkcY0Prev(day){ if (MKC.y0Try === day) return; MKC.y0Try = day; try{ await mkcY0Prev0(day); }finally{ MKC.y0Try = ''; } }   /* 18:07 原本一天只試一次(早上 9 點試過,晚上轉回來就不再找)→ 同時只跑一個,跑完可再找 */
+async function mkcY0Prev0(day){ try{ const U = BASE.liveUrl.replace(/\/$/, ''), dd = new Date(day + 'T00:00:00Z');
   for (let k = 1; k <= 10; k++){ dd.setUTCDate(dd.getUTCDate() - 1); const wd = dd.getUTCDay(), ds = dd.toISOString().slice(0, 10); if (wd === 0 || wd === 6 || (window.TW_HOL && TW_HOL.has(ds))) continue;
     let m = null; try{ const c = await Promise.race([KIDB.get('mkc.' + ds), new Promise(r => setTimeout(() => r(null), 600))]); if (c && c.ix) m = c.ix; }catch(e){}
     if (!m){ try{ const r = await fetch(`${U}/?ixbars=${ds}&_=${Date.now()}`, {cache: 'no-store', signal: AbortSignal.timeout(9000)}); const j = r.ok ? await r.json() : null; m = j && j.m; }catch(e){} }
@@ -5164,7 +5166,7 @@ async function mkcFetch(force){
   /* 2026-12-05 15:06 使用者「改 最最好是後台也跟著存圖」:過去的日子(收盤後完整的)存進手機 IndexedDB(和 K 圖同一個庫,鍵 mkc.日期),轉到那天先讀手機,沒有才下載 */
   if (MKC.want && !(MKC.cache && MKC.cache[MKC.want]) && typeof KIDB !== 'undefined'){ const w_ = MKC.want; (MKC.idbT || (MKC.idbT = {}));
     if (!MKC.idbT[w_]){ MKC.idbT[w_] = 1; try{ const v = await Promise.race([KIDB.get('mkc.' + w_), new Promise(r => setTimeout(() => r(null), 600))]);   /* 2026-12-06 01:12 手機的資料庫卡住(背景服務那份開著)也不能讓大盤圖永遠空白 → 0.6 秒讀不到就改下載 */ if (v && v.ix && Object.keys(v.ix).length) (MKC.cache || (MKC.cache = {}))[w_] = v; }catch(e){} if (MKC.want !== w_) return; } }
-  if (MKC.want && MKC.cache && MKC.cache[MKC.want]){ const c = MKC.cache[MKC.want]; Object.assign(MKC, {d: MKC.want, ix: c.ix, fx: c.fx, br: c.br, y0: c.y0, fy0: c.fy0, fyd: c.fyd, full: true}); mkcDraw(); return; }
+  if (MKC.want && MKC.cache && MKC.cache[MKC.want]){ const c = MKC.cache[MKC.want]; const y0ok_ = c.y0d === MKC.want && c.y0 > 0; Object.assign(MKC, {d: MKC.want, ix: c.ix, fx: c.fx, br: c.br, y0: y0ok_ ? c.y0 : 0, y0d: y0ok_ ? c.y0d : '', fy0: c.fy0, fyd: c.fyd, full: true}); mkcDraw(); if (!y0ok_) mkcY0Prev(MKC.want); return; }   /* 18:07 存的昨收沒標日期(舊版存的,可能是別天的)→ 不用,改用前一個交易日最後一分 */
   if (MKC.busy){ MKC.pend = 1; return; } MKC.busy = true; MKC.pend = 0; let fyLater = null; const tgt_ = MKC.want || '', moved_ = () => (MKC.want || '') !== tgt_;   /* 2026-12-05 03:05 使用者「大盤按鍵 可以試著滾動日期 有時候12/01或直接跳了12/04」:滾太快時,前一天還在讀 → 讀完蓋掉新選的那天;改成讀完發現日期已換就丟掉、重讀新選的那天 */
   try{
     const U = BASE.liveUrl.replace(/\/$/, ''), J_ = async q => { try{ const r = await fetch(`${U}/?${q}&_=${Date.now()}`, {cache: 'no-store', signal: AbortSignal.timeout(9000)}); return r.ok ? await r.json() : null; }catch(e){ return null; } };
@@ -5183,7 +5185,7 @@ async function mkcFetch(force){
       /* 2026-12-07 01:01 使用者「大盤不是應該有昨收嗎 今天開盤9.00可以沿用到最新數值出來再變」:還沒有今天大盤資料 → 標題的大盤先寫昨收(= 前一個交易日大盤最後一分),第一筆進來再換 */
       if (!y0k_) mkcY0Prev(tdy_); if (MKC.pend){ MKC.pend = 0; mkcFetch(true); } return; }
     if (!day){ MKC.busy = false; if (MKC.want){ MKC.d = MKC.want; MKC.ix = {}; MKC.fx = {}; MKC.br = {}; const el_ = document.getElementById('mkChart'); if (el_) el_.innerHTML = `<div style="color:#8C96AB;font-size:13px;padding:14px">${MKC.want.slice(5).replace('-', '/')} 雲端沒有大盤資料</div>`; } if (MKC.pend){ MKC.pend = 0; mkcFetch(true); } return; }
-    if (ix === null && MKC.d === day){ MKC.busy = false; mkcDraw(); return; }   // 過去那天已經抓過(收盤後不變)
+    if (ix === null && MKC.d === day){ MKC.busy = false; if (!(MKC.y0 > 0 && MKC.y0d === day)){ MKC.y0 = 0; MKC.y0d = ''; mkcY0Prev(day); } mkcDraw(); return; }   // 過去那天已經抓過(收盤後不變)
     const [fb, br, q] = pre_ && day === tdy_ ? await pre_ : await Promise.all([J_('fbars=' + day), day === BREADTH.d && BREADTH.arr.length ? null : J_('breadth=' + day), J_('codes=t00&mkt=tse&src=mis')]);
     /* 2026-11-23 11:26 使用者「台指期的白線不見了」:那一分鐘讀台指期 1 分 K 沒回來(逾時 / 雲端忙)→ 原本把台指期整條清空,白線消失、說明框「台指期 —」;
        改成:同一天讀不到就沿用上一份(不清空),10 秒後再補讀一次 */
@@ -5202,9 +5204,9 @@ async function mkcFetch(force){
       if (f0 && MKC.d === day){ MKC.fy0 = f0; MKC.fyd = day; } }; }   /* 2026-12-05 03:05 換日中途不把別天的台指期昨收寫進來 */
     { const fy_ = fyLater; fyLater = async () => { if (fy_) await fy_();   /* 2026-12-05 過去的日子:證交所昨收只有當天 → 昨收 = 前一個交易日大盤 1 分 K 最後一分 */
         if (!MKC.y0 && MKC.d === day && day !== todayTW()){ const dd = new Date(day + 'T00:00:00Z'); for (let k = 1; k <= 8 && !MKC.y0 && MKC.d === day; k++){ dd.setUTCDate(dd.getUTCDate() - 1); const wd = dd.getUTCDay(); if (wd === 0 || wd === 6) continue;
-          const pj = await J_('ixbars=' + dd.toISOString().slice(0, 10)); const ks = pj && pj.m ? Object.keys(pj.m).filter(k2 => k2 <= '13:30' && +pj.m[k2] > 0).sort() : []; if (ks.length && MKC.d === day) MKC.y0 = +pj.m[ks[ks.length - 1]]; } }
-        if (MKC.d === day && (day < todayTW() || MKC.full)){ const rec_ = {ix: MKC.ix, fx: MKC.fx, br: MKC.br, y0: MKC.y0, fy0: MKC.fy0, fyd: MKC.fyd}; if (day < todayTW()) (MKC.cache || (MKC.cache = {}))[day] = rec_; if (MKC.y0 > 0 && Object.keys(MKC.ix).length >= 260) try{ (typeof KIDB !== 'undefined') && KIDB.put('mkc.' + day, rec_); }catch(e){} } }; }   /* 2026-12-05 15:06 收盤後完整的那天也存進手機 */
-    const m = q && (q.msgArray || []).find(x => x.c === 't00'); MKC.y0 = m && String(m.d || '') === day.replace(/-/g, '') && +m.y > 0 ? +m.y : (MKC.y0d === day && MKC.y0 > 0 ? MKC.y0 : 0);   // 2026-12-07 證交所沒給 → 保留前一個交易日最後一分算出的昨收   // 證交所 t00 的昨收(只有同一天才用)
+          const pj = await J_('ixbars=' + dd.toISOString().slice(0, 10)); const ks = pj && pj.m ? Object.keys(pj.m).filter(k2 => k2 <= '13:30' && +pj.m[k2] > 0).sort() : []; if (ks.length && MKC.d === day){ MKC.y0 = +pj.m[ks[ks.length - 1]]; MKC.y0d = day; } } }
+        if (MKC.d === day && (day < todayTW() || MKC.full)){ const rec_ = {ix: MKC.ix, fx: MKC.fx, br: MKC.br, y0: MKC.y0, y0d: MKC.y0d === day ? day : '', fy0: MKC.fy0, fyd: MKC.fyd}; if (day < todayTW()) (MKC.cache || (MKC.cache = {}))[day] = rec_; if (MKC.y0 > 0 && Object.keys(MKC.ix).length >= 260) try{ (typeof KIDB !== 'undefined') && KIDB.put('mkc.' + day, rec_); }catch(e){} } }; }   /* 2026-12-05 15:06 收盤後完整的那天也存進手機 */
+    const m = q && (q.msgArray || []).find(x => x.c === 't00'); MKC.y0 = m && String(m.d || '') === day.replace(/-/g, '') && +m.y > 0 ? +m.y : (MKC.y0d === day && MKC.y0 > 0 ? MKC.y0 : 0); MKC.y0d = MKC.y0 > 0 ? day : ''; if (!(MKC.y0 > 0) && day === todayTW()) mkcY0Prev(day);   /* 18:07 昨收跟著記是哪天的;之前 y0d 只在 9 點那次設,轉到別天再轉回來會沿用別天的昨收 */   // 2026-12-07 證交所沒給 → 保留前一個交易日最後一分算出的昨收   // 證交所 t00 的昨收(只有同一天才用)
     MKC.at = Date.now(); MKC.full = day < todayTW() || hm >= 13 * 60 + 31; mkcSave();
   }catch(e){}
   MKC.busy = false; if (MKC.pend || moved_()){ MKC.pend = 0; mkcFetch(true); return; } mkcDraw();
