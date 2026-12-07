@@ -404,3 +404,27 @@ _tr2 = object.__new__(E.Engine); _tr2.day = "2026-12-01"; _tr2.ix_live = lambda 
 assert _tr2.txrel_prev() == (41282.0, 41119.55)
 E.HERE = _HERE0
 print("⑧ 強弱 台指期昨收 TXRELPT 13:30 OK")
+
+# 2026-12-07 使用者「所有的平倉 … 當條件觸發 到 真正執行時 都要再檢查條件是否全部成立」:回頭判到的 ⑨ 反轉平 → 用現在那根再算
+import tempfile as _tf, pathlib as _pl, sys as _sys
+_vd = _pl.Path(_tf.mkdtemp()); (_vd / "kline_futures" / "TXF").mkdir(parents=True); (_vd / "engine_data" / "ix").mkdir(parents=True)
+_ser = {"09:00": 99.0, "09:30": 100.0, "10:00": 100.0, "10:10": 99.7, "10:20": 99.4, "10:30": 99.6, "10:40": 99.8, "10:50": 99.6, "11:00": 99.5}
+def _wr(f, sc):
+    with open(f, "w", encoding="utf-8") as h:
+        h.write("date,time,open,high,low,close,volume\n")
+        for t, v in _ser.items(): h.write(f"2026-12-07,{t},{v*sc},{v*sc},{v*sc},{v*sc},100\n")
+_wr(_vd / "kline_futures" / "TXF" / "2026-12-07.csv", 230); _wr(_vd / "engine_data" / "ix" / "2026-12-07.csv", 400)
+_H0 = E.HERE; E.HERE = _vd
+_ve9 = object.__new__(E.Engine); _ve9.day = "2026-12-07"; _ve9.envs = {"二": {"VRV": "0.6:0.5"}}
+_p9 = {"t": "10:00", "side": -1, "px": 100.0}
+_r = _ve9.vrv_recheck("二", _p9, "10:41"); assert _r[0], _r          # 10:40 反彈 67% → 成立
+_r = _ve9.vrv_recheck("二", _p9, "11:01"); assert not _r[0], _r      # 11:00 已跌回(反彈 17%)→ 不成立
+_r = _ve9.vrv_recheck("二", _p9, "10:21"); assert not _r[0], _r      # 還在破低
+import types as _ty; _st = _ty.ModuleType("rs_env"); _st.vrv_vol_ok = lambda tm, d, f, r, w: r <= 1.2; _old = _sys.modules.get("rs_env"); _sys.modules["rs_env"] = _st
+_ve9.envs["二"]["VRVVOL"] = "1.5:15"; _r = _ve9.vrv_recheck("二", _p9, "10:41"); assert not _r[0] and "1.5 倍" in _r[1], _r   # 量不夠 → 不成立
+_ve9.envs["二"]["VRVVOL"] = "1.2:15"; _r = _ve9.vrv_recheck("二", _p9, "10:41"); assert _r[0], _r
+if _old is not None: _sys.modules["rs_env"] = _old
+else: _sys.modules.pop("rs_env", None)
+(_vd / "engine_data" / "ix" / "2026-12-07.csv").unlink(); _r = _ve9.vrv_recheck("二", _p9, "10:41"); assert not _r[0] and "缺" in _r[1], _r
+E.HERE = _H0
+print("⑨ 回頭判到 → 執行前再檢查 OK")

@@ -2241,6 +2241,21 @@ class Engine:
                 elif (k, p["t"]) not in self.held_note:
                     self.held_note.add((k, p["t"])); log(f"{JUDGE[rs]} {code} {p['t']} 這輪重算看不到它,但 K 不完整 → 先不判定")
             elif tr[1] is not None:   # 2026-10-29 已推的部位不管多舊都要推平倉(原本出場時間早於 10 分鐘就默默丟掉,中繼的部位沒人平)
+                _xt, _xw = tr[1][0], str(tr[1][1].get("why") or "")
+                # 2026-12-07 11:50 🔓→🔒 使用者「所有的平倉 … 當條件觸發 到 真正執行時 都要再檢查條件是否全部成立」「解鎖 改」「不用等到盤後」
+                #   (12/07 ⑨ 11:04 成立、引擎 11:27 才回頭判到 → 那時反彈早沒了、量 0.35 倍,4 檔空單錯殺 + 鎖今天不做空):
+                #   回頭判到的 ⑨ 反轉平(出場那根比現在早 > 2 分)→ 用現在剛收完那根重算一次(加權 + 台指期都還在反彈 ≥ 比例、量能還夠);不成立 → 不推、不鎖空單,部位續抱,下一輪再看
+                if "反轉平" in _xw and _xt < hm_add(upto, -2) and not p.get("fc"):
+                    _ok, _m = self.vrv_recheck(rs, p, upto)
+                    if not _ok:
+                        if p.get("_vrv_rc") != _m: p["_vrv_rc"] = _m; log(f"{JUDGE[rs]} {code} ⑨ 反轉平 {_xt} 是回頭判到的,現在 {hm_add(upto, -1)} 再檢查不成立({_m})→ 不平倉、不鎖空單,續抱")
+                        px_ = self.px.get(code, p["px"]); sd = p["side"]   # 續抱期間照停利 / 停損 / 13:20 出(同「資料微調」那條)
+                        hit = "停損" if p.get("sl") and (px_ - p["sl"]) * sd <= 0 else "停利" if p.get("tp") and (px_ - p["tp"]) * sd >= 0 else ("13:20 強制平倉" if upto >= "13:20" else "")
+                        if hit and self.push_exit(rs, code, p, upto, px_, hit, upto): self.pos.pop(k); self.save()
+                        return n
+                    log(f"{JUDGE[rs]} {code} ⑨ 反轉平 {_xt} 回頭判到,現在再檢查仍成立({_m})→ 照現價平")
+                    if self.push_exit(rs, code, p, upto, self.px.get(code, tr[1][1]["px"]), _xw, upto): self.pos.pop(k); self.save()
+                    return n
                 if self.push_exit(rs, code, p, tr[1][0], tr[1][1]["px"], tr[1][1]["why"], upto): self.pos.pop(k); self.save()   # E9
         if fc:   # 強平過的股票不發新進場(和原本一樣)
             if open_tm and k not in self.pos: self.emitted.add((rs, code, open_tm))
@@ -2433,6 +2448,46 @@ class Engine:
         """中繼 ix_poll 寫的 HERE/engine_data/ix_live/<日期>.json:{"y": 昨收, "m": {HH:MM: 加權}};沒有回 {}"""
         try: return json.loads((HERE / "engine_data" / "ix_live" / f"{day or self.day}.json").read_text(encoding="utf-8")) or {}
         except Exception: return {}
+
+    def vrv_recheck(self, rs, p, upto):
+        """2026-12-07 ⑨ 執行前再檢查(使用者「解鎖 改」):只看「現在剛收完那根」—— 加權和台指期從訊號後下跌段低點反彈 ≥ 比例、下跌段 ≥ 門檻、低點墊高,
+           而且台指期近 N 分量 ≥ 前 10 天同時段 × 倍數(rs_env.vrv_vol_ok)。回 (成立?, 說明);缺資料 → 不成立(回頭判的 ⑨ 寧可不平,停損 / ±6.5% / 13:20 照管)"""
+        try:
+            e = (self.envs or {}).get(rs) or {}
+            fr, md = (float(x) for x in str(e.get("VRV") or "0.6:0.5").split(":"))
+            tm = hm_add(upto, -1); k0 = str(p.get("t") or "")[:5]
+            def _rd(f, a="09:00", b="13:30"):
+                m = {}
+                try:
+                    for r in csv.DictReader(open(f, encoding="utf-8")):
+                        t = (r.get("time") or "")[:5]
+                        if r.get("date") == self.day and a <= t <= b and r.get("close") not in (None, ""): m[t] = float(r["close"])
+                except Exception: pass
+                return m
+            tx = _rd(HERE / "kline_futures" / "TXF" / f"{self.day}.csv"); ix = _rd(HERE / "engine_data" / "ix" / f"{self.day}.csv")
+            if not tx or not ix: return False, "加權或台指期資料缺"
+            def _now(S):
+                ks = sorted(k for k in S if "09:00" <= k <= "13:30" and k <= tm)
+                pre = [S[k] for k in ks if k <= k0]
+                if not pre or not ks or ks[-1] <= k0: return False, "沒資料"
+                H = max(pre); ext = min(pre); L = None; Lnew = True; res = (False, "")
+                for k in ks:
+                    if k <= k0: continue
+                    v = S[k]
+                    if v > H: H = v; L = None; res = (False, "創高"); continue
+                    if L is None or v < L: Lnew = v < ext; L = v; ext = min(ext, v); res = (False, "破低"); continue
+                    rb = (v - L) / (H - L) if H > L else 0.0
+                    res = (H > L and (H - L) / H * 100 >= md and rb >= fr and not Lnew, f"反彈 {rb * 100:.0f}%")
+                return res
+            a_, am = _now(ix); b_, bm = _now(tx)
+            if not (a_ and b_): return False, f"加權{am or '不成立'} / 台指期{bm or '不成立'}"
+            vv = str(e.get("VRVVOL") or "")
+            if vv:
+                r_, w_ = (vv.split(":") + ["15"])[:2]; import rs_env as _re
+                if not _re.vrv_vol_ok(tm, self.day, str(HERE / "kline_futures" / "TXF"), float(r_), int(w_)): return False, f"台指期近 {w_} 分量不到 {r_} 倍"
+            return True, f"加權{am} / 台指期{bm}"
+        except Exception as ex:
+            return False, f"再檢查出錯 {ex!r}"[:120]
 
     def vrv_vol_prep(self):
         """2026-11-27 ⑨ 量能(使用者「解鎖改」;rs_env.vrv_vol_ok 讀 TXFDIR 裡今天之前最後 10 個交易日的量):
