@@ -1,0 +1,11 @@
+{
+ "name": "t73",
+ "branch": "test-t73",
+ "cwd": "backtest/tools",
+ "cmds": [
+  "git log --oneline -1",
+  "bash t73.sh"
+ ],
+ "outputs": [],
+ "timeout_min": 120
+}
