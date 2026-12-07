@@ -5,6 +5,7 @@
   自己的 App 用 owner 鑰匙經 Worker 載入 judge.js;看盤版(viewer.html)沒有。交接先讀 交接說明.md。
   ★ 2026-11-03 20:01 使用者「現在所有圖完善 鎖定 不可修改」:K 線圖 / 指標二 / 乖離圖 / 壓力圖 / 漲跌圖 / 轉折圖(含價格刻度、十字線、資訊列、縮放、切換箭頭、線色)全部鎖定,使用者明確說「解鎖」或「改」才可以動;改別的功能也不可以影響到圖(交接說明.md 規矩 8)。
   變更紀錄(2026-10-29 搬家以後,只寫畫面 / 功能,規則細節寫在 Stock-logic):
+  · 2026-12-07 10:12 監控標題的大盤 / 台指靠最左(藏掉前面空的上漲家欄位)
   · 2026-12-07 09:55 監控標題開盤中改兩列:大盤點數▲▼漲跌 寬度 / 台指點數▲▼漲跌(和大盤分頁同一份 10 分均線數字,字塞到成交價前最大);大盤線圖時間直格線墊到色塊底下(不再有黑線);監控區名稱+代碼超出列高自動縮(電腦版做空中不被切)
   · 2026-12-07 09:33 按鍵上沒亮的燈格改透明(電腦版兩側不再有黑塊)
   · 2026-12-07 09:01 電腦公式引擎 09:01 開算前每分鐘送「準備中」心跳(使用者「電腦也8.45 綠色」「現在改」):電腦版左上燈 / 公式燈 08:45 起引擎在跑就綠(和手機一樣),引擎沒開 / 當掉 3 分鐘才紅;中繼開盤前啟動時自動更新(盤中不換)
@@ -870,7 +871,7 @@ try{ if (localStorage.getItem('mysh.rw') !== '20261130v'){ ['mysh.backfill', 'my
   }catch(_){}
 }catch(e){} })();
 </script>
-  <meta name="app-build" content="202612071003">   <!-- 網頁版本戳(年月日時分);App 用它判斷下載的網頁是不是比內建的舊 -->
+  <meta name="app-build" content="202612071012">   <!-- 網頁版本戳(年月日時分);App 用它判斷下載的網頁是不是比內建的舊 -->
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="theme-color" content="#12151C">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -5053,12 +5054,12 @@ function brBadge(){ try{ const el = document.getElementById('listBr'); if (!el) 
       const [bv, bv0] = A10(bo, 0);
       const bs = bv != null ? (Math.floor(bv * 10 + 1e-6) / 10).toFixed(1) + '%' : '—', ba = bv != null && bv0 != null ? `<i style="color:${bv > bv0 ? '#FF3B3B' : '#1DD75B'}">${bv > bv0 ? '▲' : '▼'}</i>` : '';
       const H = `<span class="l1"><i style="color:#FFD54F">大盤${iz ? iz.toFixed(0) : '—'}</i>${ar(ip)} <i style="color:#5AB8FF">寬度${bs}</i>${ba}</span><span class="l2"><i style="color:#FFFFFF">台指${fz ? fz.toFixed(0) : '—'}</i>${ar(fp)}</span>`;
-      if (hx.__h !== H){ hx.__h = H; hx.innerHTML = H; } hx.style.display = ''; if (tx) tx.style.display = 'none'; if (cn) cn.style.display = 'none';
+      if (hx.__h !== H){ hx.__h = H; hx.innerHTML = H; } hx.style.display = ''; if (tx) tx.style.display = 'none'; if (cn) cn.style.display = 'none'; if (el) el.style.display = 'none';   /* 10:11 使用者「大盤 台指 靠最左」:前面空的上漲家欄位(有左邊距)也藏起來 */
       const px = nm.parentElement.querySelector('.h-px'); if (px && nm.offsetWidth){ const rg = document.createRange(); rg.selectNodeContents(px); let tl = 1e9; for (const r of rg.getClientRects()) if (r.width > 0) tl = Math.min(tl, r.left);
         hx.style.display = 'none'; const hh = nm.parentElement.getBoundingClientRect().height; hx.style.display = ''; const av = (tl < 1e9 ? tl : px.getBoundingClientRect().left) - hx.getBoundingClientRect().left - 8;
         hx.style.fontSize = '20px'; const w = Math.max(hx.querySelector('.l1').getBoundingClientRect().width, hx.querySelector('.l2').getBoundingClientRect().width);
         if (w > 0 && av > 0) hx.style.fontSize = Math.max(7, Math.floor(Math.min(20 * av / w, (hh - 2) / 2.1) * 2) / 2) + 'px'; } }
-    else if (hx){ hx.style.display = 'none'; if (tx) tx.style.display = ''; } }catch(e){}
+    else if (hx){ hx.style.display = 'none'; if (tx) tx.style.display = ''; if (el) el.style.display = ''; } }catch(e){}
   if (el.innerHTML) el.innerHTML = ''; el.classList.remove('br2'); { const hb = document.getElementById('hBr'); if (hb && hb.innerHTML) hb.innerHTML = ''; }
   if (ses) txbPoll(); if (!(BREADTH.arr && BREADTH.arr.length && BREADTH.d === todayTW()) && ses && typeof liveOn === 'function' && liveOn() && Date.now() - (brBadge._at || 0) > 60000){ brBadge._at = Date.now(); loadBreadth(todayTW()).catch(() => {}); }   // 寬度照樣在背景抓(持倉提示 / 判斷要用)
   return;
