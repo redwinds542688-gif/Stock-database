@@ -1,0 +1,19 @@
+{
+ "name": "univlim1207",
+ "branch": "test-univ1207",
+ "cwd": "backtest/tools",
+ "cmds": [
+  "git log --oneline -1",
+  "python3 rewrite/mk_alloc_trades.py r A_u0.json 2>&1 | tail -1",
+  "UNIVFILE=cache/univ_lim.json python3 rewrite/mk_alloc_trades.py r A_ulim.json 2>&1 | tail -1",
+  "UNIVFILE=cache/univ_lots.json python3 rewrite/mk_alloc_trades.py r A_ulots.json 2>&1 | tail -1",
+  "echo == 漲跌停K不足看成交量1萬張; python3 limcmp.py A_u0.json A_ulim.json cache/univ_lim.json",
+  "echo == 不管漲跌停 K不足看成交量1萬張; python3 limcmp.py A_u0.json A_ulots.json cache/univ_lots.json"
+ ],
+ "outputs": [
+  "A_u0.json",
+  "A_ulim.json",
+  "A_ulots.json"
+ ],
+ "timeout_min": 60
+}
