@@ -2202,3 +2202,16 @@ fd, gd, qd = _ap(); fd.man_order("6269", "M900", 0, 2000, 86.4, "S"); fd.close_a
 fe, ge, qe = _ap(); fe.man_order("6269", "M900", 0, 2000, 86.4, "S"); at(13, 21); fe.on_tick("6269", 86.0); fe.step([]); ok(qe["state"] == EXITING, "13:21 照平", qe["state"])
 at(10, 0)
 print("加碼預掛等成交暫停平倉 / 成交後照程式 OK")
+
+# 2026-12-07 使用者「所有的平倉 … 觸發到執行 都要再檢查條件是否全部成立」:晚到的平倉通知(出場時間早 > 2 分),現價比通知出場價有利 → 先不平,回到才平
+at(11, 27); fl, gl = mk(); fl.on_tick("6269", 86.2); fl.step([sig("11:00:6269|台郡做空進場|判二", "short", "台郡 6269 做空進場 86.20", "11:00 空✓ · 停利 84.05 停損 88.70 · 判二")]); fl.on_report(51, "A0001", 0, 1000, 86.1); ql = fl.positions["6269"]
+fl.on_tick("6269", 86.0); _n = len(gl.sent)
+fl.step([sig("fl-x", "exit", "台郡 6269 出場 -0.6%:反轉平", "11:05 做空 11:00 進 86.20 → 現價 86.60 · 1張 · 判二")])
+ok(ql["state"] == HOLDING and len(gl.sent) == _n and "6269" in fl.late_exits, "晚到、現價更有利 → 不平")
+fl.on_tick("6269", 86.7); fl.step([]); ok(ql["state"] == EXITING and "6269" not in fl.late_exits, "回到出場價外 → 平")
+at(11, 27); fm, gm = mk(); fm.on_tick("6269", 86.2); fm.step([sig("11:00:6269|台郡做空進場|判二", "short", "台郡 6269 做空進場 86.20", "11:00 空✓ · 停利 84.05 停損 88.70 · 判二")]); fm.on_report(51, "A0001", 0, 1000, 86.1); qm = fm.positions["6269"]
+fm.on_tick("6269", 86.0); fm.step([sig("fm-x", "exit", "台郡 6269 出場 -0.6%:反轉平", "11:26 做空 11:00 進 86.20 → 現價 86.60 · 1張 · 判二")]); ok(qm["state"] == EXITING, "準時的照平")
+at(11, 27); fo, go = mk(); fo.on_tick("6269", 86.2); fo.step([sig("11:00:6269|台郡做空進場|判二", "short", "台郡 6269 做空進場 86.20", "11:00 空✓ · 停利 84.05 停損 88.70 · 判二")]); fo.on_report(51, "A0001", 0, 1000, 86.1); qo = fo.positions["6269"]
+fo.on_tick("6269", 86.0); fo.step([sig("fo-x", "exit", "台郡 6269 出場:超6.5%", "11:05 做空 11:00 進 86.20 → 現價 86.60 · 1張 · 判二")]); ok(qo["state"] == EXITING, "6.5% 晚到照平")
+at(10, 0)
+print("晚到的平倉通知再檢查 OK")

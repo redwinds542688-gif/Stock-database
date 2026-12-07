@@ -2242,18 +2242,18 @@ class Engine:
                     self.held_note.add((k, p["t"])); log(f"{JUDGE[rs]} {code} {p['t']} 這輪重算看不到它,但 K 不完整 → 先不判定")
             elif tr[1] is not None:   # 2026-10-29 已推的部位不管多舊都要推平倉(原本出場時間早於 10 分鐘就默默丟掉,中繼的部位沒人平)
                 _xt, _xw = tr[1][0], str(tr[1][1].get("why") or "")
-                # 2026-12-07 11:50 🔓→🔒 使用者「所有的平倉 … 當條件觸發 到 真正執行時 都要再檢查條件是否全部成立」「解鎖 改」「不用等到盤後」
+                # 2026-12-07 11:50 🔓→🔒 使用者「所有的平倉 … 當條件觸發 到 真正執行時 都要再檢查條件是否全部成立」「解鎖 改」「不用等到盤後」→ 12:05「都要改 繼續」
                 #   (12/07 ⑨ 11:04 成立、引擎 11:27 才回頭判到 → 那時反彈早沒了、量 0.35 倍,4 檔空單錯殺 + 鎖今天不做空):
-                #   回頭判到的 ⑨ 反轉平(出場那根比現在早 > 2 分)→ 用現在剛收完那根重算一次(加權 + 台指期都還在反彈 ≥ 比例、量能還夠);不成立 → 不推、不鎖空單,部位續抱,下一輪再看
-                if "反轉平" in _xw and _xt < hm_add(upto, -2) and not p.get("fc"):
-                    _ok, _m = self.vrv_recheck(rs, p, upto)
+                #   回頭判到的平倉(出場那根比現在早 > 2 分)→ late_recheck 用現在的資料再檢查;不成立 → 不推、不鎖空單,部位續抱(照停利 / 停損 / 13:20),下一輪再看
+                if _xt < hm_add(upto, -2) and not p.get("fc"):
+                    _ok, _m = self.late_recheck(rs, code, p, _xw, float(tr[1][1]["px"]), upto)
                     if not _ok:
-                        if p.get("_vrv_rc") != _m: p["_vrv_rc"] = _m; log(f"{JUDGE[rs]} {code} ⑨ 反轉平 {_xt} 是回頭判到的,現在 {hm_add(upto, -1)} 再檢查不成立({_m})→ 不平倉、不鎖空單,續抱")
-                        px_ = self.px.get(code, p["px"]); sd = p["side"]   # 續抱期間照停利 / 停損 / 13:20 出(同「資料微調」那條)
+                        if p.get("_late_rc") != _m: p["_late_rc"] = _m; log(f"{JUDGE[rs]} {code} 平倉「{exit_text(_xw)}」{_xt} 是回頭判到的,現在 {hm_add(upto, -1)} 再檢查不成立({_m})→ 不平倉{'、不鎖空單' if '反轉平' in _xw else ''},續抱")
+                        px_ = self.px.get(code, p["px"]); sd = p["side"]   # 續抱期間照停利 / 停損 / 13:20 出
                         hit = "停損" if p.get("sl") and (px_ - p["sl"]) * sd <= 0 else "停利" if p.get("tp") and (px_ - p["tp"]) * sd >= 0 else ("13:20 強制平倉" if upto >= "13:20" else "")
                         if hit and self.push_exit(rs, code, p, upto, px_, hit, upto): self.pos.pop(k); self.save()
                         return n
-                    log(f"{JUDGE[rs]} {code} ⑨ 反轉平 {_xt} 回頭判到,現在再檢查仍成立({_m})→ 照現價平")
+                    log(f"{JUDGE[rs]} {code} 平倉「{exit_text(_xw)}」{_xt} 回頭判到,現在再檢查仍成立({_m})→ 照現價平")
                     if self.push_exit(rs, code, p, upto, self.px.get(code, tr[1][1]["px"]), _xw, upto): self.pos.pop(k); self.save()
                     return n
                 if self.push_exit(rs, code, p, tr[1][0], tr[1][1]["px"], tr[1][1]["why"], upto): self.pos.pop(k); self.save()   # E9
@@ -2448,6 +2448,37 @@ class Engine:
         """中繼 ix_poll 寫的 HERE/engine_data/ix_live/<日期>.json:{"y": 昨收, "m": {HH:MM: 加權}};沒有回 {}"""
         try: return json.loads((HERE / "engine_data" / "ix_live" / f"{day or self.day}.json").read_text(encoding="utf-8")) or {}
         except Exception: return {}
+
+    def late_recheck(self, rs, code, p, why, xpx, upto):
+        """2026-12-07 使用者「所有的平倉 … 觸發到執行 都要再檢查條件是否全部成立」:回頭判到的平倉,用現在的資料再檢查。回 (照平?, 說明)
+           · 13:20 / 超過 N% / 硬停 / 訊號重算消失:時間或硬門檻,照平
+           · ⑨ 反轉平:vrv_recheck(加權 + 台指期現在仍反彈、量能仍夠)
+           · ⑧ 急彈平 / 急殺平:現在仍是贏單、台指期 15 分內仍急彈(急殺)超過門檻(rs_env.txbounce / txdrop)
+           · 停利 / 停損:現價仍在停利 / 停損價外
+           · 其他(總平 ④ / 移平 ⑥ / 浮平 / 創高平 / 創低平 / 大盤起跌 / OBV / 沒走 / 反向…):引擎這裡沒有那些指標的即時值 →
+             看現價有沒有比當時出場價對部位更有利:更有利 = 觸發那波已經回頭 → 先不平;沒有 → 照平"""
+        w = str(why or ""); sd = p["side"]; px = self.px.get(code)
+        if w.endswith("強制平倉") or w.startswith(("超過", "硬停")) or "13:20" in w: return True, "時間 / 硬門檻"
+        if "反轉平" in w: return self.vrv_recheck(rs, p, upto)
+        if not px: return False, "沒有現價"
+        if "急彈贏單" in w or "急殺贏單" in w:
+            if (px - p["px"]) * sd <= 0: return False, f"現價 {px:g} 已不是贏單"
+            try:
+                import rs_env as _re
+                e = (self.envs or {}).get(rs) or {}; th = e.get("TXBOUNCEW" if sd < 0 else "TXDROPW")
+                if not th: return True, "沒設門檻,照平"
+                tm = hm_add(upto, -1); tx = {}
+                for r in csv.DictReader(open(HERE / "kline_futures" / "TXF" / f"{self.day}.csv", encoding="utf-8")):
+                    if r.get("date") == self.day and r.get("close") not in (None, ""): tx[(r.get("time") or "")[:5]] = float(r["close"])
+                ok_, m_ = (_re.txbounce if sd < 0 else _re.txdrop)(sd, tm, tx, th)
+                return (not ok_), (m_ or "台指期資料缺")
+            except Exception as ex: return False, f"再檢查出錯 {ex!r}"[:120]
+        if w.startswith("停利"):
+            return (bool(p.get("tp")) and (px - p["tp"]) * sd >= 0), f"現價 {px:g} / 停利 {p.get('tp')}"
+        if "停損" in w and "總停損" not in w and "移動停損利" not in w:
+            return (bool(p.get("sl")) and (px - p["sl"]) * sd <= 0), f"現價 {px:g} / 停損 {p.get('sl')}"
+        better = (px - xpx) * sd > 0
+        return (not better), f"現價 {px:g} {'比' if better else '沒比'}當時出場價 {xpx:g} 有利"
 
     def vrv_recheck(self, rs, p, upto):
         """2026-12-07 ⑨ 執行前再檢查(使用者「解鎖 改」):只看「現在剛收完那根」—— 加權和台指期從訊號後下跌段低點反彈 ≥ 比例、下跌段 ≥ 門檻、低點墊高,

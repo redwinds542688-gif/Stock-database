@@ -428,3 +428,12 @@ else: _sys.modules.pop("rs_env", None)
 (_vd / "engine_data" / "ix" / "2026-12-07.csv").unlink(); _r = _ve9.vrv_recheck("二", _p9, "10:41"); assert not _r[0] and "缺" in _r[1], _r
 E.HERE = _H0
 print("⑨ 回頭判到 → 執行前再檢查 OK")
+_le = object.__new__(E.Engine); _le.day = "2026-12-07"; _le.envs = {}; _le.px = {"A": 50.0}
+_pl_ = {"t": "10:00", "side": -1, "px": 51.0, "tp": 49.5, "sl": 52.0}
+assert _le.late_recheck("二", "A", _pl_, "13:20 強制平倉", 50.5, "13:25")[0]
+assert not _le.late_recheck("二", "A", _pl_, "停利", 49.5, "11:00")[0]            # 現價 50 沒到停利 49.5
+_le.px["A"] = 49.4; assert _le.late_recheck("二", "A", _pl_, "停利", 49.5, "11:00")[0]
+_le.px["A"] = 51.5; assert not _le.late_recheck("二", "A", _pl_, "停損", 52.0, "11:00")[0]
+_le.px["A"] = 50.0; assert not _le.late_recheck("二", "A", _pl_, "總停損(④)", 50.6, "11:00")[0]   # 空單,現價 50 比出場 50.6 有利 → 不平
+_le.px["A"] = 50.8; assert _le.late_recheck("二", "A", _pl_, "移動停損利", 50.6, "11:00")[0]
+print("回頭判到的平倉 各種再檢查 OK")

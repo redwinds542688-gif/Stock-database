@@ -2227,6 +2227,13 @@ class Trader:
             fe = self.force_exit
             if self.cancel_all:                                   # 13:20 由 bridge 先取消全部掛單再平倉;這裡晚 1 分鐘當備援
                 h, m = map(int, fe.split(":")); fe = f"{h + (m + 1) // 60:02d}:{(m + 1) % 60:02d}"
+            for c_, L_ in list((getattr(self, "late_exits", None) or {}).items()):   # 2026-12-07 晚到的平倉通知:現價不再比出場價有利 → 照平(條件又成立)
+                q_ = self.positions.get(c_)
+                if not q_ or q_["state"] != HOLDING or hm >= self.force_exit: self.late_exits.pop(c_, None); continue
+                x_ = self.last_px.get(c_)
+                if x_ and (x_ - L_["x"]) * q_["dir"] <= 0:
+                    self.late_exits.pop(c_, None); self.log(f"[交易] {c_} 晚到的平倉通知:現價 {x_:g} 回到 {L_['x']:g} → 條件又成立,平倉")
+                    self.exit_pos(q_, "手機平倉通知:" + L_["title"], x_)
             for p in list(self.positions.values()):
               try:   # 2026-11-12 00:24 使用者「還有什麼漏洞」:一筆部位出錯不能讓其他部位(和 13:20 平倉)整個停掉
                   ip = p.get("_iron_pending")   # 2026-11-11 22:20 使用者「手動依舊受程式管束」:手動單併入 / 接回後檢查鐵律(違反 → 整個部位平掉)
@@ -2770,6 +2777,19 @@ class Trader:
             return p["judge"] == "接回"
         return judge == p["judge"] or p["judge"] == "接回" or (p["judge"] in (FORCED, MANUAL) and judge == "判三")
 
+    def late_exit_why(self, p, title, body):
+        """2026-12-07 使用者「所有的平倉 … 當條件觸發 到 真正執行時 都要再檢查條件是否全部成立」:平倉通知的出場時間(內容開頭 HH:MM)比現在早 > 2 分 = 晚到。
+           13:20 / 超過 N% / 硬停 / 鐵律 / 訊號重算消失照平;其他看現價:比通知上的出場價(「現價 X」)對部位更有利 = 觸發那波已經回頭 → 回 (X, 說明) 先不平;否則 None 照平"""
+        t = f"{title or ''} {body or ''}"
+        if re.search(r"強制平倉|超過?\s*[\d.]+\s*%|硬停|鐵律|訊號重算消失|13:20", t): return None
+        mb = RE_BAR.match(body or ""); mx = re.search(r"現價\s*([\d.]+)", body or "")
+        if not mb or not mx: return None
+        m0 = minutes_of(mb.group(1).zfill(5)); n_ = self.now(); m1 = n_.hour * 60 + n_.minute
+        if m0 is None or m1 - m0 <= 2: return None
+        x = float(mx.group(1)); px = self.last_px.get(p["code"])
+        if not px or (px - x) * p["dir"] <= 0: return None
+        return x, f"出場 {mb.group(1)}、晚 {m1 - m0} 分,現價 {px:g} 比當時 {x:g} 有利"
+
     def sig_age(self, t):
         """通知時間 t(HH:MM 台灣)離現在幾分鐘;沒有 / 看不懂回 None"""
         ms = minutes_of(t) if t else None
@@ -2860,6 +2880,11 @@ class Trader:
             p = self.positions.get(code)
             if p and (self.exit_match(p, judge) or (p.get("over3") and judge and judge == p.get("judge0") and RE_IRON_EXIT.search(title or ""))):   # 2026-11-12 00:20 使用者「加」:超額補進場(記強三)的部位,原判別式的鐵律平倉通知(超 6.5% / 總平 / 移平)也照平;一般停利停損照判三
                 if p["state"] == HOLDING:
+                    _lw = self.late_exit_why(p, title, body)
+                    if _lw:   # 2026-12-07 🔓→🔒 使用者「所有的平倉 … 觸發到執行 都要再檢查條件是否全部成立」「都要改」:晚到的平倉通知,現價已經比通知的出場價對部位有利 → 先不平,每輪再看
+                        self.__dict__.setdefault("late_exits", {})[code] = {"title": title, "x": _lw[0], "judge": judge}
+                        self.log(f"[交易] {code} 平倉通知晚到({_lw[1]})→ 先不平,現價回到 {_lw[0]:g} 以外再平;停利 / 停損 / ±6.5% / 13:20 照管:{title}")
+                        return
                     self.exit_pos(p, "手機平倉通知:" + title, self.last_px.get(code, p["entry"]))
                 elif p["state"] == ENTERING:
                     # 2026-10-29 稽核 #2:進場單還沒回報就來了平倉通知 → 記下來,進場成交轉持倉時馬上平(原本整則丟掉)
