@@ -2330,6 +2330,20 @@ class Engine:
             log(f"{JUDGE[rs]} {code} {open_tm} 進場先不發:{why}")   # 不記 emitted:10 分鐘內恢復就照發
             if str(why).startswith("缺資料"): self.note_miss(rs, code, open_tm, why)
             return n
+        if open_tm < hm_add(upto, -2):   # 2026-12-07 🔓→🔒 使用者「進場前 有沒有再次確認 是否完全符合進場條件」→「解鎖 改」:回頭判到的進場(訊號那根比現在早 > 2 分)送出前用現在的資料再檢查
+            _ok, _m = self.entry_recheck(rs, code, d, upto)
+            _nt = self.__dict__.setdefault("_ent_nt", {})
+            if _nt.get(ek) != (_ok, _m):
+                _nt[ek] = (_ok, _m)
+                try:
+                    import recheck as _rcm; _rcm.note(Path(os.environ.get("ENGINE_DIR") or (HERE / "engine_data")), self.day, {"src": "引擎", "kind": "進場", "rs": JUDGE[rs], "code": code, "t": open_tm, "side": d["side"], "px": d.get("px"), "now": hm_add(upto, -1), "ok": _ok, "msg": _m})
+                except Exception: pass
+            if not _ok:
+                if _m.startswith("⑨"): self.emitted.add(ek); self.note_miss(rs, code, open_tm, _m)   # ⑨ 鎖空單:今天都不會再成立 → 記 emitted
+                elif _m.startswith("缺資料"): self.note_miss(rs, code, open_tm, _m)
+                log(f"{JUDGE[rs]} {code} {open_tm} 是回頭判到的進場,現在 {hm_add(upto, -1)} 再檢查不成立({_m})→ 先不發")   # 不記 emitted:10 分鐘內恢復就照發
+                return n
+            log(f"{JUDGE[rs]} {code} {open_tm} 回頭判到的進場,現在 {hm_add(upto, -1)} 再檢查成立({_m})")
         if self.push_entry(rs, code, open_tm, d, upto): self.emitted.add(ek); self.save()   # 2026-11-22 使用者「全部做」(E9):推完馬上存(原本整輪結束才存,中間當機 + 雲端連不上 → 重開後重發)
         return n
 
@@ -2513,6 +2527,29 @@ class Engine:
             return (bool(p.get("sl")) and (px - p["sl"]) * sd <= 0), f"現價 {px:g} / 停損 {p.get('sl')}"
         better = (px - xpx) * sd > 0
         return (not better), f"判別式自己的出場(只有模擬器算得出),看現價:{px:g} {'比' if better else '沒比'}當時出場價 {xpx:g} 有利"
+
+    ENT_DEV = 0.5   # 回頭判到的進場:現價離訊號價超過 % 就不追(和中繼 TRADE_MAX_DEV_PCT 同值)
+
+    def entry_recheck(self, rs, code, d, upto):
+        """2026-12-07 🔓→🔒 使用者「進場前 有沒有再次確認 是否完全符合進場條件」→「解鎖 改」:回頭判到的進場,用現在(剛收完那根)的資料再檢查。回 (照發?, 說明)
+           · ⑨ 鎖空單:⑨ 反轉在現在之前觸發過 → 空單不發(原本只看訊號那根之後觸發的)
+           · 價格:現價離訊號價 ≤ 0.5%
+           · ⑧ 台指期 / 加權(同步方向、急彈、急殺、離今低、強弱):整套 tx_ok 用現在這分鐘重算(和訊號那根同一份程式、同一份參數)
+           · 判別式自己的條件(Ka~Kb、OBV…)只有模擬器算得出來 → 用價格那關代替"""
+        now = hm_add(upto, -1); sd = d["side"]
+        if sd < 0 and getattr(self, "vrv_at", None) and self.vrv_at <= now and getattr(self, "vrv_noshort", False): return False, f"⑨ {self.vrv_at} 已反轉,今天不再做空"
+        px = self.px.get(code); p0 = float(d.get("px") or 0)
+        if not px or not p0: return False, "缺資料:現價"
+        dev = abs(float(px) / p0 - 1) * 100
+        if dev > self.ENT_DEV + 1e-9: return False, f"現價 {float(px):g} 離訊號價 {p0:g} 已 {dev:.2f}%(> {self.ENT_DEV:g}%)"
+        _BLK_WHY.last = ""; self._tx_miss = ""
+        try: ok = self.tx_ok(rs, code, now, sd)
+        except Exception as e: return False, f"⑧ 再檢查出錯 {e!r}"
+        if not ok:
+            if self._tx_miss: m = str(self._tx_miss); self._tx_miss = ""; return False, m
+            w = (getattr(_BLK_WHY, "last", "") or "").split(f" {code} {now} ", 1)[-1].rsplit("→ 不發", 1)[0].strip()
+            return False, (w or "⑧ 台指期條件") + "(現在不成立)"
+        return True, f"現價 {float(px):g} 離訊號價 {dev:.2f}%、⑧ 現在仍成立"
 
     def vrv_recheck(self, rs, p, upto):
         """⑨ 執行前再檢查:只看現在剛收完那根(recheck.vrv_now)+ 量能(VRVVOL)。缺資料 → 不成立"""

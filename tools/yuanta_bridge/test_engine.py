@@ -456,3 +456,21 @@ _pl2 = {"t": "10:00", "side": 1, "px": 100.0}
 assert _le2.late_recheck("七2", "B", _pl2, "創高平", 100, "10:21")[0] and not _le2.late_recheck("七2", "B", _pl2, "創高平", 100, "10:41")[0]
 E.DATA = _D0; E.HERE = _H0
 print("補齊即時數值:總平 / 移平 / 浮平 / 創高平 再檢查 OK")
+
+# 2026-12-07 使用者「進場前 有沒有再次確認 是否完全符合進場條件」→「解鎖 改」:回頭判到的進場送出前用現在的資料再檢查
+_en = object.__new__(E.Engine); _en.day = "2026-12-07"; _en.envs = {"二": {}}; _en.px = {"A": 100.2}; _en._tx_miss = ""
+_d_ = {"side": -1, "px": 100.0}
+_en.tx_ok = lambda rs, c, tm, sd: True
+_r = _en.entry_recheck("二", "A", _d_, "10:21"); assert _r[0], _r
+_en.px["A"] = 99.4; _r = _en.entry_recheck("二", "A", _d_, "10:21"); assert not _r[0] and "0.60%" in _r[1], _r   # 價格跑掉 > 0.5%
+_en.px["A"] = 100.1; _en.vrv_at = "10:15"; _en.vrv_noshort = True
+_r = _en.entry_recheck("二", "A", _d_, "10:21"); assert not _r[0] and _r[1].startswith("⑨"), _r                 # 訊號 10:10、⑨ 10:15 → 現在 10:20 不做空
+assert _en.entry_recheck("二", "A", {"side": 1, "px": 100.0}, "10:21")[0]                                          # 多單不受 ⑨ 鎖
+_en.vrv_at = None
+def _blk(rs, c, tm, sd): E.log(f"判二 {c} {tm} ⑧ 台指期近 15 分鐘從最低急彈 0.62%(> 0.5%),不做空 → 不發"); return False
+_en.tx_ok = _blk; _r = _en.entry_recheck("二", "A", _d_, "10:21"); assert not _r[0] and "急彈" in _r[1] and "現在不成立" in _r[1], _r
+def _ms(rs, c, tm, sd): return _en._miss(rs, c, tm, "缺資料:⑧ 急彈(台指期 / 加權指數)")
+_en.tx_ok = _ms; _r = _en.entry_recheck("二", "A", _d_, "10:21"); assert not _r[0] and _r[1].startswith("缺資料"), _r
+_seen = []; _en.tx_ok = lambda rs, c, tm, sd: (_seen.append(tm), True)[1]; _en.entry_recheck("二", "A", _d_, "10:21"); assert _seen == ["10:20"], _seen   # ⑧ 用現在這分鐘重算
+_en.px = {}; _r = _en.entry_recheck("二", "A", _d_, "10:21"); assert not _r[0] and _r[1] == "缺資料:現價", _r
+print("回頭判到的進場 送出前再檢查 OK")
