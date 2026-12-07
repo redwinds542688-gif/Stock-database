@@ -2484,9 +2484,22 @@ class Engine:
         w = str(why or ""); sd = p["side"]; px = self.px.get(code); e = (self.envs or {}).get(rs) or {}
         tm = hm_add(upto, -1); k0 = str(p.get("t") or "")[:5]; ent = float(p["px"])
         txdir = HERE / "kline_futures" / "TXF"
-        if w.endswith("強制平倉") or w.startswith(("超過", "硬停")) or "13:20" in w: return True, "時間 / 硬門檻"
+        if w.endswith("強制平倉") or "13:20" in w: return True, "時間"
         if "反轉平" in w: return self.vrv_recheck(rs, p, upto)
         if not px: return False, "沒有現價"
+        if w.startswith("硬停"):   # 2026-12-07 13:26 使用者「硬停 也要再平倉前再次驗證」:現價還在硬停價外才平
+            try: hp = float((str(e.get("SLVOL") or "").split(":") + ["", "", "4"])[2] or 4)
+            except Exception: hp = 4.0
+            h = ent * (1 - sd * hp / 100)
+            if p.get("sl"): h = min(h, float(p["sl"])) if sd > 0 else max(h, float(p["sl"]))
+            y = _f(self.__dict__.get("prev", {}).get(code), 0)
+            if y > 0: h = max(h, y * (1 - 0.065)) if sd > 0 else min(h, y * 1.065)   # 收到昨收 ±6.5%(和中繼條件單同一價)
+            return (px - h) * sd <= 0, f"現價 {px:g} / 硬停 {h:.2f}"
+        if w.startswith("超過"):
+            mv_ = re.search(r"([\d.]+)\s*%", w); y = _f(self.__dict__.get("prev", {}).get(code), 0)
+            if not mv_ or not y > 0: return True, "沒有昨收 / 門檻,照平"
+            ln = y * (1 - sd * float(mv_.group(1)) / 100)
+            return (px - ln) * sd <= 0, f"現價 {px:g} / 昨收 {y:g} ±{float(mv_.group(1)):g}% = {ln:.2f}"
         def _vol(key):
             v = str(e.get(key) or "")
             if not v: return True

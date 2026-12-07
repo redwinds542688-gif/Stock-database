@@ -2220,7 +2220,8 @@ fb4.br_now = lambda: 0.60; fb4.step([]); ok(qb4["state"] == EXITING, "④ 寬度
 at(11, 27); fm, gm = mk(); fm.on_tick("6269", 86.2); fm.step([sig("11:00:6269|台郡做空進場|判二", "short", "台郡 6269 做空進場 86.20", "11:00 空✓ · 停利 84.05 停損 88.70 · 判二")]); fm.on_report(51, "A0001", 0, 1000, 86.1); qm = fm.positions["6269"]
 fm.on_tick("6269", 86.0); fm.step([sig("fm-x", "exit", "台郡 6269 出場 -0.6%:反轉平", "11:26 做空 11:00 進 86.20 → 現價 86.60 · 1張 · 判二")]); ok(qm["state"] == EXITING, "準時的照平")
 at(11, 27); fo, go = mk(); fo.on_tick("6269", 86.2); fo.step([sig("11:00:6269|台郡做空進場|判二", "short", "台郡 6269 做空進場 86.20", "11:00 空✓ · 停利 84.05 停損 88.70 · 判二")]); fo.on_report(51, "A0001", 0, 1000, 86.1); qo = fo.positions["6269"]
-fo.on_tick("6269", 86.0); fo.step([sig("fo-x", "exit", "台郡 6269 出場:超6.5%", "11:05 做空 11:00 進 86.20 → 現價 86.60 · 1張 · 判二")]); ok(qo["state"] == EXITING, "6.5% 晚到照平")
+fo.ref_of = lambda c: 81.0; fo.on_tick("6269", 86.0); fo.step([sig("fo-x", "exit", "台郡 6269 出場:超6.5%", "11:05 做空 11:00 進 86.20 → 現價 86.60 · 1張 · 判二")]); ok(qo["state"] == HOLDING and "6269" in fo.late_exits, "6.5% 晚到、現價 86.0 已回到 81×1.065=86.27 內 → 不平")   # 2026-12-07 13:26 硬門檻也再檢查
+fo.on_tick("6269", 86.4); fo.step([]); ok(qo["state"] == EXITING, "現價又超過 6.5% 線 → 平")
 at(10, 0)
 print("晚到的平倉通知再檢查 OK")
 # 2026-12-07 晚到平倉通知存檔:重開接回照樣每輪再算;再檢查結果寫 recheck_<日期>.jsonl
@@ -2237,3 +2238,32 @@ print("晚到平倉通知存檔 / 再檢查紀錄 OK")
 _sd3 = _tf2.mkdtemp(); _sf3 = _os2.path.join(_sd3, "st.json"); fn_, gn_ = mk(TRADE_STATE_FILE=_sf3); fn_.no_short("6269", "元大 21352 無券")
 fn2, gn2 = mk(TRADE_STATE_FILE=_sf3); ok("6269" in fn2.noshort, fn2.noshort)
 print("無券可空重開記得 OK")
+
+# 2026-12-07 13:26 使用者「硬停 也要再平倉前再次驗證」:晚到的硬停通知 → 現價還在硬停價外才平
+at(11, 27); fh, gh = mk(); fh.on_tick("6269", 86.2); fh.step([sig("11:00:6269|台郡做空進場|判二", "short", "台郡 6269 做空進場 86.20", "11:00 空✓ · 停利 84.05 停損 88.70 · 判二")]); fh.on_report(51, "A0001", 0, 1000, 86.1); qh = fh.positions["6269"]
+fh.on_tick("6269", 86.0); fh.step([sig("fh-x", "exit", "台郡 6269 硬停 -4.0% 立即平倉", "11:05 做空 11:00 進 86.20 → 現價 89.70 · 1張 · 判二")]); ok(qh["state"] == HOLDING and "6269" in fh.late_exits, "硬停晚到、現價已回到硬停內 → 不平")
+ok(fh.live_recheck(qh, "硬停", 89.7, "二", "11:05")[1].startswith("現價 86 / 硬停"), fh.live_recheck(qh, "硬停", 89.7, "二", "11:05"))
+fh.last_px["6269"] = 88.9; ok(fh.live_recheck(qh, "硬停", 89.7, "二", "11:05")[0], "現價在硬停外 → 成立")
+at(10, 0)
+print("晚到的硬停 / 超 N% 再檢查 OK")
+# 2026-12-07 13:12 使用者「所以要修正」/ 13:16「不管強制或手動」:元三 / 強三 ⑥ 移平、停損也套台指期量能(12/07 啟碁 6285 11:05 量 1.27 倍照移平)
+at(11, 5); fk, gk = mk(); fk.on_tick("6285", 200.5); fk.on_report(51, "Z61", 0, 1000, 200.5, basket="", code="6285", bs="S"); qk = fk.positions["6285"]
+ok(qk["judge"] == "元三", qk.get("judge"))
+fk.mtsl = 3.0; fk.mt_px_hit = lambda *a: True; fk.mt6vol = lambda: (2.0, 15); fk.sl_vol_ok = lambda hm, r, w=15: False
+fk.prehang = {"6285": ["M99"]}; fk.man_meta["M99"] = {"bs": "B", "typ": "", "lots": 1, "fl": 0, "px": 199.0, "t": 0}; _nk = len(gk.sent)
+fk.on_tick("6285", 204.5); ok(qk["state"] == HOLDING and len(gk.sent) == _nk and fk.prehang.get("6285") == ["M99"], gk.sent[_nk:])   # 量 1.27 倍 < 2 → 不移平、不取消手動預掛
+fk.sl_vol_ok = lambda hm, r, w=15: True; fk.on_tick("6285", 204.6); ok(("cancel", "M99", "6285", "B") in gk.sent[_nk:], gk.sent[_nk:])   # 量夠 → 移平(鐵律平倉先取消預掛)
+fs, gs = mk(); fs.on_tick("6285", 200.5); fs.on_report(51, "Z62", 0, 1000, 200.5, basket="", code="6285", bs="S"); qs = fs.positions["6285"]; qs["sl"] = 206.5
+fs.slvol = lambda: (1.0, 15, 4.0); fs.sl_vol_ok = lambda hm, r, w=15: False; _ns = len(gs.sent)
+fs.on_tick("6285", 206.6); ok(qs["state"] == HOLDING and len(gs.sent) == _ns, gs.sent[_ns:])   # 元三停損:量不夠 → 先不停(等硬停)
+ok(fs.oco_sl(qs) > 206.5, fs.oco_sl(qs))   # 元三條件單也掛硬停價
+at(10, 0)
+print("元三 / 強三 ⑥ 移平、停損套量能 OK")
+# 2026-12-07 13:35 使用者「假設如果預掛4.5%超過停利 4% 那就以停利4%就好 取消預掛的4.5%」
+fp_, gp_ = mk(); fp_.on_tick("6269", 86.2); fp_.step([ENT]); fp_.on_report(51, "A0001", 0, 1000, 86.1); qp = fp_.positions["6269"]
+fp_.prehang = {"6269": ["M71"]}; fp_.man_meta["M71"] = {"bs": "B", "typ": "", "lots": 1, "fl": 0, "px": 82.5, "t": 0}; _np = len(gp_.sent)
+fp_.exit_pos(qp, "停利", 84.0); ok(qp["state"] == EXITING and ("cancel", "M71", "6269", "B") in gp_.sent[_np:] and not fp_.prehang.get("6269"), gp_.sent[_np:])   # 預掛 82.5 比停利 84.05 遠 → 取消、照停利平
+fq, gq = mk(); fq.on_tick("6269", 86.2); fq.step([ENT]); fq.on_report(51, "A0001", 0, 1000, 86.1); qq = fq.positions["6269"]
+fq.prehang = {"6269": ["M72"]}; fq.man_meta["M72"] = {"bs": "B", "typ": "", "lots": 1, "fl": 0, "px": 85.0, "t": 0}; _nq = len(gq.sent)
+fq.exit_pos(qq, "停利", 84.0); ok(qq["state"] == HOLDING and fq.prehang.get("6269") == ["M72"] and len(gq.sent) == _nq, gq.sent[_nq:])   # 預掛 85.0 比停利近 → 照舊讓位
+print("手動平倉預掛比停利遠 → 照停利平、取消預掛 OK")

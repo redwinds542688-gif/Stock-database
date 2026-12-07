@@ -474,3 +474,12 @@ _en.tx_ok = _ms; _r = _en.entry_recheck("二", "A", _d_, "10:21"); assert not _r
 _seen = []; _en.tx_ok = lambda rs, c, tm, sd: (_seen.append(tm), True)[1]; _en.entry_recheck("二", "A", _d_, "10:21"); assert _seen == ["10:20"], _seen   # ⑧ 用現在這分鐘重算
 _en.px = {}; _r = _en.entry_recheck("二", "A", _d_, "10:21"); assert not _r[0] and _r[1] == "缺資料:現價", _r
 print("回頭判到的進場 送出前再檢查 OK")
+# 2026-12-07 13:26 使用者「硬停 也要再平倉前再次驗證」:引擎回頭判到的硬停 / 超過 N% → 現價還在線外才平
+_lh = object.__new__(E.Engine); _lh.day = "2026-12-07"; _lh.envs = {"二": {"SLVOL": "1:15:4"}}; _lh.prev = {"A": 100.0}; _lh.px = {"A": 103.0}
+_ph = {"t": "10:00", "side": -1, "px": 100.0, "sl": 103.0}
+_r = _lh.late_recheck("二", "A", _ph, "硬停 -4.0%", 104.0, "11:00"); assert not _r[0] and "104.00" in _r[1], _r
+_lh.px["A"] = 104.1; assert _lh.late_recheck("二", "A", _ph, "硬停 -4.0%", 104.0, "11:00")[0]
+_lh.px["A"] = 106.0; assert not _lh.late_recheck("二", "A", _ph, "超過 6.5%", 106.6, "11:00")[0]
+_lh.px["A"] = 106.6; assert _lh.late_recheck("二", "A", _ph, "超過 6.5%", 106.6, "11:00")[0]
+assert _lh.late_recheck("二", "A", _ph, "13:20 強制平倉", 104.0, "13:25")[0]
+print("回頭判到的硬停 / 超過 N% 再檢查 OK")

@@ -1474,7 +1474,7 @@ class Trader:
             #   13:17 使用者「那就改 該股票+-8.5% 為停損」:元三 / 強三改用離昨收 ±8.5%(做多跌到 −8.5%、做空漲到 +8.5%)強制平倉,不是完全不管
             if hit_sl:   # 2026-11-27 使用者「解鎖 改 4%」:停損加量能 —— 碰到停損價時台指期量不夠 = 無量反彈先不停、續抱;虧到硬停價(元大條件單也掛在那)才出
                 _v = self.slvol()
-                if _v and str(p.get("judge") or "").startswith("判") and not self.sl_vol_ok(self.hm(), _v[0], _v[1]):
+                if _v and (str(p.get("judge") or "").startswith("判") or p.get("judge") in (MANUAL, FORCED)) and not self.sl_vol_ok(self.hm(), _v[0], _v[1]):   # 2026-12-07 13:16 使用者「判三有套移平 移平有套量能 所以就要照做 不管強制或手動」:元三 / 強三也套
                     _h = self.oco_sl(p); hit_sl = (price <= _h) if d > 0 else (price >= _h)
                     if not hit_sl and p.get("_slv_noted") != self.hm():
                         if not p.get("_slv_noted"): self.log(f"[交易] {code} 碰到停損 {p['sl']}(現價 {price})但台指期近 {_v[1]} 分量不到前 10 天平均 {_v[0]:g} 倍 → 無量反彈先不停,硬停 {_h}")
@@ -1485,7 +1485,7 @@ class Trader:
             hit_br = False; hit_mt = False
             if self.mtsl > 0 and p.get("sub") != "六4" and not (hit_tp or hit_sl or hit_mv):   # 2026-11-25 六4 不套 ⑥(使用者「六4 解鎖 改」:抱到 13:20)   # 2026-11-11 19:50 鐵律 ⑥ 移動停損利;20:25 使用者「123478改」② 所有部位都由中繼即時盯一份(判別式部位引擎也會推平倉通知,誰先到誰平)
                 hit_mt = self.mt_px_hit(p, price, d, p.get("entry"))   # 2026-11-13 02:37 鐵律 ⑥ 改用股價(使用者「解鎖 改」)
-                if hit_mt and str(p.get("judge") or "").startswith("判"):   # 2026-11-27 #20 使用者「解鎖 改」:⑥ 碰到時台指期量不夠 → 不移平,之後再碰再看
+                if hit_mt and (str(p.get("judge") or "").startswith("判") or p.get("judge") in (MANUAL, FORCED)):   # 2026-12-07 13:12 使用者「所以要修正」(12/07 啟碁 6285 元三 11:05 量 1.27 倍照移平):元三 / 強三也套   # 2026-11-27 #20 使用者「解鎖 改」:⑥ 碰到時台指期量不夠 → 不移平,之後再碰再看
                     _m6 = self.mt6vol()
                     if _m6 and not self.sl_vol_ok(self.hm(), _m6[0], _m6[1]):
                         hit_mt = False
@@ -2787,7 +2787,7 @@ class Trader:
            平倉通知的出場時間(內容開頭 HH:MM)比現在早 > 2 分 = 晚到 → live_recheck 用中繼手上的即時數值重算。
            成立 / 硬門檻 → None(照平);不成立 → (通知出場價 X, 說明, 種類) 先不平,step 每輪再算"""
         t = f"{title or ''} {body or ''}"
-        if re.search(r"強制平倉|超過?\s*[\d.]+\s*%|硬停|鐵律|訊號重算消失|13:20", t): return None
+        if re.search(r"強制平倉|鐵律|訊號重算消失|13:20", t): return None   # 2026-12-07 13:26 使用者「硬停 也要再平倉前再次驗證」:硬停 / 超 N% 也走 live_recheck(看現價還在線外)
         mb = RE_BAR.match(body or ""); mx = re.search(r"現價\s*([\d.]+)", body or "")
         if not mb: return None
         m0 = minutes_of(mb.group(1).zfill(5)); n_ = self.now(); m1 = n_.hour * 60 + n_.minute
@@ -2820,6 +2820,18 @@ class Trader:
         import recheck as rc
         c = p["code"]; d = p["dir"]; px = self.last_px.get(c); ent = float(p.get("entry") or 0); w = str(title or "")
         if not px: return False, "沒有現價"
+        if "硬停" in w:
+            h = self.oco_sl(p); v = self.slvol()
+            if v and ent > 0 and h == p.get("sl"):
+                h = px_tick(ent * (1 - d * v[2] / 100), ent); h = self.cap_sl(c, d, p.get("judge"), h)
+            if not h: return True, "沒有硬停價"
+            return (px - h) * d <= 0, f"現價 {px:g} / 硬停 {h:g}"
+        mv_ = re.search(r"超過?\s*([\d.]+)\s*%", w)
+        if mv_:
+            ref = self.ref_of(c) or p.get("ref") or 0; n_ = float(mv_.group(1))
+            if not ref: return True, "沒有昨收"
+            ln = ref * (1 - d * n_ / 100)
+            return (px - ln) * d <= 0, f"現價 {px:g} / 昨收 {ref:g} {'−' if d > 0 else '+'}{n_:g}% = {ln:.2f}"
         e = self.rc_env(rk); day = self.now().strftime("%Y-%m-%d"); tm = self.hm()
         here = Path(__file__).resolve().parent; txf = here / "kline_futures" / "TXF" / f"{day}.csv"; ixf = Path(os.environ.get("ENGINE_DIR") or (here / "engine_data")) / "ix" / f"{day}.csv"
         k0 = str(p.get("t_sig") or p.get("t0") or "")[:5]
@@ -3356,7 +3368,7 @@ class Trader:
         """元大條件單的停損價:停損加量能開著、判別式部位 → 掛硬停價(進場均價 ∓ 硬停%,再收到 ±6.5% 線);一般停損改由程式盯(量夠才停)+ 引擎平倉通知"""
         try:
             v = self.slvol(); e = float(p.get("entry") or 0)
-            if v and e > 0 and str(p.get("judge") or "").startswith("判") and p.get("sl"):
+            if v and e > 0 and (str(p.get("judge") or "").startswith("判") or p.get("judge") in (MANUAL, FORCED)) and p.get("sl"):   # 2026-12-07 元三 / 強三停損也加量能 → 條件單一樣掛硬停價
                 d = p["dir"]; h = px_tick(e * (1 - d * v[2] / 100), e); h = self.cap_sl(p["code"], d, p.get("judge"), h)
                 return min(h, p["sl"]) if d > 0 else max(h, p["sl"])   # 不比原停損還近
         except Exception: pass
@@ -3780,6 +3792,14 @@ class Trader:
                 m = self.man_meta.pop(no, {}); self.gw.cancel(no, p["code"], m.get("bs") or close_side(p["dir"]), m.get("typ") or p["typ"]); self.ph_cancel[no] = time.time()
                 self.log(f"[交易] {p['code']} {why}:先取消手動預掛 {no}")
             if iron and nos: self.alert(f"⛔ {self.name_of(p['code'])} {p['code']} 鐵律平倉:{why}", f"已取消你的預掛 {len(nos)} 筆,程式立即平倉 {p['qty']} 張")
+        if str(why).startswith("停利") and p.get("tp") and self.prehang.get(p["code"]):   # 2026-12-07 13:35 使用者「假設如果預掛4.5%超過停利 4% 那就以停利4%就好 取消預掛的4.5%」
+            far = [no for no in self.prehang[p["code"]] if float((self.man_meta.get(no) or {}).get("px") or 0) > 0 and (float(self.man_meta[no]["px"]) - p["tp"]) * p["dir"] > 1e-9]
+            for no in far:
+                self.prehang[p["code"]].remove(no); m = self.man_meta.pop(no, {})
+                self.gw.cancel(no, p["code"], m.get("bs") or close_side(p["dir"]), m.get("typ") or p["typ"]); self.ph_cancel[no] = time.time()
+                self.log(f"[交易] {p['code']} 停利 {p['tp']}:手動平倉預掛 {no} @ {m.get('px')} 比停利遠 → 取消,照停利平")
+            if not self.prehang.get(p["code"]): self.prehang.pop(p["code"], None)
+            if far: self.alert(f"✂ {self.name_of(p['code'])} {p['code']} 停利 {p['tp']}", f"你的平倉預掛比停利遠,已取消 {len(far)} 筆,程式照停利平")
         if self.prehang_wait(p["code"]):
             # 2026-11-08 18:26 使用者「進場6張 我預掛兩張」→「改」:預掛只蓋住一部分 → 沒預掛的張數程式照停利 / 停損平掉,預掛的照樣留著等成交
             #   (不掛元大條件單,維持「預掛跟條件單不同時存在」;平完剩預掛張數 → 回持倉中繼續等預掛)
