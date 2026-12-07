@@ -1,0 +1,10 @@
+{
+ "name": "duowei2",
+ "branch": "test-simple1",
+ "cwd": "backtest/tools",
+ "cmds": [
+  "python3 duowei.py 2026-12-07 1 | head -8"
+ ],
+ "outputs": [],
+ "timeout_min": 15
+}
