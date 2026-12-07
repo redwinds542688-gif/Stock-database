@@ -1,0 +1,78 @@
+完成 vrv15|2026-12-07 19:10:44|耗時 250.0 分|stock-logic fix-vrv15 6bdee8ec|結果:桌面 bt_out/jobs/vrv15/
+
+最後 150 行紀錄:
+工作 20261207_1330_vrv15.json 開始 2026-12-07 15:00:50
+{
+ "name": "vrv15",
+ "branch": "fix-vrv15",
+ "cwd": "backtest/tools",
+ "cmds": [
+  "git log --oneline -1",
+  "cd ../chk && python3 phone_sim_cmp.py 2>&1 | grep -v ^⚠ | tail -6; ls -t phone_sim_proof | head -1",
+  "python3 mk_allsig.py | tail -1",
+  "for rs in 一 一2 二 三 三2 四 六 六3 八 六5 五 七 九 十 七2 七3 六4 六6 六7 十2; do python3 allsig.py $rs 2>&1 | grep -v ^⚠ | tail -1 | cut -c1-70; done",
+  "python3 rewrite/mk_alloc_trades.py r A_vrv15_r.json 2>&1 | tail -1",
+  "IRON_MAXPOS=999 python3 rewrite/mk_alloc_trades.py v A_vrv15_v.json 2>&1 | tail -1"
+ ],
+ "outputs": [
+  "../chk/phone_sim_proof/*.txt",
+  "table/*.json",
+  "table/*.fp",
+  "table/*.dfp",
+  "A_vrv15_r.json",
+  "A_vrv15_v.json"
+ ],
+ "timeout_min": 330
+}
+
+stock-logic fix-vrv15 6bdee8ec
+
+$ git log --oneline -1
+6bdee8ec 🔓→🔒 使用者「解鎖改」:⑨ 反轉平量能 1.2 → 1.5 倍(模擬器 + 手機同改;盤中只推分支,收盤後 phone_sim 證明再併 main)
+(結束碼 0,0 秒)
+
+$ cd ../chk && python3 phone_sim_cmp.py 2>&1 | grep -v ^⚠ | tail -6; ls -t phone_sim_proof | head -1
+⑧ 台指期 11-11:比 2715 個情況 不一樣 0
+⑧ 台指期 11-12:比 2715 個情況 不一樣 0
+子判別式模擬器筆數:一 2、一2 38、二 26、三 8、三2 19、四 25、五 0、六 4、六3 35、六4 8、六5 10、六6 31、六7 4、七 8、七2 42、七3 27、八 45、九 36、十 215、十2 14
+合計 6770 檔,不一樣 0
+全部一致,已寫 .phone_sim_ok(可以推)
+已寫比對證明 backtest/chk/phone_sim_proof/1f3ff57e83ca….txt(要提交)
+1f3ff57e83ca35ffd5c63ec4471ece86ebbda9d9b81aead95c02528451884f89.txt
+(結束碼 0,7000 秒)
+
+$ python3 mk_allsig.py | tail -1
+規則指紋 變了的判別式: 六 六3 五 七 一 一2 三 三2 四 二 八 九 十 七2 七3 六4 六5 七4 衝回 九2 多D 九3 衝回2 跌3空 六6 六7 十2
+(結束碼 0,0 秒)
+
+$ for rs in 一 一2 二 三 三2 四 六 六3 八 六5 五 七 九 十 七2 七3 六4 六6 六7 十2; do python3 allsig.py $rs 2>&1 | grep -v ^⚠ | tail -1 | cut -c1-70; done
+一 檔天 20 版本 40 超出 0 → /home/redwi/bt/stock-logic/backtest/tools/table/一
+一2 檔天 354 版本 1556 超出 0 → /home/redwi/bt/stock-logic/backtest/tools/tab
+二 檔天 116 版本 234 超出 0 → /home/redwi/bt/stock-logic/backtest/tools/table
+三 檔天 51 版本 104 超出 0 → /home/redwi/bt/stock-logic/backtest/tools/table/
+三2 檔天 64 版本 194 超出 0 → /home/redwi/bt/stock-logic/backtest/tools/table
+四 檔天 124 版本 248 超出 0 → /home/redwi/bt/stock-logic/backtest/tools/table
+六 檔天 39 版本 78 超出 0 → /home/redwi/bt/stock-logic/backtest/tools/table/六
+六3 檔天 151 版本 302 超出 0 → /home/redwi/bt/stock-logic/backtest/tools/tabl
+八 檔天 141 版本 423 超出 0 → /home/redwi/bt/stock-logic/backtest/tools/table
+六5 檔天 80 版本 444 超出 0 → /home/redwi/bt/stock-logic/backtest/tools/table
+五 檔天 104 版本 208 超出 0 → /home/redwi/bt/stock-logic/backtest/tools/table
+七 檔天 33 版本 66 超出 0 → /home/redwi/bt/stock-logic/backtest/tools/table/七
+九 檔天 728 版本 1689 超出 0 → /home/redwi/bt/stock-logic/backtest/tools/tabl
+十 檔天 1112 版本 9729 超出 0 → /home/redwi/bt/stock-logic/backtest/tools/tab
+七2 檔天 138 版本 276 超出 0 → /home/redwi/bt/stock-logic/backtest/tools/tabl
+七3 檔天 170 版本 340 超出 0 → /home/redwi/bt/stock-logic/backtest/tools/tabl
+六4 檔天 8 版本 16 超出 0 → /home/redwi/bt/stock-logic/backtest/tools/table/六
+六6 檔天 154 版本 864 超出 0 → /home/redwi/bt/stock-logic/backtest/tools/tabl
+六7 檔天 12 版本 12 超出 0 → /home/redwi/bt/stock-logic/backtest/tools/table/
+十2 檔天 102 版本 453 超出 0 → /home/redwi/bt/stock-logic/backtest/tools/tabl
+(結束碼 0,7257 秒)
+
+$ python3 rewrite/mk_alloc_trades.py r A_vrv15_r.json 2>&1 | tail -1
+r 287 筆 41 天 淨 +800,908 勝率 78.0% 金額勝率 88.5% 輸天 4 11/30 +20,004 六7 6 筆 []
+(結束碼 0,336 秒)
+
+$ IRON_MAXPOS=999 python3 rewrite/mk_alloc_trades.py v A_vrv15_v.json 2>&1 | tail -1
+v 422 筆 42 天 淨 +1,412,872 勝率 75.1% 金額勝率 86.6% 輸天 7 11/30 -11,340 六7 6 筆 ['11-05 擋 1718 +257', '11-05 停進 10:45 全平 -', '12-04 停進 09:55 全平 -', '12-07 擋 6152 +668', '12-07 停進 10:01 全平 -']
+(結束碼 0,390 秒)
+
