@@ -1,0 +1,9 @@
+{
+  "name": "unignore1709b",
+  "cwd": "backtest/tools",
+  "cmds": [
+    "for f in $(find /mnt/c /mnt/d /mnt/e -maxdepth 9 -name ignore_codes.txt -path '*yuanta_bridge*' -not -path '*/Windows/*' -not -path '*/AppData/Local/Temp/*' 2>/dev/null); do echo \"== $f\"; cp \"$f\" \"$f.bak_20261207\"; python3 -c \"import sys;p=sys.argv[1];L=open(p,encoding='utf-8').read().splitlines();K=[l for l in L if l.split('#')[0].strip()!='1709'];open(p,'w',encoding='utf-8').write('\\n'.join(K)+('\\n' if K else ''));print('刪掉',len(L)-len(K),'行;剩',K)\" \"$f\"; done; echo 完成; ls -d /mnt/c/*/ /mnt/d/*/ 2>/dev/null | head -40"
+  ],
+  "timeout_min": 30,
+  "note": "unignore1709 在 /mnt/c/Users/redwi 6 層內找不到中繼的 ignore_codes.txt → 擴大找(C/D/E 槽 9 層),刪掉 1709(和益,使用者「借券已經完成」「你直接幫我改」),先備份 .bak_20261207;明天中繼啟動生效"
+}
