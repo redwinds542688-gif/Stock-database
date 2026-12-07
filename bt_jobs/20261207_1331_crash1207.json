@@ -1,0 +1,11 @@
+{
+ "name": "crash1207",
+ "branch": "test-crash",
+ "cwd": "backtest/tools",
+ "cmds": [
+  "git log --oneline -1",
+  "bash crash1207.sh"
+ ],
+ "outputs": [],
+ "timeout_min": 300
+}
