@@ -1,0 +1,13 @@
+{
+ "name": "simple1",
+ "branch": "test-simple1",
+ "cwd": "backtest/tools",
+ "cmds": [
+  "git log --oneline -1",
+  "python3 simple1.py simple1.json 2>&1 | grep -v ^⚠ | tail -60"
+ ],
+ "outputs": [
+  "simple1.json"
+ ],
+ "timeout_min": 120
+}
