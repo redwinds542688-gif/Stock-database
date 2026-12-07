@@ -1,0 +1,10 @@
+{
+ "name": "hk3704",
+ "cwd": "backtest/tools",
+ "cmds": [
+  "F=$(find /mnt/c/Yuanta -name 'bridge_2026-12-07.log' | head -1); grep -a '3704' \"$F\" | grep -a -E '^12-07 (09:4[5-9]|09:5|10:0|10:1)' | head -80 | cut -c1-260",
+  "F=$(find /mnt/c/Yuanta -name 'bridge_2026-12-07.log' | head -1); grep -a -E '停損加量能|無量反彈|台指期近 15 分量' \"$F\" | grep -a -E '^12-07 (09:5|10:0)' | head -30 | cut -c1-260"
+ ],
+ "outputs": [],
+ "timeout_min": 5
+}
