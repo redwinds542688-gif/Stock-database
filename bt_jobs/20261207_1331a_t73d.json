@@ -1,0 +1,14 @@
+{
+ "name": "t73d",
+ "branch": "test-t73",
+ "cwd": "backtest/tools",
+ "cmds": [
+  "git log --oneline -1",
+  "TAG=TM45 EXTRA=\"EXTMAX=09:45\" python3 allsig.py 七3 2>&1 | grep -v ^⚠ | tail -1 | cut -c1-40",
+  "TAG=TM100 EXTRA=\"EXTMAX=10:00\" python3 allsig.py 七3 2>&1 | grep -v ^⚠ | tail -1 | cut -c1-40",
+  "TAG=RL6 EXTRA=\"EXRELHI=6\" python3 allsig.py 七3 2>&1 | grep -v ^⚠ | tail -1 | cut -c1-40",
+  "WATCH=七3 TRADES=1 python3 loosen.py r TBL:七3=TM45 TBL:七3=TM100 TBL:七3=RL6 2>&1 | grep -v ^⚠ | tail -80"
+ ],
+ "outputs": [],
+ "timeout_min": 90
+}
