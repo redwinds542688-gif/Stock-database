@@ -420,11 +420,10 @@ _p9 = {"t": "10:00", "side": -1, "px": 100.0}
 _r = _ve9.vrv_recheck("二", _p9, "10:41"); assert _r[0], _r          # 10:40 反彈 67% → 成立
 _r = _ve9.vrv_recheck("二", _p9, "11:01"); assert not _r[0], _r      # 11:00 已跌回(反彈 17%)→ 不成立
 _r = _ve9.vrv_recheck("二", _p9, "10:21"); assert not _r[0], _r      # 還在破低
-import types as _ty; _st = _ty.ModuleType("rs_env"); _st.vrv_vol_ok = lambda tm, d, f, r, w: r <= 1.2; _old = _sys.modules.get("rs_env"); _sys.modules["rs_env"] = _st
+import recheck as _rc; _vo0 = _rc.vol_ok; _rc.vol_ok = lambda f, d, tm, r, w=15: r <= 1.2
 _ve9.envs["二"]["VRVVOL"] = "1.5:15"; _r = _ve9.vrv_recheck("二", _p9, "10:41"); assert not _r[0] and "1.5 倍" in _r[1], _r   # 量不夠 → 不成立
 _ve9.envs["二"]["VRVVOL"] = "1.2:15"; _r = _ve9.vrv_recheck("二", _p9, "10:41"); assert _r[0], _r
-if _old is not None: _sys.modules["rs_env"] = _old
-else: _sys.modules.pop("rs_env", None)
+_rc.vol_ok = _vo0
 (_vd / "engine_data" / "ix" / "2026-12-07.csv").unlink(); _r = _ve9.vrv_recheck("二", _p9, "10:41"); assert not _r[0] and "缺" in _r[1], _r
 E.HERE = _H0
 print("⑨ 回頭判到 → 執行前再檢查 OK")
@@ -434,6 +433,26 @@ assert _le.late_recheck("二", "A", _pl_, "13:20 強制平倉", 50.5, "13:25")[0
 assert not _le.late_recheck("二", "A", _pl_, "停利", 49.5, "11:00")[0]            # 現價 50 沒到停利 49.5
 _le.px["A"] = 49.4; assert _le.late_recheck("二", "A", _pl_, "停利", 49.5, "11:00")[0]
 _le.px["A"] = 51.5; assert not _le.late_recheck("二", "A", _pl_, "停損", 52.0, "11:00")[0]
-_le.px["A"] = 50.0; assert not _le.late_recheck("二", "A", _pl_, "總停損(④)", 50.6, "11:00")[0]   # 空單,現價 50 比出場 50.6 有利 → 不平
-_le.px["A"] = 50.8; assert _le.late_recheck("二", "A", _pl_, "移動停損利", 50.6, "11:00")[0]
+_le.px["A"] = 50.0; assert not _le.late_recheck("二", "A", _pl_, "OBV 反轉", 50.6, "11:00")[0]   # 判別式自己的出場:現價比出場 50.6 有利 → 不平
+_le.px["A"] = 50.8; assert _le.late_recheck("二", "A", _pl_, "OBV 反轉", 50.6, "11:00")[0]
 print("回頭判到的平倉 各種再檢查 OK")
+
+# 補齊即時數值:④ 總平 / ⑥ 移平 / 浮平 / 創高平 用 recheck 重算
+_vd2 = _pl.Path(_tf.mkdtemp()); _D0 = E.DATA; E.DATA = _vd2; E.HERE = _vd2; (_vd2 / "engine_data" / "ix").mkdir(parents=True); (_vd2 / "kline_yuanta" / "B").mkdir(parents=True)
+(_vd2 / "breadth.json").write_text('{"2026-12-07": {"10:00": 0.40, "10:30": 0.42, "11:00": 0.60}}', encoding="utf-8")
+with open(_vd2 / "kline_yuanta" / "B" / f"{E.iso_week('2026-12-07')}.csv", "w", encoding="utf-8") as _h:
+    _h.write("date,time,open,high,low,close,volume\n")
+    for _t, _hi, _lo in (("10:00", 100, 99), ("10:05", 100, 96.0), ("10:10", 98, 97), ("10:20", 99.5, 98.5)): _h.write(f"2026-12-07,{_t},{_hi},{_hi},{_lo},{_lo},10\n")
+_le2 = object.__new__(E.Engine); _le2.day = "2026-12-07"; _le2.envs = {"二": {"BRX": "1.5:0.15", "MTSL": "3"}, "七2": {"EXFP": "1:100", "EXNH": "0"}}; _le2.px = {"B": 101.6}
+_pb = {"t": "10:00", "side": -1, "px": 100.0}
+assert not _le2.late_recheck("二", "B", _pb, "總停損(④)", 101.6, "10:31")[0]   # 寬度只變 0.02
+assert _le2.late_recheck("二", "B", _pb, "總停損(④)", 101.6, "11:01")[0]       # 寬度 +0.20
+_le2.px["B"] = 98.0; assert not _le2.late_recheck("二", "B", _pb, "移動停損利", 99.0, "10:21")[0]   # 最低 96 → 98.88 才平;98 不平
+_le2.px["B"] = 99.0; assert _le2.late_recheck("二", "B", _pb, "移動停損利", 99.0, "10:21")[0]
+_le2.px["B"] = 98.0; assert not _le2.late_recheck("七2", "B", _pb, "浮平", 99.9, "10:21")[0]   # 浮贏 4% 後還沒回到進場價
+_le2.px["B"] = 100.0; assert _le2.late_recheck("七2", "B", _pb, "浮平", 99.9, "10:21")[0]
+(_vd2 / "engine_data" / "ix" / "2026-12-07.csv").write_text("date,time,open,high,low,close,volume\n2026-12-07,09:30,1,1,1,100,0\n2026-12-07,10:00,1,1,1,99,0\n2026-12-07,10:20,1,1,1,100.5,0\n2026-12-07,10:40,1,1,1,99.8,0\n", encoding="utf-8")
+_pl2 = {"t": "10:00", "side": 1, "px": 100.0}
+assert _le2.late_recheck("七2", "B", _pl2, "創高平", 100, "10:21")[0] and not _le2.late_recheck("七2", "B", _pl2, "創高平", 100, "10:41")[0]
+E.DATA = _D0; E.HERE = _H0
+print("補齊即時數值:總平 / 移平 / 浮平 / 創高平 再檢查 OK")

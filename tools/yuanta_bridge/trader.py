@@ -2231,8 +2231,9 @@ class Trader:
                 q_ = self.positions.get(c_)
                 if not q_ or q_["state"] != HOLDING or hm >= self.force_exit: self.late_exits.pop(c_, None); continue
                 x_ = self.last_px.get(c_)
-                if x_ and (x_ - L_["x"]) * q_["dir"] <= 0:
-                    self.late_exits.pop(c_, None); self.log(f"[交易] {c_} 晚到的平倉通知:現價 {x_:g} 回到 {L_['x']:g} → 條件又成立,平倉")
+                ok_, m_ = self.live_recheck(q_, L_["title"], L_["x"], L_.get("rk"), L_.get("t"))
+                if x_ and ok_:
+                    self.late_exits.pop(c_, None); self.log(f"[交易] {c_} 晚到的平倉通知:現在再算成立({m_})→ 平倉")
                     self.exit_pos(q_, "手機平倉通知:" + L_["title"], x_)
             for p in list(self.positions.values()):
               try:   # 2026-11-12 00:24 使用者「還有什麼漏洞」:一筆部位出錯不能讓其他部位(和 13:20 平倉)整個停掉
@@ -2777,18 +2778,76 @@ class Trader:
             return p["judge"] == "接回"
         return judge == p["judge"] or p["judge"] == "接回" or (p["judge"] in (FORCED, MANUAL) and judge == "判三")
 
-    def late_exit_why(self, p, title, body):
-        """2026-12-07 使用者「所有的平倉 … 當條件觸發 到 真正執行時 都要再檢查條件是否全部成立」:平倉通知的出場時間(內容開頭 HH:MM)比現在早 > 2 分 = 晚到。
-           13:20 / 超過 N% / 硬停 / 鐵律 / 訊號重算消失照平;其他看現價:比通知上的出場價(「現價 X」)對部位更有利 = 觸發那波已經回頭 → 回 (X, 說明) 先不平;否則 None 照平"""
+    def late_exit_why(self, p, title, body, judge=None):
+        """2026-12-07 🔓→🔒 使用者「所有的平倉 … 當條件觸發 到 真正執行時 都要再檢查條件是否全部成立」→「補齊這些指標的即時數值」:
+           平倉通知的出場時間(內容開頭 HH:MM)比現在早 > 2 分 = 晚到 → live_recheck 用中繼手上的即時數值重算。
+           成立 / 硬門檻 → None(照平);不成立 → (通知出場價 X, 說明, 種類) 先不平,step 每輪再算"""
         t = f"{title or ''} {body or ''}"
         if re.search(r"強制平倉|超過?\s*[\d.]+\s*%|硬停|鐵律|訊號重算消失|13:20", t): return None
         mb = RE_BAR.match(body or ""); mx = re.search(r"現價\s*([\d.]+)", body or "")
-        if not mb or not mx: return None
+        if not mb: return None
         m0 = minutes_of(mb.group(1).zfill(5)); n_ = self.now(); m1 = n_.hour * 60 + n_.minute
         if m0 is None or m1 - m0 <= 2: return None
-        x = float(mx.group(1)); px = self.last_px.get(p["code"])
-        if not px or (px - x) * p["dir"] <= 0: return None
-        return x, f"出場 {mb.group(1)}、晚 {m1 - m0} 分,現價 {px:g} 比當時 {x:g} 有利"
+        x = float(mx.group(1)) if mx else 0.0; rk = rs_key(judge, body)
+        ok_, m_ = self.live_recheck(p, title, x, rk, mb.group(1).zfill(5))
+        if ok_: return None
+        return x, f"出場 {mb.group(1)}、晚 {m1 - m0} 分,現在再算不成立:{m_}", rk, mb.group(1).zfill(5)
+
+    def rc_env(self, rk):
+        try: return (((json.loads(self.flag_file().read_text(encoding="utf-8")) or {}).get("rc") or {}).get(rk)) or {}
+        except Exception: return {}
+
+    def live_recheck(self, p, title, x, rk, t_exit):
+        """晚到的平倉通知:用中繼即時數值重算這種出場現在成不成立。回 (成立?, 說明)
+           停利 / 停損 / ④ 總平 / ⑥ 移平 / 浮平:中繼自己即時盯的那一套(現價、寬度、最有利價、量能)
+           ⑨ 反轉平 / ⑧ 急彈 · 急殺平 / 創高平 / 創低平:中繼存的台指期 + 加權 1 分 K(recheck.py,和引擎、模擬器同一套,參數 = 引擎寫的 iron_flags rc)
+           判別式自己的出場(OBV / 量縮轉折 / 反向 / 沒走 / 保本 / 破Kb / 大盤起跌 / 出):只有模擬器算得出 → 看現價沒比通知出場價有利才成立"""
+        import recheck as rc
+        c = p["code"]; d = p["dir"]; px = self.last_px.get(c); ent = float(p.get("entry") or 0); w = str(title or "")
+        if not px: return False, "沒有現價"
+        e = self.rc_env(rk); day = self.now().strftime("%Y-%m-%d"); tm = self.hm()
+        here = Path(__file__).resolve().parent; txf = here / "kline_futures" / "TXF" / f"{day}.csv"; ixf = Path(os.environ.get("ENGINE_DIR") or (here / "engine_data")) / "ix" / f"{day}.csv"
+        k0 = str(p.get("t_sig") or p.get("t0") or "")[:5]
+        def _vol(key):
+            v = str(e.get(key) or "")
+            if not v: return True
+            r_, w_ = (v.split(":") + ["15"])[:2]; return self.sl_vol_ok(tm, float(r_), int(w_))
+        if "反轉平" in w:
+            fr, md = (float(y) for y in str(e.get("VRV") or "0.6:0.5").split(":"))
+            tx, ix = rc.rd_map(txf, day), rc.rd_map(ixf, day)
+            if not tx or not ix or not k0: return False, "加權或台指期資料缺"
+            a_, am = rc.vrv_now(ix, k0, tm, fr, md); b_, bm = rc.vrv_now(tx, k0, tm, fr, md)
+            if not (a_ and b_): return False, f"加權{am or '不成立'} / 台指期{bm or '不成立'}"
+            return (True, f"加權{am} / 台指期{bm}") if _vol("VRVVOL") else (False, "台指期量不夠")
+        if "急彈" in w or "急殺" in w:
+            if (px - ent) * d <= 0: return False, f"現價 {px:g} 已不是贏單"
+            th = e.get("TXBOUNCEW" if d < 0 else "TXDROPW")
+            if not th: return True, "沒設門檻"
+            return rc.tx_burst(rc.rd_map(txf, day, "08:45", "13:45"), tm, d, th)
+        if "創高平" in w or "創低平" in w:
+            up = "創高平" in w; pct = e.get("EXNH" if up else "EXNL")
+            if pct in (None, "") or not k0: return True, "沒設門檻"
+            ok_, m_ = rc.nh_now(rc.rd_map(ixf, day), k0, tm, pct, up)
+            return (ok_ and _vol("EXNHVOL")), m_
+        if re.search(r"停利", w) and p.get("tp"): return (px - p["tp"]) * d >= 0, f"現價 {px:g} / 停利 {p['tp']}"
+        if re.search(r"總平|總停損", w):
+            b0 = p.get("br0") if p.get("br0") is not None else self.prot_get(p, "br0")
+            return rc.brx_now(d, ent, px, b0, self.br_now(), self.brx_l, self.brx_e)
+        if re.search(r"移平|移動停損利", w):
+            a = p.get("mt_px") if p.get("mt_px") is not None else self.prot_get(p, "mt_px")
+            th = max(self.mtsl, IRON_MTSL_EX.get(p.get("judge"), 0)) if p.get("judge") in IRON_MTSL_EX else self.mtsl
+            ok_, m_ = rc.mt_now(d, ent, a, px, th); _m6 = self.mt6vol()
+            if ok_ and _m6 and not self.sl_vol_ok(tm, _m6[0], _m6[1]): return False, m_ + ",台指期量不夠"
+            return ok_, m_
+        if "浮平" in w:
+            cf = self.fp_cfg().get(p.get("sub"))
+            if not cf: return True, "沒設浮平"
+            b = p.get("fp_best") if p.get("fp_best") is not None else self.prot_get(p, "fp_best")
+            return rc.fp_now(d, ent, b, px, cf[0], cf[1])
+        if re.search(r"停損", w) and p.get("sl"): return (px - p["sl"]) * d <= 0, f"現價 {px:g} / 停損 {p['sl']}"
+        if not x: return True, "通知沒有出場價"
+        better = (px - x) * d > 0
+        return (not better), f"判別式自己的出場,看現價 {px:g} {'比' if better else '沒比'}通知出場價 {x:g} 有利"
 
     def sig_age(self, t):
         """通知時間 t(HH:MM 台灣)離現在幾分鐘;沒有 / 看不懂回 None"""
@@ -2880,10 +2939,10 @@ class Trader:
             p = self.positions.get(code)
             if p and (self.exit_match(p, judge) or (p.get("over3") and judge and judge == p.get("judge0") and RE_IRON_EXIT.search(title or ""))):   # 2026-11-12 00:20 使用者「加」:超額補進場(記強三)的部位,原判別式的鐵律平倉通知(超 6.5% / 總平 / 移平)也照平;一般停利停損照判三
                 if p["state"] == HOLDING:
-                    _lw = self.late_exit_why(p, title, body)
+                    _lw = self.late_exit_why(p, title, body, judge)
                     if _lw:   # 2026-12-07 🔓→🔒 使用者「所有的平倉 … 觸發到執行 都要再檢查條件是否全部成立」「都要改」:晚到的平倉通知,現價已經比通知的出場價對部位有利 → 先不平,每輪再看
-                        self.__dict__.setdefault("late_exits", {})[code] = {"title": title, "x": _lw[0], "judge": judge}
-                        self.log(f"[交易] {code} 平倉通知晚到({_lw[1]})→ 先不平,現價回到 {_lw[0]:g} 以外再平;停利 / 停損 / ±6.5% / 13:20 照管:{title}")
+                        self.__dict__.setdefault("late_exits", {})[code] = {"title": title, "x": _lw[0], "judge": judge, "rk": _lw[2], "t": _lw[3]}
+                        self.log(f"[交易] {code} 平倉通知晚到({_lw[1]})→ 先不平,每輪再算、成立再平;停利 / 停損 / ±6.5% / 13:20 照管:{title}")
                         return
                     self.exit_pos(p, "手機平倉通知:" + title, self.last_px.get(code, p["entry"]))
                 elif p["state"] == ENTERING:

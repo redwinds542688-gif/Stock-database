@@ -1508,7 +1508,7 @@ class Engine:
             _ff = Path(os.environ.get("ENGINE_DIR") or (HERE / "engine_data")) / "iron_flags.json"; _ff.parent.mkdir(parents=True, exist_ok=True)
             _fp = {rs_: str(self.envs[rs_].get("EXFP")) for rs_ in ("七2", "六4") if (self.envs.get(rs_) or {}).get("EXFP")}
             _nh = {rs_: k_ for rs_, k_ in (("七2", "EXNH"), ("六4", "EXNL")) if (self.envs.get(rs_) or {}).get(k_) not in (None, "")}   # 2026-11-30 創高平(七2)/ 創低平(六4):模擬器算、引擎發平倉通知(中繼照平);寫進 iron_flags 給中繼 / 對照用   # 2026-11-30 13:30 七2 / 六4 浮平 1:100(rs_env J11 / J64 EXFP)→ 中繼即時盯
-            _old = _ff.read_text(encoding="utf-8") if _ff.exists() else ""; _new = json.dumps({"d": self.day, "slvol": _sv, "mt6vol": _mv, "fp": _fp, "nh": {k_: str(self.envs[k_].get(v_)) for k_, v_ in _nh.items()}}, ensure_ascii=False)
+            _old = _ff.read_text(encoding="utf-8") if _ff.exists() else ""; _new = json.dumps({"d": self.day, "slvol": _sv, "mt6vol": _mv, "fp": _fp, "nh": {k_: str(self.envs[k_].get(v_)) for k_, v_ in _nh.items()}, **self.rc_flags()}, ensure_ascii=False)
             if _old != _new: _ff.write_text(_new, encoding="utf-8"); log(f"停損加量能:{'開 ' + _sv if _sv else '關'};⑥ 加量能:{'開 ' + _mv if _mv else '關'};浮平:{_fp or '關'}(寫 iron_flags.json 給中繼)")
         except Exception as e_: log("!! 寫 iron_flags.json 失敗", repr(e_)[:80])   # 2026-11-27 ⑨ 量能:前 10 個交易日台指期量(本機沒有的從 Worker ?fbars 補)
         if self.envs.get("三2", {}).get("MODE") != "nj" or "三" not in self.envs:   # 2026-11-24 三2(判新):私人庫沒有 J32 / 判三沒開 → 不跑
@@ -2449,73 +2449,81 @@ class Engine:
         try: return json.loads((HERE / "engine_data" / "ix_live" / f"{day or self.day}.json").read_text(encoding="utf-8")) or {}
         except Exception: return {}
 
+    def rc_flags(self):
+        """2026-12-07 平倉再檢查:中繼要的參數(各判別式 env)寫進 iron_flags.json 的 rc(rs 代號 一 / 一2 / 七2… → {VRV, VRVVOL, TXBOUNCEW, TXDROPW, EXNH, EXNL, EXNHVOL, BRX, MTSL, MT6VOL, EXFP})"""
+        ks = ("VRV", "VRVVOL", "TXBOUNCEW", "TXDROPW", "EXNH", "EXNL", "EXNHVOL", "BRX", "MTSL", "MT6VOL", "EXFP")
+        return {"rc": {rs_: {k: str(v[k]) for k in ks if v.get(k) not in (None, "")} for rs_, v in (self.envs or {}).items()}}
+
     def late_recheck(self, rs, code, p, why, xpx, upto):
-        """2026-12-07 使用者「所有的平倉 … 觸發到執行 都要再檢查條件是否全部成立」:回頭判到的平倉,用現在的資料再檢查。回 (照平?, 說明)
-           · 13:20 / 超過 N% / 硬停 / 訊號重算消失:時間或硬門檻,照平
-           · ⑨ 反轉平:vrv_recheck(加權 + 台指期現在仍反彈、量能仍夠)
-           · ⑧ 急彈平 / 急殺平:現在仍是贏單、台指期 15 分內仍急彈(急殺)超過門檻(rs_env.txbounce / txdrop)
-           · 停利 / 停損:現價仍在停利 / 停損價外
-           · 其他(總平 ④ / 移平 ⑥ / 浮平 / 創高平 / 創低平 / 大盤起跌 / OBV / 沒走 / 反向…):引擎這裡沒有那些指標的即時值 →
-             看現價有沒有比當時出場價對部位更有利:更有利 = 觸發那波已經回頭 → 先不平;沒有 → 照平"""
-        w = str(why or ""); sd = p["side"]; px = self.px.get(code)
+        """2026-12-07 🔓→🔒 使用者「所有的平倉 … 觸發到執行 都要再檢查條件是否全部成立」→「補齊這些指標的即時數值」:回頭判到的平倉,
+           用現在剛收完那根的即時數值重算(recheck.py,和模擬器同一套參數 = 這個判別式的 rs_env env)。回 (照平?, 說明)
+           · 13:20 / 超過 N% / 硬停 / 13:20 續抱到期:時間或硬門檻,照平
+           · ⑨ 反轉平 / ⑧ 急彈 · 急殺平 / 創高平 / 創低平 / ④ 總平 / ⑥ 移平 / 浮平 / 停利 / 停損:完整重算
+           · 其他(判別式自己的出場:OBV / 量縮轉折 / 反向 / 沒走 / 保本 / 破Kb / 大盤起跌 / 出):這些是判別式內部指標,只有模擬器算得出來 →
+             看現價有沒有比當時出場價對部位更有利(更有利 = 那波已回頭 → 先不平)"""
+        import recheck as rc
+        w = str(why or ""); sd = p["side"]; px = self.px.get(code); e = (self.envs or {}).get(rs) or {}
+        tm = hm_add(upto, -1); k0 = str(p.get("t") or "")[:5]; ent = float(p["px"])
+        txdir = HERE / "kline_futures" / "TXF"
         if w.endswith("強制平倉") or w.startswith(("超過", "硬停")) or "13:20" in w: return True, "時間 / 硬門檻"
         if "反轉平" in w: return self.vrv_recheck(rs, p, upto)
         if not px: return False, "沒有現價"
+        def _vol(key):
+            v = str(e.get(key) or "")
+            if not v: return True
+            r_, w_ = (v.split(":") + ["15"])[:2]; return rc.vol_ok(str(txdir), self.day, tm, float(r_), int(w_))
         if "急彈贏單" in w or "急殺贏單" in w:
-            if (px - p["px"]) * sd <= 0: return False, f"現價 {px:g} 已不是贏單"
-            try:
-                import rs_env as _re
-                e = (self.envs or {}).get(rs) or {}; th = e.get("TXBOUNCEW" if sd < 0 else "TXDROPW")
-                if not th: return True, "沒設門檻,照平"
-                tm = hm_add(upto, -1); tx = {}
-                for r in csv.DictReader(open(HERE / "kline_futures" / "TXF" / f"{self.day}.csv", encoding="utf-8")):
-                    if r.get("date") == self.day and r.get("close") not in (None, ""): tx[(r.get("time") or "")[:5]] = float(r["close"])
-                ok_, m_ = (_re.txbounce if sd < 0 else _re.txdrop)(sd, tm, tx, th)
-                return (not ok_), (m_ or "台指期資料缺")
-            except Exception as ex: return False, f"再檢查出錯 {ex!r}"[:120]
+            if (px - ent) * sd <= 0: return False, f"現價 {px:g} 已不是贏單"
+            th = e.get("TXBOUNCEW" if sd < 0 else "TXDROPW")
+            if not th: return True, "沒設門檻,照平"
+            return rc.tx_burst(rc.rd_map(txdir / f"{self.day}.csv", self.day, "08:45", "13:45"), tm, sd, th)
+        if w.startswith(("創高平", "創低平")):
+            up = w.startswith("創高平"); pct = e.get("EXNH" if up else "EXNL")
+            if pct in (None, ""): return True, "沒設門檻,照平"
+            ok_, m_ = rc.nh_now(rc.rd_map(HERE / "engine_data" / "ix" / f"{self.day}.csv", self.day), k0, tm, pct, up)
+            if ok_ and not _vol("EXNHVOL"): return False, m_ + ",量不夠"
+            return ok_, m_
         if w.startswith("停利"):
             return (bool(p.get("tp")) and (px - p["tp"]) * sd >= 0), f"現價 {px:g} / 停利 {p.get('tp')}"
-        if "停損" in w and "總停損" not in w and "移動停損利" not in w:
+        if "總停損" in w:
+            try: L, E_ = (float(x) for x in str(e.get("BRX") or "1.5:0.15").split(":"))
+            except Exception: L, E_ = 1.5, 0.15
+            try: d = (json.loads((DATA / "breadth.json").read_text(encoding="utf-8")) or {}).get(self.day) or {}
+            except Exception: d = {}
+            at = lambda x: (lambda ks: float(d[max(ks)]) if ks else None)([k for k in d if k <= x and d[k] is not None])
+            return rc.brx_now(sd, ent, px, at(k0), at(tm), L, E_)
+        if "移動停損利" in w:
+            th = float(e.get("MTSL") or 3)
+            bars = rc.rd_bars(DATA / "kline_yuanta" / code / f"{iso_week(self.day)}.csv", self.day)
+            best = rc.best_since([b for b in bars if b[0] <= tm], hm_add(k0, 1), sd)
+            ok_, m_ = rc.mt_now(sd, ent, best, px, th)
+            if ok_ and not _vol("MT6VOL"): return False, m_ + ",台指期量不夠"
+            return ok_, m_
+        if w.startswith("浮平"):
+            try: A, G = (float(x) for x in str(e.get("EXFP") or "").split(":")[:2])
+            except Exception: return True, "沒設浮平,照平"
+            bars = rc.rd_bars(DATA / "kline_yuanta" / code / f"{iso_week(self.day)}.csv", self.day)
+            return rc.fp_now(sd, ent, rc.best_since([b for b in bars if b[0] <= tm], hm_add(k0, 1), sd), px, A, G)
+        if "停損" in w:
             return (bool(p.get("sl")) and (px - p["sl"]) * sd <= 0), f"現價 {px:g} / 停損 {p.get('sl')}"
         better = (px - xpx) * sd > 0
-        return (not better), f"現價 {px:g} {'比' if better else '沒比'}當時出場價 {xpx:g} 有利"
+        return (not better), f"判別式自己的出場(只有模擬器算得出),看現價:{px:g} {'比' if better else '沒比'}當時出場價 {xpx:g} 有利"
 
     def vrv_recheck(self, rs, p, upto):
-        """2026-12-07 ⑨ 執行前再檢查(使用者「解鎖 改」):只看「現在剛收完那根」—— 加權和台指期從訊號後下跌段低點反彈 ≥ 比例、下跌段 ≥ 門檻、低點墊高,
-           而且台指期近 N 分量 ≥ 前 10 天同時段 × 倍數(rs_env.vrv_vol_ok)。回 (成立?, 說明);缺資料 → 不成立(回頭判的 ⑨ 寧可不平,停損 / ±6.5% / 13:20 照管)"""
+        """⑨ 執行前再檢查:只看現在剛收完那根(recheck.vrv_now)+ 量能(VRVVOL)。缺資料 → 不成立"""
         try:
+            import recheck as rc
             e = (self.envs or {}).get(rs) or {}
             fr, md = (float(x) for x in str(e.get("VRV") or "0.6:0.5").split(":"))
             tm = hm_add(upto, -1); k0 = str(p.get("t") or "")[:5]
-            def _rd(f, a="09:00", b="13:30"):
-                m = {}
-                try:
-                    for r in csv.DictReader(open(f, encoding="utf-8")):
-                        t = (r.get("time") or "")[:5]
-                        if r.get("date") == self.day and a <= t <= b and r.get("close") not in (None, ""): m[t] = float(r["close"])
-                except Exception: pass
-                return m
-            tx = _rd(HERE / "kline_futures" / "TXF" / f"{self.day}.csv"); ix = _rd(HERE / "engine_data" / "ix" / f"{self.day}.csv")
+            tx = rc.rd_map(HERE / "kline_futures" / "TXF" / f"{self.day}.csv", self.day); ix = rc.rd_map(HERE / "engine_data" / "ix" / f"{self.day}.csv", self.day)
             if not tx or not ix: return False, "加權或台指期資料缺"
-            def _now(S):
-                ks = sorted(k for k in S if "09:00" <= k <= "13:30" and k <= tm)
-                pre = [S[k] for k in ks if k <= k0]
-                if not pre or not ks or ks[-1] <= k0: return False, "沒資料"
-                H = max(pre); ext = min(pre); L = None; Lnew = True; res = (False, "")
-                for k in ks:
-                    if k <= k0: continue
-                    v = S[k]
-                    if v > H: H = v; L = None; res = (False, "創高"); continue
-                    if L is None or v < L: Lnew = v < ext; L = v; ext = min(ext, v); res = (False, "破低"); continue
-                    rb = (v - L) / (H - L) if H > L else 0.0
-                    res = (H > L and (H - L) / H * 100 >= md and rb >= fr and not Lnew, f"反彈 {rb * 100:.0f}%")
-                return res
-            a_, am = _now(ix); b_, bm = _now(tx)
+            a_, am = rc.vrv_now(ix, k0, tm, fr, md); b_, bm = rc.vrv_now(tx, k0, tm, fr, md)
             if not (a_ and b_): return False, f"加權{am or '不成立'} / 台指期{bm or '不成立'}"
             vv = str(e.get("VRVVOL") or "")
             if vv:
-                r_, w_ = (vv.split(":") + ["15"])[:2]; import rs_env as _re
-                if not _re.vrv_vol_ok(tm, self.day, str(HERE / "kline_futures" / "TXF"), float(r_), int(w_)): return False, f"台指期近 {w_} 分量不到 {r_} 倍"
+                r_, w_ = (vv.split(":") + ["15"])[:2]
+                if not rc.vol_ok(str(HERE / "kline_futures" / "TXF"), self.day, tm, float(r_), int(w_)): return False, f"台指期近 {w_} 分量不到 {r_} 倍"
             return True, f"加權{am} / 台指期{bm}"
         except Exception as ex:
             return False, f"再檢查出錯 {ex!r}"[:120]

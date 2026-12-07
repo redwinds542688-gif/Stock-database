@@ -15,3 +15,4 @@ win_sync.py
 test_index_probe.py
 prefetch.py
 twse_mktvol.py
+recheck.py
