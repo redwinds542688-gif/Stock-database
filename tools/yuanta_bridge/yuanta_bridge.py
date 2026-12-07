@@ -2570,6 +2570,30 @@ class Bridge:
             except Exception: pass
             try: items["flags"] = json.loads((ed / "iron_flags.json").read_text(encoding="utf-8"))   # 同上:鐵律參數(停損 / 移平量能、浮平、創高平、平倉再檢查 rc)當天用的是哪一版
             except Exception: pass
+            # 2026-12-07 使用者「還有什麼要用的 還沒有備份的」:盤點後補 —— 選股結果(pool_today:監控 / 排除原因)、零星設定與接回用的小檔(misc)、
+            #   急拉檢查紀錄(drag)、中繼文字紀錄的交易 / 警告行(tlog,原本只在電腦 bridge_日期.log;出事查原因要用,5 分鐘送一次)
+            try: items["pool_today"] = json.loads((ed / "pool_today.json").read_text(encoding="utf-8"))
+            except Exception: pass
+            _misc = {}
+            for _k, _f in (("carry", HERE / "carry_positions.json"), ("real_ent", ed / "real_ent.json"), ("extra", ed / "extra_codes.json")):
+                try: _misc[_k] = json.loads(_f.read_text(encoding="utf-8"))
+                except Exception: pass
+            try: _misc["ignore"] = [x.strip() for x in Path(CFG.get("TRADE_IGNORE_FILE") or (HERE / "ignore_codes.txt")).read_text(encoding="utf-8").splitlines() if x.strip()]
+            except Exception: pass
+            if _misc: items["misc"] = _misc
+            try: items["drag"] = [json.loads(x) for x in (ed / f"drag_{day}.jsonl").read_text(encoding="utf-8").splitlines() if x.strip()][-400:]
+            except Exception: pass
+            if CFG.get("LOG_DIR") and (time.time() - getattr(self, "_tlog_at", 0) >= 300 or now_tw().strftime("%H:%M") >= "13:30"):
+                try:
+                    _ls = [x for x in (Path(CFG["LOG_DIR"]) / f"bridge_{day}.log").read_text(encoding="utf-8", errors="ignore").splitlines()
+                           if "[交易]" in x or "!!" in x or "⑨" in x or "再檢查" in x or "參考價" in x or "失敗" in x]
+                    _ls = [re.sub(r"[A-Za-z0-9+/_\-]{32,}", "***", x)[:400] for x in _ls]   # 長字串(金鑰 / 簽章)一律遮掉
+                    _o, _n = [], 2
+                    for x in reversed(_ls):
+                        if _n + len(x) + 4 > 700000: break
+                        _o.append(x); _n += len(x) + 4
+                    items["tlog"] = list(reversed(_o)); self._tlog_at = time.time()
+                except Exception: pass
             # 2026-12-06 使用者「速度不能慢 額度只要不浪費」「能放在電腦減少額度的 也要放進電腦 雲端是備援」:Worker 每一項各寫一次 Hub(DO)→
             #   只送內容有變的項目(沒變的雲端那份本來就是最新);每 10 分鐘或換日整包送一次保險。雲端讀到的內容和以前一樣
             _sent = self.__dict__.setdefault("_bk_sent", {}); _full = _sent.get("_d") != day or time.time() - _sent.get("_full", 0) >= 600

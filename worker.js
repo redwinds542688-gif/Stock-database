@@ -892,7 +892,7 @@ async function dailyArchive(env, d, force) {
   if (!force) { let st = null; try { st = await hub.kvGet("arch:" + d); } catch (e) {} if (st && st.done) return { skip: true, ...st }; }
   let logs = []; try { logs = await hub.logGet(d); } catch (e) {}
   const pcb = {};
-  for (const nm of ["breadth", "codes", "engine", "state", "pos", "pnl", "blocked", "signals", "fills", "lat", "rounds", "verdicts", "pnl_snaps", "rechecks", "flags"]) { try { const x = await hub.kvGet(`pcbk:${d}:${nm}`);   /* 2026-12-07 使用者「看還缺哪些資料一併補上讓電腦備份」:rounds / verdicts / pnl_snaps 原本只在 Hub(21 天清)、沒進 R2;加平倉再檢查 rechecks、鐵律參數 flags */ if (x && x.v != null) pcb[nm] = x.v; } catch (e) {} }
+  for (const nm of ["breadth", "codes", "engine", "state", "pos", "pnl", "blocked", "signals", "fills", "lat", "rounds", "verdicts", "pnl_snaps", "rechecks", "flags", "pool_today", "misc", "drag", "tlog"]) { try { const x = await hub.kvGet(`pcbk:${d}:${nm}`);   /* 2026-12-07 使用者「看還缺哪些資料一併補上讓電腦備份」:rounds / verdicts / pnl_snaps 原本只在 Hub(21 天清)、沒進 R2;加平倉再檢查 rechecks、鐵律參數 flags */ if (x && x.v != null) pcb[nm] = x.v; } catch (e) {} }
   const fills = pcb.fills && pcb.fills.d === d ? pcb.fills : null, legs = fills && Array.isArray(fills.legs) ? legsFix(fills.legs) : [], blocked = Array.isArray(pcb.blocked) ? pcb.blocked : [];
   // 5 AI 檢討(先做,R2 / D1 一起存)
   let rv = null;
