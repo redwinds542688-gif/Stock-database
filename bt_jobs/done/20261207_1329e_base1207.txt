@@ -1,0 +1,28 @@
+完成 base1207|2026-12-07 19:26:37|耗時 5.8 分|stock-logic main 9df9a00f|結果:桌面 bt_out/jobs/base1207/
+
+最後 150 行紀錄:
+工作 20261207_1329e_base1207.json 開始 2026-12-07 19:20:53
+{
+ "name": "base1207",
+ "branch": "main",
+ "cwd": "backtest/tools",
+ "cmds": [
+  "git log --oneline -1",
+  "python3 rewrite/mk_alloc_trades.py r A_base1207_r.json 2>&1 | tail -1"
+ ],
+ "outputs": [
+  "A_base1207_r.json"
+ ],
+ "timeout_min": 20
+}
+
+stock-logic main 9df9a00f
+
+$ git log --oneline -1
+9df9a00f 手機模擬器比對 2026-12-07:1180 檔不一樣 2(判六 台塑 1301、大國鋼 8415)
+(結束碼 0,0 秒)
+
+$ python3 rewrite/mk_alloc_trades.py r A_base1207_r.json 2>&1 | tail -1
+r 284 筆 41 天 淨 +794,918 勝率 78.2% 金額勝率 88.4% 輸天 4 11/30 +20,004 六7 6 筆 []
+(結束碼 0,341 秒)
+
