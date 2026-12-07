@@ -678,6 +678,13 @@
 "from_prev": true
 },
 {
+"code": "6672",
+"name": "騰輝電子-KY",
+"market": "twse",
+"lots": 3500,
+"from_prev": true
+},
+{
 "code": "6108",
 "name": "競國",
 "market": "twse",
@@ -717,6 +724,13 @@
 "name": "希華",
 "market": "twse",
 "lots": 3678,
+"from_prev": true
+},
+{
+"code": "2359",
+"name": "所羅門",
+"market": "twse",
+"lots": 2232,
 "from_prev": true
 },
 {
