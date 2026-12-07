@@ -1,0 +1,20 @@
+完成 unignore1709|2026-12-07 08:41:03|耗時 0.3 分|stock-logic main 6da34a25|結果:桌面 bt_out/jobs/unignore1709/
+
+最後 150 行紀錄:
+工作 20261207_0837_unignore1709.json 開始 2026-12-07 08:40:47
+{
+ "name": "unignore1709",
+ "cwd": "backtest/tools",
+ "cmds": [
+  "for f in $(find /mnt/c/Users/redwi -maxdepth 6 -name ignore_codes.txt -path '*yuanta_bridge*' 2>/dev/null); do echo \"== $f\"; cp \"$f\" \"$f.bak_20261207\"; python3 -c \"import sys;p=sys.argv[1];L=open(p,encoding='utf-8').read().splitlines();K=[l for l in L if l.split('#')[0].strip()!='1709'];open(p,'w',encoding='utf-8').write('\\n'.join(K)+('\\n' if K else ''));print('刪掉',len(L)-len(K),'行;剩',K)\" \"$f\"; done; echo 完成"
+ ],
+ "timeout_min": 10,
+ "note": "使用者 12/07 08:3x「這個借券已經完成 … 一樣可以正常的交易」「你直接幫我改」:電腦中繼 ignore_codes.txt 刪掉 1709(和益),先備份 .bak_20261207。中繼重開後生效"
+}
+
+stock-logic main 6da34a25
+
+$ for f in $(find /mnt/c/Users/redwi -maxdepth 6 -name ignore_codes.txt -path '*yuanta_bridge*' 2>/dev/null); do echo "== $f"; cp "$f" "$f.bak_20261207"; python3 -c "import sys;p=sys.argv[1];L=open(p,encoding='utf-8').read().splitlines();K=[l for l in L if l.split('#')[0].strip()!='1709'];open(p,'w',encoding='utf-8').write('\n'.join(K)+('\n' if K else ''));print('刪掉',len(L)-len(K),'行;剩',K)" "$f"; done; echo 完成
+完成
+(結束碼 0,14 秒)
+
