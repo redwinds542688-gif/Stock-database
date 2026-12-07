@@ -5,6 +5,7 @@
   自己的 App 用 owner 鑰匙經 Worker 載入 judge.js;看盤版(viewer.html)沒有。交接先讀 交接說明.md。
   ★ 2026-11-03 20:01 使用者「現在所有圖完善 鎖定 不可修改」:K 線圖 / 指標二 / 乖離圖 / 壓力圖 / 漲跌圖 / 轉折圖(含價格刻度、十字線、資訊列、縮放、切換箭頭、線色)全部鎖定,使用者明確說「解鎖」或「改」才可以動;改別的功能也不可以影響到圖(交接說明.md 規矩 8)。
   變更紀錄(2026-10-29 搬家以後,只寫畫面 / 功能,規則細節寫在 Stock-logic):
+  · 2026-12-07 18:20 電腦版日期滾輪:滑鼠滾輪轉一格只跳一天(原本一次跳兩天)
   · 2026-12-07 18:10 大盤分頁轉日期:昨收記下是哪一天的,轉到別天再轉回來不再沿用別天的昨收(之前 12/07 會變成昨收 39152、紅綠色塊整片畫錯);舊版存的沒標日期的昨收不用,改用前一個交易日最後一分
   · 2026-12-07 18:03 大盤圖台指期的線和點也改紫色
   · 2026-12-07 18:01 大盤分頁標題和監控區標題的「台指xxxxx」改紫色
@@ -884,7 +885,7 @@ try{ if (localStorage.getItem('mysh.rw') !== '20261130v'){ ['mysh.backfill', 'my
   }catch(_){}
 }catch(e){} })();
 </script>
-  <meta name="app-build" content="202612071811">   <!-- 網頁版本戳(年月日時分);App 用它判斷下載的網頁是不是比內建的舊 -->
+  <meta name="app-build" content="202612071820">   <!-- 網頁版本戳(年月日時分);App 用它判斷下載的網頁是不是比內建的舊 -->
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="theme-color" content="#12151C">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -2879,6 +2880,8 @@ window.fmShow = fmShow;
       const mouse = ev.deltaMode === 1 || (ev.deltaMode === 0 && Math.abs(ev.deltaY) >= 50 && Number.isInteger(ev.deltaY)); if (!mouse) return;
       const t = ev.target; if (!t || !t.closest) return;
       { const rv = t.closest('#notifLog .rvw'); if (rv){ if (rv.scrollHeight <= rv.clientHeight + 2) return; ev.preventDefault(); const LH = 30; rv.scrollTop = (Math.round(rv.scrollTop / LH) + (ev.deltaY > 0 ? 1 : -1)) * LH; return; } }   /* 2026-11-19 01:55 檢討:滾輪一格剛好一行 */
+      { const dw = t.closest('.dwh'); if (dw){ ev.preventDefault(); const it = dw.children[0], hh = it ? it.offsetHeight : 0; if (!hh) return; const now = Date.now(); if (now - (dw.__wq || 0) < 90) return; dw.__wq = now;   /* 2026-12-07 18:19 使用者「滑鼠滾輪一格 跳2天不對 要只跳一天」:日期滾輪用滑鼠滾輪 → 一格只轉一天 */
+        const i = Math.max(0, Math.min(dw.children.length - 1, Math.round(dw.scrollTop / hh) + (ev.deltaY > 0 ? 1 : -1))); dw.scrollTop = i * hh; return; } }
       if (t.closest('.dwh, .scroller, #fmWin, .modal')) return;
       const sc = t.closest('#notifLog, #result'); if (!sc || sc.scrollHeight <= sc.clientHeight + 2) return;
       const R = rowsIn(sc).filter(x => x.offsetHeight > 8); if (!R.length) return;
