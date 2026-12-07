@@ -1,0 +1,11 @@
+{
+ "name": "refdiag",
+ "cwd": "backtest/tools",
+ "cmds": [
+  "F=$(find /mnt/c/Yuanta -name 'bridge_2026-12-07.log' 2>/dev/null | head -1); echo \"LOG=$F\"; [ -n \"$F\" ] || exit 0",
+  "F=$(find /mnt/c/Yuanta -name 'bridge_2026-12-07.log' | head -1); echo '== 參考價診斷'; grep -a '參考價診斷' \"$F\" | head -40 | cut -c1-260",
+  "F=$(find /mnt/c/Yuanta -name 'bridge_2026-12-07.log' | head -1); echo '== 十2 / 超額 / 反轉平'; grep -a -E '十2|開高走低|超額單|反轉平|⑨' \"$F\" | grep -a '\\[交易\\]\\|⑨' | head -80 | cut -c1-260",
+  "F=$(find /mnt/c/Yuanta -name 'bridge_2026-12-07.log' | head -1); echo '== 成交 / 平倉'; grep -a -E '\\[交易\\].*(成交|平倉完成|進場成交)' \"$F\" | head -120 | cut -c1-220"
+ ],
+ "timeout_min": 5
+}
