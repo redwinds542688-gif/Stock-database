@@ -7,5 +7,5 @@
   "bash t73.sh"
  ],
  "outputs": [],
- "timeout_min": 120
+ "timeout_min": 240
 }
