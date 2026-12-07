@@ -5,6 +5,7 @@
   自己的 App 用 owner 鑰匙經 Worker 載入 judge.js;看盤版(viewer.html)沒有。交接先讀 交接說明.md。
   ★ 2026-11-03 20:01 使用者「現在所有圖完善 鎖定 不可修改」:K 線圖 / 指標二 / 乖離圖 / 壓力圖 / 漲跌圖 / 轉折圖(含價格刻度、十字線、資訊列、縮放、切換箭頭、線色)全部鎖定,使用者明確說「解鎖」或「改」才可以動;改別的功能也不可以影響到圖(交接說明.md 規矩 8)。
   變更紀錄(2026-10-29 搬家以後,只寫畫面 / 功能,規則細節寫在 Stock-logic):
+  · 2026-12-07 09:33 按鍵上沒亮的燈格改透明(電腦版兩側不再有黑塊)
   · 2026-12-07 09:01 電腦公式引擎 09:01 開算前每分鐘送「準備中」心跳(使用者「電腦也8.45 綠色」「現在改」):電腦版左上燈 / 公式燈 08:45 起引擎在跑就綠(和手機一樣),引擎沒開 / 當掉 3 分鐘才紅;中繼開盤前啟動時自動更新(盤中不換)
   · 2026-12-07 01:10 大盤分頁 09:00 還沒有今天大盤資料時,標題的大盤先寫昨收(前一個交易日大盤最後一分,先讀手機存的、沒有才下載)●0.00%,第一筆進來再換;證交所 t00 沒給昨收時也用它算漲跌(使用者「大盤不是應該有昨收嗎 今天開盤9.00可以沿用到最新數值出來再變」)
   · 2026-12-07 01:02 大盤分頁 09:00 還沒有大盤資料時,標題列的台指先寫數字和漲跌(台指期 08:45 就開盤,抓最新一筆;昨收 = 前一個交易日台指期最後一根),大盤 / 寬度照舊「—」等第一筆;換日時間照舊 09:00(使用者「時間走一樣是9點 只是台指期應該有數值了」)
@@ -868,7 +869,7 @@ try{ if (localStorage.getItem('mysh.rw') !== '20261130v'){ ['mysh.backfill', 'my
   }catch(_){}
 }catch(e){} })();
 </script>
-  <meta name="app-build" content="202612070901">   <!-- 網頁版本戳(年月日時分);App 用它判斷下載的網頁是不是比內建的舊 -->
+  <meta name="app-build" content="202612070933">   <!-- 網頁版本戳(年月日時分);App 用它判斷下載的網頁是不是比內建的舊 -->
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="theme-color" content="#12151C">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -954,6 +955,7 @@ try{ if (localStorage.getItem('mysh.rw') !== '20261130v'){ ['mysh.backfill', 'my
   /* 2026-11-13 10:13 使用者「進場 當沖 明細 的燈號 能在按鍵裡最大化 但不能影響按鍵裡字的大小」:字只佔自己的寬度(大小不變),燈填滿左右剩下的空間、上下貼滿按鍵 */
   .toolbar .tool.lmb{padding:2px 3px;gap:3px} .toolbar .tool.lmb b{flex:none} .toolbar .tool.lmb .lmp{flex:1 1 0;width:auto;min-width:5px;max-width:22px;gap:0} .toolbar .tool.lmb .lmp i{border-radius:0} .toolbar .tool.lmb .lmp i:first-child{border-radius:0 0 2px 2px} .toolbar .tool.lmb .lmp i:last-child{border-radius:2px 2px 0 0}   /* 2026-11-19 20 格連在一起(格間 0) */
   .lmp i{flex:1;border-radius:1px;background:#2A3142}
+  .toolbar .tool.lmb .lmp i:not(.on){background:transparent}   /* 2026-12-07 09:33 使用者「電腦版 這三個 按鍵旁邊怎麼黑的」→ 選 1 →「好」:按鍵上沒亮的燈格透明(電腦版按鍵寬,燈條撐到 22px 變兩塊黑);亮的格子照舊 */
   .lmp i.on{box-shadow:none!important}   /* 2026-11-15 14:53 使用者「明細燈號 大小不一樣」→「一起改」:亮格拿掉光暈,和沒亮的格子一樣大 */
   .mk .mi{display:inline-block;width:.95em;height:.85em;margin-right:.08em;background:currentColor;vertical-align:-.05em} .mk .mi:last-child{margin-right:0} .mk .mi.w{-webkit-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 18'%3E%3Cpath d='M10 0 20 18H0z'/%3E%3C/svg%3E") center/contain no-repeat;mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 18'%3E%3Cpath d='M10 0 20 18H0z'/%3E%3C/svg%3E") center/contain no-repeat} .mk .mi.l{-webkit-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 18'%3E%3Cpath fill-rule='evenodd' d='M10 0 20 18H0zM9 6h2v6H9zm0 7.5h2v2H9z'/%3E%3C/svg%3E") center/contain no-repeat;mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 18'%3E%3Cpath fill-rule='evenodd' d='M10 0 20 18H0zM9 6h2v6H9zm0 7.5h2v2H9z'/%3E%3C/svg%3E") center/contain no-repeat}   /* 2026-11-15 14:53 卡片右邊 ▲(贏)/ ⚠(輸)改畫成同一個大小 */
   .lmp.r i.on{background:#FF4D5E;box-shadow:0 0 3px #FF4D5E}.lmp.g i.on{background:#1DD75B;box-shadow:0 0 3px #1DD75B}
