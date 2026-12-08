@@ -1,0 +1,14 @@
+{
+ "name": "uniq_ref_wsl",
+ "branch": "test-unique-v1",
+ "cwd": "studies/unique_v1",
+ "cmds": [
+  "git log --oneline -1",
+  "for c in 2481 2312 8150 6282 2355 6182 2453 4927 2303 2498; do for d in 07 08; do python3 -c \"import json;c=json.load(open('/mnt/c/Yuanta/bridge/engine_data/codes_2026-12-$d.json'))['codes'];print('12/$d','$c','在名單' if '$c' in c else '不在')\"; done; done",
+  "ls -la --time-style=full-iso /mnt/c/Yuanta/bridge/engine_data/codes_2026-12-0[78].json",
+  "mkdir -p /tmp/uref && for f in e5.py alloc9.py mk_of.py; do sed -e 's#~/mnt/engine_data#/mnt/c/Yuanta/bridge/engine_data#g; s#~/mnt/bridge#/mnt/c/Yuanta/bridge#g' $f > /tmp/uref/$f; done && sed -i \"s#/tmp/e5.py#/tmp/uref/e5.py#\" /tmp/uref/alloc9.py && grep -n 'mnt\\|/tmp' /tmp/uref/*.py | head",
+  "cd /tmp/uref && for d in 2026-12-04 2026-12-07 2026-12-08; do python3 mk_of.py $d && RECHK=1 SL=1.5 MODE=time python3 alloc9.py $d | tail -25; done"
+ ],
+ "outputs": [],
+ "timeout_min": 30
+}
