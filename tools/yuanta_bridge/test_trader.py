@@ -4,6 +4,7 @@ import time
 import datetime as dt, tempfile, os, time
 from pathlib import Path
 from trader import Trader, shift, tick_size, ENTERING, HOLDING, EXITING, amount_reject, fetch_signals
+import trader as _tr_off; _tr_off.AUTO_OFF_ALL = False   # 2026-12-08 正式設定「以後都不自動進場」;其他測試照舊測自動進場邏輯,關的行為在 A1b 測
 _ELIGM0, _POOLM0 = Trader.elig_missing, Trader.pool_missing; Trader.elig_missing = lambda self: ""; Trader.pool_missing = lambda self: ""   # 2026-11-26 缺資料改擋:舊案例當作今天的資格複檢 / 選股規則檔都在(缺檔改擋的測試在檔案最後另外測)
 _MTPX0 = Trader.mt_px_hit; Trader.mt_px_hit = lambda self, *a: _MTPX0(self, *a) if getattr(self, "_mt_test", False) else False   # 2026-11-13 ⑥ 改股價 3% 後會蓋過其他測試的停損情境:只在 ⑥ 專用測試打開
 
@@ -304,6 +305,8 @@ _sv = _trm.AUTO_OFF_DAYS; _trm.AUTO_OFF_DAYS = {NOW[0].strftime("%Y-%m-%d")}
 toff, goff = mk(); toff.on_tick("6269", 86.2); toff.step([ENT]); ok("6269" not in toff.positions and not goff.sent and toff.auto is False, goff.sent)
 ok("使用者指定" in (toff.can_enter("6269", "判一") or ""))
 _trm.AUTO_OFF_DAYS = {"1999-01-01"}; ton, _g = mk(); ok(ton.auto is True)
+_trm.AUTO_OFF_ALL = True; tall, gall = mk(); tall.on_tick("6269", 86.2); tall.step([ENT]); ok(tall.auto is False and "6269" not in tall.positions and not gall.sent)   # 以後都關
+_trm.AUTO_OFF_ALL = False
 _trm.AUTO_OFF_DAYS = _sv
 # A2) 沒設 TRADE_AUTO = 預設關
 tb2 = Trader({"TRADE_ENABLE": "1", "TRADE_STOP_FILE": str(stop), "TRADE_STATE_FILE": str(tmp / "a2.json")}, GW(), logs.append, lambda: NOW[0]); ok(tb2.auto is False)

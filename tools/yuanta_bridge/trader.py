@@ -174,6 +174,8 @@ def why_short(title, cap):
 
 
 AUTO_OFF_DAYS = {"2026-12-09"}   # 2026-12-08 使用者「明天程式進場全部關閉 只出訊號跟通知 不能自動交易」
+AUTO_OFF_ALL = True   # 2026-12-08 使用者「不是只有明天 以後都一樣不准自動交易進場 除非我又說開通了 但是強制進場跟手動進場還是要受程式監控」
+                      #   True = 不管 bridge.env TRADE_AUTO,一律不自動進場(訊號 / 通知照發;強制進場、手動單元三照收、照停損停利 / 13:20 監控)。使用者說「開通」才改 False
 
 
 class Trader:
@@ -192,7 +194,7 @@ class Trader:
         self.auto_off_day = ""
         try:
             _d = now().strftime("%Y-%m-%d")
-            if self.auto and _d in AUTO_OFF_DAYS: self.auto = False; self.auto_off_day = _d; log(f"[交易] {_d} 使用者指定:自動進場關閉,只出訊號跟通知")
+            if self.auto and (AUTO_OFF_ALL or _d in AUTO_OFF_DAYS): self.auto = False; self.auto_off_day = _d; log(f"[交易] 使用者指定(2026-12-08 起,說「開通」才恢復):自動進場關閉,只出訊號跟通知;強制進場 / 手動單照常監控")
         except Exception: pass
         self.qty = int(cfg.get("TRADE_QTY", "1"))
         # 2026-10-30 10:16 使用者「和桐 是程式自己下單的 … 照25萬上限 應該成交14張 可是卻只交易一張」:自動進場張數 = 多空上限 ÷ 一張(和手機 / 通知同一套),
@@ -3561,7 +3563,7 @@ class Trader:
         if code in self.ignore:   # 2026-11-11 20:44 庫存裡有留倉 / 借券的股票不自動進場(和庫存混在一起)
             return "這檔在不管的名單(庫存留倉 / 借券,TRADE_IGNORE_CODES / ignore_codes.txt)"
         if not self.auto:
-            return f"自動進場關閉({self.auto_off_day} 使用者指定只出訊號跟通知)" if getattr(self, "auto_off_day", "") else "自動進場關閉(TRADE_AUTO=0,只管元三 / 強制模式)"
+            return "自動進場關閉(使用者指定只出訊號跟通知,說「開通」才恢復)" if getattr(self, "auto_off_day", "") else "自動進場關閉(TRADE_AUTO=0,只管元三 / 強制模式)"
         if self.stop_file.exists():
             return "緊急停止(STOP 檔案存在)"
         if not judge:   # 2026-11-11 22:25 使用者「改13」:設定檔的開關不能關掉鐵律保護:通知裡找不到判別式 → 不知道套哪條規則,不進
