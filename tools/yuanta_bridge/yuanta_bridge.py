@@ -559,6 +559,10 @@ class Bridge:
                     t = r.Time
                     sn = int(r.SerialNo)
                     if getattr(self, "fut_codes", None) and str(r.StkCode).strip() in self.fut_codes:   # 2026-11-13 台指期:只收資料,不進股票 K / 即時價 / 交易
+                        if CFG.get("TICK_LOG", "1") == "1" and sn > 0:   # 2026-12-08 使用者「先收資料」(買賣盤):台指期逐筆也存委買 / 委賣價(只記憶體,主迴圈寫檔)
+                            try:
+                                with self.tick_lock: self.tick_buf.append(f"{str(r.StkCode).strip()},{t.bytHour:02d}:{t.bytMin:02d}:{t.bytSec:02d}.{t.ushtMSec:03d},{sn},{float(r.DealPrice)},{int(r.DealVol)},{flag},{float(r.BuyPrice)},{float(r.SellPrice)}\n")
+                            except Exception: pass
                         self.fut_tick(str(r.StkCode).strip(), t, sn, float(r.DealPrice), int(r.DealVol)); return
                     if sn < 0:                   # -1 = 清盤(漲跌停 / 參考價),不是成交;成交價欄位 = 開盤參考價(昨收)
                         self.quotes.on_ref(str(r.StkCode).strip(), float(r.DealPrice))
@@ -624,6 +628,11 @@ class Bridge:
                     return
                 if not strIndex or int(dwIndex) == 1:
                     log(f"!! 訂閱 / 取消訂閱失敗 [{dwIndex}] {strIndex or ''} {objValue}")
+                elif strIndex not in ("SubscribeStockTick", "RR_RealReport"):   # 2026-12-08 買賣盤(五檔)探路:沒處理過的訂閱回呼,每種記前 3 筆欄位
+                    k = self.__dict__.setdefault("_unk_sub", {}); k[strIndex] = k.get(strIndex, 0) + 1
+                    if k[strIndex] <= 3:
+                        try: log(f"[五檔探路] 回呼 {strIndex} [{dwIndex}]:" + ", ".join(f"{a}={getattr(objValue, a, '')}" for a in dir(objValue) if not a.startswith("_") and not callable(getattr(objValue, a, None)))[:900])
+                        except Exception: log(f"[五檔探路] 回呼 {strIndex} [{dwIndex}] {objValue}")
                 return
         except Exception as e:      # 事件裡的例外不能丟回元大元件
             log("on_response 例外", e)
@@ -742,7 +751,7 @@ class Bridge:
                 if len(x) < 6: continue
                 try: hm = x[1][:5]; v = int(float(x[4])); fl = int(x[5])
                 except Exception: continue
-                if not ("09:00" <= hm <= "13:30") or not (0 <= fl <= 3): continue
+                if not ("09:00" <= hm <= "13:30") or not (0 <= fl <= 3) or not x[0][:1].isdigit(): continue   # 2026-12-08 台指期也進逐筆檔 → 內外盤雲端只送個股
                 r = A.setdefault(x[0], {}).setdefault(hm, [0, 0, 0, 0, 0]); r[fl] += v; r[4] += 1
         return {c: [[hm] + r for hm, r in sorted(m.items())] for c, m in A.items()}
 
@@ -817,6 +826,8 @@ class Bridge:
                 self._fut_api_noted = True
                 try: log("[台指期] 元大元件裡和訂閱 / 期貨有關的功能:" + ", ".join(n for n in dir(self.api) if re.search(r"Subscribe|Futur|Option", n)))
                 except Exception: pass
+                try: self.best5_probe()
+                except Exception as e: log("[五檔探路] 失敗(不影響交易)", repr(e)[:120])
             Y = self.Y; lst = self.List[Y.StockTick]()
             for c in sorted(self.fut_codes):
                 s = Y.StockTick(); s.MarketType = Y.enumMarketType.TAIFEX; s.StockCode = c; lst.Add(s)
@@ -892,6 +903,24 @@ class Bridge:
                 self._tf_err = getattr(self, "_tf_err", 0) + 1
                 if self._tf_err in (1, 30) or self._tf_err % 300 == 0: log(f"[台指期·期交所] 抓不到(第 {self._tf_err} 次)", repr(e)[:160])
         threading.Thread(target=run, daemon=True).start()
+
+    def best5_probe(self):
+        """2026-12-08 使用者「先收資料」(買賣盤):元大五檔訂閱方法還不知道 → 一天一次把元件裡相關功能的參數型別記進 log,
+           有 Subscribe*Five* / *Best* 而且參數跟 SubscribeStockTick 一樣(帳號 + StockTick 清單)就訂一檔試試(2330),回呼由 on_response「五檔探路」記欄位。只記 log,不影響交易"""
+        if FAMILY or CFG.get("BEST5_PROBE", "1") != "1": return
+        pat = re.compile(r"Five|Best|Depth|Quote|Order[Bb]ook|Subscribe", re.I)
+        try:
+            for m in self.api.GetType().GetMethods():
+                if pat.search(m.Name):
+                    log(f"[五檔探路] 功能 {m.Name}(" + ", ".join(f"{p.ParameterType.Name} {p.Name}" for p in m.GetParameters()) + f") → {m.ReturnType.Name}")
+        except Exception as e: log("[五檔探路] 讀不到參數型別", repr(e)[:100])
+        Y = self.Y
+        for nm in [n for n in dir(self.api) if re.search(r"Subscribe.*(Five|Best)", n, re.I)]:
+            try:
+                lst = self.List[Y.StockTick](); x = Y.StockTick(); x.MarketType = Y.enumMarketType.TWSE; x.StockCode = "2330"; lst.Add(x)
+                ok = getattr(self.api, nm)(CFG["YT_ACCOUNT"], lst)
+                log(f"[五檔探路] 試訂 {nm} 2330:回傳 {ok}(以有沒有收到回呼為準)")
+            except Exception as e: log(f"[五檔探路] 試訂 {nm} 參數不合", repr(e)[:150])
 
     def ix_sub(self):
         """2026-11-26 使用者「來源 以元大為主 證交所為輔」→ 測出元大 TWSE IX0001 = 加權指數(11/26 1 分 K 271 根,收盤 39151.81 和證交所一字不差):
