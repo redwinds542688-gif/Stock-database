@@ -173,6 +173,9 @@ def why_short(title, cap):
     return re.split(r"[(,:(]", r)[0].strip()[:10]
 
 
+AUTO_OFF_DAYS = {"2026-12-09"}   # 2026-12-08 使用者「明天程式進場全部關閉 只出訊號跟通知 不能自動交易」
+
+
 class Trader:
     IRON_LOTS = True   # 鐵律 ⑤(測試舊案例用固定張數時才由 test_trader.py 關掉;bridge.env 沒有開關)
     def __init__(self, cfg, gateway, log, now):
@@ -184,6 +187,13 @@ class Trader:
         # 2026-10-28 18:34 使用者「改」(先只開元三):TRADE_ENABLE = 總開關(會不會送真單);TRADE_AUTO = 照手機判一二三通知自動進場(預設 0 = 關)。
         #   AUTO=0 時:不自動進場;元三(手動單接管)、手機長按強三 / 強平、已有部位的停利 / 停損 / ±6.5% / 13:20 平倉照常
         self.auto = cfg.get("TRADE_AUTO", "0") == "1"
+        # 2026-12-08 使用者「明天程式進場全部關閉 只出訊號跟通知 不能自動交易」:列在 AUTO_OFF_DAYS 的日子自動進場關(引擎 / 手機通知照發;
+        #   元三、手機強三 / 強平是使用者自己按的,照舊)。要恢復:把日期拿掉(或過了那天自動恢復)
+        self.auto_off_day = ""
+        try:
+            _d = now().strftime("%Y-%m-%d")
+            if self.auto and _d in AUTO_OFF_DAYS: self.auto = False; self.auto_off_day = _d; log(f"[交易] {_d} 使用者指定:自動進場關閉,只出訊號跟通知")
+        except Exception: pass
         self.qty = int(cfg.get("TRADE_QTY", "1"))
         # 2026-10-30 10:16 使用者「和桐 是程式自己下單的 … 照25萬上限 應該成交14張 可是卻只交易一張」:自動進場張數 = 多空上限 ÷ 一張(和手機 / 通知同一套),
         #   TRADE_CAP 沒設就用 ENGINE_CAP(25 萬);TRADE_CAP=0 才回到固定 TRADE_QTY 張
@@ -3551,7 +3561,7 @@ class Trader:
         if code in self.ignore:   # 2026-11-11 20:44 庫存裡有留倉 / 借券的股票不自動進場(和庫存混在一起)
             return "這檔在不管的名單(庫存留倉 / 借券,TRADE_IGNORE_CODES / ignore_codes.txt)"
         if not self.auto:
-            return "自動進場關閉(TRADE_AUTO=0,只管元三 / 強制模式)"
+            return f"自動進場關閉({self.auto_off_day} 使用者指定只出訊號跟通知)" if getattr(self, "auto_off_day", "") else "自動進場關閉(TRADE_AUTO=0,只管元三 / 強制模式)"
         if self.stop_file.exists():
             return "緊急停止(STOP 檔案存在)"
         if not judge:   # 2026-11-11 22:25 使用者「改13」:設定檔的開關不能關掉鐵律保護:通知裡找不到判別式 → 不知道套哪條規則,不進

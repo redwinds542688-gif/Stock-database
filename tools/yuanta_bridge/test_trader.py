@@ -298,6 +298,13 @@ ta, ga = mk(TRADE_AUTO="0"); ta.on_tick("6269", 86.2); ta.step([ENT]); ok("6269"
 ta.on_report(51, "M1", 0, 1000, 50.0, basket="", code="3001", bs="B"); ok(ta.positions["3001"]["judge"] == "元三")
 ta.on_tick("3001", 47.7); ok(ta.positions["3001"]["state"] == EXITING and ga.sent[-1][:3] == ("3001", "S", 1), ga.sent)
 ta.on_tick("2409", (ta.ref_of("2409") or 100.0)); ok(ta.force_enter("2409", 1, 1, None, None, "0")[0])
+# A1b) 2026-12-08 使用者「明天程式進場全部關閉 只出訊號跟通知」:AUTO_OFF_DAYS 那天 TRADE_AUTO=1 也不自動進場;其他天照常
+import trader as _trm
+_sv = _trm.AUTO_OFF_DAYS; _trm.AUTO_OFF_DAYS = {NOW[0].strftime("%Y-%m-%d")}
+toff, goff = mk(); toff.on_tick("6269", 86.2); toff.step([ENT]); ok("6269" not in toff.positions and not goff.sent and toff.auto is False, goff.sent)
+ok("使用者指定" in (toff.can_enter("6269", "判一") or ""))
+_trm.AUTO_OFF_DAYS = {"1999-01-01"}; ton, _g = mk(); ok(ton.auto is True)
+_trm.AUTO_OFF_DAYS = _sv
 # A2) 沒設 TRADE_AUTO = 預設關
 tb2 = Trader({"TRADE_ENABLE": "1", "TRADE_STOP_FILE": str(stop), "TRADE_STATE_FILE": str(tmp / "a2.json")}, GW(), logs.append, lambda: NOW[0]); ok(tb2.auto is False)
 # ── 2026-10-28 平倉檢查 1~10 ──
