@@ -169,6 +169,11 @@ def main(force_weekly=False):
             sys.path.insert(0, os.path.dirname(os.path.abspath(__file__))); import cloud_backup
             cloud_backup.main(); st = st_load(); st["cloud"] = day; st_save(st)
         except Exception as e: log("雲端備份失敗", repr(e)[:120])
+    if n.strftime("%H:%M") >= "14:30" or n.weekday() >= 5:   # 2026-12-08 使用者「先收資料」:逐筆 → 每分鐘買賣盤 orderflow/(沒做過的日子都補,做過的不重做)
+        try:
+            sys.path.insert(0, os.path.dirname(os.path.abspath(__file__))); import orderflow
+            orderflow.main()
+        except Exception as e: log("買賣盤彙整失敗", repr(e)[:120])
     weekly_backup(force_weekly)
 
 
