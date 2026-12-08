@@ -148,8 +148,8 @@
 },
 {
 "code": "2317",
-"name": "2317",
-"market": "",
+"name": "鴻海",
+"market": "twse",
 "close": 214.0,
 "prev": 214.0,
 "date": ""
@@ -500,8 +500,8 @@
 },
 {
 "code": "3051",
-"name": "3051",
-"market": "",
+"name": "力特",
+"market": "twse",
 "close": 20.4,
 "prev": 20.4,
 "date": ""
@@ -788,8 +788,8 @@
 },
 {
 "code": "6116",
-"name": "6116",
-"market": "",
+"name": "彩晶",
+"market": "twse",
 "close": 11.0,
 "prev": 11.0,
 "date": ""
