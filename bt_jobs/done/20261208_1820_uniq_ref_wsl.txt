@@ -1,0 +1,112 @@
+完成 uniq_ref_wsl|2026-12-08 18:21:21|耗時 0.6 分|stock-logic test-unique-v1 f867f241|結果:桌面 bt_out/jobs/uniq_ref_wsl/
+
+最後 150 行紀錄:
+工作 20261208_1820_uniq_ref_wsl.json 開始 2026-12-08 18:20:50
+{
+ "name": "uniq_ref_wsl",
+ "branch": "test-unique-v1",
+ "cwd": "studies/unique_v1",
+ "cmds": [
+  "git log --oneline -1",
+  "for c in 2481 2312 8150 6282 2355 6182 2453 4927 2303 2498; do for d in 07 08; do python3 -c \"import json;c=json.load(open('/mnt/c/Yuanta/bridge/engine_data/codes_2026-12-$d.json'))['codes'];print('12/$d','$c','在名單' if '$c' in c else '不在')\"; done; done",
+  "ls -la --time-style=full-iso /mnt/c/Yuanta/bridge/engine_data/codes_2026-12-0[78].json",
+  "mkdir -p /tmp/uref && for f in e5.py alloc9.py mk_of.py; do sed -e 's#~/mnt/engine_data#/mnt/c/Yuanta/bridge/engine_data#g; s#~/mnt/bridge#/mnt/c/Yuanta/bridge#g' $f > /tmp/uref/$f; done && sed -i \"s#/tmp/e5.py#/tmp/uref/e5.py#\" /tmp/uref/alloc9.py && grep -n 'mnt\\|/tmp' /tmp/uref/*.py | head",
+  "cd /tmp/uref && for d in 2026-12-04 2026-12-07 2026-12-08; do python3 mk_of.py $d && RECHK=1 SL=1.5 MODE=time python3 alloc9.py $d | tail -25; done"
+ ],
+ "outputs": [],
+ "timeout_min": 30
+}
+
+stock-logic test-unique-v1 f867f241
+
+$ git log --oneline -1
+f867f241 唯一判別式 v1 參考實作 + 三天逐筆(studies/unique_v1,分支)
+(結束碼 0,0 秒)
+
+$ for c in 2481 2312 8150 6282 2355 6182 2453 4927 2303 2498; do for d in 07 08; do python3 -c "import json;c=json.load(open('/mnt/c/Yuanta/bridge/engine_data/codes_2026-12-$d.json'))['codes'];print('12/$d','$c','在名單' if '$c' in c else '不在')"; done; done
+12/07 2481 不在
+12/08 2481 在名單
+12/07 2312 不在
+12/08 2312 在名單
+12/07 8150 在名單
+12/08 8150 在名單
+12/07 6282 在名單
+12/08 6282 在名單
+12/07 2355 在名單
+12/08 2355 在名單
+12/07 6182 在名單
+12/08 6182 在名單
+12/07 2453 在名單
+12/08 2453 在名單
+12/07 4927 在名單
+12/08 4927 在名單
+12/07 2303 在名單
+12/08 2303 在名單
+12/07 2498 在名單
+12/08 2498 在名單
+(結束碼 0,1 秒)
+
+$ ls -la --time-style=full-iso /mnt/c/Yuanta/bridge/engine_data/codes_2026-12-0[78].json
+-rwxrwxrwx 1 redwi redwi 2900 2026-12-07 11:59:02.207026200 +0800 /mnt/c/Yuanta/bridge/engine_data/codes_2026-12-07.json
+-rwxrwxrwx 1 redwi redwi 2858 2026-12-08 10:40:16.155445500 +0800 /mnt/c/Yuanta/bridge/engine_data/codes_2026-12-08.json
+(結束碼 0,0 秒)
+
+$ mkdir -p /tmp/uref && for f in e5.py alloc9.py mk_of.py; do sed -e 's#~/mnt/engine_data#/mnt/c/Yuanta/bridge/engine_data#g; s#~/mnt/bridge#/mnt/c/Yuanta/bridge#g' $f > /tmp/uref/$f; done && sed -i "s#/tmp/e5.py#/tmp/uref/e5.py#" /tmp/uref/alloc9.py && grep -n 'mnt\|/tmp' /tmp/uref/*.py | head
+/tmp/uref/alloc9.py:2:D=sys.argv[1];MODE=os.environ.get('MODE','time');SL=float(os.environ.get('SL','0'));RECHK=os.environ.get('RECHK')=='1';OF=json.load(open('/tmp/of%s.json'%D[5:].replace('-','')))
+/tmp/uref/alloc9.py:3:exec(open('/tmp/uref/e5.py').read().split("print(D,'全部'")[0].replace("D=sys.argv[1]","D='%s'"%D))
+/tmp/uref/alloc9.py:61:json.dump(res,open(f'/tmp/res_{D}_{MODE}.json','w'))
+/tmp/uref/e5.py:2:E=os.path.expanduser('/mnt/c/Yuanta/bridge/engine_data');D=sys.argv[1];N=20
+/tmp/uref/e5.py:12:T=load(sorted(glob.glob(os.path.expanduser('/mnt/c/Yuanta/bridge/kline_futures/TXF/*.csv')))[-4:],'08:45','13:45')
+/tmp/uref/mk_of.py:1:# 逐筆 → 每檔每分鐘 主動買(成交價 ≥ 委賣)/ 主動賣(成交價 ≤ 委買),張;用法:python3 mk_of.py 2026-12-08 → /tmp/of1208.json
+/tmp/uref/mk_of.py:4:for r in csv.DictReader(open(os.path.expanduser(f'/mnt/c/Yuanta/bridge/ticks_yuanta/{D}.csv'),encoding='utf-8')):
+/tmp/uref/mk_of.py:10:json.dump({f'{c}|{t}':v for (c,t),v in F.items()},open('/tmp/of%s.json'%D[5:].replace('-',''),'w'))
+(結束碼 0,0 秒)
+
+$ cd /tmp/uref && for d in 2026-12-04 2026-12-07 2026-12-08; do python3 mk_of.py $d && RECHK=1 SL=1.5 MODE=time python3 alloc9.py $d | tail -25; done
+    09:53 2316 空 139.0 → 10:31 134.0 1 張  4694
+    09:53 1303 空 274.5 → 11:09 270.0 1 張 超額 3894
+    10:23 6949 多 41.65 → 10:36 41.55 3 張  -576
+    11:14 1802 空 67.1 → 11:25 66.3 2 張  1304
+    11:14 2409 空 26.3 → 11:44 26.15 3 張  276
+    11:14 6182 空 71.1 → 11:42 70.1 2 張  1686
+    11:14 6770 空 53.9 → 11:21 53.6 3 張  543
+    11:15 2344 空 118.5 → 11:21 118.0 1 張  238
+    11:15 6108 空 38.5 → 11:46 38.3 3 張  345
+    11:15 6147 空 146.0 → 11:25 144.0 1 張  1678
+2026-12-04 time 停損1.5% 符合 18 筆 → 名額內做 10 筆 賺 9 賠 1 淨 +14,081 平均賺 1,629 平均賠 -576 盈虧比 2.83 金額勝率 96%
+    09:48 4919 空 103.5 → 09:59 104.5 1 張  -1229
+    09:49 6834 空 100.0 → 10:04 100.5 2 張  -1443
+    09:50 2413 空 56.7 → 10:17 56.6 3 張  -76
+    10:47 6269 多 58.7 → 11:22 59.5 3 張  2006
+    10:50 6163 多 37.7 → 11:34 38.0 3 張  648
+    10:50 6182 多 63.1 → 10:56 63.2 3 張  -119
+    10:50 6221 多 37.1 → 11:15 37.25 3 張  203
+    10:51 2367 多 40.2 → 11:30 40.9 3 張  1829
+    10:51 5351 多 92.2 → 11:15 93.8 2 張  2786
+    10:52 3532 多 184.5 → 11:07 187.5 1 張  2586
+    11:09 2324 空 24.85 → 11:20 24.95 3 張  -465
+    11:12 2453 空 61.3 → 11:22 61.4 3 張  -707
+    11:15 2498 空 34.3 → 11:40 34.0 3 張  673
+    11:44 2337 多 67.1 → 12:04 67.2 2 張  -97
+    11:44 2367 多 40.7 → 12:03 40.9 3 張  329
+    11:44 2409 多 24.75 → 11:54 24.7 3 張  -314
+    11:44 8150 多 70.0 → 12:12 69.9 2 張  -509
+    11:45 1301 多 60.5 → 11:51 60.6 3 張  -102
+    11:45 6770 多 49.7 → 12:11 49.55 3 張  -779
+    11:46 4927 多 43.45 → 12:01 43.5 3 張  -139
+2026-12-07 time 停損1.5% 符合 32 筆 → 名額內做 20 筆 賺 8 賠 12 淨 +5,080 平均賺 1,382 平均賠 -498 盈虧比 2.77 金額勝率 65%
+    10:06 2603 多 261.0 → 10:22 260.5 1 張 超額 -1077
+    10:17 2303 空 89.0 → 10:35 89.1 2 張  -594
+    10:45 4927 空 43.7 → 10:57 44.45 3 張  -2541
+    11:22 2359 多 95.1 → 11:58 95.3 2 張  -22
+    11:22 3006 多 200.0 → 12:00 200.5 1 張  57
+    11:22 3231 多 158.0 → 11:30 158.0 1 張  -350
+    11:22 2408 多 330.0 → 11:28 330.5 1 張 超額 -231
+    11:23 2303 多 88.2 → 11:56 88.4 2 張  9
+    11:23 2344 多 110.5 → 11:38 111.0 1 張  255
+    11:48 3450 空 294.0 → 12:10 288.5 1 張 超額 4851
+    11:49 6282 空 34.55 → 12:13 34.0 3 張  1421
+    11:50 2498 空 34.7 → 12:07 34.55 3 張  220
+2026-12-08 time 停損1.5% 符合 32 筆 → 名額內做 12 筆 賺 6 賠 6 淨 +1,999 平均賺 1,135 平均賠 -802 盈虧比 1.42 金額勝率 59%
+(結束碼 0,27 秒)
+
