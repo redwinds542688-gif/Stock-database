@@ -5,6 +5,7 @@
   自己的 App 用 owner 鑰匙經 Worker 載入 judge.js;看盤版(viewer.html)沒有。交接先讀 交接說明.md。
   ★ 2026-11-03 20:01 使用者「現在所有圖完善 鎖定 不可修改」:K 線圖 / 指標二 / 乖離圖 / 壓力圖 / 漲跌圖 / 轉折圖(含價格刻度、十字線、資訊列、縮放、切換箭頭、線色)全部鎖定,使用者明確說「解鎖」或「改」才可以動;改別的功能也不可以影響到圖(交接說明.md 規矩 8)。
   變更紀錄(2026-10-29 搬家以後,只寫畫面 / 功能,規則細節寫在 Stock-logic):
+  · 2026-12-09 11:06 開著 K 圖時:K 棒資料沒變就不每 5 秒重畫(最多 60 秒一定重畫一次)
   · 2026-12-09 10:55 K 圖週檔 CSV 解析過就記住(同一份不再重解析),減少開著 K 圖時每 5 秒的卡頓
   · 2026-12-09 10:00 個股頁偏買 / 偏賣改看最近 10 根 1 分 K(原本 3 根)
   · 2026-12-09 09:20 大盤圖線和圓點不再斷一截:十字線停在大盤 / 台指最新那分鐘(不看比較早到的寬度),短的那條線平拉到同一分鐘
@@ -893,7 +894,7 @@ try{ if (localStorage.getItem('mysh.rw') !== '20261130v'){ ['mysh.backfill', 'my
   }catch(_){}
 }catch(e){} })();
 </script>
-  <meta name="app-build" content="202612091057">   <!-- 網頁版本戳(年月日時分);App 用它判斷下載的網頁是不是比內建的舊 -->
+  <meta name="app-build" content="202612091114">   <!-- 網頁版本戳(年月日時分);App 用它判斷下載的網頁是不是比內建的舊 -->
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="theme-color" content="#12151C">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -5574,7 +5575,11 @@ function redrawLive(){
     //   重畫照樣用兩週的,不縮回 3 天(根數突然變少,K 圖和指標二 / 乖離圖保留範圍的方式不同,會錯開 60 根)
     { const m = window.__histMore, h = HIST_BARS.get(BARS_CODE);
       if (m && m.code === BARS_CODE && Array.isArray(m.full) && BARS && h && BARS.length > h.length + 30){ HIST_BARS.set(BARS_CODE, m.full); window.__histMore = null; try{ bugAdd('fn', ['redrawKeepFull', BARS.length, h.length, m.full.length]); }catch(e){} } }
-    drawBars(mergeLive(BARS_CODE, HIST_BARS.get(BARS_CODE)), BARS_CODE, '', true);
+    /* 2026-12-09 11:06 使用者「點擊按鍵 很遲鈍」→「改」:開著 K 圖時每 5 秒重畫一次(手機回報每次卡 0.6~1.8 秒)→ K 棒資料(最後兩根的開高低收量、根數)和上次重畫一模一樣、
+       中間也沒有別的地方重畫過,就不重畫;最多 60 秒一定重畫一次(其他跟著變的東西照舊會更新)。畫面和原本一樣,只是少畫沒變的那幾次 */
+    const mb_ = mergeLive(BARS_CODE, HIST_BARS.get(BARS_CODE)), z_ = (mb_ || []).slice(-2).map(b => [b.time, b.open, b.high, b.low, b.close, b.volume].join(',')).join(';'), sg_ = BARS_CODE + '|' + (mb_ ? mb_.length : 0) + '|' + z_, nw_ = Date.now();
+    if (window.__rlSig === sg_ && window.__rlN === window.__dbN && nw_ - (window.__rlAt || 0) < 60000){ try{ bugAdd('fn', ['redrawSkip']); }catch(e){} return; }
+    drawBars(mb_, BARS_CODE, '', true); window.__rlSig = sg_; window.__rlN = window.__dbN; window.__rlAt = nw_;
   }
 }
 
@@ -8311,6 +8316,7 @@ function kTimeDone(){ try{
 }catch(e){} }
 window.kTimeDone = kTimeDone;
 function drawBars(bars, code, srcLabel, keepView){
+  window.__dbN = (window.__dbN || 0) + 1;   /* 2026-12-09 重畫計數(redrawLive 用來判斷畫面上是不是它上次畫的那份) */
   if (!window.LightweightCharts && window.__lwcP){ window.__lwcP.then(ok => { if (!ok) window.__lwcP = null; if (!code || code === BARS_CODE || !BARS_CODE){ try{ drawBars(bars, code, srcLabel, keepView); }catch(e){ try{ const m = el('shMsg'); if (m){ m.className = 'sh-msg'; m.textContent = e.message; } }catch(_){} } } }); return; }   /* 下載失敗 → 走原本的路(顯示「圖表套件尚未載入」) */   // 2026-11-28 圖表套件背景下載中 → 到了再畫
   try{ lockPaintReq(); }catch(e){}
   try{ const z = bars && bars.length ? bars[bars.length - 1] : null; bugAdd('draw', [code || '', bars ? bars.length : 0, z ? hmKey(z.time) : '', srcLabel || '', keepView ? 1 : 0]); }catch(e){}
@@ -8341,7 +8347,7 @@ function chartsRepaint(){
   }catch(e){} });
 }
 window.chartsRepaint = chartsRepaint;
-try{ document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible'){ window.__dbKey = ''; try{ redrawLive(); }catch(e){} chartsRepaint(); } }); }catch(e){}
+try{ document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible'){ window.__dbKey = ''; window.__rlSig = ''; try{ redrawLive(); }catch(e){} chartsRepaint(); } }); }catch(e){}
 function drawBars0(bars, code, srcLabel, keepView){
   // 2026-10-27 20:30 使用者:「進圖不順暢」:進圖 3 秒內整張圖重畫 3 次(雲端今天的 K、證交所最新價、即時輪詢各回來一次),手機每次約 0.4 秒會卡一下;
   //   保留縮放的重畫(keepView)如果 K、昨收、最新價、標籤都跟上次畫的一樣 → 不重畫
