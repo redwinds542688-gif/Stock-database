@@ -5,6 +5,7 @@
   自己的 App 用 owner 鑰匙經 Worker 載入 judge.js;看盤版(viewer.html)沒有。交接先讀 交接說明.md。
   ★ 2026-11-03 20:01 使用者「現在所有圖完善 鎖定 不可修改」:K 線圖 / 指標二 / 乖離圖 / 壓力圖 / 漲跌圖 / 轉折圖(含價格刻度、十字線、資訊列、縮放、切換箭頭、線色)全部鎖定,使用者明確說「解鎖」或「改」才可以動;改別的功能也不可以影響到圖(交接說明.md 規矩 8)。
   變更紀錄(2026-10-29 搬家以後,只寫畫面 / 功能,規則細節寫在 Stock-logic):
+  · 2026-12-09 12:20 手機背景監控:電腦引擎有心跳時背景那份最多 60 秒才完整重算一次(原本每 5 秒,和眼前畫面搶執行線造成按鍵 / 返回遲鈍);心跳一停立刻回每 5 秒
   · 2026-12-09 11:50 明細切虛擬 / 主導加快:監控列的輸贏燈不再每列強迫重排、監控標題的大盤 / 台指數字變動不再觸發整排重量
   · 2026-12-09 11:06 開著 K 圖時:K 棒資料沒變就不每 5 秒重畫(最多 60 秒一定重畫一次)
   · 2026-12-09 10:55 K 圖週檔 CSV 解析過就記住(同一份不再重解析),減少開著 K 圖時每 5 秒的卡頓
@@ -895,7 +896,7 @@ try{ if (localStorage.getItem('mysh.rw') !== '20261130v'){ ['mysh.backfill', 'my
   }catch(_){}
 }catch(e){} })();
 </script>
-  <meta name="app-build" content="202612091151">   <!-- 網頁版本戳(年月日時分);App 用它判斷下載的網頁是不是比內建的舊 -->
+  <meta name="app-build" content="202612091222">   <!-- 網頁版本戳(年月日時分);App 用它判斷下載的網頁是不是比內建的舊 -->
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="theme-color" content="#12151C">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -4698,7 +4699,14 @@ window.helpShow = helpShow;
    自己的 App 開啟時用 owner 鑰匙經 Worker(?gh=raw&repo=logic&path=judge.js)拿 judge.js 裝上去(蓋掉空殼),先用手機存的上一份頂著;看盤版不載 */
 const LOGIC = { at: 0, ok: false };
 function logicApply(code){ try{ try{ window.__stg && __stg('logic-apply'); }catch(_){} window.LOGIC_LOADED = false; const __vb = window.VIEWER ? {t: bgTick, r: bgRebuild, x: bgExit} : null; const el = document.createElement('script'); el.text = code; document.head.appendChild(el);
-  if (__vb){ bgTick = window.bgTick = __vb.t; bgRebuild = window.bgRebuild = __vb.r; bgExit = window.bgExit = __vb.x; }   /* 2026-11-08 主人鑰匙的看盤版也載判別式(K 圖標記、規則),但背景監控維持看盤版(只讀雲端通知,不自己算、不寫通知) */ LOGIC.ok = !!window.LOGIC_LOADED; try{ window.__stg && __stg('logic-done ' + LOGIC.ok); }catch(_){} return LOGIC.ok; }catch(e){ try{ bgLog && bgLog('[公式] 載入失敗 ' + e.message); }catch(_){} return false; } }
+  if (__vb){ bgTick = window.bgTick = __vb.t; bgRebuild = window.bgRebuild = __vb.r; bgExit = window.bgExit = __vb.x; }
+  /* 2026-12-09 12:18 使用者「點擊按鍵 很遲鈍」「手機返回 也是遲鈍」→ 選 2:Android 背景服務那份看不見的網頁每 5 秒叫 bgTick 把判別式全部重算,
+     和眼前的畫面擠同一條執行線(PJX110 每 5 秒卡 2.5~7 秒)。電腦引擎有心跳時正式通知本來就由電腦算、手機只收雲端通知 → 背景那份改成最多 60 秒才完整重算一次
+     (保持狀態是新的,電腦心跳一停立刻回到每 5 秒自己算);雲端通知照舊由每 1 秒的快速讀取發。眼前那份網頁、看盤版都不受影響 */
+  if (!__vb) try{ if (window.Android && Android.isService && Android.isService()){ const full_ = window.bgTick;
+    const w_ = async function(force, replay){ try{ engPoll(); }catch(e){} let eo = false; try{ eo = engineOn(); }catch(e){}
+      if (eo && !force && !replay && Date.now() - (w_.__at || 0) < 60000) return 'eng-skip'; w_.__at = Date.now(); return full_.apply(this, arguments); };
+    bgTick = window.bgTick = w_; } }catch(e){}   /* 2026-11-08 主人鑰匙的看盤版也載判別式(K 圖標記、規則),但背景監控維持看盤版(只讀雲端通知,不自己算、不寫通知) */ LOGIC.ok = !!window.LOGIC_LOADED; try{ window.__stg && __stg('logic-done ' + LOGIC.ok); }catch(_){} return LOGIC.ok; }catch(e){ try{ bgLog && bgLog('[公式] 載入失敗 ' + e.message); }catch(_){} return false; } }
 async function logicLoad(force){
   // 2026-11-10 12:15(實際時間)使用者「改」:公式在盤中改過,App 把新的一份再塞進同一頁 → 'dStartOf' has already been declared,整份被拒、一直顯示沒載入(手機一直用舊版在算)。
   //   改成:① 開 App 先下載最新的(8 秒內),拿到就裝,拿不到才用手機存的上一份;② 這一頁已經裝過一份之後,新版只存起來(下次開 App 才換),不再塞進同一頁
