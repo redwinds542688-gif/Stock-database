@@ -692,8 +692,8 @@
 },
 {
 "code": "4903",
-"name": "4903",
-"market": "",
+"name": "聯光通",
+"market": "tpex",
 "close": 45.4,
 "prev": 45.4,
 "date": ""
@@ -756,8 +756,8 @@
 },
 {
 "code": "4979",
-"name": "4979",
-"market": "",
+"name": "華星光",
+"market": "tpex",
 "close": 315.0,
 "prev": 315.0,
 "date": ""
@@ -876,8 +876,8 @@
 },
 {
 "code": "6173",
-"name": "6173",
-"market": "",
+"name": "信昌電",
+"market": "tpex",
 "close": 159.5,
 "prev": 159.5,
 "date": ""
@@ -1092,8 +1092,8 @@
 },
 {
 "code": "8099",
-"name": "8099",
-"market": "",
+"name": "大世科",
+"market": "tpex",
 "close": 200.5,
 "prev": 200.5,
 "date": ""
