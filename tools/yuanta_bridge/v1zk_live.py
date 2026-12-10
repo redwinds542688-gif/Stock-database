@@ -215,9 +215,150 @@ def vnet_short(e, x, lots):
     return round((e - x) * 1000 * lots - ((e + x) * 1000 * lots * 0.001425 * 0.25 + e * 1000 * lots * 0.0015))
 
 
+
+# ───────────────────────── v1(唯一判別式 v1,凍結版:Stock-logic test-unique-v1 studies/unique_v1/e5.py + alloc9.py,RECHK=1 SL=1 MODE=time)─────────────────────────
+class OFReader:
+    """逐筆 → 每檔每分鐘 [主動買, 主動賣](價 ≥ 委賣 = 買、價 ≤ 委買 = 賣;和 mk_of.py 同一套)。中繼 ticks_yuanta/<日>.csv 只讀新增的部分"""
+    def __init__(self): self.day = ""; self.off = 0; self.hdr = None; self.F = {}; self.rest = ""
+    def update(self, day):
+        if day != self.day: self.day = day; self.off = 0; self.hdr = None; self.F = {}; self.rest = ""
+        f = HERE / "ticks_yuanta" / f"{day}.csv"
+        if not f.exists(): return self.F
+        with open(f, "rb") as fh:
+            fh.seek(self.off); data = fh.read(); self.off += len(data)
+        txt = self.rest + data.decode("utf-8", "ignore"); lines = txt.split("\n"); self.rest = lines.pop()
+        for ln in lines:
+            ln = ln.strip("\r")
+            if not ln: continue
+            if self.hdr is None: self.hdr = ln.split(","); continue
+            r = dict(zip(self.hdr, ln.split(",")))
+            try: p = float(r["price"]); v = float(r["vol"]); b = float(r.get("bid") or 0); a = float(r.get("ask") or 0)
+            except Exception: continue
+            k = f"{r['code']}|{(r.get('time') or '')[:5]}"
+            if a and p >= a: self.F.setdefault(k, [0.0, 0.0])[0] += v
+            elif b and p <= b: self.F.setdefault(k, [0.0, 0.0])[1] += v
+        return self.F
+
+
+def _hm(m): return f"{m // 60:02d}:{m % 60:02d}"
+
+
+def v1_day(day, cfg, upto="13:31", OF=None, codes=None, SL=1.0):
+    """v1 到 upto(不含)為止:回傳主導$ 挑出的單 [{code,sd,t,e,lots,ov,xt,x,why}](xt None = 還在持倉)"""
+    pday = prev_day(day, cfg)
+    if not pday: return []
+    OF = OF if OF is not None else {}
+    tb_all = read_bars(day, cfg, upto)
+    if codes is None:
+        try: codes = json.load(open(HERE / "engine_data" / f"codes_{day}.json", encoding="utf-8"))["codes"]
+        except Exception: codes = sorted(tb_all)
+    pb_all = prev_bars(pday, codes)
+    # 台指期:最近 4 天(≤ 今天)08:45~13:45
+    tfs = sorted(f for f in (HERE / "kline_futures" / "TXF").glob("20??-??-??.csv") if f.stem <= day)[-4:]
+    TB = {}
+    for f in tfs:
+        try:
+            with open(f, encoding="utf-8") as fh:
+                for r in csv.DictReader(fh):
+                    d = r.get("date") or f.stem; t = (r.get("time") or "")[:5]
+                    if d <= day and "08:45" <= t <= "13:45" and not (d == day and t >= upto): TB[(d, t)] = (float(r["open"]), float(r["close"]))
+        except Exception: pass
+    TK = sorted(TB); TCL = [TB[k][1] for k in TK]; TKA = _ma(TCL, 10); TKB = _ma(TCL, 28)
+    TC = {k[1]: TB[k][1] for k in TK if k[0] == day}
+    if not TC: return []
+    t0 = min(TC); op = TB[(day, t0)][0]
+    TKi = {k: j for j, k in enumerate(TK)}
+    def trend(t):
+        p = mn(t) - 60; pt = _hm(p); base = TC.get(pt) if pt >= t0 else op
+        return (TC.get(t) - base) if (t in TC and base) else 0
+    def tx_rev(sd, t):
+        tk = [k for k in TK if k[0] == day and k[1] <= t]
+        if not tk: return None
+        j = TKi[tk[-1]]
+        if j < 29 or None in (TKA[j], TKB[j], TKA[j - 1], TKB[j - 1]): return None
+        ta, tb, ta0, tb0 = TKA[j], TKB[j], TKA[j - 1], TKB[j - 1]
+        return (abs(tb - ta) < abs(tb0 - ta0)) if sd * (tb - ta) > 0 else None
+    def ofg(code, t): return OF.get(f"{code}|{t}", [0, 0])
+    cand = []
+    for code in codes:
+        tb = tb_all.get(code) or []; pb = pb_all.get(code) or []
+        if not tb or not pb: continue
+        R = pb + tb; K = [("p", r[0]) for r in pb] + [("t", r[0]) for r in tb]
+        C = [r[4] for r in R]; ka, kb = _ma(C, 10), _ma(C, 28)
+        def ok_i(i): return K[i][0] == "t" and i >= 29 and None not in (ka[i], kb[i], ka[i - 1], kb[i - 1])
+        # 09:30~09:45 基本規矩
+        for sd in (1, -1):
+            arm = False
+            for i in range(len(R)):
+                if not ok_i(i): continue
+                a, b, a0, b0 = ka[i], kb[i], ka[i - 1], kb[i - 1]; o, h, l, c = R[i][1], R[i][2], R[i][3], R[i][4]; t = K[i][1]
+                if sd * (a - b) <= 0: arm = False; continue
+                if sd * (a0 - b0) <= 0 < sd * (a - b) and sd * (c - a) > 0: arm = True; continue
+                hl = l if sd > 0 else h
+                if arm and min(a, b) <= hl <= max(a, b) and sd * (c - C[i - 1]) > 0 and sd * (a - a0) > 0 and sd * (b - b0) > 0 and "09:30" <= t < "09:45":
+                    arm = False; cand.append((code, sd, i, t, c, R, K, C, ka, kb))
+        # 09:45~12:30 逆向位 → 乖離第一次縮小
+        for sd in (1, -1):
+            arm = False; wait = None
+            for i in range(len(R)):
+                if not ok_i(i): continue
+                a, b, a0, b0 = ka[i], kb[i], ka[i - 1], kb[i - 1]; o, h, l, c = R[i][1], R[i][2], R[i][3], R[i][4]; t = K[i][1]
+                if wait is not None:
+                    if sd * (b - a) > 0 and abs(b - a) < abs(b0 - a0):
+                        if mn(t) <= mn("13:10"): cand.append((code, sd, i, t, c, R, K, C, ka, kb))
+                        wait = None; arm = False; continue
+                    if sd * (b - a) <= 0: wait = None
+                    continue
+                if -sd * (a - b) <= 0: arm = False; continue
+                if -sd * (a0 - b0) <= 0 < -sd * (a - b) and -sd * (c - a) > 0: arm = True; continue
+                hl = h if sd > 0 else l
+                if arm and min(a, b) <= hl <= max(a, b) and -sd * (c - C[i - 1]) > 0 and -sd * (a - a0) > 0 and -sd * (b - b0) > 0 and "09:45" <= t <= "12:30" \
+                        and sd * trend(t) > (0.0 if sd > 0 else 0.001) * TC.get(t, 0): wait = t
+    T = []
+    for code, sd, i0, t, e, R, K, C, ka, kb in cand:
+        if not tx_rev(sd, t): continue
+        b = s = 0.0
+        for dd in range(3):
+            x_, y_ = ofg(code, _hm(mn(t) - dd)); b += x_; s += y_
+        if sd < 0: b, s = s, b
+        if not (s >= 2 * b and s > 0): continue
+        x = None; xt = None; why = ""; pend = None
+        for i in range(i0 + 1, len(R)):
+            tq = K[i][1]; h, l, c = R[i][2], R[i][3], R[i][4]
+            if tq >= "13:20": x = c; xt = tq; why = "13:20"; break
+            if pend:
+                kind, ref = pend; pend = None
+                if (kind == "sl" and sd * (c / e - 1) * 100 <= -SL) or (kind == "ka" and sd * (ka[i] - kb[i]) < 0) or (kind == "vp" and (c <= ref if sd > 0 else c >= ref)):
+                    x = c; xt = tq; why = {"sl": "停損", "ka": "Ka 反穿 Kb", "vp": "量大價不破"}[kind]; break
+            if SL and sd * ((l if sd > 0 else h) / e - 1) * 100 <= -SL: pend = ("sl", 0); continue
+            if sd * (ka[i - 1] - kb[i - 1]) >= 0 > sd * (ka[i] - kb[i]): pend = ("ka", 0); continue
+            if i - i0 < 5: continue
+            bb, ss = ofg(code, tq); pbv = [ofg(code, K[q][1]) for q in range(i - 10, i)]; avb = sum(p[0] for p in pbv) / 10; avs = sum(p[1] for p in pbv) / 10
+            ph = max(R[q][2] for q in range(i - 5, i)); pl = min(R[q][3] for q in range(i - 5, i))
+            if (sd > 0 and bb >= 2 * ss and bb >= 2 * avb and h <= ph) or (sd < 0 and ss >= 2 * bb and ss >= 2 * avs and l >= pl): pend = ("vp", ph if sd > 0 else pl); continue
+        T.append(dict(code=code, sd=sd, t=t, e=e, xt=xt, x=x, why=why))
+    T.sort(key=lambda r: (r["t"], not NEW(r["e"]), r["code"]))
+    openp = []; taken = []
+    for r in T:
+        openp = [p for p in openp if p["xt"] is None or p["xt"] > r["t"]]
+        if any(p["code"] == r["code"] for p in openp): continue
+        lots = NEW(r["e"]); ov = False
+        if not lots:
+            if r["e"] * 1000 <= 400000 and len(openp) < 4 and not any(p["ov"] for p in openp): lots = 1; ov = True
+            else: continue
+        if len(openp) >= 7 - (1 if any(p["ov"] for p in openp) else 0): continue
+        r = dict(r, lots=lots, ov=ov, sl=round(r["e"] * (1 - r["sd"] * SL / 100), 2)); openp.append(r); taken.append(r)
+    return taken
+
+
+def vnet(sd, e, x, lots):
+    sell = x if sd > 0 else e
+    return round(sd * (x - e) * 1000 * lots - ((e + x) * 1000 * lots * 0.001425 * 0.25 + sell * 1000 * lots * 0.0015))
+
 class ZKLive:
+    """扎空 + v1 盤中通知(只推雲端)。狀態 engine_data/zk_<日>.json:{"in": {鍵: …}, "out": {鍵: …}},鍵 = 標籤|代碼|進場那根"""
     def __init__(self, eng, cfg, log):
-        self.eng = eng; self.cfg = cfg; self.log = log; self.day = ""; self.st = {"in": {}, "out": {}}
+        self.eng = eng; self.cfg = cfg; self.log = log; self.day = ""; self.st = {"in": {}, "out": {}}; self.ofr = OFReader()
 
     def _sf(self): return HERE / "engine_data" / f"zk_{self.day}.json"
 
@@ -228,42 +369,45 @@ class ZKLive:
     def _save(self):
         try:
             p = self._sf(); tmp = p.with_suffix(".tmp"); tmp.write_text(json.dumps(self.st, ensure_ascii=False), encoding="utf-8"); os.replace(tmp, p)
-        except Exception as e: self.log("[扎空] 狀態存檔失敗", repr(e))
+        except Exception as e: self.log("[扎空/v1] 狀態存檔失敗", repr(e))
 
     def _send(self, it):
         try: return bool(self.eng._cloud_send(it, None))
-        except Exception as e: self.log("[扎空] 推通知失敗", repr(e)); return False
+        except Exception as e: self.log("[扎空/v1] 推通知失敗", repr(e)); return False
+
+    def notify(self, day, now_hm, taken, label):
+        names = getattr(self.eng, "names", {}) or {}
+        for r in taken:
+            sd = r.get("sd", -1); side = "做多" if sd > 0 else "做空"; k = f"{label}|{r['code']}|{r['t']}"; nm = names.get(r["code"], r["code"])
+            if k not in self.st["in"]:
+                if mn(now_hm) - mn(r["t"]) > 3: self.st["in"][k] = {"late": 1}; self._save(); self.log(f"[{label}] {k} 太晚才算到(現在 {now_hm}),不推"); continue
+                it = {"d": day, "t": now_hm, "title": f"{nm} {r['code']} {side}進場 {r['e']:.2f}", "kind": "long" if sd > 0 else "short", "key": k,
+                      "body": f"{r['t']} {'多' if sd > 0 else '空'} · 停損 {r['sl']:.2f} · {'超額' if r['ov'] else str(r['lots']) + '張'} · {label}"}
+                if self._send(it): self.st["in"][k] = {"lots": r["lots"], "ov": r["ov"], "e": r["e"], "sd": sd}; self._save(); self.log(f"[{label}] 進場 {nm} {r['code']} {side} {r['t']} {r['e']}")
+            if r.get("xt") and k in self.st["in"] and not self.st["in"][k].get("late") and k not in self.st["out"]:
+                pl = sd * (r["x"] - r["e"]) / r["e"] * 100; why = r["why"]; net = vnet(sd, r["e"], r["x"], r["lots"])
+                title = (f"⚠⚠ {nm} {r['code']} {why} {pl:+.1f}% 立即平倉" if net <= 0 else f"✅ {nm} {r['code']} {why} {pl:+.1f}%")
+                it = {"d": day, "t": now_hm, "title": title, "kind": "loss" if net <= 0 else "profit", "key": f"{k}|出", "pos": k,
+                      "body": f"{r['xt']} {side} {r['t']} 進 {r['e']:.2f} → 現價 {r['x']:.2f} · {'超額' if r['ov'] else str(r['lots']) + '張'} · {label}"}
+                if self._send(it):
+                    self.st["out"][k] = {"x": r["x"], "xt": r["xt"], "net": net}; self._save(); self.log(f"[{label}] 出場 {nm} {r['code']} {r['xt']} {r['x']} {why} {net:+,}")
 
     def round(self, day, now_hm):
         """now_hm = 現在這分鐘(還在形成;只用 < now_hm 的 K)"""
         if day != self.day: self.day = day; self._load()
-        taken = zk_day(day, self.cfg, upto=now_hm)
-        last = max((r["t"] for r in taken), default="")
-        names = getattr(self.eng, "names", {}) or {}
-        for r in taken:
-            k = f"{r['code']}|{r['t']}"; nm = names.get(r["code"], r["code"])
-            if k not in self.st["in"]:
-                if mn(now_hm) - mn(r["t"]) > 3: self.st["in"][k] = {"late": 1}; self._save(); self.log(f"[扎空] {k} 太晚才算到(現在 {now_hm}),不推"); continue
-                it = {"d": day, "t": now_hm, "title": f"{nm} {r['code']} 做空進場 {r['e']:.2f}", "kind": "short", "key": f"{LABEL}|{k}",
-                      "body": f"{r['t']} 空 · 停損 {r['sl']:.2f} · {'超額' if r['ov'] else str(r['lots']) + '張'} · {LABEL}"}
-                if self._send(it): self.st["in"][k] = {"lots": r["lots"], "ov": r["ov"], "e": r["e"]}; self._save(); self.log(f"[扎空] 進場 {nm} {r['code']} {r['t']} {r['e']}")
-            if r.get("xt") and k in self.st["in"] and not self.st["in"][k].get("late") and k not in self.st["out"]:
-                pl = (r["e"] - r["x"]) / r["e"] * 100; why = r["why"]; net = vnet_short(r["e"], r["x"], r["lots"])
-                title = (f"⚠⚠ {nm} {r['code']} {why} {pl:+.1f}% 立即平倉" if net <= 0 else f"✅ {nm} {r['code']} {why} {pl:+.1f}%")
-                kind = "loss" if net <= 0 else "profit"
-                it = {"d": day, "t": now_hm, "title": title, "kind": kind, "key": f"{LABEL}|{k}|出", "pos": f"{LABEL}|{r['code']}|{r['t']}",
-                      "body": f"{r['xt']} 做空 {r['t']} 進 {r['e']:.2f} → 現價 {r['x']:.2f} · {'超額' if r['ov'] else str(r['lots']) + '張'} · {LABEL}"}
-                if self._send(it):
-                    self.st["out"][k] = {"x": r["x"], "xt": r["xt"], "net": vnet_short(r["e"], r["x"], r["lots"])}; self._save()
-                    self.log(f"[扎空] 出場 {nm} {r['code']} {r['xt']} {r['x']} {why}")
-        return taken
+        if str(self.cfg.get("ENGINE_ZK", "1")) == "1":
+            try: self.notify(day, now_hm, [dict(r, sd=-1) for r in zk_day(day, self.cfg, upto=now_hm)], LABEL)
+            except Exception as e: self.log("[扎空] 這輪出錯", repr(e))
+        if str(self.cfg.get("ENGINE_V1", "1")) == "1":
+            try: self.notify(day, now_hm, v1_day(day, self.cfg, upto=now_hm, OF=self.ofr.update(day)), "v1")
+            except Exception as e: self.log("[v1] 這輪出錯", repr(e))
 
 
 def run(eng, cfg, log, now_fn=None):
     """引擎背景執行緒:09:01~13:31 每分鐘第 8 秒算一次(等中繼寫好上一分鐘的 K / 加權 / 台指期)"""
-    if str(cfg.get("ENGINE_ZK", "1")) != "1": log("[扎空] ENGINE_ZK=0,不跑"); return
+    if str(cfg.get("ENGINE_ZK", "1")) != "1" and str(cfg.get("ENGINE_V1", "1")) != "1": log("[扎空/v1] ENGINE_ZK=0、ENGINE_V1=0,不跑"); return
     z = ZKLive(eng, cfg, log); now_fn = now_fn or datetime.datetime.now; done = ""
-    log("[扎空] 盤中通知開始(只通知、不下單)")
+    log("[扎空/v1] 盤中通知開始(只通知、不下單)")
     while True:
         try:
             n = now_fn(); hm = n.strftime("%H:%M"); day = n.strftime("%Y-%m-%d")
@@ -276,9 +420,14 @@ def run(eng, cfg, log, now_fn=None):
         time.sleep(1)
 
 
-if __name__ == "__main__":   # 回放:python v1zk_live.py 2026-12-10 [到幾點]
+if __name__ == "__main__":   # 回放:python v1zk_live.py 2026-12-10 [到幾點] [zk|v1]
     import sys
-    d = sys.argv[1]; up = sys.argv[2] if len(sys.argv) > 2 else "13:31"
-    T = zk_day(d, {}, upto=up)
-    for r in T: print(r["t"], r["code"], r["e"], "→", r["xt"], r["x"], r["lots"], "張", "超額" if r["ov"] else "", r["why"], f"{vnet_short(r['e'], r['x'], r['lots']) if r['x'] else 0:+,}")
-    print(d, "做", len(T), "筆 淨", f"{sum(vnet_short(r['e'], r['x'], r['lots']) for r in T if r['x']):+,}")
+    d = sys.argv[1]; up = sys.argv[2] if len(sys.argv) > 2 else "13:31"; mode = sys.argv[3] if len(sys.argv) > 3 else "zk"
+    if mode == "v1":
+        T = v1_day(d, {}, upto=up, OF=OFReader().update(d))
+        for r in T: print(r["t"], r["code"], "多" if r["sd"] > 0 else "空", r["e"], "→", r["xt"], r["x"], r["lots"], "張", "超額" if r["ov"] else "", r["why"], f"{vnet(r['sd'], r['e'], r['x'], r['lots']) if r['x'] else 0:+,}")
+        print(d, "v1 做", len(T), "筆 淨", f"{sum(vnet(r['sd'], r['e'], r['x'], r['lots']) for r in T if r['x']):+,}")
+    else:
+        T = zk_day(d, {}, upto=up)
+        for r in T: print(r["t"], r["code"], r["e"], "→", r["xt"], r["x"], r["lots"], "張", "超額" if r["ov"] else "", r["why"], f"{vnet_short(r['e'], r['x'], r['lots']) if r['x'] else 0:+,}")
+        print(d, "做", len(T), "筆 淨", f"{sum(vnet_short(r['e'], r['x'], r['lots']) for r in T if r['x']):+,}")
