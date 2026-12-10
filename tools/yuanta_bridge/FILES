@@ -4,6 +4,7 @@ trader.py
 quotes.py
 win_pnl.py
 engine.py
+v1zk_live.py
 win_keys.py
 win_update.py
 hist_kline.py

@@ -17,7 +17,7 @@ from pathlib import Path
 BASE = Path(r"C:\Yuanta")
 MAIN = BASE / "bridge"
 FAM = BASE / "fam"
-PY = ["yuanta_bridge.py", "bars.py", "trader.py", "quotes.py", "win_pnl.py", "elig.py", "engine.py", "win_keys.py", "win_update.py",
+PY = ["yuanta_bridge.py", "bars.py", "trader.py", "quotes.py", "win_pnl.py", "elig.py", "engine.py", "v1zk_live.py", "win_keys.py", "win_update.py",
       "hist_kline.py", "win_install.py", "win_family.py", "VERSION", "FILES"]
 # 每個人可以不一樣的設定(名稱、說明、預設);鐵律的上限程式會再夾一次(多空上限 ≤ 25 萬、當日總額度 ≤ 500 萬)
 MONEY = [("TRADE_MAX_AMOUNT", "當日總額度(買 + 賣成交金額上限,元;最多 5000000)", "5000000"),
