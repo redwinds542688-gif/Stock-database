@@ -99,6 +99,14 @@
 "date": ""
 },
 {
+"code": "2030",
+"name": "2030",
+"market": "",
+"close": 24.8,
+"prev": 24.8,
+"date": ""
+},
+{
 "code": "2049",
 "name": "上銀",
 "market": "twse",
@@ -128,6 +136,14 @@
 "market": "twse",
 "close": 24.15,
 "prev": 24.15,
+"date": ""
+},
+{
+"code": "2313",
+"name": "2313",
+"market": "",
+"close": 214.5,
+"prev": 214.5,
 "date": ""
 },
 {
@@ -400,6 +416,14 @@
 "market": "twse",
 "close": 32.35,
 "prev": 32.35,
+"date": ""
+},
+{
+"code": "2610",
+"name": "2610",
+"market": "",
+"close": 20.3,
+"prev": 20.3,
 "date": ""
 },
 {
@@ -763,6 +787,14 @@
 "date": ""
 },
 {
+"code": "5490",
+"name": "5490",
+"market": "",
+"close": 39.3,
+"prev": 39.3,
+"date": ""
+},
+{
 "code": "6112",
 "name": "邁達特",
 "market": "twse",
@@ -776,6 +808,14 @@
 "market": "twse",
 "close": 11.35,
 "prev": 11.35,
+"date": ""
+},
+{
+"code": "6140",
+"name": "6140",
+"market": "",
+"close": 38.1,
+"prev": 38.1,
 "date": ""
 },
 {
@@ -800,6 +840,14 @@
 "market": "twse",
 "close": 18.45,
 "prev": 18.45,
+"date": ""
+},
+{
+"code": "6166",
+"name": "6166",
+"market": "",
+"close": 99.1,
+"prev": 99.1,
 "date": ""
 },
 {
@@ -840,6 +888,14 @@
 "market": "twse",
 "close": 202.0,
 "prev": 202.0,
+"date": ""
+},
+{
+"code": "6245",
+"name": "6245",
+"market": "",
+"close": 115.0,
+"prev": 115.0,
 "date": ""
 },
 {
@@ -971,6 +1027,14 @@
 "date": ""
 },
 {
+"code": "6925",
+"name": "6925",
+"market": "",
+"close": 115.0,
+"prev": 115.0,
+"date": ""
+},
+{
 "code": "7765",
 "name": "中華資安",
 "market": "twse",
@@ -1024,6 +1088,14 @@
 "market": "twse",
 "close": 68.0,
 "prev": 68.0,
+"date": ""
+},
+{
+"code": "8234",
+"name": "8234",
+"market": "",
+"close": 63.0,
+"prev": 63.0,
 "date": ""
 },
 {
