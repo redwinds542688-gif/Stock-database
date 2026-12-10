@@ -11,6 +11,7 @@ os.environ["ENGINE_DIR"] = str(TMP / "data")
 os.environ["BRIDGE_ENV"] = str(TMP / "none.env")   # 不讀真的 bridge.env
 os.environ["LOG_DIR"] = str(TMP / "log")
 import engine as E
+E.CFG["ENGINE_ARCHIVE"] = ""   # 2026-12-10 判一~十封存:舊測試照未封存測,封存行為在 E13 測
 
 E.DATA = TMP / "data"; E.DATA.mkdir(parents=True, exist_ok=True)
 E.SIMD = TMP / "sim"; E.SIMD.mkdir(parents=True, exist_ok=True)
@@ -134,6 +135,7 @@ if __name__ == "__main__":
     print("E9 推完即存 / 開工讀本機通知檔 OK")
 
     # ── E10 + E12:本機通知檔兩條執行緒一起寫不交錯;進場結果背景一起等、照順序推雲端 ──
+    E.CFG["ENGINE_ARCHIVE"] = ""
     E.CFG["ENGINE_VERDICT_WAIT"] = "1"
     e = mk(envs={"三": J3}); e.dry = False
     sent_cloud = []; e._cloud_send = lambda it, kk: (sent_cloud.append((time.time(), it["title"], kk)), True)[1]
@@ -160,6 +162,18 @@ if __name__ == "__main__":
     ok(time.time() - t0 >= 0.9 and len(sent_cloud) == 1)   # 關掉 → 照舊在主程式等
     E.CFG.pop("ENGINE_VERDICT_ASYNC"); E.CFG.pop("ENGINE_VERDICT_WAIT")
     print("E10 本機通知檔加鎖 / E12 進場結果背景一起等 OK")
+
+    # ── E13:2026-12-10 21:42 判一~判十封存 → 進場推「未進場:封存」(不等中繼)、之後平倉也標未進場;不在名單的照舊 ──
+    E.CFG["ENGINE_ARCHIVE"] = "一,二,三,四,五,六,七,八,九,十"
+    e = mk(envs={"三": J3}); e.dry = False
+    sc = []; e._cloud_send = lambda it, kk: (sc.append(it), True)[1]
+    e.push({"d": DAY, "t": "11:01", "title": "股A 2401 做空進場 50.00", "body": "11:00 空 · 停利 48.00 停損 51.00 · 3張 · 判三", "kind": "short", "key": "a1"})
+    ok(len(sc) == 1 and sc[0]["title"] == "股A 2401 做空未進場 50.00" and sc[0]["body"].endswith("· 未進場:封存 · 判三"), sc)
+    ok(("判三", "2401", "11:00") in getattr(e, "noent", set()), getattr(e, "noent", None))
+    ok(not e.archived({"body": "11:00 空 · v1"}) and not e.archived({"body": "11:00 空 · 扎空"}))
+    E.CFG["ENGINE_ARCHIVE"] = "七"; ok(not e.archived({"body": "11:00 空 · 判三"}) and e.archived({"body": "11:00 空 · 判七"}))
+    E.CFG["ENGINE_ARCHIVE"] = ""
+    print("E13 判一~判十封存(未進場:封存、不響)OK")
 
     # ── E11:每分鐘增量 K 短逾時、整天重抓長一點 ──
     seen = []

@@ -1569,6 +1569,14 @@ class Engine:
             with _LIVE_LOCK, open(DATA / f"live_{it.get('d') or self.day}.jsonl", "a", encoding="utf-8") as f:   # 2026-11-22 使用者「全部做」(E10):背景執行緒也會寫 → 先拿鎖,整行一次寫完
                 f.write(ln); f.flush(); os.fsync(f.fileno())
         except Exception as e: log("!! 本機通知檔寫不進去(中繼改等 Worker)", e); kk = None
+        if it.get("kind") in ("long", "short") and self.archived(it):
+            # 2026-12-10 21:42 使用者「這十個判別式暫時不用再發通知 跟判別式一到十一樣 都封存 讓虛擬去做就好 現在通知 該 v1+扎空」:
+            #   判一~判十的進場通知一律推成「未進場:封存」(自己的 App 不跳不響、進場欄不顯示;Worker 虛擬交易照常一進一出),之後的平倉通知也標「· 未進場」。
+            #   本機通知檔照寫(中繼自動進場本來就關);不等中繼結果。ENGINE_ARCHIVE 留空 = 不封存
+            t2 = it["title"].replace("進場", "未進場", 1)
+            b2 = re.sub(r"(\s*·\s*判[一二三四五六七八九十])\s*$", " · 未進場:封存\\1", it["body"])
+            self.noent_add(it); log(f"[通知] 封存判別式 → 推「{t2}」(不響)")
+            return self._cloud_send({**it, "title": t2, "body": b2}, kk)
         if kk and it.get("kind") in ("long", "short"):
             # 2026-11-22 使用者「全部做」(E12):原本在主程式裡每則進場等中繼回報最多 3 秒(一個一個等),同一分鐘好幾檔進場、中繼沒回 → 主程式累積卡好幾秒,後面的通知 / 平倉都晚。
             #   本機通知檔已經寫好(中繼照它下單),等結果 + 推雲端改交給背景一條執行緒照順序做:每則的等待期限從寫好本機檔那一刻算(同一輪幾則一起等,總共最多等一次),
@@ -1693,6 +1701,12 @@ class Engine:
                         return
             except Exception: return
             time.sleep(1)
+
+    def archived(self, it):
+        """2026-12-10 21:42 判一~判十封存:通知內容最後是「· 判X」且 X 在 ENGINE_ARCHIVE(預設 一~十 全部)"""
+        arch = {x.strip() for x in str(CFG.get("ENGINE_ARCHIVE", "一,二,三,四,五,六,七,八,九,十")).split(",") if x.strip()}
+        m = re.search(r"·\s*判([一二三四五六七八九十])\s*$", str(it.get("body", "")))
+        return bool(m and m.group(1) in arch)
 
     def noent_add(self, it):
         """2026-12-02 13:26 使用者「既然沒進場 哪來出場」→「修正 改」(資通 2471 判一 10:01 沒進場,13:20 出場又跳):
