@@ -4,7 +4,9 @@
   bars_yuanta/<日>.csv(今天 + 前一個交易日 1 分 K)、engine_data/ix/<日>.csv(加權)、kline_futures/TXF/<日>.csv(台指期)、engine_data/codes_<日>.json(名單)
 照研究版(PC 桌面 unique_v1/lastfight:lf29.py → zk_day.py,判別式任務.md「扎空 / 扎多」段)逐分鐘重算到「已收完的最後一根」,
 新的進場 / 出場推雲端通知(只推 Worker,不寫本機通知檔 → 中繼不會下單;不等中繼結果 → 不會被標未進場)。
-狀態存 engine_data/zk_<日>.json(重開不重推)。v1 之後再接。ENGINE_ZK=0 關掉。
+狀態存 engine_data/zk_<日>.json(重開不重推)。ENGINE_ZK=0 / ENGINE_V1=0 關掉。
+2026-12-11 01:xx 改成只推「訊號」:監控區當下累計成交量前 15 檔(ENGINE_SIG_TOPN)出扎空 / v1 訊號才推(kind=sig);
+進場 / 出場不推(ENGINE_ZK_TRADE_NOTIFY=1 才推回)。
 """
 import csv, json, math, os, re, threading, time, datetime
 from pathlib import Path
@@ -106,7 +108,7 @@ def short_trades(pb, tb, day):
     O10, O28 = _ma(O, 10), _ma(O, 28)
     d0 = len(pb); gap = (o_[d0] / c[d0 - 1] - 1) * 100
     x = lambda a, b: -(a - b)
-    st = 0; busy = ""; prevsig = False; okd = False; out = []; sig = None
+    st = 0; busy = ""; prevsig = False; okd = False; out = []; sig = None; sigs = []
     for i in range(len(R)):
         if K[i][0] != "t" or i < 30: continue
         t = K[i][1]; hh, ll, cl, vv = h_[i], l_[i], c[i], v[i]
@@ -121,7 +123,7 @@ def short_trades(pb, tb, day):
             if lo <= kb[i] <= hi and lo <= ka[i] <= hi: okd = True
             ok = ok and okd
         if st == 0 and newsig and not ok: continue
-        if st == 0 and newsig: st = 1; sig = (t, cl); ska, skb = ka[i], kb[i]; continue
+        if st == 0 and newsig: st = 1; sig = (t, cl); ska, skb = ka[i], kb[i]; sigs.append((t, cl)); continue
         if st == 1 and x(hh, ka[i]) < 0: st = 2; fz = t; continue
         press = x(hh, ka[i]) <= 0 and x(cl, ka[i]) > 0; betw = min(ka[i], kb[i]) < cl < max(ka[i], kb[i])
         if st == 2 and (press or betw) and x(ka[i], ska) > 0 and x(kb[i], skb) > 0 and "09:05" <= t <= "13:00":
@@ -136,7 +138,7 @@ def short_trades(pb, tb, day):
             out.append(dict(i=i, t=t, sig=sig[0], sigp=sig[1], fz=fz, e=e, xt0=xt))
             st = 0; busy = xt or "99:99"
             if xt is None: break
-    arr = dict(R=R, K=K, c=c, v=v, h=h_, l=l_, ka=ka, kb=kb, O=O, O28=O28, d0=d0, gap=gap)
+    arr = dict(R=R, K=K, c=c, v=v, h=h_, l=l_, ka=ka, kb=kb, O=O, O28=O28, d0=d0, gap=gap, sigs=sigs)
     return out, arr
 
 
@@ -158,7 +160,7 @@ def trail_exit(A, i, TRP=0.4, BUFP=0.1):
     return None
 
 
-def zk_day(day, cfg, upto="13:31", codes=None):
+def zk_day(day, cfg, upto="13:31", codes=None, sigs_out=None):
     """扎空到 upto(不含)為止:回傳主導$ 一分一檔挑出的單 [{code,t,e,lots,ov,sl,xt,x,why,score}](xt None = 還在持倉)"""
     pday = prev_day(day, cfg)
     if not pday: return []
@@ -173,6 +175,8 @@ def zk_day(day, cfg, upto="13:31", codes=None):
         tb = tb_all.get(code) or []; pb = pb_all.get(code) or []
         if not tb or not pb: continue
         trs, A = short_trades(pb, tb, day)
+        if sigs_out is not None and A:
+            for t, p in A["sigs"]: sigs_out.append(dict(code=code, sd=-1, t=t, e=p))
         for r in trs:
             t = r["t"]; i = r["i"]
             if mn(t) > 780 or not (weak(IX, t) and weak(TX, t)): continue
@@ -243,7 +247,7 @@ class OFReader:
 def _hm(m): return f"{m // 60:02d}:{m % 60:02d}"
 
 
-def v1_day(day, cfg, upto="13:31", OF=None, codes=None, SL=1.0):
+def v1_day(day, cfg, upto="13:31", OF=None, codes=None, SL=1.0, sigs_out=None):
     """v1 到 upto(不含)為止:回傳主導$ 挑出的單 [{code,sd,t,e,lots,ov,xt,x,why}](xt None = 還在持倉)"""
     pday = prev_day(day, cfg)
     if not pday: return []
@@ -322,6 +326,7 @@ def v1_day(day, cfg, upto="13:31", OF=None, codes=None, SL=1.0):
             x_, y_ = ofg(code, _hm(mn(t) - dd)); b += x_; s += y_
         if sd < 0: b, s = s, b
         if not (s >= 2 * b and s > 0): continue
+        if sigs_out is not None: sigs_out.append(dict(code=code, sd=sd, t=t, e=e))
         x = None; xt = None; why = ""; pend = None
         for i in range(i0 + 1, len(R)):
             tq = K[i][1]; h, l, c = R[i][2], R[i][3], R[i][4]
@@ -392,14 +397,50 @@ class ZKLive:
                 if self._send(it):
                     self.st["out"][k] = {"x": r["x"], "xt": r["xt"], "net": net}; self._save(); self.log(f"[{label}] 出場 {nm} {r['code']} {r['xt']} {r['x']} {why} {net:+,}")
 
+    def notify_sigs(self, day, now_hm, sigs, label, rank_fn):
+        """2026-12-11 00:57 使用者「v1跟扎空 訊號一出 就通知 掙扎跟進場不用」「監控區裡 當下交易量最高的前15檔股票有訊號再通知」「其他不用」:
+        訊號那根收完就推;只推那時當日累計成交量前 TOPN 檔(監控區 = codes_<日>.json)。kind = sig(App 不當成部位卡、看盤版 / 夥伴版不推)"""
+        names = getattr(self.eng, "names", {}) or {}; S = self.st.setdefault("sig", {})
+        for r in sorted(sigs, key=lambda r: r["t"]):
+            k = f"{label}|{r['code']}|{r['t']}"
+            if k in S: continue
+            if r["t"] > "13:00": continue   # 進場只到 13:00,之後的訊號不推
+            if mn(now_hm) - mn(r["t"]) > 3: S[k] = {"late": 1}; continue
+            rk = rank_fn(r["code"], r["t"])
+            if not rk: S[k] = {"top": 0}; continue
+            sd = r["sd"]; nm = names.get(r["code"], r["code"]); side = "做多" if sd > 0 else "做空"
+            it = {"d": day, "t": now_hm, "title": f"{nm} {r['code']} {label}訊號 {side} {r['e']:.2f}", "kind": "sig", "key": k + "|訊號",
+                  "body": f"{r['t']} {'多' if sd > 0 else '空'}訊號 · 成交量第 {rk} · {label}訊號"}
+            if self._send(it): S[k] = {"rk": rk, "e": r["e"]}; self.log(f"[{label}] 訊號 {nm} {r['code']} {side} {r['t']} {r['e']} 量第{rk}")
+        self._save()
+
     def round(self, day, now_hm):
         """now_hm = 現在這分鐘(還在形成;只用 < now_hm 的 K)"""
         if day != self.day: self.day = day; self._load()
+        topn = int(self.cfg.get("ENGINE_SIG_TOPN", 15) or 15); trade = str(self.cfg.get("ENGINE_ZK_TRADE_NOTIFY", "0")) == "1"
+        try:
+            try: codes = set(json.load(open(HERE / "engine_data" / f"codes_{day}.json", encoding="utf-8"))["codes"])
+            except Exception: codes = None
+            TB = read_bars(day, self.cfg, now_hm); CV = {}
+            for code, rows in TB.items():
+                if codes is not None and code not in codes: continue
+                s = 0.0
+                for r in rows: s += r[5]; CV[(code, r[0])] = s
+            cache = {}
+            def rank_fn(code, t):
+                if t not in cache:
+                    vs = sorted(((v, c) for (c, tt), v in CV.items() if tt == t), reverse=True)[:topn]; cache[t] = {c: j + 1 for j, (_, c) in enumerate(vs)}
+                return cache[t].get(code, 0)
+        except Exception as e: self.log("[扎空/v1] 成交量排名出錯", repr(e)); return
         if str(self.cfg.get("ENGINE_ZK", "1")) == "1":
-            try: self.notify(day, now_hm, [dict(r, sd=-1) for r in zk_day(day, self.cfg, upto=now_hm)], LABEL)
+            try:
+                sg = []; T = zk_day(day, self.cfg, upto=now_hm, sigs_out=sg); self.notify_sigs(day, now_hm, sg, LABEL, rank_fn)
+                if trade: self.notify(day, now_hm, [dict(r, sd=-1) for r in T], LABEL)
             except Exception as e: self.log("[扎空] 這輪出錯", repr(e))
         if str(self.cfg.get("ENGINE_V1", "1")) == "1":
-            try: self.notify(day, now_hm, v1_day(day, self.cfg, upto=now_hm, OF=self.ofr.update(day)), "v1")
+            try:
+                sg = []; T = v1_day(day, self.cfg, upto=now_hm, OF=self.ofr.update(day), sigs_out=sg); self.notify_sigs(day, now_hm, sg, "v1", rank_fn)
+                if trade: self.notify(day, now_hm, T, "v1")
             except Exception as e: self.log("[v1] 這輪出錯", repr(e))
 
 
