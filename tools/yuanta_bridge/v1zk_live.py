@@ -219,10 +219,10 @@ def vnet_short(e, x, lots):
 # ───────────────────────── v1(唯一判別式 v1,凍結版:Stock-logic test-unique-v1 studies/unique_v1/e5.py + alloc9.py,RECHK=1 SL=1 MODE=time)─────────────────────────
 class OFReader:
     """逐筆 → 每檔每分鐘 [主動買, 主動賣](價 ≥ 委賣 = 買、價 ≤ 委買 = 賣;和 mk_of.py 同一套)。中繼 ticks_yuanta/<日>.csv 只讀新增的部分"""
-    def __init__(self): self.day = ""; self.off = 0; self.hdr = None; self.F = {}; self.rest = ""
+    def __init__(self, tdir=None): self.tdir = Path(tdir) if tdir else HERE / "ticks_yuanta"; self.day = ""; self.off = 0; self.hdr = None; self.F = {}; self.rest = ""
     def update(self, day):
         if day != self.day: self.day = day; self.off = 0; self.hdr = None; self.F = {}; self.rest = ""
-        f = HERE / "ticks_yuanta" / f"{day}.csv"
+        f = self.tdir / f"{day}.csv"
         if not f.exists(): return self.F
         with open(f, "rb") as fh:
             fh.seek(self.off); data = fh.read(); self.off += len(data)
@@ -358,7 +358,7 @@ def vnet(sd, e, x, lots):
 class ZKLive:
     """扎空 + v1 盤中通知(只推雲端)。狀態 engine_data/zk_<日>.json:{"in": {鍵: …}, "out": {鍵: …}},鍵 = 標籤|代碼|進場那根"""
     def __init__(self, eng, cfg, log):
-        self.eng = eng; self.cfg = cfg; self.log = log; self.day = ""; self.st = {"in": {}, "out": {}}; self.ofr = OFReader()
+        self.eng = eng; self.cfg = cfg; self.log = log; self.day = ""; self.st = {"in": {}, "out": {}}; self.ofr = OFReader(cfg.get("TICK_DIR"))
 
     def _sf(self): return HERE / "engine_data" / f"zk_{self.day}.json"
 
