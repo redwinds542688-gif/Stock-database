@@ -25,7 +25,7 @@
 "code": "2344",
 "name": "華邦電",
 "market": "twse",
-"lots": 80386
+"lots": 81821
 },
 {
 "code": "1815",
@@ -37,7 +37,7 @@
 "code": "1303",
 "name": "南亞",
 "market": "twse",
-"lots": 76627
+"lots": 77227
 },
 {
 "code": "2409",
@@ -49,7 +49,7 @@
 "code": "3481",
 "name": "群創",
 "market": "twse",
-"lots": 60567
+"lots": 61867
 },
 {
 "code": "2303",
@@ -121,7 +121,7 @@
 "code": "2317",
 "name": "鴻海",
 "market": "twse",
-"lots": 25307
+"lots": 25475
 },
 {
 "code": "2471",
@@ -133,7 +133,7 @@
 "code": "2327",
 "name": "國巨*",
 "market": "twse",
-"lots": 23707
+"lots": 24187
 },
 {
 "code": "3701",
@@ -145,7 +145,7 @@
 "code": "4958",
 "name": "臻鼎-KY",
 "market": "twse",
-"lots": 20017
+"lots": 20117
 },
 {
 "code": "3189",
@@ -590,7 +590,7 @@
 "code": "3231",
 "name": "緯創",
 "market": "twse",
-"lots": 16893,
+"lots": 17143,
 "from_prev": true
 },
 {
@@ -604,7 +604,7 @@
 "code": "2356",
 "name": "英業達",
 "market": "twse",
-"lots": 6523,
+"lots": 7562,
 "from_prev": true
 },
 {
@@ -618,7 +618,7 @@
 "code": "5457",
 "name": "宣德",
 "market": "tpex",
-"lots": 2992,
+"lots": 4874,
 "from_prev": true
 },
 {

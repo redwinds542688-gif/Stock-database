@@ -812,8 +812,8 @@
 },
 {
 "code": "6140",
-"name": "6140",
-"market": "",
+"name": "訊達",
+"market": "tpex",
 "close": 38.1,
 "prev": 38.1,
 "date": ""
@@ -1092,8 +1092,8 @@
 },
 {
 "code": "8234",
-"name": "8234",
-"market": "",
+"name": "新漢",
+"market": "tpex",
 "close": 63.0,
 "prev": 63.0,
 "date": ""
