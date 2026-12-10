@@ -1182,6 +1182,7 @@ class Trader:
                     p = self.positions.get(c)
                     self.log(f"[交易] !! {c} 手動預掛 {no} 連續兩次對帳都不在元大掛單裡(取消 / 失效回報漏了)→ 拿掉,程式恢復盯停利停損")
                     if p and p["state"] == HOLDING and lst: self.ph_still(p, lst)   # 2026-12-04 12:11 使用者「看看還有沒有類似的問題」:還有別筆預掛 → 不跳「恢復盯」,預掛卡改成剩下那筆
+                    elif p and p["state"] == HOLDING and self.ph_late_close(p, f"手動預掛 {no} 對帳不在元大"): pass   # 2026-12-10 使用者「改」:13:20 後預掛沒了 → 立刻平
                     elif p and p["state"] == HOLDING:
                         self.alert(f"↩ {self.name_of(c)} {c} 預掛單已不在元大", f"取消 / 失效回報漏了,程式恢復盯停利 {p['tp']} / 停損 {p['sl']}")
                         self.oco_refresh(p, "預掛不在元大 → 條件單補回")
@@ -1694,6 +1695,7 @@ class Trader:
                 self.man_meta.pop(no, None)
                 if p and p["state"] == HOLDING and lst:   # 2026-12-04 12:09 使用者「台塑化 掛85.7 後來我掛85.8 再取消85.7 結果 監控區 預掛不見了」:取消的只是其中一筆,還有別的預掛 → 不發「預掛已取消」卡、不跳「預掛單沒了」
                     self.log(f"[交易] {code} 手動預掛 {no} 結束(狀態 {status}),還有 {len(lst)} 筆預掛({', '.join(lst)})→ 程式照舊讓位"); self.ph_still(p, lst)
+                elif p and p["state"] == HOLDING and self.ph_late_close(p, f"手動預掛 {no} 結束(狀態 {status})"): pass   # 2026-12-10 使用者「改」:13:20 後預掛沒了 → 立刻平
                 elif p and p["state"] == HOLDING:
                     self.log(f"[交易] {code} 手動預掛 {no} 結束(狀態 {status})→ 程式恢復盯停利 {p['tp']} / 停損 {p['sl']}")
                     self.alert(f"↩ {self.name_of(code)} {code} 預掛單沒了", f"程式恢復盯停利 {p['tp']} / 停損 {p['sl']}")
@@ -1903,7 +1905,8 @@ class Trader:
                               f"{self.hm()} {'做多' if d > 0 else '做空'} {p.get('t0') or self.hm()} 進 {p['entry']:.2f} → 現價 {price:.2f} · {take}張 · 元平 · 剩 {p['qty']}張 · {p.get('judge') or ''}", "part")
                 except Exception as e: self.log(f"[交易] 部分平倉通知發送失敗 {e!r}")
                 p.pop("ph_fill", None); p["part_lots"] = p.get("part_lots", 0) + take; p["part_cost"] = p.get("part_cost", 0) + price * take
-            if ph_done and p["state"] == HOLDING and p["qty"] > 0:
+            if ph_done and p["state"] == HOLDING and p["qty"] > 0 and self.ph_late_close(p, "手動預掛成交完還剩張數"): pass   # 2026-12-10 使用者「改」:13:20 後預掛沒了 → 立刻平
+            elif ph_done and p["state"] == HOLDING and p["qty"] > 0:
                 self.log(f"[交易] {code} 手動預掛成交完,還剩 {p['qty']} 張 → 程式恢復盯停利 {p['tp']} / 停損 {p['sl']}")
                 self.alert(f"↩ {self.name_of(code)} {code} 預掛成交完,還剩 {p['qty']} 張", f"程式恢復盯停利 {p['tp']} / 停損 {p['sl']}")
                 self.oco_refresh(p, "預掛成交完 → 條件單補回剩下張數")
@@ -3783,6 +3786,17 @@ class Trader:
     def prehang_wait(self, code):
         """這檔有保留的手動預掛平倉單、還沒到期限 → True(程式先不平)"""
         return bool(self.prehang.get(code)) and self.prehang_deadline not in ("", "0") and self.hm() < self.prehang_deadline
+
+    def ph_late_close(self, p, why):
+        """2026-12-10 13:56 使用者「改」(力積電 4 張:13:20 有 2 張預掛 → 程式只平沒預掛的 2 張;13:20:17 預掛取消後程式回去盯停利 / 停損,
+           剩下 2 張沒平):已過強制平倉時間、這檔的預掛都沒了(取消 / 失效 / 對帳不在 / 成交完還剩張數)→ 剩下張數立刻強制平倉,不回去盯停利停損"""
+        if not p or p.get("state") != HOLDING or not p.get("qty") or self.prehang.get(p["code"]) or self.hm() < self.force_exit: return False
+        self.log(f"[交易] {p['code']} {why}:已過 {self.force_exit}、預掛都沒了 → 剩下 {p['qty']} 張立刻強制平倉(不回去盯停利停損)")
+        try: self.alert(f"⏰ {self.name_of(p['code'])} {p['code']} 預掛沒了,已過 {self.force_exit}", f"剩下 {p['qty']} 張程式立刻平倉")
+        except Exception: pass
+        try: self.exit_pos(p, f"{self.force_exit} 強制平倉", self.last_px.get(p["code"], p["entry"]), force_limit=True)
+        except Exception as e: self.log(f"[交易] !! {p['code']} 預掛沒了強制平倉送不出去 {e!r}(之後複查再平)")
+        return True
 
     def exit_pos(self, p, why, px, force_limit=False, kill_ph=False):
         if not p or p["state"] != HOLDING:
