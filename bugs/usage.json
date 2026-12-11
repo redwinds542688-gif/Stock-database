@@ -1,456 +1,440 @@
 {
- "2026-12-11": {
-  "d": "2026-12-11",
-  "tot": 172,
+ "2026-12-12": {
+  "d": "2026-12-12",
+  "tot": 157,
   "top": [
    [
     "pc|gh:",
-    117
+    119
    ],
    [
     "do|gh:",
-    39
+    36
    ],
    [
-    "pc|gh:判別式任務.md",
-    6
-   ],
-   [
-    "pc|gh:交接紀錄.md",
-    5
-   ],
-   [
-    "pc|gh:tools/yuanta_bridge",
-    2
-   ],
-   [
-    "pc|yquote=register",
+    "pc|gh:pool.js",
     1
    ],
    [
-    "do|yquote=register",
-    1
-   ],
-   [
-    "pc|gh:live_entries.json",
+    "pc|gh:pool.json",
     1
    ]
   ]
  },
- "2026-12-10": {
-  "d": "2026-12-10",
-  "tot": 76330,
+ "2026-12-11": {
+  "d": "2026-12-11",
+  "tot": 56312,
   "top": [
    [
     "do|log=get",
-    10896
+    6150
    ],
    [
     "key|log=get",
-    9652
-   ],
-   [
-    "key|codes",
-    5035
+    5061
    ],
    [
     "key|fbars",
-    2678
+    2592
    ],
    [
-    "key|trade=pos",
-    2482
+    "key|codes",
+    2541
    ],
    [
     "do|breadth",
-    2461
+    2149
    ],
    [
     "key|breadth",
-    2260
+    2003
    ],
    [
     "do|ybars=push",
-    1809
+    1671
    ],
    [
     "pc|ybars=push",
-    1785
-   ],
-   [
-    "do|bars",
-    1751
-   ],
-   [
-    "key|bars",
-    1701
-   ],
-   [
-    "key|ybars",
-    1687
+    1631
    ],
    [
     "key|ixbars",
-    1618
-   ],
-   [
-    "key|codes=t00",
-    1589
-   ],
-   [
-    "key|trade=fills",
-    1553
+    1574
    ],
    [
     "do|fbars",
-    1509
+    1511
    ],
    [
-    "do|engine=get",
-    1435
+    "key|bars",
+    1358
+   ],
+   [
+    "key|ybars",
+    1340
    ],
    [
     "do|ixbars",
-    1425
+    1336
    ],
    [
-    "key|engine=get",
-    1183
+    "do|bars",
+    1285
+   ],
+   [
+    "key|codes=t00",
+    1240
+   ],
+   [
+    "do|engine=get",
+    1232
    ],
    [
     "do|codes",
-    978
+    998
    ],
    [
-    "do|ybars",
-    957
+    "key|engine=get",
+    956
    ],
    [
     "do|log=wait",
-    938
+    940
    ],
    [
     "pc|log=wait",
-    821
+    831
    ],
    [
     "none|codes",
-    804
+    793
    ],
    [
-    "do|extra=get",
-    797
-   ],
-   [
-    "key|extra=get",
-    748
-   ],
-   [
-    "do|quota=get",
-    686
-   ],
-   [
-    "key|quota=get",
-    670
+    "do|ybars",
+    790
    ],
    [
     "pc|log=get",
-    652
+    679
    ],
    [
-    "do|trade=pos",
-    588
+    "do|extra=get",
+    650
    ],
    [
-    "do|tflow=get",
-    574
+    "key|trade=pos",
+    617
    ],
    [
     "do|log=add",
-    508
+    604
    ],
    [
-    "key|tflow=get",
-    486
+    "key|extra=get",
+    589
+   ],
+   [
+    "do|quota=get",
+    474
+   ],
+   [
+    "none|/icon-192.png",
+    465
+   ],
+   [
+    "key|quota=get",
+    444
+   ],
+   [
+    "key|trade=fills",
+    438
    ],
    [
     "do|review=get",
-    421
-   ],
-   [
-    "do|usmkt=get",
-    411
-   ],
-   [
-    "do|yref",
-    394
-   ],
-   [
-    "key|cap=get",
-    365
+    340
    ],
    [
     "do|codes=t00",
-    362
-   ],
-   [
-    "none|breadth",
-    347
-   ],
-   [
-    "do|pcbk=put",
-    323
-   ],
-   [
-    "key|usmkt=get",
-    318
-   ],
-   [
-    "key|yref",
-    317
-   ],
-   [
-    "key|review=get",
-    316
-   ],
-   [
-    "do|fbars=push",
-    309
+    338
    ],
    [
     "do|engine=push",
-    305
+    327
    ],
    [
-    "pc|pcbk=put",
-    295
+    "do|pcbk=put",
+    320
    ],
    [
-    "pc|fbars=push",
-    290
+    "do|fbars=push",
+    315
    ],
    [
-    "do|cap=get",
-    287
+    "none|breadth",
+    308
    ],
    [
-    "pc|engine=push",
-    285
+    "do|elig=get",
+    300
    ],
    [
     "do|ixbars=push",
-    284
+    298
+   ],
+   [
+    "pc|pcbk=put",
+    296
+   ],
+   [
+    "pc|fbars=push",
+    291
+   ],
+   [
+    "pc|engine=push",
+    287
    ],
    [
     "do|tflow=push",
-    282
+    283
    ],
    [
-    "do|trade=fills",
-    280
+    "pc|gh:",
+    279
+   ],
+   [
+    "do|usmkt=get",
+    277
+   ],
+   [
+    "do|yref",
+    277
    ],
    [
     "none|ybars",
     275
    ],
    [
-    "pc|gh:",
-    271
+    "do|breadth=push",
+    270
    ],
    [
     "pc|ixbars=push",
     269
    ],
    [
-    "pc|tflow=push",
-    267
-   ],
-   [
     "none|ixbars",
-    263
+    266
    ],
    [
-    "do|elig=get",
-    252
-   ],
-   [
-    "do|breadth=push",
-    252
+    "pc|tflow=push",
+    264
    ],
    [
     "pc|breadth=push",
-    238
+    247
    ],
    [
-    "none|/icon-192.png",
-    237
+    "key|review=get",
+    246
+   ],
+   [
+    "key|yref",
+    243
+   ],
+   [
+    "key|usmkt=get",
+    242
    ],
    [
     "key|elig=get",
-    219
+    223
    ],
    [
-    "do|log=days",
-    164
+    "do|tflow=get",
+    223
    ],
    [
-    "key|log=days",
-    157
+    "do|trade=pos",
+    218
+   ],
+   [
+    "do|push=last",
+    213
+   ],
+   [
+    "key|tflow=get",
+    192
    ],
    [
     "pc|log=add",
-    136
+    158
    ],
    [
     "do|acct=list",
-    134
+    157
    ],
    [
-    "key|keys=me",
-    112
+    "do|log=days",
+    130
+   ],
+   [
+    "key|log=days",
+    126
+   ],
+   [
+    "key|yahoo",
+    125
+   ],
+   [
+    "do|trade=fills",
+    102
    ],
    [
     "key|acct=list",
     102
    ],
    [
+    "none|push=last",
+    99
+   ],
+   [
+    "key|keys=me",
+    89
+   ],
+   [
     "do|quota=push",
-    90
+    75
    ],
    [
-    "do|push=last",
-    87
-   ],
-   [
-    "pc|quota=push",
-    78
+    "do|cap=get",
+    73
    ],
    [
     "pc|gh:pool.json",
-    72
+    70
+   ],
+   [
+    "pc|quota=push",
+    69
    ],
    [
     "key|gh:app/app.html",
-    62
-   ],
-   [
-    "key|gh:judge.js",
-    60
+    63
    ],
    [
     "do|gh:",
-    56
+    62
    ],
    [
-    "none|push=last",
-    50
+    "do|keys=me",
+    47
    ],
    [
-    "free|log=get",
-    49
-   ],
-   [
-    "do|vdone=push",
-    48
-   ],
-   [
-    "key|yahoo",
-    43
+    "key|gh:judge.js",
+    46
    ],
    [
     "key|gh:pool.json",
-    42
+    44
+   ],
+   [
+    "key|bars=snap",
+    44
+   ],
+   [
+    "do|bars=snap",
+    44
+   ],
+   [
+    "do|vdone",
+    43
    ],
    [
     "pc|cap=get",
     40
    ],
    [
+    "key|vdone",
+    36
+   ],
+   [
     "do|gh:app/app.html",
-    40
-   ],
-   [
-    "do|/manifest.webmanifest",
-    39
-   ],
-   [
-    "do|bars=snap",
     35
    ],
    [
-    "key|bars=snap",
+    "key|cap=get",
     34
    ],
    [
-    "pc|vdone=push",
-    31
-   ],
-   [
-    "do|keys=me",
-    30
-   ],
-   [
-    "pc|gh:backtest/tools",
-    26
-   ],
-   [
     "do|ws=log",
-    23
+    28
    ],
    [
-    "pc|gh:交接紀錄.md",
-    15
-   ],
-   [
-    "do|gh:judge.js",
-    14
+    "do|vdone=push",
+    24
    ],
    [
     "do|gh:pool.json",
+    21
+   ],
+   [
+    "pc|vdone=push",
+    21
+   ],
+   [
+    "do|gh:judge.js",
+    18
+   ],
+   [
+    "pc|gh:backtest/tools",
+    14
+   ],
+   [
+    "do|/icon-192.png",
     13
    ],
    [
     "pc|gh:判別式任務.md",
-    12
-   ],
-   [
-    "do|gh:kline_yuanta/7765",
-    12
+    11
    ],
    [
     "pc|gh:backtest/chk",
     10
    ],
    [
-    "pc|r2=get",
+    "key|ws=log",
     10
+   ],
+   [
+    "pc|gh:交接紀錄.md",
+    9
    ],
    [
     "pc|gh:backtest/sim_day.py",
     9
    ],
    [
-    "pc|gh:android/app",
+    "pc|gh:tools/yuanta_bridge",
     8
    ],
    [
-    "key|ws=log",
-    7
+    "pc|r2=get",
+    8
    ],
    [
-    "pc|gh:pool.js",
+    "pc|db=q",
     6
    ],
    [
-    "none|fbars",
-    6
-   ],
-   [
-    "do|yquote=register",
-    6
+    "pc|gh:kline/index.json",
+    5
    ],
    [
     "pc|gh:kline_rev/*",
+    5
+   ],
+   [
+    "pc|gh:pool.js",
     5
    ],
    [
@@ -458,151 +442,191 @@
     5
    ],
    [
-    "do|/icon-192.png",
+    "pc|gh:kline/1326",
     5
    ],
    [
-    "pc|gh:tools/yuanta_bridge",
+    "pc|gh:kline/1416",
     5
-   ],
-   [
-    "pc|gh:kline/index.json",
-    4
    ],
    [
     "pc|elig=push",
     4
    ],
    [
-    "key|bug=put",
+    "pc|gh:kline/2426",
     4
    ],
    [
-    "pc|gh:app/app.html",
+    "pc|gh:kline/3706",
     4
    ],
    [
-    "pc|gh:app/viewer.html",
+    "pc|gh:kline/8021",
     4
+   ],
+   [
+    "pc|gh:kline/8042",
+    4
+   ],
+   [
+    "pc|gh:kline/8358",
+    4
+   ],
+   [
+    "pc|gh:kline/2316",
+    4
+   ],
+   [
+    "pc|gh:kline/3481",
+    4
+   ],
+   [
+    "pc|gh:kline/6209",
+    4
+   ],
+   [
+    "pc|gh:kline/2337",
+    4
+   ],
+   [
+    "pc|gh:kline/2449",
+    4
+   ],
+   [
+    "pc|gh:kline/6919",
+    4
+   ],
+   [
+    "pc|gh:kline/8039",
+    4
+   ],
+   [
+    "pc|gh:kline/8150",
+    4
+   ],
+   [
+    "pc|gh:kline/9933",
+    4
+   ],
+   [
+    "pc|gh:kline/1528",
+    4
+   ],
+   [
+    "pc|gh:kline/2468",
+    4
+   ],
+   [
+    "pc|gh:kline/6412",
+    4
+   ],
+   [
+    "pc|gh:kline/1785",
+    4
+   ],
+   [
+    "pc|gh:kline/2049",
+    4
+   ],
+   [
+    "pc|gh:kline/2480",
+    4
+   ],
+   [
+    "pc|gh:kline/5203",
+    4
+   ],
+   [
+    "pc|gh:kline/2484",
+    4
+   ],
+   [
+    "pc|gh:kline/3576",
+    4
+   ],
+   [
+    "pc|gh:kline/3605",
+    4
+   ],
+   [
+    "pc|gh:kline/3704",
+    4
+   ],
+   [
+    "pc|gh:kline/6282",
+    4
+   ],
+   [
+    "pc|gh:kline_futures/TXF",
+    4
+   ],
+   [
+    "do|yquote=register",
+    3
+   ],
+   [
+    "pc|gh:kline/1303",
+    3
+   ],
+   [
+    "pc|gh:kline/1569",
+    3
+   ],
+   [
+    "pc|gh:kline/2344",
+    3
+   ],
+   [
+    "pc|gh:kline/2413",
+    3
    ],
    [
     "pc|gh:kline/2455",
     3
    ],
    [
-    "do|bug=put",
+    "pc|gh:kline/2466",
     3
    ],
    [
-    "pc|gh:kline_cloud/2327",
+    "pc|gh:kline/2489",
     3
    ],
    [
-    "pc|gh:kline_cloud/2344",
+    "pc|gh:kline/3006",
     3
    ],
    [
-    "pc|gh:kline_cloud/1303",
+    "pc|gh:kline/3026",
     3
    ],
    [
-    "pc|gh:kline_cloud/2413",
+    "pc|gh:kline/4526",
     3
    ],
    [
-    "pc|gh:kline_cloud/2466",
+    "pc|gh:kline/6239",
     3
    ],
    [
-    "pc|gh:kline_cloud/3029",
+    "pc|gh:kline/6451",
     3
    ],
    [
-    "pc|gh:kline_cloud/3532",
+    "pc|gh:kline/6456",
     3
    ],
    [
-    "pc|gh:kline_cloud/1301",
+    "pc|gh:kline/8422",
     3
    ],
    [
-    "pc|gh:kline_cloud/2312",
+    "pc|gh:kline_cloud/1409",
     3
    ],
    [
-    "pc|gh:kline_cloud/2426",
-    3
-   ],
-   [
-    "pc|gh:kline_cloud/3035",
-    3
-   ],
-   [
-    "pc|gh:kline_cloud/5351",
-    3
-   ],
-   [
-    "pc|gh:kline_cloud/6443",
-    3
-   ],
-   [
-    "pc|gh:kline_yuanta/2303",
-    3
-   ],
-   [
-    "pc|gh:kline_yuanta/2328",
-    3
-   ],
-   [
-    "pc|gh:kline_cloud/1605",
-    3
-   ],
-   [
-    "pc|gh:kline_cloud/2301",
-    3
-   ],
-   [
-    "pc|gh:kline_cloud/2464",
-    3
-   ],
-   [
-    "pc|gh:kline_cloud/2615",
-    3
-   ],
-   [
-    "pc|gh:kline_cloud/6190",
-    3
-   ],
-   [
-    "pc|gh:kline_cloud/6209",
-    3
-   ],
-   [
-    "pc|gh:kline_cloud/7765",
-    3
-   ],
-   [
-    "pc|gh:kline_yuanta/2634",
-    3
-   ],
-   [
-    "pc|gh:kline_yuanta/2646",
-    3
-   ],
-   [
-    "pc|gh:kline_yuanta/3035",
-    3
-   ],
-   [
-    "pc|gh:kline_yuanta/3051",
-    3
-   ],
-   [
-    "pc|gh:kline_yuanta/2312",
-    3
-   ],
-   [
-    "pc|gh:kline_yuanta/2481",
+    "pc|gh:kline_cloud/1569",
     3
    ],
    [
@@ -610,19 +634,7 @@
     3
    ],
    [
-    "pc|gh:kline_cloud/6147",
-    3
-   ],
-   [
-    "pc|gh:kline_cloud/6672",
-    3
-   ],
-   [
-    "pc|gh:kline_cloud/2323",
-    3
-   ],
-   [
-    "pc|gh:kline_cloud/2352",
+    "pc|gh:kline_cloud/2049",
     3
    ],
    [
@@ -634,35 +646,151 @@
     3
    ],
    [
-    "pc|gh:kline_cloud/6112",
+    "pc|gh:kline_cloud/2374",
     3
    ],
    [
-    "pc|gh:kline_cloud/6278",
+    "pc|gh:kline_cloud/2489",
     3
    ],
    [
-    "pc|gh:kline_yuanta/2426",
+    "pc|gh:kline_cloud/2634",
     3
    ],
    [
-    "pc|gh:kline_yuanta/2484",
+    "pc|gh:kline_cloud/3006",
     3
    ],
    [
-    "pc|gh:kline_yuanta/2615",
+    "pc|gh:kline_cloud/3189",
     3
    ],
    [
-    "pc|gh:kline_yuanta/3029",
+    "pc|gh:kline_cloud/3450",
     3
    ],
    [
-    "pc|gh:kline_cloud/1815",
+    "pc|gh:kline/1409",
     3
    ],
    [
-    "pc|gh:kline_cloud/2453",
+    "pc|gh:kline/1711",
+    3
+   ],
+   [
+    "pc|gh:kline/2323",
+    3
+   ],
+   [
+    "pc|gh:kline/2332",
+    3
+   ],
+   [
+    "pc|gh:kline/2374",
+    3
+   ],
+   [
+    "pc|gh:kline/2409",
+    3
+   ],
+   [
+    "pc|gh:kline/2453",
+    3
+   ],
+   [
+    "pc|gh:kline/2618",
+    3
+   ],
+   [
+    "pc|gh:kline/3029",
+    3
+   ],
+   [
+    "pc|gh:kline/3035",
+    3
+   ],
+   [
+    "pc|gh:kline/3189",
+    3
+   ],
+   [
+    "pc|gh:kline/3231",
+    3
+   ],
+   [
+    "pc|gh:kline/3264",
+    3
+   ],
+   [
+    "pc|gh:kline/3701",
+    3
+   ],
+   [
+    "pc|gh:kline/3714",
+    3
+   ],
+   [
+    "pc|gh:kline/4540",
+    3
+   ],
+   [
+    "pc|gh:kline/4927",
+    3
+   ],
+   [
+    "pc|gh:kline/6112",
+    3
+   ],
+   [
+    "pc|gh:kline/6190",
+    3
+   ],
+   [
+    "pc|gh:kline/6285",
+    3
+   ],
+   [
+    "pc|gh:kline/6770",
+    3
+   ],
+   [
+    "pc|gh:kline/7765",
+    3
+   ],
+   [
+    "pc|gh:kline_cloud/1326",
+    3
+   ],
+   [
+    "pc|gh:kline_cloud/1416",
+    3
+   ],
+   [
+    "pc|gh:kline_cloud/1711",
+    3
+   ],
+   [
+    "pc|gh:kline_cloud/1785",
+    3
+   ],
+   [
+    "pc|gh:kline_cloud/1795",
+    3
+   ],
+   [
+    "pc|gh:kline_cloud/2301",
+    3
+   ],
+   [
+    "pc|gh:kline_cloud/2344",
+    3
+   ],
+   [
+    "pc|gh:kline_cloud/2464",
+    3
+   ],
+   [
+    "pc|gh:kline_cloud/2466",
     3
    ],
    [
@@ -670,7 +798,467 @@
     3
    ],
    [
-    "pc|gh:kline_cloud/3702",
+    "pc|gh:kline_cloud/3029",
+    3
+   ],
+   [
+    "pc|gh:kline_cloud/3051",
+    3
+   ],
+   [
+    "pc|gh:kline_cloud/3231",
+    3
+   ],
+   [
+    "pc|gh:kline_cloud/3481",
+    3
+   ],
+   [
+    "pc|gh:kline_cloud/3532",
+    3
+   ],
+   [
+    "pc|gh:kline/1709",
+    3
+   ],
+   [
+    "pc|gh:kline/2312",
+    3
+   ],
+   [
+    "pc|gh:kline/2327",
+    3
+   ],
+   [
+    "pc|gh:kline/2367",
+    3
+   ],
+   [
+    "pc|gh:kline/2377",
+    3
+   ],
+   [
+    "pc|gh:kline/2408",
+    3
+   ],
+   [
+    "pc|gh:kline/2464",
+    3
+   ],
+   [
+    "pc|gh:kline/2465",
+    3
+   ],
+   [
+    "pc|gh:kline/2481",
+    3
+   ],
+   [
+    "pc|gh:kline/2498",
+    3
+   ],
+   [
+    "pc|gh:kline/2634",
+    3
+   ],
+   [
+    "pc|gh:kline/3051",
+    3
+   ],
+   [
+    "pc|gh:kline/3702",
+    3
+   ],
+   [
+    "pc|gh:kline/4763",
+    3
+   ],
+   [
+    "pc|gh:kline/4919",
+    3
+   ],
+   [
+    "pc|gh:kline/4960",
+    3
+   ],
+   [
+    "pc|gh:kline/6152",
+    3
+   ],
+   [
+    "pc|gh:kline/6182",
+    3
+   ],
+   [
+    "pc|gh:kline/6269",
+    3
+   ],
+   [
+    "pc|gh:kline/6278",
+    3
+   ],
+   [
+    "pc|gh:kline/6505",
+    3
+   ],
+   [
+    "pc|gh:kline/6689",
+    3
+   ],
+   [
+    "pc|gh:kline/6834",
+    3
+   ],
+   [
+    "pc|gh:kline/8415",
+    3
+   ],
+   [
+    "pc|gh:kline_cloud/1528",
+    3
+   ],
+   [
+    "pc|gh:kline_cloud/1802",
+    3
+   ],
+   [
+    "pc|gh:kline_cloud/2327",
+    3
+   ],
+   [
+    "pc|gh:kline_cloud/2332",
+    3
+   ],
+   [
+    "pc|gh:kline_cloud/2377",
+    3
+   ],
+   [
+    "pc|gh:kline_cloud/2408",
+    3
+   ],
+   [
+    "pc|gh:kline_cloud/2409",
+    3
+   ],
+   [
+    "pc|gh:kline_cloud/2426",
+    3
+   ],
+   [
+    "pc|gh:kline_cloud/2453",
+    3
+   ],
+   [
+    "pc|gh:kline_cloud/2492",
+    3
+   ],
+   [
+    "pc|gh:kline_cloud/2615",
+    3
+   ],
+   [
+    "pc|gh:kline_cloud/3162",
+    3
+   ],
+   [
+    "pc|gh:kline/1301",
+    3
+   ],
+   [
+    "pc|gh:kline/1802",
+    3
+   ],
+   [
+    "pc|gh:kline/2301",
+    3
+   ],
+   [
+    "pc|gh:kline/2328",
+    3
+   ],
+   [
+    "pc|gh:kline/2356",
+    3
+   ],
+   [
+    "pc|gh:kline/2359",
+    3
+   ],
+   [
+    "pc|gh:kline/2471",
+    3
+   ],
+   [
+    "pc|gh:kline/2492",
+    3
+   ],
+   [
+    "pc|gh:kline/2610",
+    3
+   ],
+   [
+    "pc|gh:kline/2646",
+    3
+   ],
+   [
+    "pc|gh:kline/3162",
+    3
+   ],
+   [
+    "pc|gh:kline/3450",
+    3
+   ],
+   [
+    "pc|gh:kline/3715",
+    3
+   ],
+   [
+    "pc|gh:kline/4541",
+    3
+   ],
+   [
+    "pc|gh:kline/4916",
+    3
+   ],
+   [
+    "pc|gh:kline/4958",
+    3
+   ],
+   [
+    "pc|gh:kline/5314",
+    3
+   ],
+   [
+    "pc|gh:kline/5347",
+    3
+   ],
+   [
+    "pc|gh:kline/5457",
+    3
+   ],
+   [
+    "pc|gh:kline/6147",
+    3
+   ],
+   [
+    "pc|gh:kline_cloud/1815",
+    3
+   ],
+   [
+    "pc|gh:kline_cloud/2312",
+    3
+   ],
+   [
+    "pc|gh:kline_cloud/2367",
+    3
+   ],
+   [
+    "pc|gh:kline_cloud/2465",
+    3
+   ],
+   [
+    "pc|gh:kline_cloud/2471",
+    3
+   ],
+   [
+    "pc|gh:kline_cloud/2480",
+    3
+   ],
+   [
+    "pc|gh:kline_cloud/2484",
+    3
+   ],
+   [
+    "pc|gh:kline_cloud/2498",
+    3
+   ],
+   [
+    "pc|gh:kline/2376",
+    3
+   ],
+   [
+    "pc|gh:kline/4533",
+    3
+   ],
+   [
+    "pc|gh:kline/5351",
+    3
+   ],
+   [
+    "pc|gh:kline/6116",
+    3
+   ],
+   [
+    "pc|gh:kline/6257",
+    3
+   ],
+   [
+    "pc|gh:kline_cloud/1303",
+    3
+   ],
+   [
+    "pc|gh:kline_cloud/2323",
+    3
+   ],
+   [
+    "pc|gh:kline_cloud/2449",
+    3
+   ],
+   [
+    "pc|gh:kline_cloud/2610",
+    3
+   ],
+   [
+    "pc|gh:kline/1795",
+    3
+   ],
+   [
+    "pc|gh:kline/2303",
+    3
+   ],
+   [
+    "pc|gh:kline/2352",
+    3
+   ],
+   [
+    "pc|gh:kline/2355",
+    3
+   ],
+   [
+    "pc|gh:kline/2615",
+    3
+   ],
+   [
+    "pc|gh:kline/3374",
+    3
+   ],
+   [
+    "pc|gh:kline/4938",
+    3
+   ],
+   [
+    "pc|gh:kline/4977",
+    3
+   ],
+   [
+    "pc|gh:kline/4979",
+    3
+   ],
+   [
+    "pc|gh:kline/6443",
+    3
+   ],
+   [
+    "pc|gh:kline/6614",
+    3
+   ],
+   [
+    "pc|gh:kline/6672",
+    3
+   ],
+   [
+    "pc|gh:kline/8069",
+    3
+   ],
+   [
+    "pc|gh:kline/8099",
+    3
+   ],
+   [
+    "pc|gh:kline_cloud/1301",
+    3
+   ],
+   [
+    "pc|gh:kline_cloud/2316",
+    3
+   ],
+   [
+    "pc|gh:kline_cloud/2328",
+    3
+   ],
+   [
+    "pc|gh:kline_cloud/2352",
+    3
+   ],
+   [
+    "pc|gh:kline_cloud/2455",
+    3
+   ],
+   [
+    "pc|gh:kline_cloud/2481",
+    3
+   ],
+   [
+    "pc|gh:kline_cloud/2646",
+    3
+   ],
+   [
+    "pc|gh:kline_cloud/3026",
+    3
+   ],
+   [
+    "pc|gh:kline_cloud/3035",
+    3
+   ],
+   [
+    "pc|gh:kline_cloud/3264",
+    3
+   ],
+   [
+    "pc|gh:kline_cloud/3374",
+    3
+   ],
+   [
+    "pc|gh:kline/1815",
+    3
+   ],
+   [
+    "pc|gh:kline/3532",
+    3
+   ],
+   [
+    "pc|gh:kline/4576",
+    3
+   ],
+   [
+    "pc|gh:kline/6173",
+    3
+   ],
+   [
+    "pc|gh:kline_cloud/2303",
+    3
+   ],
+   [
+    "pc|gh:kline_cloud/2337",
+    3
+   ],
+   [
+    "pc|gh:kline_cloud/2356",
+    3
+   ],
+   [
+    "pc|gh:kline_cloud/2376",
+    3
+   ],
+   [
+    "pc|gh:kline_cloud/2413",
+    3
+   ],
+   [
+    "pc|gh:kline_cloud/2618",
+    3
+   ],
+   [
+    "pc|gh:kline_cloud/4927",
+    3
+   ],
+   [
+    "pc|gh:kline_cloud/5314",
+    3
+   ],
+   [
+    "pc|gh:kline_cloud/3605",
     3
    ],
    [
@@ -678,7 +1266,55 @@
     3
    ],
    [
-    "pc|gh:kline_cloud/4916",
+    "pc|gh:kline_cloud/4960",
+    3
+   ],
+   [
+    "pc|gh:kline_cloud/6209",
+    3
+   ],
+   [
+    "pc|gh:kline_cloud/8021",
+    3
+   ],
+   [
+    "pc|gh:kline_cloud/3702",
+    3
+   ],
+   [
+    "pc|gh:kline_cloud/3714",
+    3
+   ],
+   [
+    "pc|gh:kline_cloud/4919",
+    3
+   ],
+   [
+    "pc|gh:kline_cloud/5351",
+    3
+   ],
+   [
+    "pc|gh:kline_cloud/6116",
+    3
+   ],
+   [
+    "pc|gh:kline_cloud/6152",
+    3
+   ],
+   [
+    "pc|gh:kline_cloud/6282",
+    3
+   ],
+   [
+    "pc|gh:kline_cloud/6451",
+    3
+   ],
+   [
+    "pc|gh:kline_cloud/6456",
+    3
+   ],
+   [
+    "pc|gh:kline_cloud/6505",
     3
    ],
    [
@@ -686,11 +1322,119 @@
     3
    ],
    [
-    "pc|gh:kline_yuanta/1802",
+    "pc|gh:kline_cloud/8069",
     3
    ],
    [
-    "pc|gh:kline_cloud/6689",
+    "pc|gh:kline_yuanta/1301",
+    3
+   ],
+   [
+    "pc|gh:kline_yuanta/1569",
+    3
+   ],
+   [
+    "pc|gh:kline_yuanta/2359",
+    3
+   ],
+   [
+    "pc|gh:kline_yuanta/2481",
+    3
+   ],
+   [
+    "pc|gh:kline_yuanta/2498",
+    3
+   ],
+   [
+    "pc|gh:kline_yuanta/2646",
+    3
+   ],
+   [
+    "pc|gh:kline_yuanta/3006",
+    3
+   ],
+   [
+    "pc|gh:kline_yuanta/3035",
+    3
+   ],
+   [
+    "pc|gh:kline_yuanta/3231",
+    3
+   ],
+   [
+    "pc|gh:kline_yuanta/3532",
+    3
+   ],
+   [
+    "pc|gh:kline_yuanta/3701",
+    3
+   ],
+   [
+    "pc|gh:kline_yuanta/3702",
+    3
+   ],
+   [
+    "pc|gh:kline_cloud/3576",
+    3
+   ],
+   [
+    "pc|gh:kline_cloud/4526",
+    3
+   ],
+   [
+    "pc|gh:kline_cloud/4576",
+    3
+   ],
+   [
+    "pc|gh:kline_cloud/4763",
+    3
+   ],
+   [
+    "pc|gh:kline_cloud/4916",
+    3
+   ],
+   [
+    "pc|gh:kline_cloud/4958",
+    3
+   ],
+   [
+    "pc|gh:kline_cloud/4977",
+    3
+   ],
+   [
+    "pc|gh:kline_cloud/5203",
+    3
+   ],
+   [
+    "pc|gh:kline_cloud/6147",
+    3
+   ],
+   [
+    "pc|gh:kline_cloud/6182",
+    3
+   ],
+   [
+    "pc|gh:kline_cloud/6239",
+    3
+   ],
+   [
+    "pc|gh:kline_cloud/6257",
+    3
+   ],
+   [
+    "pc|gh:kline_cloud/6614",
+    3
+   ],
+   [
+    "pc|gh:kline_cloud/6770",
+    3
+   ],
+   [
+    "pc|gh:kline_cloud/6919",
+    3
+   ],
+   [
+    "pc|gh:kline_cloud/8150",
     3
    ],
    [
@@ -698,11 +1442,63 @@
     3
    ],
    [
-    "pc|gh:kline_yuanta/4540",
+    "pc|gh:kline_yuanta/1416",
     3
    ],
    [
-    "pc|gh:kline_yuanta/5314",
+    "pc|gh:kline_yuanta/1709",
+    3
+   ],
+   [
+    "pc|gh:kline_yuanta/1711",
+    3
+   ],
+   [
+    "pc|gh:kline_yuanta/2303",
+    3
+   ],
+   [
+    "pc|gh:kline_yuanta/2328",
+    3
+   ],
+   [
+    "pc|gh:kline_yuanta/2344",
+    3
+   ],
+   [
+    "pc|gh:kline_yuanta/2352",
+    3
+   ],
+   [
+    "pc|gh:kline_yuanta/2367",
+    3
+   ],
+   [
+    "pc|gh:kline_yuanta/2376",
+    3
+   ],
+   [
+    "pc|gh:kline_yuanta/2426",
+    3
+   ],
+   [
+    "pc|gh:kline_yuanta/2449",
+    3
+   ],
+   [
+    "pc|gh:kline_yuanta/2480",
+    3
+   ],
+   [
+    "pc|gh:kline_yuanta/3029",
+    3
+   ],
+   [
+    "pc|gh:kline_yuanta/3189",
+    3
+   ],
+   [
+    "pc|gh:kline_yuanta/3450",
     3
    ],
    [
@@ -710,11 +1506,363 @@
     3
    ],
    [
+    "pc|gh:kline_yuanta/4533",
+    3
+   ],
+   [
+    "pc|gh:kline_yuanta/4540",
+    3
+   ],
+   [
+    "pc|gh:kline_yuanta/4919",
+    3
+   ],
+   [
+    "pc|gh:kline_yuanta/5347",
+    3
+   ],
+   [
+    "pc|gh:kline_cloud/3706",
+    3
+   ],
+   [
+    "pc|gh:kline_cloud/3715",
+    3
+   ],
+   [
+    "pc|gh:kline_cloud/4541",
+    3
+   ],
+   [
+    "pc|gh:kline_cloud/6112",
+    3
+   ],
+   [
+    "pc|gh:kline_cloud/6269",
+    3
+   ],
+   [
+    "pc|gh:kline_cloud/6412",
+    3
+   ],
+   [
+    "pc|gh:kline_cloud/6672",
+    3
+   ],
+   [
+    "pc|gh:kline_cloud/7765",
+    3
+   ],
+   [
+    "pc|gh:kline_cloud/8099",
+    3
+   ],
+   [
+    "pc|gh:kline_yuanta/1303",
+    3
+   ],
+   [
+    "pc|gh:kline_yuanta/1528",
+    3
+   ],
+   [
+    "pc|gh:kline_yuanta/2377",
+    3
+   ],
+   [
+    "pc|gh:kline_yuanta/2413",
+    3
+   ],
+   [
+    "pc|gh:kline_yuanta/2464",
+    3
+   ],
+   [
+    "pc|gh:kline_yuanta/2610",
+    3
+   ],
+   [
+    "pc|gh:kline_yuanta/2615",
+    3
+   ],
+   [
+    "pc|gh:kline_yuanta/2634",
+    3
+   ],
+   [
+    "pc|gh:kline_yuanta/4526",
+    3
+   ],
+   [
+    "pc|gh:kline_yuanta/4927",
+    3
+   ],
+   [
+    "pc|gh:kline_yuanta/5457",
+    3
+   ],
+   [
+    "pc|gh:kline_yuanta/6285",
+    3
+   ],
+   [
+    "pc|gh:kline_cloud/6689",
+    3
+   ],
+   [
+    "pc|gh:kline_cloud/4979",
+    3
+   ],
+   [
+    "pc|gh:kline_cloud/5457",
+    3
+   ],
+   [
+    "pc|gh:kline_cloud/6173",
+    3
+   ],
+   [
+    "pc|gh:kline_cloud/6278",
+    3
+   ],
+   [
+    "pc|gh:kline_cloud/8358",
+    3
+   ],
+   [
+    "pc|gh:kline_cloud/8415",
+    3
+   ],
+   [
+    "pc|gh:kline_yuanta/1409",
+    3
+   ],
+   [
+    "pc|gh:kline_yuanta/2316",
+    3
+   ],
+   [
+    "pc|gh:kline_yuanta/2374",
+    3
+   ],
+   [
+    "pc|gh:kline_yuanta/3026",
+    3
+   ],
+   [
+    "pc|gh:kline_yuanta/3374",
+    3
+   ],
+   [
+    "pc|gh:kline_yuanta/4541",
+    3
+   ],
+   [
+    "pc|gh:kline_yuanta/4763",
+    3
+   ],
+   [
+    "pc|gh:kline_yuanta/4938",
+    3
+   ],
+   [
+    "pc|gh:kline_yuanta/4979",
+    3
+   ],
+   [
+    "pc|gh:kline_yuanta/7765",
+    3
+   ],
+   [
+    "pc|gh:kline_cloud/3701",
+    3
+   ],
+   [
+    "pc|gh:kline_cloud/3704",
+    3
+   ],
+   [
+    "pc|gh:kline_cloud/4533",
+    3
+   ],
+   [
+    "pc|gh:kline_cloud/4938",
+    3
+   ],
+   [
+    "pc|gh:kline_cloud/5347",
+    3
+   ],
+   [
+    "pc|gh:kline_cloud/6285",
+    3
+   ],
+   [
+    "pc|gh:kline_cloud/8042",
+    3
+   ],
+   [
+    "pc|gh:kline_cloud/8422",
+    3
+   ],
+   [
+    "pc|gh:kline_yuanta/2301",
+    3
+   ],
+   [
+    "pc|gh:kline_yuanta/2323",
+    3
+   ],
+   [
+    "pc|gh:kline_yuanta/2468",
+    3
+   ],
+   [
+    "pc|gh:kline_yuanta/2492",
+    3
+   ],
+   [
     "pc|gh:kline_yuanta/3481",
     3
    ],
    [
-    "pc|gh:kline_yuanta/6919",
+    "pc|gh:kline_yuanta/3704",
+    3
+   ],
+   [
+    "pc|gh:kline_yuanta/3706",
+    3
+   ],
+   [
+    "pc|gh:kline_yuanta/4960",
+    3
+   ],
+   [
+    "pc|gh:kline_yuanta/4977",
+    3
+   ],
+   [
+    "pc|gh:kline_yuanta/6770",
+    3
+   ],
+   [
+    "pc|gh:kline_yuanta/1795",
+    3
+   ],
+   [
+    "pc|gh:kline_yuanta/2471",
+    3
+   ],
+   [
+    "pc|gh:kline_yuanta/2618",
+    3
+   ],
+   [
+    "pc|gh:kline_yuanta/3264",
+    3
+   ],
+   [
+    "pc|gh:kline_yuanta/3714",
+    3
+   ],
+   [
+    "pc|gh:kline_yuanta/4576",
+    3
+   ],
+   [
+    "pc|gh:kline_yuanta/6147",
+    3
+   ],
+   [
+    "pc|gh:kline_yuanta/8358",
+    3
+   ],
+   [
+    "pc|gh:kline_cloud/6190",
+    3
+   ],
+   [
+    "pc|gh:kline_cloud/6443",
+    3
+   ],
+   [
+    "pc|gh:kline_yuanta/1802",
+    3
+   ],
+   [
+    "pc|gh:kline_yuanta/2356",
+    3
+   ],
+   [
+    "pc|gh:kline_yuanta/2409",
+    3
+   ],
+   [
+    "pc|gh:kline_yuanta/2465",
+    3
+   ],
+   [
+    "pc|gh:kline_cloud/6834",
+    3
+   ],
+   [
+    "pc|gh:kline_cloud/9933",
+    3
+   ],
+   [
+    "pc|gh:kline_yuanta/1815",
+    3
+   ],
+   [
+    "pc|gh:kline_yuanta/2049",
+    3
+   ],
+   [
+    "pc|gh:kline_yuanta/2312",
+    3
+   ],
+   [
+    "pc|gh:kline_yuanta/2337",
+    3
+   ],
+   [
+    "pc|gh:kline_yuanta/2355",
+    3
+   ],
+   [
+    "pc|gh:kline_yuanta/2408",
+    3
+   ],
+   [
+    "pc|gh:kline_yuanta/2453",
+    3
+   ],
+   [
+    "pc|gh:kline_yuanta/2455",
+    3
+   ],
+   [
+    "pc|gh:kline_yuanta/2466",
+    3
+   ],
+   [
+    "pc|gh:kline_yuanta/2484",
+    3
+   ],
+   [
+    "pc|gh:kline_yuanta/2489",
+    3
+   ],
+   [
+    "pc|gh:kline_yuanta/3051",
+    3
+   ],
+   [
+    "pc|gh:kline_yuanta/3162",
+    3
+   ],
+   [
+    "pc|gh:kline_yuanta/3605",
     3
    ],
    [
@@ -722,7 +1870,115 @@
     3
    ],
    [
+    "pc|gh:kline_yuanta/4916",
+    3
+   ],
+   [
+    "pc|gh:kline_yuanta/5203",
+    3
+   ],
+   [
+    "pc|gh:kline_yuanta/5314",
+    3
+   ],
+   [
+    "pc|gh:kline_yuanta/6173",
+    3
+   ],
+   [
+    "pc|gh:kline_yuanta/6190",
+    3
+   ],
+   [
+    "pc|gh:kline_yuanta/6456",
+    3
+   ],
+   [
+    "pc|gh:kline_yuanta/6614",
+    3
+   ],
+   [
+    "pc|gh:kline_yuanta/8021",
+    3
+   ],
+   [
+    "pc|gh:kline_yuanta/8039",
+    3
+   ],
+   [
     "pc|gh:kline_yuanta/5351",
+    3
+   ],
+   [
+    "pc|gh:kline_yuanta/6112",
+    3
+   ],
+   [
+    "pc|gh:kline_yuanta/6182",
+    3
+   ],
+   [
+    "pc|gh:kline_yuanta/6239",
+    3
+   ],
+   [
+    "pc|gh:kline_yuanta/6269",
+    3
+   ],
+   [
+    "pc|gh:kline_yuanta/6278",
+    3
+   ],
+   [
+    "pc|gh:kline_yuanta/6451",
+    3
+   ],
+   [
+    "pc|gh:kline_yuanta/6834",
+    3
+   ],
+   [
+    "pc|gh:kline_yuanta/6919",
+    3
+   ],
+   [
+    "pc|gh:kline_yuanta/8150",
+    3
+   ],
+   [
+    "pc|gh:kline_yuanta/1785",
+    3
+   ],
+   [
+    "pc|gh:kline_yuanta/2327",
+    3
+   ],
+   [
+    "pc|gh:kline_yuanta/2332",
+    3
+   ],
+   [
+    "pc|gh:kline_yuanta/8069",
+    3
+   ],
+   [
+    "pc|gh:kline_yuanta/8415",
+    3
+   ],
+   [
+    "pc|gh:kline_yuanta/9933",
+    3
+   ],
+   [
+    "pc|gh:worker_archive/breadth",
+    3
+   ],
+   [
+    "pc|gh:kline_yuanta/6116",
+    3
+   ],
+   [
+    "pc|gh:kline_yuanta/6152",
     3
    ],
    [
@@ -734,27 +1990,27 @@
     3
    ],
    [
-    "pc|gh:kline_yuanta/6451",
+    "pc|gh:kline_yuanta/6282",
     3
    ],
    [
-    "pc|gh:kline_yuanta/8358",
+    "pc|gh:kline_yuanta/6412",
     3
    ],
    [
-    "pc|gh:kline_yuanta/3374",
+    "pc|gh:kline_yuanta/6443",
     3
    ],
    [
-    "pc|gh:kline_yuanta/6190",
+    "pc|gh:kline_yuanta/6505",
     3
    ],
    [
-    "pc|gh:kline_yuanta/6278",
+    "pc|gh:kline_yuanta/6689",
     3
    ],
    [
-    "pc|gh:kline_yuanta/8021",
+    "pc|gh:kline_yuanta/8099",
     3
    ],
    [
@@ -762,11 +2018,7 @@
     3
    ],
    [
-    "pc|gh:kline_yuanta/6269",
-    3
-   ],
-   [
-    "pc|gh:kline_yuanta/4576",
+    "pc|gh:kline_yuanta/8042",
     3
    ],
    [
@@ -774,735 +2026,23 @@
     3
    ],
    [
-    "pc|gh:kline/2449",
+    "pc|gh:worker_archive/ixbars",
     3
    ],
    [
-    "pc|gh:kline/8150",
+    "do|gh:kline_yuanta/2615",
     3
    ],
    [
-    "pc|gh:kline/7765",
+    "do|r2=get",
     3
    ],
    [
-    "none|usmkt=get",
-    3
-   ],
-   [
-    "do|review=push",
-    3
-   ],
-   [
-    "pc|gh:kline/3051",
-    2
-   ],
-   [
-    "pc|gh:kline/6834",
-    2
-   ],
-   [
-    "none|/app",
-    2
-   ],
-   [
-    "none|/pool.js",
-    2
-   ],
-   [
-    "none|/sw.js",
-    2
-   ],
-   [
-    "key|push=sub",
-    2
-   ],
-   [
-    "do|push=sub",
-    2
-   ],
-   [
-    "pc|gh:kline_cloud/1569",
-    2
-   ],
-   [
-    "pc|gh:kline_cloud/1528",
-    2
-   ],
-   [
-    "pc|gh:kline_cloud/2449",
-    2
-   ],
-   [
-    "pc|gh:kline_cloud/2498",
-    2
-   ],
-   [
-    "pc|gh:kline_cloud/3189",
-    2
-   ],
-   [
-    "pc|gh:kline_cloud/2049",
-    2
-   ],
-   [
-    "pc|gh:kline_cloud/2374",
-    2
-   ],
-   [
-    "pc|gh:kline_cloud/2408",
-    2
-   ],
-   [
-    "pc|gh:kline_cloud/2409",
-    2
-   ],
-   [
-    "pc|gh:kline_cloud/2455",
-    2
-   ],
-   [
-    "pc|gh:kline_cloud/2480",
-    2
-   ],
-   [
-    "pc|gh:kline_cloud/2634",
-    2
-   ],
-   [
-    "pc|gh:kline_cloud/3051",
-    2
-   ],
-   [
-    "pc|gh:kline_cloud/3163",
-    2
-   ],
-   [
-    "pc|gh:kline_cloud/3450",
-    2
-   ],
-   [
-    "pc|gh:kline_cloud/3706",
-    2
-   ],
-   [
-    "pc|gh:kline_cloud/3714",
-    2
-   ],
-   [
-    "pc|gh:kline_cloud/4533",
-    2
-   ],
-   [
-    "pc|gh:kline_cloud/4541",
-    2
-   ],
-   [
-    "pc|gh:kline_cloud/4958",
-    2
-   ],
-   [
-    "pc|gh:kline_cloud/4960",
-    2
-   ],
-   [
-    "pc|gh:kline_cloud/6257",
-    2
-   ],
-   [
-    "pc|gh:kline_cloud/6282",
-    2
-   ],
-   [
-    "pc|gh:kline_cloud/6834",
-    2
-   ],
-   [
-    "pc|gh:kline_cloud/8422",
-    2
-   ],
-   [
-    "pc|gh:kline_yuanta/1301",
-    2
-   ],
-   [
-    "pc|gh:kline_yuanta/1303",
-    2
-   ],
-   [
-    "pc|gh:kline_yuanta/1709",
-    2
-   ],
-   [
-    "pc|gh:kline_yuanta/2049",
-    2
-   ],
-   [
-    "pc|gh:kline_cloud/2377",
-    2
-   ],
-   [
-    "pc|gh:kline_cloud/4576",
-    2
-   ],
-   [
-    "pc|gh:kline_cloud/4977",
-    2
-   ],
-   [
-    "pc|gh:kline_cloud/5457",
-    2
-   ],
-   [
-    "pc|gh:kline_cloud/6614",
-    2
-   ],
-   [
-    "pc|gh:kline_cloud/8415",
-    2
-   ],
-   [
-    "pc|gh:kline_futures/TXF",
-    2
-   ],
-   [
-    "pc|gh:kline_yuanta/2355",
-    2
-   ],
-   [
-    "pc|gh:kline_cloud/1326",
-    2
-   ],
-   [
-    "pc|gh:kline_cloud/1416",
-    2
-   ],
-   [
-    "pc|gh:kline_cloud/1711",
-    2
-   ],
-   [
-    "pc|gh:kline_cloud/2356",
-    2
-   ],
-   [
-    "pc|gh:kline_cloud/2376",
-    2
-   ],
-   [
-    "pc|gh:kline_cloud/2646",
-    2
-   ],
-   [
-    "pc|gh:kline_cloud/3045",
-    2
-   ],
-   [
-    "pc|gh:kline_cloud/3162",
-    2
-   ],
-   [
-    "pc|gh:kline_cloud/3231",
-    2
-   ],
-   [
-    "pc|gh:kline_cloud/3264",
-    2
-   ],
-   [
-    "pc|gh:kline_cloud/3576",
-    2
-   ],
-   [
-    "pc|gh:kline_cloud/3701",
-    2
-   ],
-   [
-    "pc|gh:kline_cloud/4903",
-    2
-   ],
-   [
-    "pc|gh:kline_cloud/5314",
-    2
-   ],
-   [
-    "pc|gh:kline_cloud/6116",
-    2
-   ],
-   [
-    "pc|gh:kline_cloud/6148",
-    2
-   ],
-   [
-    "pc|gh:kline_cloud/6182",
-    2
-   ],
-   [
-    "pc|gh:kline_cloud/8069",
-    2
-   ],
-   [
-    "pc|gh:kline_cloud/8150",
-    2
-   ],
-   [
-    "pc|gh:kline_cloud/9933",
-    2
-   ],
-   [
-    "pc|gh:kline_yuanta/1605",
-    2
-   ],
-   [
-    "pc|gh:kline_yuanta/1711",
-    2
-   ],
-   [
-    "pc|gh:kline_yuanta/2324",
-    2
-   ],
-   [
-    "pc|gh:kline_yuanta/2449",
-    2
-   ],
-   [
-    "pc|gh:kline_yuanta/2455",
-    2
-   ],
-   [
-    "pc|gh:kline_yuanta/3045",
-    2
-   ],
-   [
-    "pc|gh:kline_yuanta/3162",
-    2
-   ],
-   [
-    "pc|gh:kline_cloud/6456",
-    2
-   ],
-   [
-    "pc|gh:kline_cloud/6505",
-    2
-   ],
-   [
-    "pc|gh:kline_cloud/8021",
-    2
-   ],
-   [
-    "pc|gh:kline_yuanta/1528",
-    2
-   ],
-   [
-    "pc|gh:kline_yuanta/1815",
-    2
-   ],
-   [
-    "pc|gh:kline_yuanta/2301",
-    2
-   ],
-   [
-    "pc|gh:kline_yuanta/2332",
-    2
-   ],
-   [
-    "pc|gh:kline_yuanta/3231",
-    2
-   ],
-   [
-    "pc|gh:kline_cloud/2328",
-    2
-   ],
-   [
-    "pc|gh:kline_cloud/2367",
-    2
-   ],
-   [
-    "pc|gh:kline_cloud/2492",
-    2
-   ],
-   [
-    "pc|gh:kline_cloud/3481",
-    2
-   ],
-   [
-    "pc|gh:kline_cloud/5203",
-    2
-   ],
-   [
-    "pc|gh:kline_cloud/pools",
-    2
-   ],
-   [
-    "pc|gh:kline_cloud/1785",
-    2
-   ],
-   [
-    "pc|gh:kline_cloud/2303",
-    2
-   ],
-   [
-    "pc|gh:kline_cloud/2332",
-    2
-   ],
-   [
-    "pc|gh:kline_cloud/2337",
-    2
-   ],
-   [
-    "pc|gh:kline_cloud/2465",
-    2
-   ],
-   [
-    "pc|gh:kline_cloud/2471",
-    2
-   ],
-   [
-    "pc|gh:kline_cloud/3026",
-    2
-   ],
-   [
-    "pc|gh:kline_cloud/3605",
-    2
-   ],
-   [
-    "pc|gh:kline_cloud/3704",
-    2
-   ],
-   [
-    "pc|gh:kline_cloud/3715",
-    2
-   ],
-   [
-    "pc|gh:kline_cloud/4927",
-    2
-   ],
-   [
-    "pc|gh:kline_cloud/4938",
-    2
-   ],
-   [
-    "pc|gh:kline_cloud/4979",
-    2
-   ],
-   [
-    "pc|gh:kline_cloud/6239",
-    2
-   ],
-   [
-    "pc|gh:kline_cloud/6412",
-    2
-   ],
-   [
-    "pc|gh:kline_cloud/6919",
-    2
-   ],
-   [
-    "pc|gh:kline_cloud/8358",
-    2
-   ],
-   [
-    "pc|gh:kline_yuanta/1416",
-    2
-   ],
-   [
-    "pc|gh:kline_yuanta/2323",
-    2
-   ],
-   [
-    "pc|gh:kline_yuanta/2344",
-    2
-   ],
-   [
-    "pc|gh:kline_yuanta/2356",
-    2
-   ],
-   [
-    "pc|gh:kline_yuanta/2377",
-    2
-   ],
-   [
-    "pc|gh:kline_yuanta/2465",
-    2
-   ],
-   [
-    "pc|gh:kline_yuanta/2480",
-    2
-   ],
-   [
-    "pc|gh:kline_yuanta/2498",
-    2
-   ],
-   [
-    "pc|gh:kline_yuanta/3006",
-    2
-   ],
-   [
-    "pc|gh:kline_yuanta/3026",
-    2
-   ],
-   [
-    "pc|gh:kline_cloud/1802",
-    2
-   ],
-   [
-    "pc|gh:kline_cloud/2316",
-    2
-   ],
-   [
-    "pc|gh:kline_cloud/2324",
-    2
-   ],
-   [
-    "pc|gh:kline_cloud/2481",
-    2
-   ],
-   [
-    "pc|gh:kline_cloud/2484",
-    2
-   ],
-   [
-    "pc|gh:kline_cloud/2489",
-    2
-   ],
-   [
-    "pc|gh:kline_cloud/3006",
-    2
-   ],
-   [
-    "pc|gh:kline_cloud/4526",
-    2
-   ],
-   [
-    "pc|gh:kline_cloud/5347",
-    2
-   ],
-   [
-    "pc|gh:kline_cloud/6152",
-    2
-   ],
-   [
-    "pc|gh:kline_cloud/6173",
-    2
-   ],
-   [
-    "pc|gh:kline_cloud/6285",
-    2
-   ],
-   [
-    "pc|gh:kline_yuanta/1569",
-    2
-   ],
-   [
-    "pc|gh:kline_yuanta/1785",
-    2
-   ],
-   [
-    "pc|gh:kline_yuanta/2316",
-    2
-   ],
-   [
-    "pc|gh:kline_yuanta/2367",
-    2
-   ],
-   [
-    "pc|gh:kline_yuanta/2413",
-    2
-   ],
-   [
-    "pc|gh:kline_yuanta/2327",
-    2
-   ],
-   [
-    "pc|gh:kline_yuanta/2352",
-    2
-   ],
-   [
-    "pc|gh:kline_yuanta/2453",
-    2
-   ],
-   [
-    "pc|gh:kline_yuanta/2464",
-    2
-   ],
-   [
-    "pc|gh:kline_yuanta/2466",
-    2
-   ],
-   [
-    "pc|gh:kline_yuanta/2489",
-    2
-   ],
-   [
-    "pc|gh:kline_yuanta/2492",
-    2
-   ],
-   [
-    "pc|gh:kline_yuanta/3189",
-    2
-   ],
-   [
-    "pc|gh:kline_yuanta/3264",
-    2
-   ],
-   [
-    "pc|gh:kline_yuanta/2374",
-    2
-   ],
-   [
-    "pc|gh:kline_yuanta/2376",
-    2
-   ],
-   [
-    "pc|gh:kline_yuanta/2408",
-    2
-   ],
-   [
-    "pc|gh:kline_yuanta/2409",
-    2
-   ],
-   [
-    "pc|gh:kline_yuanta/3163",
-    2
-   ],
-   [
-    "pc|gh:kline_cloud/3374",
-    2
-   ],
-   [
-    "pc|gh:kline_cloud/4919",
-    2
-   ],
-   [
-    "pc|gh:kline_cloud/6269",
-    2
-   ],
-   [
-    "pc|gh:kline_cloud/6451",
-    2
-   ],
-   [
-    "pc|gh:kline_cloud/6770",
-    2
-   ],
-   [
-    "pc|gh:kline_cloud/8042",
-    2
-   ],
-   [
-    "pc|gh:kline_cloud/8099",
-    2
-   ],
-   [
-    "pc|gh:kline_yuanta/2337",
-    2
-   ],
-   [
-    "pc|gh:kline_yuanta/2359",
-    2
-   ],
-   [
-    "pc|gh:kline_yuanta/2468",
-    2
-   ],
-   [
-    "pc|gh:kline_yuanta/2471",
-    2
-   ],
-   [
-    "pc|gh:kline_yuanta/4938",
-    2
-   ],
-   [
-    "pc|gh:kline_yuanta/5203",
-    2
-   ],
-   [
-    "pc|gh:kline_yuanta/6112",
-    2
-   ],
-   [
-    "pc|gh:kline_yuanta/4960",
-    2
-   ],
-   [
-    "pc|gh:kline_yuanta/6147",
-    2
-   ],
-   [
-    "pc|gh:kline_yuanta/6239",
-    2
-   ],
-   [
-    "pc|gh:kline_yuanta/3701",
-    2
-   ],
-   [
-    "pc|gh:kline_yuanta/3706",
-    2
-   ],
-   [
-    "pc|gh:kline_yuanta/4977",
-    2
-   ],
-   [
-    "pc|gh:kline_yuanta/6116",
-    2
-   ],
-   [
-    "pc|gh:kline_yuanta/6173",
-    2
-   ],
-   [
-    "pc|gh:kline_yuanta/6505",
-    2
-   ],
-   [
-    "pc|gh:kline_yuanta/6689",
-    2
-   ],
-   [
-    "pc|gh:kline_yuanta/6770",
-    2
-   ],
-   [
-    "pc|gh:kline_yuanta/8039",
-    2
-   ],
-   [
-    "pc|gh:kline_yuanta/8099",
-    2
-   ],
-   [
-    "pc|gh:kline_yuanta/3450",
-    2
-   ],
-   [
-    "pc|gh:kline_yuanta/4919",
-    2
-   ],
-   [
-    "pc|gh:kline_yuanta/6443",
-    2
-   ],
-   [
-    "pc|gh:kline_yuanta/9933",
-    2
-   ],
-   [
-    "pc|gh:kline_yuanta/3532",
-    2
-   ],
-   [
-    "pc|gh:kline_yuanta/3605",
-    2
-   ],
-   [
-    "pc|gh:kline_yuanta/4526",
+    "pc|yquote=register",
     2
    ],
    [
-    "pc|gh:kline_yuanta/4927",
+    "do|yahoo",
     2
    ],
    [
@@ -1510,291 +2050,27 @@
     2
    ],
    [
-    "pc|gh:kline_yuanta/5347",
+    "key|bug=put",
     2
    ],
    [
-    "pc|gh:kline_yuanta/5457",
+    "do|bug=put",
     2
    ],
    [
-    "pc|gh:kline_yuanta/6148",
+    "pc|gh:data.json",
     2
    ],
    [
-    "pc|gh:kline_yuanta/6182",
+    "do|gh:kline_cloud/3162",
     2
    ],
    [
-    "pc|gh:kline_yuanta/6285",
+    "pc|gh:bars_history.json",
     2
    ],
    [
-    "pc|gh:kline_yuanta/6412",
-    2
-   ],
-   [
-    "pc|gh:kline_yuanta/6834",
-    2
-   ],
-   [
-    "pc|gh:kline_yuanta/8069",
-    2
-   ],
-   [
-    "pc|gh:worker_archive/breadth",
-    2
-   ],
-   [
-    "pc|gh:kline_yuanta/3704",
-    2
-   ],
-   [
-    "pc|gh:kline_yuanta/3714",
-    2
-   ],
-   [
-    "pc|gh:kline_yuanta/4916",
-    2
-   ],
-   [
-    "pc|gh:kline_yuanta/4979",
-    2
-   ],
-   [
-    "pc|gh:kline_yuanta/6614",
-    2
-   ],
-   [
-    "pc|gh:kline_yuanta/8042",
-    2
-   ],
-   [
-    "pc|gh:kline_yuanta/8150",
-    2
-   ],
-   [
-    "pc|gh:kline_yuanta/6282",
-    2
-   ],
-   [
-    "pc|gh:kline_yuanta/7765",
-    2
-   ],
-   [
-    "pc|gh:worker_archive/ixbars",
-    2
-   ],
-   [
-    "pc|gh:kline_yuanta/3702",
-    2
-   ],
-   [
-    "pc|gh:kline_yuanta/4533",
-    2
-   ],
-   [
-    "pc|gh:kline_yuanta/4541",
-    2
-   ],
-   [
-    "pc|gh:kline_yuanta/4903",
-    2
-   ],
-   [
-    "pc|gh:kline_yuanta/6152",
-    2
-   ],
-   [
-    "pc|gh:kline_yuanta/6456",
-    2
-   ],
-   [
-    "pc|gh:kline_yuanta/8415",
-    2
-   ],
-   [
-    "pc|gh:kline/2374",
-    2
-   ],
-   [
-    "pc|gh:kline/2634",
-    2
-   ],
-   [
-    "pc|gh:kline/3714",
-    2
-   ],
-   [
-    "pc|gh:kline/2352",
-    2
-   ],
-   [
-    "pc|gh:kline/2409",
-    2
-   ],
-   [
-    "pc|gh:kline/8415",
-    2
-   ],
-   [
-    "pc|gh:kline/2312",
-    2
-   ],
-   [
-    "pc|gh:kline/2316",
-    2
-   ],
-   [
-    "pc|gh:kline/2355",
-    2
-   ],
-   [
-    "pc|gh:kline/2377",
-    2
-   ],
-   [
-    "pc|gh:kline/3035",
-    2
-   ],
-   [
-    "pc|gh:kline/3374",
-    2
-   ],
-   [
-    "pc|gh:kline/4541",
-    2
-   ],
-   [
-    "pc|gh:kline/4916",
-    2
-   ],
-   [
-    "pc|gh:kline/4960",
-    2
-   ],
-   [
-    "pc|gh:kline/6182",
-    2
-   ],
-   [
-    "pc|gh:kline/6919",
-    2
-   ],
-   [
-    "pc|gh:kline/2359",
-    2
-   ],
-   [
-    "pc|gh:kline/4526",
-    2
-   ],
-   [
-    "pc|gh:kline/4919",
-    2
-   ],
-   [
-    "pc|gh:kline/4979",
-    2
-   ],
-   [
-    "pc|gh:kline/5351",
-    2
-   ],
-   [
-    "pc|gh:kline/2049",
-    2
-   ],
-   [
-    "pc|gh:kline/2337",
-    2
-   ],
-   [
-    "pc|gh:kline/2344",
-    2
-   ],
-   [
-    "pc|gh:kline/2466",
-    2
-   ],
-   [
-    "pc|gh:kline/2471",
-    2
-   ],
-   [
-    "pc|gh:kline/3532",
-    2
-   ],
-   [
-    "pc|gh:kline/6614",
-    2
-   ],
-   [
-    "pc|gh:kline/8039",
-    2
-   ],
-   [
-    "pc|gh:kline/1709",
-    2
-   ],
-   [
-    "pc|gh:kline/1785",
-    2
-   ],
-   [
-    "pc|gh:kline/2303",
-    2
-   ],
-   [
-    "pc|gh:kline/2498",
-    2
-   ],
-   [
-    "pc|gh:kline/3481",
-    2
-   ],
-   [
-    "pc|gh:kline/4958",
-    2
-   ],
-   [
-    "pc|gh:kline/6451",
-    2
-   ],
-   [
-    "pc|gh:kline/2376",
-    2
-   ],
-   [
-    "pc|gh:kline/3026",
-    2
-   ],
-   [
-    "pc|gh:kline/6505",
-    2
-   ],
-   [
-    "pc|gh:kline/6689",
-    2
-   ],
-   [
-    "pc|gh:kline/8358",
-    2
-   ],
-   [
-    "none|extra=get",
-    2
-   ],
-   [
-    "pc|yquote=register",
-    2
-   ],
-   [
-    "none|codes=t00",
-    2
-   ],
-   [
-    "none|trade=pos",
+    "do|db=q",
     2
    ],
    [
@@ -1802,23 +2078,19 @@
     1
    ],
    [
-    "pc|gh:pool_full.json",
+    "pc|gh:bugs/bug_20261210084522.json",
     1
    ],
    [
-    "pc|gh:bugs/bug_20261209122548.json",
+    "pc|gh:bugs/bug_20261210100938.json",
     1
    ],
    [
-    "pc|gh:bugs/bug_20261209122553.json",
+    "pc|gh:bugs/bug_20261210130618.json",
     1
    ],
    [
-    "pc|gh:bugs/bug_20261209124614.json",
-    1
-   ],
-   [
-    "pc|gh:bugs/bug_20261209135557.json",
+    "pc|gh:bugs/bug_20261210132037.json",
     1
    ],
    [
@@ -1838,387 +2110,95 @@
     1
    ],
    [
-    "none|/manifest.webmanifest",
+    "do|gh:kline/1326",
     1
    ],
    [
-    "do|gh:kline_cloud/1569",
+    "do|gh:kline/1303",
     1
    ],
    [
-    "do|gh:kline_yuanta/2355",
+    "pc|gh:kline_cloud/pools",
     1
    ],
    [
-    "do|gh:kline_cloud/3189",
+    "do|gh:kline_cloud/5314",
     1
    ],
    [
-    "pc|gh:app/cf_usage.json",
+    "do|gh:kline_cloud/8021",
     1
    ],
    [
-    "pc|gh:cf_guard.json",
+    "do|gh:kline_yuanta/6285",
     1
    ],
    [
-    "pc|gh:Cloudflare用量.md",
+    "do|gh:kline_yuanta/5347",
     1
    ],
    [
-    "pc|gh:data.json",
+    "key|push=sub",
     1
    ],
    [
-    "pc|gh:kline/1416",
+    "do|push=sub",
     1
    ],
    [
-    "pc|gh:kline/1711",
+    "none|yref",
     1
    ],
    [
-    "pc|gh:kline/2426",
+    "none|bars",
     1
    ],
    [
-    "pc|gh:kline/2615",
+    "do|gh:kline/3035",
     1
    ],
    [
-    "pc|gh:kline/3006",
+    "do|gh:kline/2471",
     1
    ],
    [
-    "pc|gh:kline/2484",
+    "do|gh:kline_cloud/2466",
     1
    ],
    [
-    "pc|gh:kline/2492",
+    "do|gh:kline/2359",
     1
    ],
    [
-    "pc|gh:kline/3701",
+    "do|gh:kline/2355",
     1
    ],
    [
-    "pc|gh:kline/4977",
+    "do|gh:kline/2332",
     1
    ],
    [
-    "pc|gh:kline/6147",
+    "do|gh:kline/4977",
     1
    ],
    [
-    "pc|gh:kline/6282",
+    "do|gh:kline/2323",
     1
    ],
    [
-    "pc|gh:kline/1528",
+    "do|gh:kline_cloud/6834",
     1
    ],
    [
-    "pc|gh:kline/2328",
+    "do|gh:kline_cloud/6278",
     1
    ],
    [
-    "pc|gh:kline/2367",
+    "do|gh:kline_cloud/3714",
     1
    ],
    [
-    "pc|gh:kline/2480",
-    1
-   ],
-   [
-    "pc|gh:kline/2481",
-    1
-   ],
-   [
-    "pc|gh:kline/2489",
-    1
-   ],
-   [
-    "pc|gh:kline/2646",
-    1
-   ],
-   [
-    "pc|gh:kline/3189",
-    1
-   ],
-   [
-    "pc|gh:kline/3264",
-    1
-   ],
-   [
-    "pc|gh:kline/4927",
-    1
-   ],
-   [
-    "pc|gh:kline/6116",
-    1
-   ],
-   [
-    "pc|gh:kline/6209",
-    1
-   ],
-   [
-    "pc|gh:kline/6672",
-    1
-   ],
-   [
-    "pc|gh:kline/8069",
-    1
-   ],
-   [
-    "pc|gh:kline/1301",
-    1
-   ],
-   [
-    "pc|gh:kline/1569",
-    1
-   ],
-   [
-    "pc|gh:kline/2453",
-    1
-   ],
-   [
-    "pc|gh:kline/2464",
-    1
-   ],
-   [
-    "pc|gh:kline/3702",
-    1
-   ],
-   [
-    "pc|gh:kline/5203",
-    1
-   ],
-   [
-    "pc|gh:kline/6173",
-    1
-   ],
-   [
-    "pc|gh:kline/6239",
-    1
-   ],
-   [
-    "pc|gh:kline/6278",
-    1
-   ],
-   [
-    "pc|gh:kline/8021",
-    1
-   ],
-   [
-    "pc|gh:kline/8422",
-    1
-   ],
-   [
-    "pc|gh:kline/1303",
-    1
-   ],
-   [
-    "pc|gh:kline/1326",
-    1
-   ],
-   [
-    "pc|gh:kline/1815",
-    1
-   ],
-   [
-    "pc|gh:kline/2301",
-    1
-   ],
-   [
-    "pc|gh:kline/2323",
-    1
-   ],
-   [
-    "pc|gh:kline/2327",
-    1
-   ],
-   [
-    "pc|gh:kline/2356",
-    1
-   ],
-   [
-    "pc|gh:kline/2465",
-    1
-   ],
-   [
-    "pc|gh:kline/3045",
-    1
-   ],
-   [
-    "pc|gh:kline/3450",
-    1
-   ],
-   [
-    "pc|gh:kline/3715",
-    1
-   ],
-   [
-    "pc|gh:kline/4576",
-    1
-   ],
-   [
-    "pc|gh:kline/4938",
-    1
-   ],
-   [
-    "pc|gh:kline/6148",
-    1
-   ],
-   [
-    "pc|gh:kline/6269",
-    1
-   ],
-   [
-    "pc|gh:kline/6412",
-    1
-   ],
-   [
-    "pc|gh:kline/6443",
-    1
-   ],
-   [
-    "pc|gh:kline/8099",
-    1
-   ],
-   [
-    "pc|gh:kline/1605",
-    1
-   ],
-   [
-    "pc|gh:kline/1802",
-    1
-   ],
-   [
-    "pc|gh:kline/2324",
-    1
-   ],
-   [
-    "pc|gh:kline/2332",
-    1
-   ],
-   [
-    "pc|gh:kline/2408",
-    1
-   ],
-   [
-    "pc|gh:kline/2468",
-    1
-   ],
-   [
-    "pc|gh:kline/3231",
-    1
-   ],
-   [
-    "pc|gh:kline/3704",
-    1
-   ],
-   [
-    "pc|gh:kline/3706",
-    1
-   ],
-   [
-    "pc|gh:kline/4533",
-    1
-   ],
-   [
-    "pc|gh:kline/4540",
-    1
-   ],
-   [
-    "pc|gh:kline/5347",
-    1
-   ],
-   [
-    "pc|gh:kline/5457",
-    1
-   ],
-   [
-    "pc|gh:kline/6152",
-    1
-   ],
-   [
-    "pc|gh:kline/6190",
-    1
-   ],
-   [
-    "pc|gh:kline/6257",
-    1
-   ],
-   [
-    "pc|gh:kline/6770",
-    1
-   ],
-   [
-    "pc|gh:kline/8042",
-    1
-   ],
-   [
-    "pc|gh:kline/9933",
-    1
-   ],
-   [
-    "pc|gh:kline/2413",
-    1
-   ],
-   [
-    "pc|gh:kline/3029",
-    1
-   ],
-   [
-    "pc|gh:kline/3162",
-    1
-   ],
-   [
-    "pc|gh:kline/3163",
-    1
-   ],
-   [
-    "pc|gh:kline/3576",
-    1
-   ],
-   [
-    "pc|gh:kline/3605",
-    1
-   ],
-   [
-    "pc|gh:kline/4903",
-    1
-   ],
-   [
-    "pc|gh:kline/5314",
-    1
-   ],
-   [
-    "pc|gh:kline/6285",
-    1
-   ],
-   [
-    "do|gh:kline/3714",
-    1
-   ],
-   [
-    "pc|gh:kline/6112",
-    1
-   ],
-   [
-    "pc|gh:kline/6456",
-    1
-   ],
-   [
-    "do|gh:kline_cloud/4541",
-    1
-   ],
-   [
-    "do|gh:kline_yuanta/6282",
-    1
-   ],
-   [
-    "do|yahoo",
+    "do|gh:kline_yuanta/2634",
     1
    ],
    [
@@ -2226,15 +2206,7 @@
     1
    ],
    [
-    "none|quota=get",
-    1
-   ],
-   [
-    "pc|review=push",
-    1
-   ],
-   [
-    "do|gh:android/app",
+    "do|gh:tools/yuanta_bridge",
     1
    ],
    [
@@ -2242,107 +2214,35 @@
     1
    ],
    [
-    "none|elig=get",
-    1
-   ],
-   [
-    "none|trade=fills",
-    1
-   ],
-   [
-    "do|gh:review/*",
-    1
-   ],
-   [
-    "do|gh:app/viewer.html",
-    1
-   ],
-   [
-    "do|gh:交接紀錄.md",
-    1
-   ],
-   [
-    "pc|r2=list",
-    1
-   ],
-   [
-    "do|r2=list",
-    1
-   ],
-   [
-    "pc|gh:kline/1409",
-    1
-   ],
-   [
-    "pc|db=q",
-    1
-   ],
-   [
     "do|gh:kline/1709",
     1
    ],
    [
-    "pc|gh:kline_yuanta/6925",
+    "pc|gh:kline_index/MKTVOL",
     1
    ],
    [
-    "do|gh:kline/1409",
+    "do|gh:kline/2312",
     1
    ],
    [
-    "pc|gh:kline/1795",
+    "do|gh:kline_yuanta/2408",
     1
    ],
    [
-    "pc|gh:kline/4763",
+    "do|gh:kline/2337",
     1
    ],
    [
-    "pc|gh:kline_cloud/2313",
+    "pc|gh:kline/3036",
     1
    ],
    [
-    "pc|gh:kline_cloud/6245",
+    "pc|gh:kline_cloud/3163",
     1
    ],
    [
-    "pc|gh:kline_cloud/8234",
-    1
-   ],
-   [
-    "pc|gh:kline_yuanta/5490",
-    1
-   ],
-   [
-    "pc|gh:kline_yuanta/6245",
-    1
-   ],
-   [
-    "pc|gh:kline_yuanta/8234",
-    1
-   ],
-   [
-    "pc|gh:orderflow/*",
-    1
-   ],
-   [
-    "pc|gh:pool_prev.json",
-    1
-   ],
-   [
-    "key|gh:app/review_rebuilt.json?v=5989616",
-    1
-   ],
-   [
-    "pc|gh:amp_history.json",
-    1
-   ],
-   [
-    "pc|gh:reports/對帳_*",
-    1
-   ],
-   [
-    "pc|gh:reports/總表_*",
+    "do|gh:kline_futures/TXF",
     1
    ],
    [
@@ -2350,7 +2250,39 @@
     1
    ],
    [
-    "pc|gh:review/手機模擬器比對.md",
+    "do|gh:reports/實盤_*",
+    1
+   ],
+   [
+    "pc|gh:reports/對帳_*",
+    1
+   ],
+   [
+    "do|gh:backtest/tools",
+    1
+   ],
+   [
+    "do|gh:判別式任務.md",
+    1
+   ],
+   [
+    "pc|gh:Cloudflare用量.md",
+    1
+   ],
+   [
+    "do|gh:Cloudflare用量.md",
+    1
+   ],
+   [
+    "pc|gh:cf_guard.json",
+    1
+   ],
+   [
+    "pc|gh:amp_history.json",
+    1
+   ],
+   [
+    "do|gh:交接紀錄.md",
     1
    ]
   ]
