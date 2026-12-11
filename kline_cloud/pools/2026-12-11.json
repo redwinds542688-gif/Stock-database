@@ -139,11 +139,27 @@
 "date": ""
 },
 {
+"code": "2313",
+"name": "2313",
+"market": "",
+"close": 226.0,
+"prev": 226.0,
+"date": ""
+},
+{
 "code": "2316",
 "name": "楠梓電",
 "market": "twse",
 "close": 135.0,
 "prev": 135.0,
+"date": ""
+},
+{
+"code": "2317",
+"name": "2317",
+"market": "",
+"close": 213.0,
+"prev": 213.0,
 "date": ""
 },
 {
@@ -403,6 +419,14 @@
 "date": ""
 },
 {
+"code": "2609",
+"name": "2609",
+"market": "",
+"close": 57.3,
+"prev": 57.3,
+"date": ""
+},
+{
 "code": "2610",
 "name": "華航",
 "market": "twse",
@@ -475,6 +499,14 @@
 "date": ""
 },
 {
+"code": "3036",
+"name": "3036",
+"market": "",
+"close": 167.5,
+"prev": 167.5,
+"date": ""
+},
+{
 "code": "3051",
 "name": "力特",
 "market": "twse",
@@ -488,6 +520,14 @@
 "market": "tpex",
 "close": 59.5,
 "prev": 59.5,
+"date": ""
+},
+{
+"code": "3163",
+"name": "3163",
+"market": "",
+"close": 421.5,
+"prev": 421.5,
 "date": ""
 },
 {
@@ -659,6 +699,14 @@
 "date": ""
 },
 {
+"code": "4903",
+"name": "4903",
+"market": "",
+"close": 43.25,
+"prev": 43.25,
+"date": ""
+},
+{
 "code": "4916",
 "name": "事欣科",
 "market": "twse",
@@ -763,6 +811,22 @@
 "date": ""
 },
 {
+"code": "5475",
+"name": "5475",
+"market": "",
+"close": 152.5,
+"prev": 152.5,
+"date": ""
+},
+{
+"code": "5490",
+"name": "5490",
+"market": "",
+"close": 41.55,
+"prev": 41.55,
+"date": ""
+},
+{
 "code": "6112",
 "name": "邁達特",
 "market": "twse",
@@ -779,11 +843,27 @@
 "date": ""
 },
 {
+"code": "6140",
+"name": "6140",
+"market": "",
+"close": 39.95,
+"prev": 39.95,
+"date": ""
+},
+{
 "code": "6147",
 "name": "頎邦",
 "market": "tpex",
 "close": 140.0,
 "prev": 140.0,
+"date": ""
+},
+{
+"code": "6148",
+"name": "6148",
+"market": "",
+"close": 49.0,
+"prev": 49.0,
 "date": ""
 },
 {
@@ -1016,6 +1096,14 @@
 "market": "twse",
 "close": 70.1,
 "prev": 70.1,
+"date": ""
+},
+{
+"code": "8234",
+"name": "8234",
+"market": "",
+"close": 66.0,
+"prev": 66.0,
 "date": ""
 },
 {
