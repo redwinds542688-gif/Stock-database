@@ -140,8 +140,8 @@
 },
 {
 "code": "2313",
-"name": "2313",
-"market": "",
+"name": "華通",
+"market": "twse",
 "close": 226.0,
 "prev": 226.0,
 "date": ""
@@ -500,8 +500,8 @@
 },
 {
 "code": "3036",
-"name": "3036",
-"market": "",
+"name": "文曄",
+"market": "twse",
 "close": 167.5,
 "prev": 167.5,
 "date": ""
