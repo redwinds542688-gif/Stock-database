@@ -1203,10 +1203,13 @@ print("手動多平接元三 + 13:20 後手動進場立即平 OK")
 
 # 2026-11-17 15:07 使用者「被監控排除的 一預掛就取消」:不可先賣(華邦電)手動預掛做空 / 做多都直接取消;成交了也馬上平
 NOW[0] = NOW0; tz, gz = mk(); tz.ref_of = lambda c: 113.0; tz.on_tick("2344", 111.0); nz = len(gz.sent)
-import sys as _sys, types as _ty; _el0 = _sys.modules.get("elig"); _sys.modules["elig"] = _ty.SimpleNamespace(blocked=lambda c, k="": "今天不可先賣後買(暫停放空)" if c == "2344" else "")
+# 2026-12-11 13:23 使用者「像這種 只擋不能當沖的部分」:手動單只擋不可現股當沖(多空都擋)、做空另擋不可先賣;處置 / 注意 / 選股條件不擋
+import sys as _sys, types as _ty; _el0 = _sys.modules.get("elig"); _sys.modules["elig"] = _ty.SimpleNamespace(load_today=lambda: {"noshort": ["2344"], "nodt": ["6269"], "disposed": ["2330"]}, blocked=lambda c, k="": "")
 tz.man_order("2344", "M97", 0, 2000, 111.0, "S"); ok(("cancel", "M97", "2344", "S") in [x[:4] for x in gz.sent[nz:]] and any("違反鐵律" in a for a in tz.alerts), gz.sent[nz:])
-tz.man_order("2344", "M98", 0, 1000, 111.0, "B"); ok(("cancel", "M98", "2344", "B") in [x[:4] for x in gz.sent[nz:]], gz.sent[nz:])
-tz.on_other_fill("2344", "B", 1000, 111.0, "M99"); qz = tz.positions.get("2344"); ok(qz is not None and qz["state"] == EXITING, qz)
+tz.man_order("2344", "M98", 0, 1000, 111.0, "B"); ok(("cancel", "M98", "2344", "B") not in [x[:4] for x in gz.sent[nz:]], gz.sent[nz:])   # 不可先賣只擋做空
+tz.ref_of = lambda c: 86.0 if c == "6269" else 113.0; tz.on_tick("6269", 86.0); tz.man_order("6269", "M97b", 0, 1000, 86.0, "B"); ok(("cancel", "M97b", "6269", "B") in [x[:4] for x in gz.sent[nz:]], gz.sent[nz:])   # 不可當沖多空都擋
+nz2 = len(gz.sent); tz.on_other_fill("6269", "B", 1000, 86.0, "M99"); qz = tz.positions.get("6269")
+ok(qz is None and "6269" in tz.ignore and not any(x[0] == "6269" for x in gz.sent[nz2:]) and any("無法平倉" in a for a in tz.alerts), (qz, gz.sent[nz2:], tz.alerts[-2:]))   # 不能當沖:成交了也不送平倉單(賣不掉)、交給使用者
 tz.ref_of = lambda c: 600.0 if c == "2330" else 113.0; tz.man_order("2330", "M100", 0, 1000, 600.0, "B"); ok(("cancel", "M100") not in [x[:2] for x in gz.sent[nz:]])   # 沒被排除的照舊
 if _el0 is not None: _sys.modules["elig"] = _el0
 else: _sys.modules.pop("elig", None)
@@ -1219,7 +1222,7 @@ _ed = Path(_tf.mkdtemp()); _os.environ["ENGINE_DIR"] = str(_ed)
 (_ed / "pool_today.json").write_text(_js.dumps({"R": {"lo": 10, "hi": 500, "tick": 0.5, "excl": ["17"]}, "mon": ["2330"], "sel": {"1101": "振幅", "2303": ""}, "pool": []}), encoding="utf-8")
 NOW[0] = NOW0; ts_, gs_ = mk(); ts_.ref_of = lambda c: {"1101": 30.0, "2303": 50.0, "2881": 60.0, "9999": 5.0, "3008": 2000.0, "2412": 120.0}.get(c, 100.0)
 ok("振幅" in ts_.sel_why("1101") and ts_.sel_why("2303") == "" and ts_.sel_why("2330") == "" and "金融" in ts_.sel_why("2881") and "價格" in ts_.sel_why("9999", 5.0) and "價格" in ts_.sel_why("3008", 2000.0) and ts_.sel_why("2412", 120.0) == "")
-ns_ = len(gs_.sent); ts_.man_order("1101", "M101", 0, 1000, 30.0, "B"); ok(("cancel", "M101") in [x[:2] for x in gs_.sent[ns_:]], gs_.sent[ns_:])
+ns_ = len(gs_.sent); ts_.man_order("1101", "M101", 0, 1000, 30.0, "B"); ok(("cancel", "M101") not in [x[:2] for x in gs_.sent[ns_:]], gs_.sent[ns_:])   # 2026-12-11 手動單不看選股條件
 ts_.man_order("2303", "M102", 0, 1000, 50.0, "B"); ok(("cancel", "M102") not in [x[:2] for x in gs_.sent[ns_:]])
 _os.environ.pop("ENGINE_DIR", None)
 print("不合選股邏輯手動單取消 OK")
@@ -1983,15 +1986,15 @@ Trader.pool_missing = _POOLM0
 import os as _os26, json as _js26, tempfile as _tf26
 _ed26 = Path(_tf26.mkdtemp()); _os26.environ["ENGINE_DIR"] = str(_ed26)
 at(10, 0); h5, gh5 = mk(); h5.ref_of = lambda c: 100.0; h5.on_tick("2409", 100.0); h5.man_order("2409", "M261", 0, 1000, 100.0, "B", "0")
-ok(("cancel", "M261", "2409", "B") in gh5.sent and "缺資料:選股規則" in h5.man_cards["M261"]["iron"], (gh5.sent, h5.man_cards.get("M261")))
+ok(("cancel", "M261", "2409", "B") not in gh5.sent, (gh5.sent, h5.man_cards.get("M261")))   # 2026-12-11 手動單不看選股 → 缺選股規則檔不擋
 (_ed26 / "pool_today.json").write_text(_js26.dumps({"R": {"lo": 10, "hi": 500, "tick": 0.5, "excl": []}, "mon": ["2409"], "sel": {}, "pool": []}), encoding="utf-8")
 _mt26 = NOW[0].timestamp(); _os26.utime(_ed26 / "pool_today.json", (_mt26, _mt26))
 h5.man_order("2409", "M262", 0, 1000, 100.0, "B", "0"); ok(("cancel", "M262") not in [x[:2] for x in gh5.sent], "規則檔是今天的 → 照舊")
 _os26.utime(_ed26 / "pool_today.json", (_mt26 - 86400, _mt26 - 86400)); h5.man_order("2409", "M263", 0, 1000, 100.0, "B", "0")
-ok(("cancel", "M263") in [x[:2] for x in gh5.sent] and "不是今天" in h5.man_cards["M263"]["iron"], h5.man_cards.get("M263"))
+ok(("cancel", "M263") not in [x[:2] for x in gh5.sent], h5.man_cards.get("M263"))
 # 已經成交的手動單缺選股規則 → 只通知不平倉
 h5.on_other_fill("2409", "B", 1000, 100.0, "M264"); p5 = h5.positions.get("2409")
-ok(p5 is not None and p5["state"] == HOLDING and any("缺資料:選股規則" in a for a in h5.alerts) and h5.akinds[-1] == "lv4", (p5 and p5["state"], h5.alerts[-2:]))
+ok(p5 is not None and p5["state"] == HOLDING and not any("缺資料:選股規則" in a for a in h5.alerts), (p5 and p5["state"], h5.alerts[-2:]))
 _os26.environ.pop("ENGINE_DIR", None); Trader.pool_missing = lambda self: ""; Trader.IRON_LOTS = _IL0
 print("缺資料改擋:手動預掛缺昨收 / 選股規則 → 取消,成交了只通知 OK")
 

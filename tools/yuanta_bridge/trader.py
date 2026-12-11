@@ -3216,7 +3216,7 @@ class Trader:
             if p0 and p0["dir"] == d:   # 2026-11-12 11:55 「解鎖 改:只有手動加碼」:加碼預掛只看 500 萬額度
                 return ""   # 2026-11-16 10:59 🔓→🔒 使用者「手動加碼 不受管500萬 跟25分級管束」→「解鎖 改」:手動加碼預掛不看鐵律 ⑤(500 萬額度、25 萬分級都不看);加碼金額照算進今天成交
             # 2026-11-16 12:30 🔓→🔒 使用者「手動進場 鐵律3,5,不能管 解鎖改」:手動進場不檢查 ③ 時間、⑤(一張 25 萬上限 / 分級張數 / 500 萬額度),只剩 ① ±5%;進場後元三管理照舊、金額照算進 500 萬(預掛也一樣)
-            ex = self.mon_excluded(code, px)
+            ex = self.mon_excluded(code, px, d)
             if ex: why.append(f"被監控排除({ex})")
             dm = self.man_data_why(code)   # 2026-11-26 缺資料改擋:資格複檢 / 選股規則檔沒有 → 原本不擋,改擋
             if dm: why.append(dm)
@@ -3228,9 +3228,19 @@ class Trader:
 
     def man_data_why(self, code):
         """2026-11-26 缺資料改擋:手動新進場要用的資料(資格複檢檔、選股規則檔)缺哪一個;都有回空字串"""
-        return self.elig_missing() or self.pool_missing()
+        return self.elig_missing()   # 2026-12-11 13:23 使用者「像這種 只擋不能當沖的部分」:手動單不看選股 → 不需要選股規則檔
 
-    def mon_excluded(self, code, px=0.0):
+    def mon_excluded(self, code, px=0.0, d=0):
+        """2026-12-11 13:23 使用者(所羅門 2359 掛空被「不合選股條件」取消)「像這種 只擋不能當沖的部分」:
+           手動新進場只擋「今天不能當沖」—— 不可現股當沖;做空另擋不可先賣後買(元大會退單)。處置 / 注意 / 選股條件(量、K 棒、連續天數)都不擋。"""
+        try:
+            import elig; e = elig.load_today() or {}; c = str(code)
+            if c in e.get("nodt", []): return "今天不可現股當沖"
+            if d < 0 and c in e.get("noshort", []): return "今天不可先賣後買(暫停放空)"
+        except Exception: pass
+        return ""
+
+    def mon_excluded_old(self, code, px=0.0):
         """2026-11-17 15:07 使用者「如果有這種 被監控排除的 一預掛就取消」(華邦電不可先賣、手動放空被元大退單):
            開盤前複檢排除監控的股票(處置 / 注意 / 不可現股當沖 / 不可先賣)→ 手動新進場做多做空都不接(預掛直接取消、成交了馬上平);回原因,可以做回空字串"""
         try:
@@ -3284,7 +3294,7 @@ class Trader:
             # 2026-11-16 12:30 🔓→🔒 使用者「手動進場 鐵律3,5,不能管 解鎖改」:手動進場不檢查 ③ 時間、⑤(一張 25 萬上限 / 分級張數 / 500 萬額度),只剩 ① ±5%;進場後元三管理照舊、金額照算進 500 萬
             if not ref > 0 and not p.get("_iron_retry"):   # 2026-11-26 富喬:名單外股票成交當下還沒有昨收 → ① 先記著,昨收補上後(on_tick)再檢查一次
                 p["_iron_retry"] = {"px": price, "lots": lots, "what": what, "fills": fills}; self.log(f"[交易] {p['code']} {what}:還沒有昨收,① 等昨收補上再檢查")
-            ex = self.mon_excluded(p["code"], price) if p.get("judge") == MANUAL else ""
+            ex = self.mon_excluded(p["code"], price, p["dir"]) if p.get("judge") == MANUAL else ""
             if ex: why.append(f"被監控排除({ex})")
             bad_p = [px_ for _, px_ in fl if ref > 0 and px_ > 0 and self.man_pct_bad(p["dir"], px_ / ref - 1)]   # 2026-11-25 手動進場 / 強制進場(使用者「強制進場也一樣」)同一套單邊
             if bad_p: why.append(f"成交價離昨收 {(bad_p[0] / ref - 1) * 100:+.1f}%({self.man_pct_txt(p['dir'])})")
@@ -3296,6 +3306,14 @@ class Trader:
                     except Exception: pass
             if not why: return False
             w = "、".join(why); code = p["code"]
+            if ex and len(why) == 1:
+                # 2026-12-11 13:26 使用者「不可當沖的股票 … 成交了也會馬上平倉 你也無法平倉」:不能當沖的股票今天賣不掉 / 買不回 → 不送平倉單,
+                #   交給使用者自己處理(加進不管名單:程式不管停損停利 / 13:20 / 對帳),發通知
+                self.ignore.add(code); self.positions.pop(code, None)
+                self.log(f"[交易] !! {code} 元大{what} {lots} 張 @ {price}:{w} → 今天不能當沖,程式沒辦法平倉,不接手、請自行處理")
+                try: self.alert(f"🚨 {self.name_of(code)} {code} 今天不能當沖,程式無法平倉", f"{what} {lots} 張 @ {price}:{ex};程式不接手(不停損停利、不 13:20 平倉),請自行處理", "lv4")
+                except Exception: pass
+                return True
             self.log(f"[交易] !! {code} 元大{what} {lots} 張 @ {price} 違反鐵律({w})→ 整個部位 {p['qty']} 張馬上平掉")
             self.alert(f"⛔ {self.name_of(code)} {code} 手動單違反鐵律,已全部平倉", f"{what} {lots} 張 @ {price}:{w}")
             # 2026-11-25 09:36 使用者「查 台玻手動進場2次 這邊只有一次」(09:13 手動做多 1 張 @ 67.7 離昨收 +5.9% → 馬上平):違反鐵律的手動進場原本直接平掉、
