@@ -13,6 +13,7 @@ from pathlib import Path
 
 HERE = Path(os.environ.get("ZK_HERE") or Path(__file__).resolve().parent)
 LABEL = "扎空"
+IRON_FROM, IRON_TO = "09:30", "12:30"   # 鐵律 ③ 進場時間
 IRON_PCT, IRON_FAV = 5.0, 7.0   # 鐵律 ①(trader.IRON_PCT / IRON_FAV 同一套):不利方向最遠 5%、有利方向最遠 7%
 
 
@@ -405,7 +406,7 @@ class ZKLive:
         for r in sorted(sigs, key=lambda r: r["t"]):
             k = f"{label}|{r['code']}|{r['t']}"
             if k in S: continue
-            if r["t"] > "13:00": continue   # 進場只到 13:00,之後的訊號不推
+            if not (IRON_FROM <= r["t"] <= IRON_TO): S[k] = {"iron3": 1}; continue   # 2026-12-11 11:37 使用者「套」:鐵律 ③ 進場時間 09:30~12:30,範圍外的訊號不推
             if mn(now_hm) - mn(r["t"]) > 3: S[k] = {"late": 1}; continue
             rk = rank_fn(r["code"], r["t"])
             if not rk: S[k] = {"top": 0}; continue
@@ -415,6 +416,12 @@ class ZKLive:
             pct = (r["e"] / y - 1) * 100
             if (r["sd"] > 0 and not (-IRON_PCT <= pct <= IRON_FAV)) or (r["sd"] < 0 and not (-IRON_FAV <= pct <= IRON_PCT)):
                 S[k] = {"iron1": round(pct, 2)}; self.log(f"[{label}] {r['code']} {r['t']} 離昨收 {pct:+.1f}% 超出鐵律 ① 範圍,不推"); continue
+            # 2026-12-11 11:37 使用者「套」:鐵律 ⑧(台指期方向 60 分、台指期 vs 加權強弱 0.7%、急彈不做空 / 急殺不做多、空單離今低、缺資料不發)
+            # 用引擎同一套 tx_ok,照判別式 ENGINE_SIG_TXRS(預設判一)的 ⑧ 設定判;引擎沒有 tx_ok / 出錯 = 不推
+            fn = getattr(self.eng, "tx_ok", None); rs = str(self.cfg.get("ENGINE_SIG_TXRS", "一") or "一")
+            try: ok8 = bool(fn and fn(rs, r["code"], r["t"], r["sd"]))
+            except Exception as e: ok8 = False; self.log(f"[{label}] {r['code']} {r['t']} ⑧ 檢查出錯", repr(e))
+            if not ok8: S[k] = {"iron8": 1}; self.log(f"[{label}] {r['code']} {r['t']} 鐵律 ⑧ 沒過,不推"); continue
             sd = r["sd"]; nm = names.get(r["code"], r["code"]); side = "做多" if sd > 0 else "做空"
             it = {"d": day, "t": now_hm, "title": f"{nm} {r['code']} {label}訊號 {side} {r['e']:.2f}", "kind": "sig", "key": k + "|訊號",
                   "body": f"{r['t']} {'多' if sd > 0 else '空'}訊號 · 成交量第 {rk} · {label}訊號"}
