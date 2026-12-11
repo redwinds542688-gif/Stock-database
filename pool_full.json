@@ -569,6 +569,13 @@
 "from_prev": true
 },
 {
+"code": "3189",
+"name": "景碩",
+"market": "twse",
+"lots": 4786,
+"from_prev": true
+},
+{
 "code": "2492",
 "name": "華新科",
 "market": "twse",
@@ -587,6 +594,13 @@
 "name": "凌群",
 "market": "twse",
 "lots": 2430,
+"from_prev": true
+},
+{
+"code": "2413",
+"name": "環科",
+"market": "twse",
+"lots": 4753,
 "from_prev": true
 },
 {
@@ -615,6 +629,13 @@
 "name": "可寧衛*",
 "market": "twse",
 "lots": 4545,
+"from_prev": true
+},
+{
+"code": "2465",
+"name": "麗臺",
+"market": "twse",
+"lots": 3511,
 "from_prev": true
 },
 {
@@ -657,6 +678,13 @@
 "name": "大世科",
 "market": "tpex",
 "lots": 2580,
+"from_prev": true
+},
+{
+"code": "3026",
+"name": "禾伸堂",
+"market": "twse",
+"lots": 2881,
 "from_prev": true
 },
 {
@@ -709,10 +737,24 @@
 "from_prev": true
 },
 {
+"code": "8021",
+"name": "尖點",
+"market": "twse",
+"lots": 1840,
+"from_prev": true
+},
+{
 "code": "6412",
 "name": "群電",
 "market": "twse",
 "lots": 936,
+"from_prev": true
+},
+{
+"code": "6209",
+"name": "今國光",
+"market": "twse",
+"lots": 3309,
 "from_prev": true
 },
 {
