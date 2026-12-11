@@ -249,7 +249,7 @@ class OFReader:
 def _hm(m): return f"{m // 60:02d}:{m % 60:02d}"
 
 
-def v1_day(day, cfg, upto="13:31", OF=None, codes=None, SL=1.0, sigs_out=None):
+def v1_day(day, cfg, upto="13:31", OF=None, codes=None, SL=1.0, sigs_out=None, done=None):
     """v1 到 upto(不含)為止:回傳主導$ 挑出的單 [{code,sd,t,e,lots,ov,xt,x,why}](xt None = 還在持倉)"""
     pday = prev_day(day, cfg)
     if not pday: return []
@@ -345,10 +345,12 @@ def v1_day(day, cfg, upto="13:31", OF=None, codes=None, SL=1.0, sigs_out=None):
             if (sd > 0 and bb >= 2 * ss and bb >= 2 * avb and h <= ph) or (sd < 0 and ss >= 2 * bb and ss >= 2 * avs and l >= pl): pend = ("vp", ph if sd > 0 else pl); continue
         T.append(dict(code=code, sd=sd, t=t, e=e, xt=xt, x=x, why=why))
     T.sort(key=lambda r: (r["t"], not NEW(r["e"]), r["code"]))
-    openp = []; taken = []
+    openp = []; taken = []; done = set(done or ())
     for r in T:
         openp = [p for p in openp if p["xt"] is None or p["xt"] > r["t"]]
         if any(p["code"] == r["code"] for p in openp): continue
+        if (r["code"], r["sd"]) in done: continue   # 2026-12-11 14:04 使用者「改」:一檔一天最多一多一空(v1 / 扎空 / 扎多 合算)
+        done.add((r["code"], r["sd"]))
         lots = NEW(r["e"]); ov = False
         if not lots:
             if r["e"] * 1000 <= 400000 and len(openp) < 4 and not any(p["ov"] for p in openp): lots = 1; ov = True
@@ -452,14 +454,16 @@ class ZKLive:
                     vs = sorted(((v, c) for (c, tt), v in CV.items() if tt == t), reverse=True)[:topn]; cache[t] = {c: j + 1 for j, (_, c) in enumerate(vs)}
                 return cache[t].get(code, 0)
         except Exception as e: self.log("[扎空/v1] 成交量排名出錯", repr(e)); return
+        zk_done = set()   # 2026-12-11 14:04 使用者「改」:一檔一天最多一多一空 —— 扎空做過空的股票,v1 不再做空
         if str(self.cfg.get("ENGINE_ZK", "1")) == "1":
             try:
                 sg = []; T = zk_day(day, self.cfg, upto=now_hm, sigs_out=sg); self.notify_sigs(day, now_hm, sg, LABEL, rank_fn)
+                zk_done = {(r["code"], -1) for r in T}
                 if trade: self.notify(day, now_hm, [dict(r, sd=-1) for r in T], LABEL)
             except Exception as e: self.log("[扎空] 這輪出錯", repr(e))
         if str(self.cfg.get("ENGINE_V1", "1")) == "1":
             try:
-                sg = []; T = v1_day(day, self.cfg, upto=now_hm, OF=self.ofr.update(day), sigs_out=sg); self.notify_sigs(day, now_hm, sg, "v1", rank_fn)
+                sg = []; T = v1_day(day, self.cfg, upto=now_hm, OF=self.ofr.update(day), sigs_out=sg, done=zk_done); self.notify_sigs(day, now_hm, sg, "v1", rank_fn)
                 if trade: self.notify(day, now_hm, T, "v1")
             except Exception as e: self.log("[v1] 這輪出錯", repr(e))
 
