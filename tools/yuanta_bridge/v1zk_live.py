@@ -99,6 +99,13 @@ def weak(S, t):
     c, a, b, a0, b0 = v; return a < b and a < a0 and c < a
 
 
+def iron1_ok(sd, e, y):
+    """鐵律 ①(對昨收):做多 −5%~+7%、做空 −7%~+5%;沒昨收 → 不做"""
+    if not y or y <= 0: return False
+    p = (e / y - 1) * 100
+    return (-IRON_PCT <= p <= IRON_FAV) if sd > 0 else (-IRON_FAV <= p <= IRON_PCT)
+
+
 def short_trades(pb, tb, day):
     """一檔的扎空原始訊號 + 原出場(lf29 做空那一半;只用已收完的 K)。pb = 前一天 K、tb = 今天 K"""
     K = [("p", r[0]) for r in pb] + [("t", r[0]) for r in tb]; R = pb + tb
@@ -182,6 +189,7 @@ def zk_day(day, cfg, upto="13:31", codes=None, sigs_out=None):
             t = r["t"]; i = r["i"]
             if mn(t) > 780 or not (weak(IX, t) and weak(TX, t)): continue
             if mn(t) < 570 and abs(A["gap"]) >= 1: continue
+            if not iron1_ok(-1, A["c"][i], pb[-1][4]): continue   # 2026-12-11 15:34 使用者「台玻 第一次做空應該不會成立 跌太多了」:進場也套鐵律 ①
             if mn(t) - mn(r["sig"]) >= 15: continue
             c = A["c"]; v = A["v"]; d0 = A["d0"]
             if (max(A["h"][i - 9:i + 1]) - min(A["l"][i - 9:i + 1])) / c[i] * 100 < 0.5: continue
@@ -322,6 +330,8 @@ def v1_day(day, cfg, upto="13:31", OF=None, codes=None, SL=1.0, sigs_out=None, d
     T = []
     for code, sd, i0, t, e, R, K, C, ka, kb in cand:
         if not tx_rev(sd, t): continue
+        _np = sum(1 for k in K if k[0] == "p")
+        if _np and not iron1_ok(sd, e, R[_np - 1][4]): continue   # 2026-12-11 鐵律 ① 進場範圍
         b = s = 0.0
         for dd in range(3):
             x_, y_ = ofg(code, _hm(mn(t) - dd)); b += x_; s += y_
