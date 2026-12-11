@@ -6549,10 +6549,15 @@
    "short_first": 1
   }
  ],
- "elig_checked_at": "2026-12-11 23:19",
+ "elig_checked_at": "2026-12-12 00:18",
  "elig_source_today": [
-  "上市",
   "上櫃"
  ],
- "elig_checked": "2026-12-11"
+ "elig_checked": "2026-12-11",
+ "elig_pending": {
+  "at": "2026-12-12 00:18",
+  "why": [
+   "上市名單日期是 2026-12-11,還不是今天"
+  ]
+ }
 }
