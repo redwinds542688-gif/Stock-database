@@ -145,15 +145,14 @@ def short_trades(pb, tb, day):
 
 
 def trail_exit(A, i, TRP=0.4, BUFP=0.1):
-    """扎空出場:停損 1%、量大價不破、OBV 穿回 OBV28、13:20、0.4% 移動停利(跌過成本 + 0.5% 啟動)。還沒出場回 None"""
+    """扎空出場:停損 1%、13:20、0.4% 移動停利(跌過成本 + 0.5% 啟動)。還沒出場回 None
+    2026-12-11 14:38 使用者「都拿掉」:量大價不破、OBV 穿回 OBV28 拿掉(台玻 12/11 多單被兩個都洗掉;9 天扎空 全部 +7,283 / 兩個都拿掉 +7,109,差不多)"""
     R, K, c, v, O, O28 = A["R"], A["K"], A["c"], A["v"], A["O"], A["O28"]
     e = c[i]; av = sum(v[i - 20:i]) / 20 or 1; ext = A["l"][i]; be = e * (1 - 0.00221); low = e; act = False
     for q in range(i + 1, len(R)):
         tq = K[q][1]; o, h, l, cq = R[q][1], R[q][2], R[q][3], R[q][4]; vq = R[q][5]; stop = ceil_tick(low * (1 + TRP / 100))
         if act and h >= stop: return tq, stop, "移動停利"
         if (h / e - 1) * 100 >= 1: return tq, round(e * 1.01, 2), "停損"
-        if q - i >= 2 and vq >= 3 * av and l >= ext: return tq, cq, "量大價不破"
-        if O[q] - O28[q] > 0: return tq, cq, "OBV 穿回 OBV28"
         if tq >= "13:20": return tq, cq, "13:20"
         ext = min(ext, l); low = min(low, l)
         if not act and low * (1 + (TRP + BUFP) / 100) <= be: act = True
