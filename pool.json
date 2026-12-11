@@ -1,6 +1,6 @@
 {
  "date": "2026-12-10",
- "generated": "2026-12-11 07:21",
+ "generated": "2026-12-11 09:48",
  "rules": {
   "lo": 10,
   "hi": 500,
@@ -6836,11 +6836,5 @@
    "daytrade": 1,
    "short_first": 1
   }
- ],
- "elig_checked_at": "2026-12-11 08:21",
- "elig_source_today": [
-  "上市",
-  "上櫃"
- ],
- "elig_checked": "2026-12-11"
+ ]
 }
