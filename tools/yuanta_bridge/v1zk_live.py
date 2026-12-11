@@ -122,8 +122,8 @@ def short_trades(pb, tb, day):
         if K[i][0] != "t" or i < 30: continue
         t = K[i][1]; hh, ll, cl, vv = h_[i], l_[i], c[i], v[i]
         if None in (ka[i], kb[i], ka[i - 1], kb[i - 1], O10[i], O28[i]): prevsig = False; continue
-        # 2026-12-11 15:48 使用者「改」:訊號不看 Ka、Kb 誰上誰下(只要 Ka、Kb 同向、收在 Ka 外、OBV 在 OBV10 / OBV28 外)
-        sigcond = x(ka[i], ka[i - 1]) > 0 and x(kb[i], kb[i - 1]) > 0 and x(cl, ka[i]) > 0 and x(O[i], O10[i]) > 0 and x(O[i], O28[i]) > 0
+        # 2026-12-11 15:48 使用者「改」:訊號不看 Ka、Kb 誰上誰下(只要 Ka、Kb 同向、收在 Ka 外、OBV 在 OBV10 外)
+        sigcond = x(ka[i], ka[i - 1]) > 0 and x(kb[i], kb[i - 1]) > 0 and x(cl, ka[i]) > 0 and x(O[i], O10[i]) > 0   # 2026-12-11 15:54 使用者「Oa已經在ob之下 不需要在oc之下」「改」:訊號不看 OBV vs OBV28(第 10 層進場篩選照舊)
         newsig = sigcond and not prevsig; prevsig = sigcond
         if t < busy: continue
         if st > 0 and mn(t) - mn(sig[0]) > 60: st = 0
