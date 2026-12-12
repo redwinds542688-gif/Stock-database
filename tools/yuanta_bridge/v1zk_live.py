@@ -231,7 +231,7 @@ def imp_sigs(pb, tb):
                  當天第一個空訊號(±7% 內)的收盤當基準,進場價高於基準不算
     做多(原本寫法):訊號 = Ka、Kb 都往上、收 > Ka、OBV > OBV10、實心紅 K;進場 = 訊號之後第一根實心紅 K 碰 Ka(Ka 四捨五入到檔位)又收回
                  或收在 Ka、Kb 之間,Ka、Kb 都比訊號時高
-    訊號 09:05 起、跳空 ≥1% 要等補位、新訊號取代舊訊號;進場 09:05~13:00、對昨收 ±7%;進場後要等下一個訊號才會再有進場。回傳 [(sd, t, 收)]"""
+    訊號 09:05 起、跳空 ≥1% 要等補位、新訊號取代舊訊號;進場 09:15~12:45(12/12 16:33 使用者「改進版 進場時間 改為9.15到12.45」,原 09:05~13:00)、對昨收 ±7%;進場後要等下一個訊號才會再有進場。回傳 [(sd, t, 收)]"""
     R = pb + tb
     if len(R) < 40 or not tb or not pb: return []
     o_ = [r[1] for r in R]; h_ = [r[2] for r in R]; l_ = [r[3] for r in R]; c = [r[4] for r in R]; v = [r[5] for r in R]
@@ -250,7 +250,7 @@ def imp_sigs(pb, tb):
             if gap >= 1 and not okd:
                 hi = max(h_[d0:i + 1]); lo = min(l_[d0:i + 1])
                 if lo <= kb[i] <= hi and lo <= ka[i] <= hi: okd = True
-            p = (c[i] / y - 1) * 100; hit = False; inwin = "09:05" <= t <= "13:00" and -7 <= p <= 7
+            p = (c[i] / y - 1) * 100; hit = False; inwin = "09:15" <= t <= "12:45" and -7 <= p <= 7
             if sd < 0:
                 full = base and kb[i] < kb[i - 1]; fnew = full and not fprev; fprev = full
                 if sig and fnew and sig[0] < i and inwin and not (first is not None and c[i] > first): hit = True
