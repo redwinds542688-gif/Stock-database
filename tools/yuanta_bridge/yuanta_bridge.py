@@ -943,6 +943,18 @@ class Bridge:
             lst.Add(x)
         return lst
 
+    def imp_review_tick(self, day):
+        """2026-12-12 17:06 使用者「改」(改進版每則通知做了或沒做都記,之後比):13:36 後背景算一次 v1zk_live.imp_review → 推手機一則摘要;明細 engine_data/imp_log/<日>_review.json"""
+        if FAMILY or getattr(self, "_imprv_day", "") == day or now_tw().strftime("%H:%M") < "13:36": return
+        self._imprv_day = day
+        def job():
+            try:
+                import v1zk_live as Z
+                rows, txt = Z.imp_review(day, CFG)
+                if txt: log("[改進版] 今日做 / 沒做對照", txt); self.phone_alert("改進版今日 做 / 沒做對照", txt, "pc")
+            except Exception as e: log("[改進版] 做 / 沒做對照算不出來", repr(e)[:150])
+        threading.Thread(target=job, daemon=True).start()
+
     def five_sync(self, day):
         """監控區(codes_<日>.json)當下累計成交量前 FIVE_TOP(預設 15)名訂五檔;掉出去的退訂。09:00~13:30、每 30 秒;2026-12-12 16:54 視窗改主動買賣 → 預設關,FIVE_SUB=1 才開"""
         if FAMILY or CFG.get("FIVE_SUB", "0") != "1" or not self.api: return
@@ -3326,6 +3338,8 @@ class Bridge:
                 try: self.mktvol_poll()   # 2026-12-01 判七2 大盤量比:盤中試抓證交所每分鐘量(觀察)
                 except Exception: pass
                 try: self.tf_push()   # 2026-12-03 個股看盤:每分鐘逐筆彙總推雲端
+                except Exception: pass
+                try: self.imp_review_tick(day)   # 2026-12-12 17:06 使用者「改」:13:36 後改進版做 / 沒做對照推手機(一天一次)
                 except Exception: pass
                 try: self.five_sync(day)   # 2026-12-12 使用者「五檔也改成15檔」:監控區成交量前 15 名訂五檔(每 30 秒對一次名單,只增減差的)
                 except Exception as e: log("[五檔] 訂閱同步失敗(不影響交易)", repr(e)[:150])

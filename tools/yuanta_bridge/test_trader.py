@@ -2337,3 +2337,12 @@ _st = {}
 try: import json as _j; _st = _j.loads(Path(ti.state_file).read_text(encoding="utf-8"))
 except Exception: pass
 print("改進版 I5 存檔欄位", (_st.get("forced") or {}).get("6269"))
+# I6) 2026-12-12 17:06 使用者「改」:改進版拖曳下單的進場 / 出場寫進 engine_data/imp_log/<日>_trades.jsonl
+_ilf = Path(tk_.state_file).parent / "engine_data" / "imp_log" / f"{tk_.now():%Y-%m-%d}_trades.jsonl"
+_il = [json.loads(x) for x in _ilf.read_text(encoding="utf-8").splitlines() if x.strip()]
+ok(any(x["ev"] == "enter" and x["code"] == "6269" and x["dir"] == -1 for x in _il), _il[:3])
+pk["closed_lots"], pk["closed_cost"] = 1, 87.8; tk_.finish_pos(pk)
+_il = [json.loads(x) for x in _ilf.read_text(encoding="utf-8").splitlines() if x.strip()]
+ok(any(x["ev"] == "exit" and x["code"] == "6269" and x["exit"] == 87.8 and x["lots"] == 1 for x in _il), _il[-2:])
+tn2, _ = _imp_mk(cl4); _n0 = len(_ilf.read_text(encoding="utf-8").splitlines()); tn2.force_enter("6269", 1, 1, 2.5, 1.5); ok(len(_ilf.read_text(encoding="utf-8").splitlines()) == _n0)   # 一般強制進場不記
+print("改進版 I6 做 / 沒做紀錄 OK")

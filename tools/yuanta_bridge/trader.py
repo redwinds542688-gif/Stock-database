@@ -464,6 +464,14 @@ class Trader:
     def hm(self):
         return self.now().strftime("%H:%M")
 
+    def imp_log(self, rec):
+        """2026-12-12 17:06 使用者「改」(每則改進版通知做了或沒做都記,之後比):拖曳下單的進場 / 出場寫進 engine_data/imp_log/<日>_trades.jsonl(和 TRADE_STATE_FILE 同一個資料夾)"""
+        try:
+            if not getattr(self, "state_file", None): return
+            d = self.state_file.parent / "engine_data" / "imp_log"; d.mkdir(parents=True, exist_ok=True)
+            with open(d / f"{self.now():%Y-%m-%d}_trades.jsonl", "a", encoding="utf-8") as f: f.write(json.dumps(dict(rec, at=self.now().strftime("%H:%M:%S")), ensure_ascii=False) + "\n")
+        except Exception as e: self.log(f"[交易] 改進版紀錄寫不進去 {e!r}")
+
     def new_pos(self, code, d, judge, title, forced=False, tp=0.0, sl=0.0):
         sl = self.cap_sl(code, d, judge, sl)
         p = {"code": code, "mkt": self.mkt_of.get(code, "TWSE"), "dir": d, "qty": 0, "entry": 0.0, "tp": tp, "sl": sl, "judge": judge,
@@ -2062,6 +2070,9 @@ class Trader:
                 self.gw.cancel(no, c, m.get("bs") or ("B" if p["dir"] < 0 else "S"), m.get("typ") or p["typ"]); self.ph_cancel[no] = time.time()
                 self.log(f"[交易] {c} 部位結束 → 取消還掛著的手動預掛 {no}")   # 2026-11-06 部位沒了,盤中記的預掛跟著清(13:20 後的由 prehang_pick / expire 管)
         # 2026-12-05 13:33 使用者「平一張寫一張 都平了 也是一張 只是數量不同而已」:前面發過部分平倉通知的張數,最後這則平倉卡不再算進去(只寫這次平的張數 / 價格)
+        if p.get("imp"):   # 2026-12-12 17:06 使用者「改」:改進版拖曳下單的出場也記(收盤後和通知比:做的實際輸贏 vs 沒做的模擬)
+            self.imp_log({"ev": "exit", "code": c, "dir": p["dir"], "entry": p.get("entry"), "exit": round(p["closed_cost"] / p["closed_lots"], 4) if p.get("closed_lots") else None,
+                          "lots": p.get("closed_lots", 0), "why": "強平" if p.get("forced_close") else (p.get("exit_why") or ""), "t0": p.get("t0")})
         _pl0 = p.get("part_lots", 0); _cl0 = _cc0 = None
         if _pl0 and p["closed_lots"] > _pl0: _cl0, _cc0 = p["closed_lots"], p["closed_cost"]; p["closed_lots"] -= _pl0; p["closed_cost"] -= p.get("part_cost", 0)
         try: self._exit_cards(p, c)
@@ -2649,6 +2660,7 @@ class Trader:
                 p["tp_pct"], p["sl_pct"] = tp_pct, sl_pct
                 if mode == "imp":   # 2026-12-12 15:44 / 15:47 使用者:改進版彈出視窗拖曳下單 → 沒有固定停利、硬停損 2%,其餘照改進版出場(imp_hit)
                     p["imp"] = True; p["tp_pct"], p["sl_pct"] = None, IMP_HARD_SL
+                    self.imp_log({"ev": "enter", "code": code, "dir": d, "lots": lots, "px": px, "last": self.last_px.get(code), "id": cmd_id})   # 2026-12-12 17:06 使用者「改」:做 / 沒做紀錄
                 try: p["ref"] = float(ref) if ref else None          # 手機帶來的昨收(電腦這檔沒有昨收時 ±6.5% 用)
                 except Exception: p["ref"] = None
                 # 2026-11-03 11:20 使用者「需要加上下調整價格的功能 漲停價跟跌停價」:手機指定委託價(px)→ 限價 ROD(沒到價不成交,成交後照樣接手);沒指定 = 原本的漲停買 / 跌停賣

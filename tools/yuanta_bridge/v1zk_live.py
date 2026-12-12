@@ -279,6 +279,76 @@ def imp_day(day, cfg, upto="13:31", codes=None):
     return S
 
 
+def imp_note(day, rec):
+    """2026-12-12 17:06 使用者「改」:改進版每則推出去的通知記進 engine_data/imp_log/<日>_notes.jsonl(收盤後 imp_review 和拖曳下單比)"""
+    try:
+        d = HERE / "engine_data" / "imp_log"; d.mkdir(parents=True, exist_ok=True)
+        with open(d / f"{day}_notes.jsonl", "a", encoding="utf-8") as f: f.write(json.dumps(rec, ensure_ascii=False) + "\n")
+    except Exception: pass
+
+
+def _jl(path):
+    try: return [json.loads(x) for x in open(path, encoding="utf-8") if x.strip()]
+    except Exception: return []
+
+
+def imp_sim(tb, i, d, e):
+    """改進版出場(和 trader.imp_hit 同一套,用 1 分 K 模擬):回傳 (出場分鐘, 價, 原因)。Kb 只用今天的收盤(trader 的 _mc 也只有今天)"""
+    T = [r[0] for r in tb]; h = [r[2] for r in tb]; l = [r[3] for r in tb]; c = [r[4] for r in tb]
+    pt = lambda p, up: round((math.ceil(p / tick(p) - 1e-9) if up else math.floor(p / tick(p) + 1e-9)) * tick(p), 2)
+    sl = pt(e * (1 - 0.02 * d), d < 0); best = e; act = False; turned = None
+    for q in range(i + 1, len(T)):
+        tq = T[q]
+        if tq >= "13:20": return tq, c[q], "13:20"
+        if (d < 0 and h[q] >= sl) or (d > 0 and l[q] <= sl): return tq, sl, "硬停損2%"
+        best = min(best, l[q]) if d < 0 else max(best, h[q])
+        if (best / e - 1) * 100 * d >= 4:
+            stp = pt(best * (1 - 0.01 * d), d < 0)
+            if (d < 0 and h[q] >= stp) or (d > 0 and l[q] <= stp): return tq, stp, "走4%回1%"
+        if not act and ((d > 0 and best * 0.995 >= e * 1.00221) or (d < 0 and best * 1.005 <= e * (1 - 0.00221))): act = True
+        cl = c[:q + 1]; mins = mn(tq) - mn(T[i])
+        if len(cl) >= 33:
+            fav = d * (sum(cl[-28:]) - sum(cl[-33:-5])) / 28
+            if turned is None: turned = fav > 0
+            if fav > 0: turned = True
+            if turned and fav < 0: return tq, c[q], "Kb轉向"
+            if not turned and mins >= 10: return tq, c[q], "10分Kb沒轉"
+        if not act and mins >= 30: return tq, c[q], "30分未啟動"
+        if act and len(cl) >= 10:
+            ka = sum(cl[-10:]) / 10; g = max(0.004, 3 * tick(ka) / ka)
+            if (c[q] < ka * (1 - g)) if d > 0 else (c[q] > ka * (1 + g)): return tq, c[q], "收盤離Ka"
+    return T[-1], c[-1], "收盤"
+
+
+def imp_review(day, cfg=None):
+    """2026-12-12 17:06 使用者「改」:改進版今天每則通知 → 有拖曳下單的用實際成交算輸贏,沒做的用改進版出場模擬(張數照 NEW);回傳 (列, 摘要文字)"""
+    cfg = cfg or {}; d0 = HERE / "engine_data" / "imp_log"
+    notes = _jl(d0 / f"{day}_notes.jsonl"); tr = _jl(d0 / f"{day}_trades.jsonl")
+    if not notes and not tr: return [], ""
+    TB = read_bars(day, cfg); rows = []; used = set()
+    ex_ = [x for x in tr if x.get("ev") == "exit"]
+    for nt in notes:
+        code, d, e = nt["code"], int(nt["sd"]), float(nt["e"]); tb = TB.get(code) or []
+        T = [r[0] for r in tb]; sim = None
+        if nt["t"] in T: xt, x, why = imp_sim(tb, T.index(nt["t"]), d, e); n = NEW(e) or 1; sim = dict(xt=xt, x=x, why=why, lots=n, net=vnet(d, e, x, n))
+        en = next((j for j, x in enumerate(tr) if j not in used and x.get("ev") == "enter" and x.get("code") == code and int(x.get("dir") or 0) == d and str(x.get("at", "")) >= nt["sent"]), None)
+        real = None
+        if en is not None:
+            used.add(en); xo = next((x for x in ex_ if x.get("code") == code and str(x.get("at", "")) >= str(tr[en].get("at", ""))), None)
+            if xo and xo.get("lots") and xo.get("entry") and xo.get("exit"):
+                real = dict(t0=xo.get("t0"), e=float(xo["entry"]), x=float(xo["exit"]), lots=int(xo["lots"]), why=xo.get("why", ""), net=vnet(d, float(xo["entry"]), float(xo["exit"]), int(xo["lots"])))
+            else: real = dict(pending=1)
+        rows.append(dict(nt, did=en is not None, real=real, sim=sim))
+    did = [r for r in rows if r["did"]]; nod = [r for r in rows if not r["did"]]
+    rn = sum(r["real"]["net"] for r in did if r["real"] and "net" in r["real"]); dsim = sum(r["sim"]["net"] for r in did if r["sim"]); nsim = sum(r["sim"]["net"] for r in nod if r["sim"])
+    txt = (f"通知 {len(rows)} 則 · 做 {len(did)} 筆 實際 {rn:+,}(同幾筆照規則模擬 {dsim:+,})· 沒做 {len(nod)} 則 模擬 {nsim:+,}"
+           + (f" · 你的挑選 vs 全做:{rn - (dsim + nsim):+,}" if rows else ""))
+    try:
+        with open(d0 / f"{day}_review.json", "w", encoding="utf-8") as f: json.dump(dict(day=day, rows=rows, text=txt), f, ensure_ascii=False)
+    except Exception: pass
+    return rows, txt
+
+
 def vnet_short(e, x, lots):
     return round((e - x) * 1000 * lots - ((e + x) * 1000 * lots * 0.001425 * 0.25 + e * 1000 * lots * 0.0015))
 
@@ -474,7 +544,7 @@ class ZKLive:
             if k in S: continue
             if cap and sum(1 for kk, vv in S.items() if kk.startswith(f"{label}|{r['code']}|") and "rk" in vv and vv.get("sd") == r["sd"]) >= cap:   # 2026-12-12 12:56 使用者「一檔最多二次」「同方向只一通」:同一檔同方向只推 cap 次(預設 1 → 一檔最多一多一空)
                 S[k] = {"cap": 1}; continue
-            if not (IRON_FROM <= r["t"] <= IRON_TO): S[k] = {"iron3": 1}; continue   # 2026-12-11 11:37 使用者「套」:鐵律 ③ 進場時間 09:30~12:30,範圍外的訊號不推
+            if label != "改進版" and not (IRON_FROM <= r["t"] <= IRON_TO): S[k] = {"iron3": 1}; continue   # 2026-12-11 11:37 使用者「套」:鐵律 ③ 進場時間 09:30~12:30,範圍外的訊號不推;2026-12-12 改進版照自己的 09:15~12:45(16:33「改進版 進場時間 改為9.15到12.45」、16:38 強制進場不受 ③)
             if mn(now_hm) - mn(r["t"]) > 3: S[k] = {"late": 1}; continue
             rk = rank_fn(r["code"], r["t"])
             if not rk: S[k] = {"top": 0}; continue
@@ -493,7 +563,9 @@ class ZKLive:
             sd = r["sd"]; nm = names.get(r["code"], r["code"]); side = "做多" if sd > 0 else "做空"
             it = {"d": day, "t": now_hm, "title": f"{nm} {r['code']} {label}{word} {side} {r['e']:.2f}", "kind": "sig", "key": k + "|" + word,
                   "body": f"{r['t']} {'多' if sd > 0 else '空'}{word} · " + (f"訊號 {r['sig']} · " if r.get("sig") else "") + f"成交量第 {rk} · {label}{word}"}   # 2026-12-12 改進版帶訊號時間(手機彈出視窗畫訊號虛線)
-            if self._send(it): S[k] = {"rk": rk, "e": r["e"], "sd": r["sd"]}; self.log(f"[{label}] {word} {nm} {r['code']} {side} {r['t']} {r['e']} 量第{rk}")
+            if self._send(it):
+                S[k] = {"rk": rk, "e": r["e"], "sd": r["sd"]}; self.log(f"[{label}] {word} {nm} {r['code']} {side} {r['t']} {r['e']} 量第{rk}")
+                if label == "改進版": imp_note(day, {"t": r["t"], "sig": r.get("sig", ""), "code": r["code"], "name": nm, "sd": sd, "e": r["e"], "rk": rk, "sent": now_hm})
         self._save()
 
     def round(self, day, now_hm):
@@ -558,7 +630,13 @@ def run(eng, cfg, log, now_fn=None):
 if __name__ == "__main__":   # 回放:python v1zk_live.py 2026-12-10 [到幾點] [zk|v1|imp]
     import sys
     d = sys.argv[1]; up = sys.argv[2] if len(sys.argv) > 2 else "13:31"; mode = sys.argv[3] if len(sys.argv) > 3 else "zk"
-    if mode == "imp":   # 改進版進場點(還沒套前 15 檔 / 鐵律 / 一檔 2 次)
+    if mode == "review":   # 2026-12-12 改進版做 / 沒做對照:python v1zk_live.py 2026-12-15 13:31 review
+        rows, txt = imp_review(d, {})
+        for r in rows:
+            s_ = r["sim"] or {}; rl = r["real"] or {}
+            print(r["sent"], r["code"], r.get("name", ""), "多" if r["sd"] > 0 else "空", r["e"], "做" if r["did"] else "沒做", "實際", rl.get("net", "—"), "模擬", s_.get("xt"), s_.get("x"), s_.get("why"), s_.get("net"))
+        print(txt or "今天沒有改進版通知")
+    elif mode == "imp":   # 改進版進場點(還沒套前 15 檔 / 鐵律 / 一檔 2 次)
         S = imp_day(d, {}, upto=up)
         for r in sorted(S, key=lambda r: r["t"]): print(r["t"], r["code"], "多" if r["sd"] > 0 else "空", r["e"])
         print(d, "改進版進場點", len(S), "個")
