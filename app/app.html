@@ -5,6 +5,7 @@
   自己的 App 用 owner 鑰匙經 Worker 載入 judge.js;看盤版(viewer.html)沒有。交接先讀 交接說明.md。
   ★ 2026-11-03 20:01 使用者「現在所有圖完善 鎖定 不可修改」:K 線圖 / 指標二 / 乖離圖 / 壓力圖 / 漲跌圖 / 轉折圖(含價格刻度、十字線、資訊列、縮放、切換箭頭、線色)全部鎖定,使用者明確說「解鎖」或「改」才可以動;改別的功能也不可以影響到圖(交接說明.md 規矩 8)。
   變更紀錄(2026-10-29 搬家以後,只寫畫面 / 功能,規則細節寫在 Stock-logic):
+  · 2026-12-12 改進版彈出視窗(使用者「好 改」):改進版進場通知 → 五個按鍵以下跳視窗(上面通知欄切到大盤,大盤圖區蓋台指期 1 分 K + 大盤線,和個股 1 分 K 同一段 30 分鐘、時間軸對齊、訊號綠虛線);買賣盤五檔(電腦還沒收到五檔就顯示最佳一檔)、5 分鐘內外盤、最新 3 筆成交、排隊數「還有 N 則」;張數主導$;拖到底 = 強制進場(一定成交,電腦照改進版出場);連續來的排隊,拖曳送出或關掉才跳下一則;只有能下單的鑰匙會跳
   · 2026-12-10 13:58 大盤圖上下滑(紅綠色塊或黑色地方)不分快慢都是放大 / 縮小
   · 2026-12-10 13:55 大盤圖手勢:紅 / 綠色塊裡左右拖 = 捲動整個圖、黑色地方左右拖 = 移動十字線、最上面標題那排左右滑 = 切分頁(左滑到當沖)
   · 2026-12-10 13:48 大盤圖放大最多看 30 分鐘(原 20),進大盤分頁 / 換日期一開始就是 30 分鐘畫面,縮到最小是 9:00~13:30 整天
@@ -9313,6 +9314,7 @@ async function cloudNotifyNew(force, wv){
     CLOUD_LOG.items[d] = arr; CLOUD_LOG.at[d] = now;
     if (BG.vDay !== d){ BG.vDay = d; BG.vSeen = new Set(arr.map(cloudLogKey)); BG.vN = arr.length; return 'init ' + arr.length; }   // 第一輪(或換日):已有的不重發
     for (const x of arr.slice().reverse()){ const k = cloudLogKey(x); if (BG.vSeen.has(k)) continue; BG.vSeen.add(k);
+      try{ if (/改進版進場/.test(x.title || '') && !freeRes) impPush(x); }catch(e){}   /* 2026-12-12 改進版進場 → 彈出視窗 */
       if (x.kind && x.kind !== 'warn' && x.kind !== 'sys' && !freeRes && !/未進場:額度不夠/.test(x.body || '') && !(!vwOnly() && /·\s*未進場/.test(x.body || ''))){ if (await realGone(x)) continue; const fire = () => { try{ if (!(window.Android && !(Android.isService && Android.isService()) && Android.monitorRunning && Android.monitorRunning())) andNotify(x.title, x.body, x.kind); }catch(e){} try{ webSnd(x.kind, x.title); }catch(e){} try{ pcNotify(x.title, x.body, x.kind); }catch(e){} };
         if (entryWaitNeed(x)) entryReal(x).then(ok => { if (ok) notifQ(fire); else bgLog('[通知·中繼沒進場,不跳] ' + x.title + ' | ' + x.body); }); else notifQ(fire); }
       { const mw = /^win(\d)$/.exec(x.kind || ''); if (mw) try{ celebrate(x.title, +mw[1]); }catch(e){} } }
@@ -9321,6 +9323,138 @@ async function cloudNotifyNew(force, wv){
   }catch(e){ return 'err ' + (e && e.message); }
 }
 window.cloudNotifyNew = cloudNotifyNew;
+/* 2026-12-12 使用者「好 改」(改進版彈出視窗):改進版進場通知 → 五個按鍵以下跳視窗(上面通知欄切到大盤,大盤圖上蓋台指期 1 分 K + 大盤線)
+   視窗:標題(方向 / 股票 / 現價 / 進場 · 訊號時間 · 量排名 / 關閉)→ 個股 1 分 K 最近 30 分(Ka 紫、Kb 藍、○ 訊號、▼ 進場、訊號綠虛線,時間軸和大盤圖對齊)
+   → 買賣盤(五檔;電腦還沒收到五檔就顯示最佳一檔)、5 分鐘內外盤、最新 3 筆成交、排隊數「還有 N 則」→ 張數(主導$)/ 一定成交 / 硬停損 2% → 拖到底 = 強制進場(mode imp,電腦照改進版出場)
+   資料:?trade=book&code=(電腦即時算,每 3 秒);只有 owner(能下單的鑰匙)會跳;連續來的排隊,拖曳送出或關掉後才跳下一則 */
+const IMP = { q: [], cur: null, seen: new Set(), tm: 0, data: null, busy: false, sent: false };
+window.IMP = IMP;
+const impM = hm => (+String(hm).slice(0, 2)) * 60 + (+String(hm).slice(3, 5));
+function impParse(x){
+  const m = /^(.+?) (\d{4,6}[A-Z]?) 改進版進場 (做多|做空) ([\d.]+)/.exec(x.title || ''); if (!m) return null;
+  const b = x.body || '', t = (/^(\d\d:\d\d)/.exec(b) || [])[1] || x.t || '', sg = (/訊號 (\d\d:\d\d)/.exec(b) || [])[1] || '', rk = (/成交量第 (\d+)/.exec(b) || [])[1] || '';
+  return {name: m[1], code: m[2], dir: m[3] === '做多' ? 1 : -1, e: +m[4], t, sig: sg, rk, key: m[2] + '|' + t + '|' + m[3]};
+}
+function impPush(x){ try{
+  if (!vTrade() || !fmApi()) return;
+  const o = impParse(x); if (!o || IMP.seen.has(o.key)) return; IMP.seen.add(o.key);
+  const n = new Date(Date.now() + 8 * 3600000), now = n.getUTCHours() * 60 + n.getUTCMinutes();
+  if (o.t && Math.abs(now - impM(o.t)) > 5) return;   // 太舊的(重開 App 讀到早上的)不跳
+  IMP.q.push(o); if (!IMP.cur) impNext(); else impPaint();
+}catch(e){} }
+window.impPush = impPush;
+function impNext(){ IMP.cur = IMP.q.shift() || null; IMP.data = null; IMP.sent = false; if (!IMP.cur){ impClose(true); return; } impOpen(); }
+function impClose(all){ try{ clearInterval(IMP.tm); IMP.tm = 0; const w = el('impWin'), o = el('impTop'); if (w) w.remove(); if (o) o.remove(); window.removeEventListener('resize', impPaint); }catch(e){}
+  if (!all) setTimeout(impNext, 50); else IMP.cur = null; }
+function impOpen(){
+  try{ if (!MKC.open){ const b = el('refreshBtn'); if (b) b.click(); } }catch(e){}   // 使用者「只要有通知 上面通知欄一律切換大盤那個按鍵」
+  let w = el('impWin'); if (!w){ w = document.createElement('div'); w.id = 'impWin'; document.body.appendChild(w); window.addEventListener('resize', impPaint); }
+  impPaint(); impLoad(); clearInterval(IMP.tm); IMP.tm = setInterval(impLoad, 3000);
+}
+async function impLoad(){ const o = IMP.cur; if (!o || IMP.busy) return; IMP.busy = true;
+  try{ const r = await fetch(fmApi() + 'book&code=' + encodeURIComponent(o.code) + '&_=' + Date.now(), {cache: 'no-store', signal: AbortSignal.timeout(8000)}); const j = await r.json();
+    if (IMP.cur === o){ if (j && j.ok) IMP.data = j; else IMP.err = (j && j.msg) || '電腦沒有回應'; impPaint(); } }
+  catch(e){ if (IMP.cur === o){ IMP.err = '電腦沒有回應'; impPaint(); } }
+  IMP.busy = false; }
+function impLots(z){ try{ const cap = capFund(), one = z * 1000, c_ = Math.min(cap, 250000), lm_ = +window.MLOT || 1;
+  if (!(z > 0) || one > c_ || (lm_ === 3 && z > 150)) return 0;
+  return lm_ === 2 ? 1 : lm_ === 3 ? Math.max(1, Math.min(z * 3000 <= c_ + 1e-6 ? 3 : z * 2000 <= c_ + 1e-6 ? 2 : 1, Math.floor(c_ / one))) : Math.max(1, Math.floor(c_ / one)); }catch(e){ return 0; } }
+const impEsc = s => String(s == null ? '' : s).replace(/[&<>"]/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;'}[c]));
+function impGeom(){   // 大盤圖畫圖區的螢幕 x 範圍(兩張圖時間軸對齊用);拿不到就用視窗自己的左右邊
+  try{ const mk = el('mkChart'); if (mk && MKC.open && window.mkcGeom){ const r = mk.getBoundingClientRect(), g = mkcGeom(); if (r.width > 100) return {x0: r.left + g.L, x1: r.left + g.W - g.R, top: r.top + g.T1, bot: r.top + g.B1}; } }catch(e){}
+  return null; }
+function impPaint(){
+  const w = el('impWin'), o = IMP.cur; if (!w || !o) return;
+  const tb = document.querySelector('.toolbar'), tr = tb ? tb.getBoundingClientRect() : {top: innerHeight * 0.38}, top = Math.max(60, Math.round(tr.top));
+  w.style.cssText = `position:fixed;left:0;right:0;top:${top}px;bottom:0;z-index:2500;background:#121820;border-top:2px solid ${o.dir > 0 ? '#ef4444' : '#22c55e'};border-radius:12px 12px 0 0;color:#e6edf3;display:flex;flex-direction:column;gap:6px;padding:8px 10px 12px;box-sizing:border-box;overflow:hidden;font-variant-numeric:tabular-nums`;
+  const W = w.clientWidth - 20, d = IMP.data || {}, G = impGeom(), wl = w.getBoundingClientRect().left + 10;
+  const x0 = G ? Math.max(0, G.x0 - wl) : 46, x1 = G ? Math.min(W, G.x1 - wl) : W - 6;
+  const side = o.dir > 0 ? '做多' : '做空', col = o.dir > 0 ? '#ef4444' : '#22c55e';
+  const y = +d.y || 0, bars = (d.bars || []).filter(b => b && b.length >= 5), last = bars.length ? bars[bars.length - 1] : null, z = last ? +last[4] : o.e;
+  const pct = y > 0 ? (z / y - 1) * 100 : null, lots = impLots(z), hsl = o.dir > 0 ? z * 0.98 : z * 1.02;
+  // 個股 1 分 K:最近 30 分(今天的;昨天的只拿來算均線)
+  const cl = bars.map(b => +b[4]), ma = (k, i) => i >= k - 1 ? cl.slice(i - k + 1, i + 1).reduce((a, b) => a + b, 0) / k : null;
+  const today = bars.map((b, i) => ({b, i})).filter(r => String(r.b[0])[0] !== 'p'), lastM = today.length ? impM(today[today.length - 1].b[0]) : impM(o.t || '09:30'), m0 = lastM - 29;
+  const show = today.filter(r => impM(r.b[0]) >= m0), X = m => x0 + (x1 - x0) * (m - m0) / 29, H = 150;
+  const vals = show.flatMap(r => [+r.b[2], +r.b[3], ma(10, r.i), ma(28, r.i)]).filter(v => v > 0), hi = vals.length ? Math.max(...vals) : z * 1.01, lo = vals.length ? Math.min(...vals) : z * 0.99, sp = Math.max(hi - lo, z * 0.002);
+  const Y = v => 16 + (H - 32) * (hi + sp * 0.04 - v) / (sp * 1.08), bw = Math.max(2, Math.min(9, (x1 - x0) / 30 * 0.6));
+  let k = '';
+  for (const t_ of [m0, m0 + 10, m0 + 20, lastM]){ const xx = X(t_); k += `<line x1="${xx}" x2="${xx}" y1="4" y2="${H - 14}" stroke="#1f2a36"/><text x="${xx}" y="${H - 2}" font-size="10" fill="#6b7785" text-anchor="${t_ === lastM ? 'end' : 'middle'}">${String(Math.floor(t_ / 60)).padStart(2, '0')}:${String(t_ % 60).padStart(2, '0')}</text>`; }
+  if (o.sig && impM(o.sig) >= m0){ const xs = X(impM(o.sig)); k += `<line x1="${xs}" x2="${xs}" y1="4" y2="${H - 14}" stroke="#3ddc84" stroke-dasharray="3 3"/>`; }
+  for (const r of show){ const [hm, op, h, l, c] = r.b, xx = X(impM(hm)), cc = c > op ? '#ef4444' : c < op ? '#22c55e' : '#9aa7b4';
+    k += `<line x1="${xx}" x2="${xx}" y1="${Y(h)}" y2="${Y(l)}" stroke="${cc}"/><rect x="${xx - bw / 2}" y="${Y(Math.max(op, c))}" width="${bw}" height="${Math.max(1.2, Math.abs(Y(op) - Y(c)))}" fill="${cc}"/>`; }
+  const pl = n => show.map(r => ma(n, r.i)).map((v, j) => v ? `${X(impM(show[j].b[0])).toFixed(1)},${Y(v).toFixed(1)}` : '').filter(Boolean).join(' ');
+  k += `<polyline points="${pl(10)}" fill="none" stroke="#e879f9" stroke-width="1.5"/><polyline points="${pl(28)}" fill="none" stroke="#38bdf8" stroke-width="1.5"/>`;
+  const sr = show.find(r => r.b[0] === o.sig), er = show.find(r => r.b[0] === o.t);
+  if (sr) k += `<circle cx="${X(impM(sr.b[0]))}" cy="${Y(+sr.b[4])}" r="5" fill="#0e141b" stroke="#3ddc84" stroke-width="2"/>`;
+  if (er){ const ex = X(impM(er.b[0])), ey = o.dir > 0 ? Y(+er.b[3]) + 4 : Y(+er.b[2]) - 4; k += o.dir > 0 ? `<path d="M${ex - 7} ${ey + 11} L${ex + 7} ${ey + 11} L${ex} ${ey} Z" fill="${col}"/>` : `<path d="M${ex - 7} ${ey - 11} L${ex + 7} ${ey - 11} L${ex} ${ey} Z" fill="${col}"/>`; }
+  k += `<text x="4" y="14" font-size="10" fill="#9aa7b4">${vals.length ? hi.toFixed(2) : ''}</text><text x="4" y="${H - 18}" font-size="10" fill="#9aa7b4">${vals.length ? lo.toFixed(2) : ''}</text>`;
+  if (!show.length) k += `<text x="${W / 2}" y="${H / 2}" font-size="12" fill="#8C96AB" text-anchor="middle">${impEsc(IMP.err || 'K 線載入中…')}</text>`;
+  // 買賣盤
+  const bk = d.book || {bids: [], asks: []}, bq = [...(bk.bids || []), ...(bk.asks || [])].map(v => +v[1] || 0), bmx = Math.max(1, ...bq), fq = q => q == null ? '—' : Number(q).toLocaleString('en-US');
+  const rowsB = [0, 1, 2, 3, 4].map(i => { const v = (bk.bids || [])[i]; return v ? `<div class="impbr"><i style="right:0;width:${v[1] ? Math.round(v[1] / bmx * 100) : 0}%;background:rgba(239,68,68,.18)"></i><span>${fq(v[1])}</span><span style="color:#ff6b6b">${(+v[0]).toFixed(2)}</span></div>` : '<div class="impbr"></div>'; }).join('');
+  const rowsA = [0, 1, 2, 3, 4].map(i => { const v = (bk.asks || [])[i]; return v ? `<div class="impbr"><i style="left:0;width:${v[1] ? Math.round(v[1] / bmx * 100) : 0}%;background:rgba(34,197,94,.18)"></i><span style="color:#3ddc84">${(+v[0]).toFixed(2)}</span><span>${fq(v[1])}</span></div>` : '<div class="impbr"></div>'; }).join('');
+  const f5 = d.flow5 || {out: 0, in: 0}, ft = (+f5.out || 0) + (+f5.in || 0), po = ft ? Math.round(f5.out / ft * 100) : 50, lotK = v => Math.round(+v || 0);   /* 元大個股逐筆的量 = 張 */
+  const tks = (d.ticks || []).map(t => `<div class="imptk"><span style="color:#9aa7b4">${impEsc(t[0])}</span><span>${(+t[1]).toFixed(2)}</span><span>${lotK(t[2]) || '<1'} 張</span><span style="color:${t[3] === '外' ? '#ff6b6b' : t[3] === '內' ? '#3ddc84' : '#9aa7b4'}">${impEsc(t[3] || '')}</span></div>`).join('');
+  const nq = IMP.q.length, srcT = d.src === 'five' ? '五檔' : d.src === 'best1' ? '最佳一檔(五檔還沒收到)' : '';
+  const hint = IMP.sent ? `已送出 ${side} ${lots} 張` : lots ? `拖到底 → ${side} ${lots} 張` : '超額或額度不足,不能下單';
+  w.innerHTML = `<style>#impWin .impbr{position:relative;display:flex;justify-content:space-between;font-size:12px;line-height:18px;padding:0 4px;height:18px}#impWin .impbr i{position:absolute;top:1px;bottom:1px}#impWin .impbr span{position:relative}#impWin .imptk{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));font-size:11px;line-height:17px;padding:0 4px}</style>
+    <div style="display:flex;align-items:center;gap:8px;flex-shrink:0"><span style="background:${o.dir > 0 ? '#a32626' : '#1f7a4d'};color:#fff;font-size:12px;font-weight:700;padding:3px 8px;border-radius:6px;white-space:nowrap">改進版 · ${side}</span>
+      <div style="display:flex;flex-direction:column;flex:1;min-width:0"><div style="font-size:16px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${impEsc(o.name)} <span style="font-size:12px;color:#e8d48b">${o.code}</span> <span style="color:${pct != null && pct < 0 ? '#3ddc84' : '#ff6b6b'}">${z.toFixed(2)}</span> <span style="font-size:12px;color:${pct != null && pct < 0 ? '#3ddc84' : '#ff6b6b'}">${pct == null ? '' : (pct > 0 ? '+' : '') + pct.toFixed(1) + '%'}</span></div>
+      <div style="font-size:11px;color:#9aa7b4;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">進場 ${impEsc(o.t)}${o.sig ? ' · 訊號 ' + impEsc(o.sig) : ''}${o.rk ? ' · 量第 ' + impEsc(o.rk) : ''}</div></div>
+      <button id="impX" aria-label="關閉視窗" style="width:44px;height:44px;flex-shrink:0;border:0;background:transparent;color:#9aa7b4;font-size:22px">✕</button></div>
+    <svg width="${W}" height="${H}" style="flex-shrink:0;background:#0e141b;border-radius:6px">${k}</svg>
+    <div style="display:flex;align-items:center;gap:6px;flex-shrink:0"><span style="font-size:13px;font-weight:700">買賣盤</span><span style="font-size:11px;color:#9aa7b4">最近 5 分鐘 ${srcT ? '· ' + srcT : ''}</span>${nq ? `<span style="margin-left:auto;background:#3a2a0a;border:1px solid #f5a524;color:#ffc861;font-size:12px;font-weight:700;padding:2px 8px;border-radius:12px;white-space:nowrap">還有 ${nq} 則</span>` : ''}</div>
+    <div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;flex-shrink:0"><div>${rowsB}</div><div>${rowsA}</div></div>
+    <div style="flex-shrink:0"><div style="display:flex;justify-content:space-between;font-size:11px"><span style="color:#ff6b6b">外盤 ${lotK(f5.out).toLocaleString('en-US')} 張 ${po}%</span><span style="color:#3ddc84">內盤 ${lotK(f5.in).toLocaleString('en-US')} 張 ${100 - po}%</span></div>
+      <div style="display:flex;height:6px;border-radius:3px;overflow:hidden;margin-top:3px"><div style="width:${po}%;background:#ef4444"></div><div style="width:${100 - po}%;background:#22c55e"></div></div></div>
+    <div style="flex-shrink:0">${tks}</div>
+    <div style="margin-top:auto;display:flex;flex-direction:column;gap:8px;flex-shrink:0">
+      <div style="display:flex;align-items:center;gap:6px"><span style="font-size:13px;color:#9aa7b4">張數</span><span style="font-size:18px;font-weight:600">${lots || '—'} 張</span><span style="font-size:11px;color:#6b7785;border:1px solid #3a4655;border-radius:4px;padding:1px 6px">主導$ 統一節制</span>
+        <span style="margin-left:auto;font-size:12px;color:#9aa7b4;text-align:right">委託 <span style="color:#e6edf3">一定成交</span><br>硬停損 <span style="color:#ffb454">${hsl.toFixed(2)}</span>(2%)</span></div>
+      <div id="impEr" style="font-size:12px;color:#ff6b6b;min-height:0"></div>
+      <div id="impSl" style="position:relative;height:56px;border-radius:28px;background:${IMP.sent ? '#14301f' : '#0e141b'};border:1px solid #2f5d45;overflow:hidden;touch-action:none">
+        <div id="impFill" style="position:absolute;left:0;top:0;bottom:0;width:${IMP.sent ? '100%' : '52px'};background:rgba(34,197,94,.28)"></div>
+        <div style="position:absolute;inset:0;padding-left:40px;display:flex;align-items:center;justify-content:center;font-size:14px;font-weight:600;color:${IMP.sent ? '#3ddc84' : '#c9d4df'};pointer-events:none">${hint}</div>
+        <div id="impKn" style="position:absolute;top:3px;left:4px;width:48px;height:48px;border-radius:24px;background:${lots && !IMP.sent ? '#22c55e' : '#3a4655'};color:#06210f;display:flex;align-items:center;justify-content:center;font-size:22px;font-weight:700;${IMP.sent ? 'display:none' : ''}">→</div></div></div>`;
+  el('impX').onclick = () => impClose(false);
+  impTop(G, d, o, m0, lastM);
+  if (!IMP.sent && lots) impDrag(o, lots, z, y);
+}
+function impTop(G, d, o, m0, lastM){   // 上面大盤圖區:蓋一層台指期 1 分 K(紫框刻度)+ 大盤線,和個股圖同一段 30 分鐘、同一個 x
+  let t = el('impTop'); if (!G){ if (t) t.remove(); return; }
+  if (!t){ t = document.createElement('div'); t.id = 'impTop'; document.body.appendChild(t); }
+  const Wd = Math.round(G.x1 - G.x0), Hd = Math.max(60, Math.round(G.bot - G.top));
+  t.style.cssText = `position:fixed;left:${Math.round(G.x0)}px;top:${Math.round(G.top)}px;width:${Wd}px;height:${Hd}px;z-index:2400;background:#0b0f14;pointer-events:none`;
+  const X = m => Wd * (m - m0) / 29, tx = (d.tx || []).filter(r => impM(r[0]) >= m0 && impM(r[0]) <= lastM), ix = (d.ix || []).filter(r => impM(r[0]) >= m0 && impM(r[0]) <= lastM);
+  let s = '';
+  for (const t_ of [m0, m0 + 10, m0 + 20, lastM]) s += `<line x1="${X(t_)}" x2="${X(t_)}" y1="0" y2="${Hd}" stroke="#1f2a36"/>`;
+  if (o.sig && impM(o.sig) >= m0) s += `<line x1="${X(impM(o.sig))}" x2="${X(impM(o.sig))}" y1="0" y2="${Hd}" stroke="#3ddc84" stroke-dasharray="3 3"/>`;
+  if (tx.length){ const hi = Math.max(...tx.map(r => +r[2])), lo = Math.min(...tx.map(r => +r[3])), sp = Math.max(1, hi - lo), Y = v => 8 + (Hd - 16) * (hi - v) / sp, bw = Math.max(2, Math.min(9, Wd / 30 * 0.6));
+    for (const [hm, op, h, l, c] of tx){ const xx = X(impM(hm)), cc = c > op ? '#ef4444' : c < op ? '#22c55e' : '#9aa7b4'; s += `<line x1="${xx}" x2="${xx}" y1="${Y(h)}" y2="${Y(l)}" stroke="${cc}"/><rect x="${xx - bw / 2}" y="${Y(Math.max(op, c))}" width="${bw}" height="${Math.max(1.2, Math.abs(Y(op) - Y(c)))}" fill="${cc}"/>`; }
+    s += `<text x="2" y="12" font-size="10" fill="#C77DFF">${hi.toFixed(0)}</text><text x="2" y="${Hd - 2}" font-size="10" fill="#C77DFF">${lo.toFixed(0)}</text>`; }
+  if (ix.length > 1){ const hi = Math.max(...ix.map(r => +r[1])), lo = Math.min(...ix.map(r => +r[1])), sp = Math.max(1, hi - lo), Y = v => 8 + (Hd - 16) * (hi - v) / sp;
+    s += `<polyline points="${ix.map(r => X(impM(r[0])).toFixed(1) + ',' + Y(+r[1]).toFixed(1)).join(' ')}" fill="none" stroke="#FFD54F" stroke-width="1.8"/>`; }
+  if (!tx.length && !ix.length) s += `<text x="${Wd / 2}" y="${Hd / 2}" font-size="12" fill="#8C96AB" text-anchor="middle">台指期 / 大盤載入中…</text>`;
+  t.innerHTML = `<svg width="${Wd}" height="${Hd}">${s}</svg>`;
+}
+function impDrag(o, lots, z, y){
+  const sl = el('impSl'), kn = el('impKn'), fill = el('impFill'), er = el('impEr'); if (!sl || !kn) return;
+  const MAX = () => sl.clientWidth - 56; let st = null;
+  kn.onpointerdown = ev => { if (IMP.sending) return; st = {x0: ev.clientX}; try{ kn.setPointerCapture(ev.pointerId); }catch(e){} clearInterval(IMP.tm); };   // 拖曳中不重畫(停 3 秒更新)
+  kn.onpointermove = ev => { if (!st) return; const dx = Math.max(0, Math.min(MAX(), ev.clientX - st.x0)); st.dx = dx; kn.style.left = (4 + dx) + 'px'; fill.style.width = (52 + dx) + 'px'; };
+  const end = async () => { if (!st) return; const done = (st.dx || 0) >= MAX() - 6; st = null;
+    if (!done){ kn.style.left = '4px'; fill.style.width = '52px'; IMP.tm = setInterval(impLoad, 3000); return; }
+    const cmd = {act: 'enter', code: o.code, dir: o.dir, lots, mode: 'imp', id: o.code + '-imp-' + Date.now(), name: o.name || ''}; if (y > 0) cmd.ref = y;
+    const pin = fmPin.get(); if (pin) cmd.pin = pin;
+    IMP.sending = true; er.textContent = '送出中…';
+    let r = null; try{ const q = await fetch(fmApi() + 'cmd', {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify(cmd), signal: AbortSignal.timeout(12000)}); r = await q.json(); }
+    catch(e){ r = {ok: false, msg: fmCmdErr(e)}; }
+    IMP.sending = false;
+    if (!r || !r.ok){ er.textContent = (r && r.badPin) ? '電腦要交易密碼:請先長按股票用強制進場輸入一次(之後這裡就會自動帶)' : ((r && r.msg) || '沒有送出'); kn.style.left = '4px'; fill.style.width = '52px'; IMP.tm = setInterval(impLoad, 3000); return; }
+    IMP.sent = true; fmToast((o.name || o.code) + ' ' + (r.msg || '已送出'), 3500); setTimeout(() => impClose(false), 1500); impPaint(); };
+  kn.onpointerup = end; kn.onpointercancel = () => { st = null; kn.style.left = '4px'; fill.style.width = '52px'; IMP.tm = setInterval(impLoad, 3000); };
+}
 /* 2026-12-04 不同步:手機從鎖屏 / 背景回到畫面 → 馬上讀一次通知(WebSocket 可能還在重連,不等 15 秒保險輪詢) */
 document.addEventListener('visibilitychange', () => { try{ if (document.visibilityState === 'visible' && !(window.Android && Android.isService && Android.isService())) cloudNotifyNew(true); }catch(e){} });
 window.fastNotify = function(){ try{ if (!inSession() || !(window.appKey && appKey.get())) return 'off'; if (vwOnly() || (window.engineOn && engineOn())) { cloudNotifyNew(); return 'ok'; } }catch(e){} return 'skip'; };   /* 2026-11-11 23:21 使用者「幫忙 加速 程式 程式通知」:App 背景服務在每分鐘前 25 秒每 2 秒叫一次(只讀通知,不重算) */
