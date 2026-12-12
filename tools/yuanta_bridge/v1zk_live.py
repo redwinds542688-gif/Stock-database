@@ -226,34 +226,46 @@ def zk_day(day, cfg, upto="13:31", codes=None, sigs_out=None):
 
 
 def imp_sigs(pb, tb):
-    """2026-12-12 12:33 使用者「這個 我想要它有通知 一樣監控交易前15檔」「我只要看到訊號 做不做我決定」:改進版訊號(只通知、不下單、不算進出場)
-    做空(新寫法):Ka 往下、收 < Ka、OBV < OBV10、實心黑 K(收 < 開)—— 不看 Kb
-    做多(原本寫法):Ka、Kb 都往上、收 > Ka、OBV > OBV10、實心紅 K(收 > 開)
-    條件剛成立那根才算(連續成立只算第一根);09:05 起;開盤跳空 ≥1% 要等補位(Ka、Kb 都回到當天高低範圍內)。回傳 [(sd, t, 收)]"""
+    """2026-12-12 12:53 使用者「一樣前15名 一檔只最多通知二次 改以進場為通知」:改進版進場點(只通知、不下單、不算出場)
+    做空(新寫法):訊號 = Ka 往下、收 < Ka、OBV < OBV10、實心黑 K(不看 Kb);進場 = 訊號之後,上面那組再加 Kb 往下剛成立那根(不能同一根);
+                 當天第一個空訊號(±7% 內)的收盤當基準,進場價高於基準不算
+    做多(原本寫法):訊號 = Ka、Kb 都往上、收 > Ka、OBV > OBV10、實心紅 K;進場 = 訊號之後第一根實心紅 K 碰 Ka(Ka 四捨五入到檔位)又收回
+                 或收在 Ka、Kb 之間,Ka、Kb 都比訊號時高
+    訊號 09:05 起、跳空 ≥1% 要等補位、新訊號取代舊訊號;進場 09:05~13:00、對昨收 ±7%;進場後要等下一個訊號才會再有進場。回傳 [(sd, t, 收)]"""
     R = pb + tb
     if len(R) < 40 or not tb or not pb: return []
     o_ = [r[1] for r in R]; h_ = [r[2] for r in R]; l_ = [r[3] for r in R]; c = [r[4] for r in R]; v = [r[5] for r in R]
     ka, kb = _ma(c, 10), _ma(c, 28)
     O = [0.0]
     for i in range(1, len(c)): O.append(O[-1] + (v[i] if c[i] > c[i - 1] else -v[i] if c[i] < c[i - 1] else 0))
-    O10 = _ma(O, 10); d0 = len(pb); gap = abs(o_[d0] / c[d0 - 1] - 1) * 100; out = []
+    O10 = _ma(O, 10); d0 = len(pb); y = c[d0 - 1]; gap = abs(o_[d0] / y - 1) * 100; out = []
     for sd in (-1, 1):
-        x = lambda a, b: sd * (a - b); prev = False; okd = False
+        x = lambda a, b: sd * (a - b); prev = fprev = False; okd = False; sig = None; first = None
         for i in range(d0, len(R)):
-            if None in (ka[i], kb[i], ka[i - 1], kb[i - 1], O10[i]): prev = False; continue
-            t = tb[i - d0][0]
-            cond = x(ka[i], ka[i - 1]) > 0 and x(c[i], ka[i]) > 0 and x(O[i], O10[i]) > 0 and x(c[i], o_[i]) > 0
-            if sd > 0: cond = cond and kb[i] > kb[i - 1]
+            if None in (ka[i], kb[i], ka[i - 1], kb[i - 1], O10[i]): prev = fprev = False; continue
+            t = tb[i - d0][0]; solid = x(c[i], o_[i]) > 0
+            base = x(ka[i], ka[i - 1]) > 0 and x(c[i], ka[i]) > 0 and x(O[i], O10[i]) > 0 and solid
+            cond = base and (sd < 0 or kb[i] > kb[i - 1])
             new = cond and not prev; prev = cond
             if gap >= 1 and not okd:
                 hi = max(h_[d0:i + 1]); lo = min(l_[d0:i + 1])
                 if lo <= kb[i] <= hi and lo <= ka[i] <= hi: okd = True
-            if new and t >= "09:05" and (gap < 1 or okd): out.append((sd, t, c[i]))
+            p = (c[i] / y - 1) * 100; hit = False; inwin = "09:05" <= t <= "13:00" and -7 <= p <= 7
+            if sd < 0:
+                full = base and kb[i] < kb[i - 1]; fnew = full and not fprev; fprev = full
+                if sig and fnew and sig[0] < i and inwin and not (first is not None and c[i] > first): hit = True
+            elif sig:
+                tk_ = tick(ka[i]); kr = round(round(ka[i] / tk_) * tk_, 2)
+                if (l_[i] <= kr < c[i] or min(ka[i], kb[i]) < c[i] < max(ka[i], kb[i])) and solid and ka[i] > sig[1] and kb[i] > sig[2] and inwin: hit = True
+            if hit: out.append((sd, t, c[i])); sig = None; continue
+            ok = t >= "09:05" and (gap < 1 or okd)
+            if sd < 0 and new and first is None and (gap < 1 or okd) and -7 <= p <= 7: first = c[i]
+            if new and ok: sig = (i, ka[i], kb[i])
     return out
 
 
 def imp_day(day, cfg, upto="13:31", codes=None):
-    """改進版訊號(全監控區,只用 < upto 的 K):[{code, sd, t, e}]"""
+    """改進版進場點(全監控區,只用 < upto 的 K):[{code, sd, t, e}]"""
     pday = prev_day(day, cfg)
     if not pday: return []
     tb_all = read_bars(day, cfg, upto)
@@ -453,13 +465,15 @@ class ZKLive:
                 if self._send(it):
                     self.st["out"][k] = {"x": r["x"], "xt": r["xt"], "net": net}; self._save(); self.log(f"[{label}] 出場 {nm} {r['code']} {r['xt']} {r['x']} {why} {net:+,}")
 
-    def notify_sigs(self, day, now_hm, sigs, label, rank_fn):
+    def notify_sigs(self, day, now_hm, sigs, label, rank_fn, word="訊號", cap=0):
         """2026-12-11 00:57 使用者「v1跟扎空 訊號一出 就通知 掙扎跟進場不用」「監控區裡 當下交易量最高的前15檔股票有訊號再通知」「其他不用」:
         訊號那根收完就推;只推那時當日累計成交量前 TOPN 檔(監控區 = codes_<日>.json)。kind = sig(App 不當成部位卡、看盤版 / 夥伴版不推)"""
         names = getattr(self.eng, "names", {}) or {}; S = self.st.setdefault("sig", {})
         for r in sorted(sigs, key=lambda r: r["t"]):
             k = f"{label}|{r['code']}|{r['t']}"
             if k in S: continue
+            if cap and sum(1 for kk, vv in S.items() if kk.startswith(f"{label}|{r['code']}|") and "rk" in vv and vv.get("sd") == r["sd"]) >= cap:   # 2026-12-12 12:56 使用者「一檔最多二次」「同方向只一通」:同一檔同方向只推 cap 次(預設 1 → 一檔最多一多一空)
+                S[k] = {"cap": 1}; continue
             if not (IRON_FROM <= r["t"] <= IRON_TO): S[k] = {"iron3": 1}; continue   # 2026-12-11 11:37 使用者「套」:鐵律 ③ 進場時間 09:30~12:30,範圍外的訊號不推
             if mn(now_hm) - mn(r["t"]) > 3: S[k] = {"late": 1}; continue
             rk = rank_fn(r["code"], r["t"])
@@ -477,15 +491,16 @@ class ZKLive:
             except Exception as e: ok8 = False; self.log(f"[{label}] {r['code']} {r['t']} ⑧ 檢查出錯", repr(e))
             if not ok8: S[k] = {"iron8": 1}; self.log(f"[{label}] {r['code']} {r['t']} 鐵律 ⑧ 沒過,不推"); continue
             sd = r["sd"]; nm = names.get(r["code"], r["code"]); side = "做多" if sd > 0 else "做空"
-            it = {"d": day, "t": now_hm, "title": f"{nm} {r['code']} {label}訊號 {side} {r['e']:.2f}", "kind": "sig", "key": k + "|訊號",
-                  "body": f"{r['t']} {'多' if sd > 0 else '空'}訊號 · 成交量第 {rk} · {label}訊號"}
-            if self._send(it): S[k] = {"rk": rk, "e": r["e"]}; self.log(f"[{label}] 訊號 {nm} {r['code']} {side} {r['t']} {r['e']} 量第{rk}")
+            it = {"d": day, "t": now_hm, "title": f"{nm} {r['code']} {label}{word} {side} {r['e']:.2f}", "kind": "sig", "key": k + "|" + word,
+                  "body": f"{r['t']} {'多' if sd > 0 else '空'}{word} · 成交量第 {rk} · {label}{word}"}
+            if self._send(it): S[k] = {"rk": rk, "e": r["e"], "sd": r["sd"]}; self.log(f"[{label}] {word} {nm} {r['code']} {side} {r['t']} {r['e']} 量第{rk}")
         self._save()
 
     def round(self, day, now_hm):
         """now_hm = 現在這分鐘(還在形成;只用 < now_hm 的 K)"""
         if day != self.day: self.day = day; self._load()
         topn = int(self.cfg.get("ENGINE_SIG_TOPN", 15) or 15); trade = str(self.cfg.get("ENGINE_ZK_TRADE_NOTIFY", "0")) == "1"
+        cap = int(self.cfg.get("ENGINE_SIG_CAP", 1) or 0)   # 2026-12-12 12:56 使用者「V1跟扎空 也是一樣 一檔最多二次」「同方向只一通」:扎空 / v1 / 改進版各自,同一檔同方向一天只推 1 次(一檔最多一多一空 = 2 次);0 = 不限
         try:
             try: codes = set(json.load(open(HERE / "engine_data" / f"codes_{day}.json", encoding="utf-8"))["codes"])
             except Exception: codes = None
@@ -509,23 +524,23 @@ class ZKLive:
         zk_done = set()   # 2026-12-11 14:04 使用者「改」:一檔一天最多一多一空 —— 扎空做過空的股票,v1 不再做空
         if str(self.cfg.get("ENGINE_ZK", "1")) == "1":
             try:
-                sg = []; T = zk_day(day, self.cfg, upto=now_hm, sigs_out=sg); self.notify_sigs(day, now_hm, sg, LABEL, rank_fn)
+                sg = []; T = zk_day(day, self.cfg, upto=now_hm, sigs_out=sg); self.notify_sigs(day, now_hm, sg, LABEL, rank_fn, cap=cap)
                 zk_done = {(r["code"], -1) for r in T}
                 if trade: self.notify(day, now_hm, [dict(r, sd=-1) for r in T], LABEL)
             except Exception as e: self.log("[扎空] 這輪出錯", repr(e))
         if str(self.cfg.get("ENGINE_V1", "1")) == "1":
             try:
-                sg = []; T = v1_day(day, self.cfg, upto=now_hm, OF=self.ofr.update(day), sigs_out=sg, done=zk_done); self.notify_sigs(day, now_hm, sg, "v1", rank_fn)
+                sg = []; T = v1_day(day, self.cfg, upto=now_hm, OF=self.ofr.update(day), sigs_out=sg, done=zk_done); self.notify_sigs(day, now_hm, sg, "v1", rank_fn, cap=cap)
                 if trade: self.notify(day, now_hm, T, "v1")
             except Exception as e: self.log("[v1] 這輪出錯", repr(e))
-        if str(self.cfg.get("ENGINE_IMP", "0")) == "1":   # 2026-12-12 12:33 使用者:改進版訊號也要通知(同一套前 15 檔 + 鐵律 ①③⑧ + 晚 3 分不推);數量還沒定案,預設關(ENGINE_IMP=0)
-            try: self.notify_sigs(day, now_hm, imp_day(day, self.cfg, upto=now_hm, codes=sorted(codes) if codes else None), "改進版", rank_fn)
+        if str(self.cfg.get("ENGINE_IMP", "1")) == "1":   # 2026-12-12 12:53 使用者「一樣前15名 一檔只最多通知二次 改以進場為通知」:改進版進場點通知(前 TOPN 檔 + 鐵律 ①③⑧ + 晚 3 分不推,一檔一天最多推 2 次)
+            try: self.notify_sigs(day, now_hm, imp_day(day, self.cfg, upto=now_hm, codes=sorted(codes) if codes else None), "改進版", rank_fn, word="進場", cap=cap)
             except Exception as e: self.log("[改進版] 這輪出錯", repr(e))
 
 
 def run(eng, cfg, log, now_fn=None):
     """引擎背景執行緒:09:01~13:31 每分鐘第 8 秒算一次(等中繼寫好上一分鐘的 K / 加權 / 台指期)"""
-    if all(str(cfg.get(k, "1")) != "1" for k in ("ENGINE_ZK", "ENGINE_V1")): log("[扎空/v1/改進版] 全部關掉,不跑"); return
+    if all(str(cfg.get(k, "1")) != "1" for k in ("ENGINE_ZK", "ENGINE_V1", "ENGINE_IMP")): log("[扎空/v1/改進版] 全部關掉,不跑"); return
     z = ZKLive(eng, cfg, log); now_fn = now_fn or datetime.datetime.now; done = ""
     log("[扎空/v1] 盤中通知開始(只通知、不下單)")
     while True:
@@ -543,10 +558,10 @@ def run(eng, cfg, log, now_fn=None):
 if __name__ == "__main__":   # 回放:python v1zk_live.py 2026-12-10 [到幾點] [zk|v1|imp]
     import sys
     d = sys.argv[1]; up = sys.argv[2] if len(sys.argv) > 2 else "13:31"; mode = sys.argv[3] if len(sys.argv) > 3 else "zk"
-    if mode == "imp":   # 改進版訊號(還沒套前 15 檔 / 鐵律)
+    if mode == "imp":   # 改進版進場點(還沒套前 15 檔 / 鐵律 / 一檔 2 次)
         S = imp_day(d, {}, upto=up)
         for r in sorted(S, key=lambda r: r["t"]): print(r["t"], r["code"], "多" if r["sd"] > 0 else "空", r["e"])
-        print(d, "改進版訊號", len(S), "個")
+        print(d, "改進版進場點", len(S), "個")
     elif mode == "v1":
         T = v1_day(d, {}, upto=up, OF=OFReader().update(d))
         for r in T: print(r["t"], r["code"], "多" if r["sd"] > 0 else "空", r["e"], "→", r["xt"], r["x"], r["lots"], "張", "超額" if r["ov"] else "", r["why"], f"{vnet(r['sd'], r['e'], r['x'], r['lots']) if r['x'] else 0:+,}")
