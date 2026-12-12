@@ -257,7 +257,7 @@ def imp_sigs(pb, tb):
             elif sig:
                 tk_ = tick(ka[i]); kr = round(round(ka[i] / tk_) * tk_, 2)
                 if (l_[i] <= kr < c[i] or min(ka[i], kb[i]) < c[i] < max(ka[i], kb[i])) and solid and ka[i] > sig[1] and kb[i] > sig[2] and inwin: hit = True
-            if hit: out.append((sd, t, c[i])); sig = None; continue
+            if hit: out.append((sd, t, c[i], tb[sig[0] - d0][0] if sig[0] >= d0 else "")); sig = None; continue
             ok = t >= "09:05" and (gap < 1 or okd)
             if sd < 0 and new and first is None and (gap < 1 or okd) and -7 <= p <= 7: first = c[i]
             if new and ok: sig = (i, ka[i], kb[i])
@@ -275,7 +275,7 @@ def imp_day(day, cfg, upto="13:31", codes=None):
     pb_all = prev_bars(pday, codes); S = []
     for code in codes:
         tb = tb_all.get(code) or []; pb = pb_all.get(code) or []
-        for sd, t, e in imp_sigs(pb, tb): S.append(dict(code=code, sd=sd, t=t, e=e))
+        for sd, t, e, st in imp_sigs(pb, tb): S.append(dict(code=code, sd=sd, t=t, e=e, sig=st))
     return S
 
 
@@ -492,7 +492,7 @@ class ZKLive:
             if not ok8: S[k] = {"iron8": 1}; self.log(f"[{label}] {r['code']} {r['t']} 鐵律 ⑧ 沒過,不推"); continue
             sd = r["sd"]; nm = names.get(r["code"], r["code"]); side = "做多" if sd > 0 else "做空"
             it = {"d": day, "t": now_hm, "title": f"{nm} {r['code']} {label}{word} {side} {r['e']:.2f}", "kind": "sig", "key": k + "|" + word,
-                  "body": f"{r['t']} {'多' if sd > 0 else '空'}{word} · 成交量第 {rk} · {label}{word}"}
+                  "body": f"{r['t']} {'多' if sd > 0 else '空'}{word} · " + (f"訊號 {r['sig']} · " if r.get("sig") else "") + f"成交量第 {rk} · {label}{word}"}   # 2026-12-12 改進版帶訊號時間(手機彈出視窗畫訊號虛線)
             if self._send(it): S[k] = {"rk": rk, "e": r["e"], "sd": r["sd"]}; self.log(f"[{label}] {word} {nm} {r['code']} {side} {r['t']} {r['e']} 量第{rk}")
         self._save()
 

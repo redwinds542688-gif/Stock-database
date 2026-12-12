@@ -13,7 +13,7 @@
 2026-10-28 手機強制進場 / 強制平倉:手機 → Worker(?trade=cmd / ?trade=pos)→ Cloudflare 通道 → 這支程式的 /trade/cmd、/trade/pos;
   要 QUOTE_ENABLE=1(通道);TRADE_CMD_PIN 可不設(2026-10-29 使用者決定不用密碼),有設手機就要帶同一組。
 """
-import contextlib, math
+import contextlib, math, collections
 import hmac, json, os, re, sys, time, threading, urllib.request, urllib.error, datetime as dt
 from pathlib import Path
 from bars import BarBook, hm_of
@@ -412,6 +412,7 @@ class Bridge:
         # 2026-10-30 16:50 使用者(找領先指標 →「開始收內外盤和五檔」→「要做」):每一筆逐筆成交原樣存一份(時間到毫秒、序號、價、量、內外盤旗標、當下買價 / 賣價),
         #   存在 TICK_DIR\日期.csv,之後拿來研究主動買賣力道是不是領先。TICK_LOG=0 關掉
         self.tick_buf = []; self.tick_lock = threading.Lock()
+        self.rt_ticks = {}; self.five = {}; self.five_subd = set(); self._five_at = 0   # 2026-12-12 改進版彈出視窗:最近逐筆、五檔(監控區成交量前 15 名)
         self.login_soft = None   # 2026-11-21 使用者「全改」(檢查 R1):暫時被拒(0016 等)的原因 → 退避後再登入
         self.feat_off = {}       # 2026-11-21(檢查 R1):查詢權限不足等 → 只停這個功能(功能名 → 原因),不停交易
 
@@ -572,6 +573,12 @@ class Bridge:
                         try:
                             with self.tick_lock: self.tick_buf.append(f"{code},{t.bytHour:02d}:{t.bytMin:02d}:{t.bytSec:02d}.{t.ushtMSec:03d},{sn},{px},{int(r.DealVol)},{flag},{float(r.BuyPrice)},{float(r.SellPrice)}\n")
                         except Exception: pass
+                    try:   # 2026-12-12 改進版彈出視窗:每檔最近的逐筆留在記憶體(時間、價、量、買價、賣價)→ /trade/book 算 5 分鐘內外盤 / 最新成交 / 最佳一檔
+                        if sn > 0:
+                            _dq = self.rt_ticks.get(code)
+                            if _dq is None: _dq = self.rt_ticks[code] = collections.deque(maxlen=3000)
+                            _dq.append((f"{t.bytHour:02d}:{t.bytMin:02d}:{t.bytSec:02d}", px, int(r.DealVol), float(r.BuyPrice), float(r.SellPrice)))
+                    except Exception: pass
                     ok = self.book.add_tick(code, t.bytHour, t.bytMin, sn, px, int(r.DealVol), self.sent)
                     if ok:
                         self.n_ticks += 1; self.last_tick = time.time()
@@ -628,6 +635,14 @@ class Bridge:
                     return
                 if not strIndex or int(dwIndex) == 1:
                     log(f"!! 訂閱 / 取消訂閱失敗 [{dwIndex}] {strIndex or ''} {objValue}")
+                elif "Five" in str(strIndex):   # 2026-12-12 五檔回呼:整筆欄位存起來(/trade/book 解析);前 5 筆記 log(週一確認欄位名)
+                    try:
+                        _at = {a: getattr(objValue, a, None) for a in dir(objValue) if not a.startswith("_") and not callable(getattr(objValue, a, None))}
+                        _c = str(_at.get("StkCode") or _at.get("StockCode") or _at.get("CompanyNo") or "").strip()
+                        if _c: self.five[_c] = {"at": time.time(), "raw": _at}
+                        _k = self.__dict__.setdefault("_five_n", [0]); _k[0] += 1
+                        if _k[0] <= 5: log(f"[五檔] 回呼 {strIndex} [{dwIndex}] {_c}:" + ", ".join(f"{a}={v}" for a, v in _at.items())[:1500])
+                    except Exception as e_: log("[五檔] 回呼解析失敗", repr(e_)[:120])
                 elif strIndex not in ("SubscribeStockTick", "RR_RealReport"):   # 2026-12-08 買賣盤(五檔)探路:沒處理過的訂閱回呼,每種記前 3 筆欄位
                     k = self.__dict__.setdefault("_unk_sub", {}); k[strIndex] = k.get(strIndex, 0) + 1
                     if k[strIndex] <= 3:
@@ -903,6 +918,122 @@ class Bridge:
                 self._tf_err = getattr(self, "_tf_err", 0) + 1
                 if self._tf_err in (1, 30) or self._tf_err % 300 == 0: log(f"[台指期·期交所] 抓不到(第 {self._tf_err} 次)", repr(e)[:160])
         threading.Thread(target=run, daemon=True).start()
+
+    def five_list(self, codes):
+        """SubscribeFiveTickA 要的清單(元件裡的型別名稱用反射拿,欄位照名字填:市場別 / 股票代號)"""
+        S = self.System; ms = [m for m in self.api.GetType().GetMethods() if m.Name == "SubscribeFiveTickA"]
+        if not ms: raise RuntimeError("元件沒有 SubscribeFiveTickA")
+        T = ms[0].GetParameters()[1].ParameterType; E = T.GetGenericArguments()[0]; lst = S.Activator.CreateInstance(T)
+        props = {p.Name: p for p in E.GetProperties()}
+        if not getattr(self, "_five_props_noted", False):
+            self._five_props_noted = True; log(f"[五檔] 訂閱清單型別 {E.FullName} 欄位:" + ", ".join(f"{n}:{p.PropertyType.Name}" for n, p in props.items()))
+        mk = dict(self.codes)
+        for c in codes:
+            x = S.Activator.CreateInstance(E)
+            for n in ("MarketType", "MarketNo", "Market"):
+                if n in props:
+                    try: props[n].SetValue(x, mk.get(c) if mk.get(c) is not None else self.Y.enumMarketType.TWSE)
+                    except Exception:
+                        try: props[n].SetValue(x, S.Enum.Parse(props[n].PropertyType, str(mk.get(c) or "TWSE")))
+                        except Exception: pass
+            for n in ("StockCode", "StkCode", "CompanyNo", "Code"):
+                if n in props:
+                    try: props[n].SetValue(x, c)
+                    except Exception: pass
+            lst.Add(x)
+        return lst
+
+    def five_sync(self, day):
+        """監控區(codes_<日>.json)當下累計成交量前 FIVE_TOP(預設 15)名訂五檔;掉出去的退訂。09:00~13:30、每 30 秒;FIVE_SUB=0 關"""
+        if FAMILY or CFG.get("FIVE_SUB", "1") != "1" or not self.api: return
+        hm = now_tw().strftime("%H:%M")
+        if not ("09:00" <= hm <= "13:30") or time.time() - self._five_at < 30: return
+        self._five_at = time.time()
+        try: mon = json.load(open(HERE / "engine_data" / f"codes_{day}.json", encoding="utf-8"))["codes"]
+        except Exception: mon = [c for c, _ in self.codes]
+        with self.quotes.lock: vol = {c: float((self.quotes.q.get(c) or {}).get("v") or 0) for c in mon}
+        top = set(c for c, v in sorted(vol.items(), key=lambda kv: -kv[1])[:int(CFG.get("FIVE_TOP", "15") or 15)] if v > 0)
+        add, rm = sorted(top - self.five_subd), sorted(self.five_subd - top)
+        if rm:
+            try: self.api.UnSubscribeFiveTickA(CFG["YT_ACCOUNT"], self.five_list(rm), self.Y.enumLangType(0))
+            except Exception as e: log("[五檔] 退訂失敗", repr(e)[:150])
+            self.five_subd -= set(rm)
+            for c in rm: self.five.pop(c, None)
+        if add:
+            try:
+                self.api.SubscribeFiveTickA(CFG["YT_ACCOUNT"], self.five_list(add), self.Y.enumLangType(0))
+                self.five_subd |= set(add); log(f"[五檔] 訂閱 {len(add)} 檔(前 {len(top)} 名):{','.join(add)}" + (f";退訂 {','.join(rm)}" if rm else ""))
+            except Exception as e:
+                log("[五檔] 訂閱失敗(視窗改顯示最佳一檔)", repr(e)[:200]); self._five_at = time.time() + 600   # 失敗就 10 分鐘後再試
+
+    def five_levels(self, code):
+        """五檔回呼的欄位 → {"bids": [[價, 量]…], "asks": […]};欄位名還沒確認,照常見寫法找(BuyPrice1 / BidPrice1 / BuyPrice[0]…),找不到回 None"""
+        f = self.five.get(code)
+        if not f or time.time() - f["at"] > 120: return None
+        raw = f["raw"]; out = {"bids": [], "asks": []}
+        def num(v):
+            try: return float(str(v).strip())
+            except Exception: return None
+        for side, keys in (("bids", ("Buy", "Bid")), ("asks", ("Sell", "Ask"))):
+            for i in range(1, 6):
+                pv = qv = None
+                for k_ in keys:
+                    for pn in (f"{k_}Price{i}", f"{k_}Prc{i}", f"{k_}{i}Price"):
+                        if pn in raw: pv = num(raw[pn])
+                    for qn in (f"{k_}Qty{i}", f"{k_}Vol{i}", f"{k_}Volume{i}", f"{k_}{i}Qty"):
+                        if qn in raw: qv = num(raw[qn])
+                if pv is None:   # 陣列型:BuyPrice = [p1..p5]
+                    for k_ in keys:
+                        for pn, qn in ((f"{k_}Price", f"{k_}Qty"), (f"{k_}Price", f"{k_}Vol")):
+                            try: pv = num(list(raw[pn])[i - 1]); qv = num(list(raw[qn])[i - 1])
+                            except Exception: pass
+                            if pv is not None: break
+                        if pv is not None: break
+                if pv: out[side].append([pv, qv or 0])
+        return out if out["bids"] or out["asks"] else None
+
+    def trade_book(self, code):
+        """2026-12-12 改進版彈出視窗:個股 1 分 K(昨天尾段 + 今天,含正在形成的)、台指期 1 分 K、加權 1 分收盤、五檔(沒有就最佳一檔)、5 分鐘內外盤、最新 3 筆成交"""
+        code = re.sub(r"[^0-9A-Za-z]", "", str(code or ""))[:8]
+        if not code: return {"ok": False, "msg": "缺股票代號"}
+        day = now_tw().strftime("%Y-%m-%d"); now = now_tw().strftime("%H:%M:%S"); out = {"ok": True, "code": code, "now": now}
+        bars = []
+        try:
+            import v1zk_live as Z
+            pd_ = Z.prev_day(day, CFG)
+            if pd_: bars = [[r[0], r[1], r[2], r[3], r[4], r[5]] for r in (Z.prev_bars(pd_, [code]).get(code) or [])][-40:]
+            for b in bars: b[0] = "p" + b[0]   # 昨天的分鐘標 p(只用來算均線)
+        except Exception: pass
+        with self.book.lock:
+            for m in sorted(self.book.bars):
+                row = self.book.bars[m].get(code)
+                if row: bars.append([m, row[0], row[1], row[2], row[3], row[4]])
+        out["bars"] = bars[-100:]
+        try:
+            fc = max(self.fut_n, key=lambda c: self.fut_n[c]) if getattr(self, "fut_n", None) else None
+            fb = self.fut_bars.get(fc, {}) if fc else {}
+            out["tx"] = [[m] + list(fb[m][:4]) for m in sorted(fb) if "09:00" <= m <= "13:30"][-60:]
+        except Exception: out["tx"] = []
+        try: out["ix"] = [[m, b[3]] for m, b in sorted((getattr(self, "_yix_b", None) or {}).items())][-60:]
+        except Exception: out["ix"] = []
+        try:
+            with self.quotes.lock: m_ = self.quotes.meta.get(code, {}); out["y"] = m_.get("y"); out["n"] = m_.get("n", "")
+        except Exception: pass
+        dq = list(self.rt_ticks.get(code) or [])
+        lv = self.five_levels(code)
+        if lv: out["book"] = lv; out["src"] = "five"
+        elif dq: _t = dq[-1]; out["book"] = {"bids": [[_t[3], None]] if _t[3] > 0 else [], "asks": [[_t[4], None]] if _t[4] > 0 else []}; out["src"] = "best1"
+        else: out["book"] = {"bids": [], "asks": []}; out["src"] = "none"
+        cut = (now_tw() - dt.timedelta(minutes=5)).strftime("%H:%M:%S"); bi = so = 0
+        side = lambda x: "外" if x[4] > 0 and x[1] >= x[4] else "內" if x[3] > 0 and x[1] <= x[3] else ""
+        for x in dq:
+            if x[0] >= cut:
+                sd_ = side(x)
+                if sd_ == "外": bi += x[2]
+                elif sd_ == "內": so += x[2]
+        out["flow5"] = {"out": bi, "in": so}
+        out["ticks"] = [[x[0], x[1], x[2], side(x)] for x in dq[-3:][::-1]]
+        return out
 
     def best5_probe(self):
         """2026-12-08 使用者「先收資料」(買賣盤):元大五檔訂閱方法還不知道 → 一天一次把元件裡相關功能的參數型別記進 log,
@@ -1419,6 +1550,8 @@ class Bridge:
                     return self.reply({"error": "not found"}, 404)
                 if u.path == "/trade/pos":                               # 2026-10-28 手機長按股票:先問電腦這檔有沒有部位
                     return self.reply(bridge.trade_pos())
+                if u.path == "/trade/book":                              # 2026-12-12 改進版彈出視窗:K 線 / 台指期 / 加權 / 五檔 / 內外盤 / 最新成交
+                    return self.reply(bridge.trade_book(parse_qs(u.query).get("code", [""])[0]))
                 if u.path == "/trade/fills":                             # 2026-10-28 18:20 今天元大帳號的成交 + 每檔輸贏(含手動單)
                     d = parse_qs(u.query).get("d", [""])[0]                # 2026-10-31 ?d=YYYY-MM-DD:前幾天的(收盤前存的 fills\日期.json;使用者「先1」10/30 明細空白)
                     if re.fullmatch(r"\d{4}-\d{2}-\d{2}", d) and d != now_tw().strftime("%Y-%m-%d"):
@@ -3191,6 +3324,8 @@ class Bridge:
                 except Exception: pass
                 try: self.tf_push()   # 2026-12-03 個股看盤:每分鐘逐筆彙總推雲端
                 except Exception: pass
+                try: self.five_sync(day)   # 2026-12-12 使用者「五檔也改成15檔」:監控區成交量前 15 名訂五檔(每 30 秒對一次名單,只增減差的)
+                except Exception as e: log("[五檔] 訂閱同步失敗(不影響交易)", repr(e)[:150])
                 if self.pending_sub:                                     # 手機強制進場的股票補訂閱(在主執行緒呼叫元大元件)
                     subs, self.pending_sub = self.pending_sub, []
                     try: self.subscribe(subs)

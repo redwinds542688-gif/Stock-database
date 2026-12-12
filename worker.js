@@ -2396,7 +2396,7 @@ const HANDLER = {
     //   使用者「改」(強制模式規格定案)。不輪詢:手機長按 / 滑到底才各打一次,每次讀 1 次 KV(通道網址,邊緣快取 60 秒)。
     //   交易密碼(TRADE_CMD_PIN)由電腦端檢查,Worker 不存;通道用 YT_PUSH_KEY 當金鑰(只有 Worker 和電腦知道)
     const tq = url.searchParams.get("trade");
-    if (tq === "pos" || tq === "cmd" || tq === "fills") {   // 2026-10-29 fills:今天元大帳號的成交 + 每檔輸贏(含手動單;使用者「現在真實贏多少」)
+    if (tq === "pos" || tq === "cmd" || tq === "fills" || tq === "book") {   // 2026-12-12 book:改進版彈出視窗(個股 1 分 K / 台指期 / 加權 / 五檔 / 內外盤 / 最新成交,電腦即時算)   // 2026-10-29 fills:今天元大帳號的成交 + 每檔輸贏(含手動單;使用者「現在真實贏多少」)
       if (!env || !env.LOGS || !env.YT_PUSH_KEY) return J({ ok: false, msg: "Worker 沒有設定通道金鑰" }, 503);
       if (!(await ownerOk()) && !(pvOwner && tq !== "cmd")) return J({ ok: false, msg: "下單 / 查部位要 owner 鑰匙(設定裡輸入)", badKey: true }, 403);   // 夥伴看盤:owner 鑰匙 + pv=1 只能讀 pos / fills
       if (tq === "cmd" && !(await ownerW())) return J({ ok: false, msg: "雲端資料庫暫時故障,這把鑰匙暫時不能下單(請用主導機或投資先生)" }, 403);   // 2026-11-11 22:42 使用者「全改」   // 2026-10-29 鑰匙:看盤版不能下單
@@ -2415,7 +2415,8 @@ const HANDLER = {
         const cloudFills = async () => { try { if (!(tq === "fills" && /^\d{4}-\d{2}-\d{2}$/.test(fd) && env.HUB)) return null; const x = await hubOf(env).kvGet(`pcbk:${fd}:fills`); const v = x && x.v;
           return v && Array.isArray(v.rows) ? { ...v, ok: true, d: fd, closed: true, src: "cloud" } : null; } catch (e) { return null; } };
         let r = null, j = null;
-        try { r = await fetch(`${qu}/trade/${tq}` + (tq === "fills" && /^\d{4}-\d{2}-\d{2}$/.test(fd) ? `?d=${fd}` : ""), init); j = await r.json(); }
+        const bc = String(url.searchParams.get("code") || "").replace(/[^0-9A-Za-z]/g, "").slice(0, 8);
+        try { r = await fetch(`${qu}/trade/${tq}` + (tq === "fills" && /^\d{4}-\d{2}-\d{2}$/.test(fd) ? `?d=${fd}` : tq === "book" ? `?code=${bc}` : ""), init); j = await r.json(); }
         catch (e) { const cf = await cloudFills(); if (cf) return J(cf); throw e; }
         if (!(j && j.ok)) { const cf = await cloudFills(); if (cf) return J(cf); }
         // 2026-11-07 電腦斷線警報用:手機問到元大部位 = 電腦活著;順便記最後一份持倉(每 30 秒最多寫一次)
