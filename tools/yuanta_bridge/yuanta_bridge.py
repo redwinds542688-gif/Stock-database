@@ -944,8 +944,8 @@ class Bridge:
         return lst
 
     def five_sync(self, day):
-        """監控區(codes_<日>.json)當下累計成交量前 FIVE_TOP(預設 15)名訂五檔;掉出去的退訂。09:00~13:30、每 30 秒;FIVE_SUB=0 關"""
-        if FAMILY or CFG.get("FIVE_SUB", "1") != "1" or not self.api: return
+        """監控區(codes_<日>.json)當下累計成交量前 FIVE_TOP(預設 15)名訂五檔;掉出去的退訂。09:00~13:30、每 30 秒;2026-12-12 16:54 視窗改主動買賣 → 預設關,FIVE_SUB=1 才開"""
+        if FAMILY or CFG.get("FIVE_SUB", "0") != "1" or not self.api: return
         hm = now_tw().strftime("%H:%M")
         if not ("09:00" <= hm <= "13:30") or time.time() - self._five_at < 30: return
         self._five_at = time.time()
@@ -1024,14 +1024,17 @@ class Bridge:
         if lv: out["book"] = lv; out["src"] = "five"
         elif dq: _t = dq[-1]; out["book"] = {"bids": [[_t[3], None]] if _t[3] > 0 else [], "asks": [[_t[4], None]] if _t[4] > 0 else []}; out["src"] = "best1"
         else: out["book"] = {"bids": [], "asks": []}; out["src"] = "none"
-        cut = (now_tw() - dt.timedelta(minutes=5)).strftime("%H:%M:%S"); bi = so = 0
+        cut = (now_tw() - dt.timedelta(minutes=5)).strftime("%H:%M:%S"); bi = so = 0; byp = {}
         side = lambda x: "外" if x[4] > 0 and x[1] >= x[4] else "內" if x[3] > 0 and x[1] <= x[3] else ""
         for x in dq:
             if x[0] >= cut:
-                sd_ = side(x)
-                if sd_ == "外": bi += x[2]
-                elif sd_ == "內": so += x[2]
+                sd_ = side(x); r_ = byp.setdefault(x[1], [0, 0])
+                if sd_ == "外": bi += x[2]; r_[0] += x[2]
+                elif sd_ == "內": so += x[2]; r_[1] += x[2]
         out["flow5"] = {"out": bi, "in": so}
+        # 2026-12-12 16:54 使用者「我要這樣 做主動買賣」:最近 5 分鐘逐價主動買 / 主動賣(成交量最大的 5 個價,由高到低)
+        top = sorted((p_ for p_ in byp if byp[p_][0] + byp[p_][1] > 0), key=lambda p_: -(byp[p_][0] + byp[p_][1]))[:5]
+        out["flowp"] = [[p_, byp[p_][0], byp[p_][1]] for p_ in sorted(top, reverse=True)]
         out["ticks"] = [[x[0], x[1], x[2], side(x)] for x in dq[-3:][::-1]]
         return out
 
