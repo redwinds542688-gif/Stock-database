@@ -227,7 +227,7 @@ def zk_day(day, cfg, upto="13:31", codes=None, sigs_out=None):
 
 def imp_sigs(pb, tb):
     """2026-12-12 12:53 使用者「一樣前15名 一檔只最多通知二次 改以進場為通知」:改進版進場點(只通知、不下單、不算出場)
-    做空(新寫法):訊號 = Ka 往下、收 < Ka、OBV < OBV10、實心黑 K(不看 Kb);進場 = 訊號之後,上面那組再加 Kb 往下剛成立那根(不能同一根);
+    做空(新寫法):訊號 = Ka 往下、收 < Ka、OBV < OBV10、實心黑 K、Kb 往下(12/12 23:11 加 Kb);進場 = 訊號之後,上面那組再加 Kb 往下剛成立那根(不能同一根);
                  當天第一個空訊號(±7% 內)的收盤當基準,進場價高於基準不算
     做多(原本寫法):訊號 = Ka、Kb 都往上、收 > Ka、OBV > OBV10、實心紅 K;進場 = 訊號之後第一根實心紅 K 碰 Ka(Ka 四捨五入到檔位)又收回
                  或收在 Ka、Kb 之間,Ka、Kb 都比訊號時高
@@ -245,7 +245,7 @@ def imp_sigs(pb, tb):
             if None in (ka[i], kb[i], ka[i - 1], kb[i - 1], O10[i]): prev = fprev = False; continue
             t = tb[i - d0][0]; solid = x(c[i], o_[i]) > 0
             base = x(ka[i], ka[i - 1]) > 0 and x(c[i], ka[i]) > 0 and x(O[i], O10[i]) > 0 and solid
-            cond = base and (sd < 0 or kb[i] > kb[i - 1])
+            cond = base and (kb[i] < kb[i - 1] if sd < 0 else kb[i] > kb[i - 1])   # 2026-12-12 23:11 使用者「Kb還向上」「改」:空訊號也要 Kb 往下(原本不看 Kb;台玻 12/11 11:18 Kb 還往上被當第一個空當基準、擋掉 12:41 好空點)
             new = cond and not prev; prev = cond
             if gap >= 1 and not okd:
                 hi = max(h_[d0:i + 1]); lo = min(l_[d0:i + 1])
@@ -258,7 +258,7 @@ def imp_sigs(pb, tb):
                 tk_ = tick(ka[i]); kr = round(round(ka[i] / tk_) * tk_, 2)
                 if (l_[i] <= kr < c[i] or min(ka[i], kb[i]) < c[i] < max(ka[i], kb[i])) and solid and ka[i] > sig[1] and kb[i] > sig[2] and inwin: hit = True
             if hit: out.append((sd, t, c[i], tb[sig[0] - d0][0] if sig[0] >= d0 else "")); sig = None; continue
-            ok = t >= "09:05" and (gap < 1 or okd)
+            ok = t >= "09:05" and (gap < 1 or okd) and -7 <= p <= 7   # 2026-12-12 23:11 使用者「超過+-7%的多空點都不算」:訊號也要在昨收 ±7% 內(台玻 12/11 10:08 −9% 的空訊號放到 12:07 才進場)
             if sd < 0 and new and first is None and (gap < 1 or okd) and -7 <= p <= 7: first = c[i]
             if new and ok: sig = (i, ka[i], kb[i])
     return out
