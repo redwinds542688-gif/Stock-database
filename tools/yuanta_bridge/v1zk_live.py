@@ -225,6 +225,10 @@ def zk_day(day, cfg, upto="13:31", codes=None, sigs_out=None):
     return taken
 
 
+IMP_VOLN = 5.0       # 2026-12-13 做空進場爆量倍數(前 5 根平均)
+IMP_SHORT_KB = 2.0   # 2026-12-13 空訊號收盤離 Kb 上限 %
+
+
 def imp_sigs(pb, tb):
     """2026-12-12 12:53 使用者「一樣前15名 一檔只最多通知二次 改以進場為通知」:改進版進場點(只通知、不下單、不算出場)
     做空(新寫法):訊號 = Ka 往下、收 < Ka、OBV < OBV10、實心黑 K、Kb 往下(12/12 23:11 加 Kb);進場 = 訊號之後,上面那組再加 Kb 往下剛成立那根(不能同一根);
@@ -245,21 +249,22 @@ def imp_sigs(pb, tb):
             if None in (ka[i], kb[i], ka[i - 1], kb[i - 1], O10[i]): prev = fprev = False; continue
             t = tb[i - d0][0]; solid = x(c[i], o_[i]) > 0
             base = x(ka[i], ka[i - 1]) > 0 and x(c[i], ka[i]) > 0 and x(O[i], O10[i]) > 0 and solid
-            cond = base and (kb[i] < kb[i - 1] if sd < 0 else kb[i] > kb[i - 1])   # 2026-12-12 23:11 使用者「Kb還向上」「改」:空訊號也要 Kb 往下(原本不看 Kb;台玻 12/11 11:18 Kb 還往上被當第一個空當基準、擋掉 12:41 好空點)
+            cond = base and (kb[i] < kb[i - 1] if sd < 0 else kb[i] > kb[i - 1])
+            if cond and sd < 0: cond = abs(c[i] / kb[i] - 1) * 100 <= IMP_SHORT_KB   # 2026-12-13 使用者「訊號裡kb太遠也不好」「做空這部分」:空訊號收盤離 Kb 不超過 2%(資通 12/11 09:13 −2.02% 急跌後追空)   # 2026-12-12 23:11 使用者「Kb還向上」「改」:空訊號也要 Kb 往下(原本不看 Kb;台玻 12/11 11:18 Kb 還往上被當第一個空當基準、擋掉 12:41 好空點)
             new = cond and not prev; prev = cond
             if gap >= 1 and not okd:
                 hi = max(h_[d0:i + 1]); lo = min(l_[d0:i + 1])
                 if lo <= kb[i] <= hi and lo <= ka[i] <= hi: okd = True
             p = (c[i] / y - 1) * 100; hit = False; inwin = "09:15" <= t <= "12:45" and -7 <= p <= 7
-            if sd < 0:
-                full = base and kb[i] < kb[i - 1]; fnew = full and not fprev; fprev = full
-                if sig and fnew and sig[0] < i and inwin and not (first is not None and c[i] > first): hit = True
+            if sd < 0:   # 2026-12-13 02:41 使用者「訊號之後,順方向的K、量是前5根平均的N倍以上,就進場 這個測看看 可以就改」:做空進場 = 訊號後的黑 K、量 ≥ 前 5 根平均 5 倍(爆量例外 ±7%;8 天前 15 名空 99 筆 −55,067 → 94 筆 −7,048);做多測了變差(−85,745 → −122,330)不改
+                av5 = sum(v[i - 5:i]) / 5 if i >= 5 else 0
+                if sig and sig[0] < i and solid and av5 > 0 and v[i] >= IMP_VOLN * av5 and "09:15" <= t <= "12:45" and not (first is not None and c[i] > first): hit = True
             elif sig:
                 tk_ = tick(ka[i]); kr = round(round(ka[i] / tk_) * tk_, 2)
                 if (l_[i] <= kr < c[i] or min(ka[i], kb[i]) < c[i] < max(ka[i], kb[i])) and solid and ka[i] > sig[1] and kb[i] > sig[2] and inwin: hit = True
             if hit: out.append((sd, t, c[i], tb[sig[0] - d0][0] if sig[0] >= d0 else "")); sig = None; continue
-            ok = t >= "09:05" and (gap < 1 or okd) and -7 <= p <= 7   # 2026-12-12 23:11 使用者「超過+-7%的多空點都不算」:訊號也要在昨收 ±7% 內(台玻 12/11 10:08 −9% 的空訊號放到 12:07 才進場)
-            if sd < 0 and new and first is None and (gap < 1 or okd) and -7 <= p <= 7: first = c[i]
+            ok = t >= "09:05" and (gap < 1 or okd) and (sd < 0 or -7 <= p <= 7)   # 做空:進場要爆量,±7% 例外(02:40「好 爆量例外」)   # 2026-12-12 23:11 使用者「超過+-7%的多空點都不算」:訊號也要在昨收 ±7% 內(台玻 12/11 10:08 −9% 的空訊號放到 12:07 才進場)
+            if sd < 0 and new and (gap < 1 or okd): first = c[i] if first is None else max(first, c[i])   # 2026-12-13 00:04 使用者「多個做空點 以最高的為基準」「這樣可以」:基準價 = 之前空訊號的最高收盤(台玻 12/11 12:07 61.0 / 12:23 61.2 / 12:39 61.7 → 12:41 61.3 進場)
             if new and ok: sig = (i, ka[i], kb[i])
     return out
 
