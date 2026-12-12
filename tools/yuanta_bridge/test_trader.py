@@ -908,9 +908,9 @@ tc.step([sig("10:34:2313|七", "short", "華通 2313 做空進場 187.50", "10:3
 ok(tc.positions["2313"]["sl"] == 191.5, tc.positions["2313"]["sl"])   # 180 × 1.065 = 191.7 → 往下取 0.5 = 191.5
 at(10, 30); tc2, gc2 = mk(TRADE_CAP="250000"); tc2.ref_of = lambda c: 50.0; tc2.on_tick("2330", 50.0); tc2.step([ENTX("2330", 50.0)])
 ok(tc2.positions["2330"]["sl"] == 49.25, tc2.positions["2330"]["sl"])   # 停損本來就在線內:不動
-# 2026-11-11 15:38 強制進場也只在 09:30~12:30
-at(9, 20); tf9, _ = mk(TRADE_JUDGE_FROM="09:30", TRADE_FORCE_TO="12:30"); tf9.ref_of = lambda c: 100.0; tf9.on_tick("2330", 100.0); r9 = tf9.force_enter("2330", 1, 1); ok(not r9[0] and "09:30~12:30" in r9[1], r9)
-at(12, 31); tf10, _ = mk(TRADE_JUDGE_FROM="09:30", TRADE_FORCE_TO="12:30"); tf10.ref_of = lambda c: 100.0; tf10.on_tick("2330", 100.0); ok(not tf10.force_enter("2330", 1, 1)[0])
+# 2026-11-11 15:38 強制進場也只在 09:30~12:30 → 2026-12-12 16:38 使用者「解鎖 改」:強制進場不受鐵律 ③(09:20、12:31 都可以)
+at(9, 20); tf9, _ = mk(TRADE_JUDGE_FROM="09:30", TRADE_FORCE_TO="12:30"); tf9.ref_of = lambda c: 100.0; tf9.on_tick("2330", 100.0); r9 = tf9.force_enter("2330", 1, 1); ok(r9[0], r9)
+at(12, 31); tf10, _ = mk(TRADE_JUDGE_FROM="09:30", TRADE_FORCE_TO="12:30"); tf10.ref_of = lambda c: 100.0; tf10.on_tick("2330", 100.0); ok(tf10.force_enter("2330", 1, 1)[0])
 at(10, 0); tf11, _ = mk(TRADE_JUDGE_FROM="09:30", TRADE_FORCE_TO="12:30"); tf11.ref_of = lambda c: 100.0; tf11.on_tick("2330", 100.0); ok(tf11.force_enter("2330", 1, 1)[0])
 # 2026-11-11 15:42 鐵律:bridge.env 寫更鬆也會被拉回(±5% / 6.5% / 09:30~12:30)
 ti, _ = mk(TRADE_ENTRY_PCT="9", TRADE_MAX_MOVE_PCT="10", TRADE_J7_MAX_MOVE_PCT="8", TRADE_MANUAL_MAX_MOVE_PCT="8.5", TRADE_FORCE_BLOCK_PCT="0", TRADE_JUDGE_FROM="09:00", TRADE_JUDGE_TO="13:10", TRADE_FORCE_TO="13:10")
@@ -1015,8 +1015,13 @@ at(10, 0)
 at(11, 0); t7_, g7_ = mk(TRADE_CAP="250000"); t7_.ref_of = lambda c: 50.0; t7_.on_tick("2330", 50.0)
 r7_ = t7_.force_enter("2330", 1, 1, px=46.8); ok(not r7_[0] and "指定價" in r7_[1], r7_)
 ok(t7_.force_enter("2330", 1, 1, px=49.5)[0]); o7_ = t7_.positions["2330"]["order"]; o7_["no"] = o7_["no"] or "A0001"
-at(12, 30); t7_.step([]); ok(not any(x[0] == "cancel" for x in g7_.sent))
-at(12, 31); t7_.step([]); ok(("cancel", o7_["no"], "2330", "B") in g7_.sent, g7_.sent); at(10, 0)
+at(13, 9); t7_.step([]); ok(not any(x[0] == "cancel" for x in g7_.sent))   # 2026-12-12 16:38 強制進場不受鐵律 ③:到最後進場 13:10 才取消(原 12:30)
+at(13, 10); t7_.step([]); ok(("cancel", o7_["no"], "2330", "B") in g7_.sent, g7_.sent); at(10, 0)
+# 2026-12-12 16:38 使用者「解鎖 改」:強制進場不受 09:30~12:30(09:15、12:40 可以;開盤前、13:10 後不行)
+for _h, _m, _ok in ((9, 15, True), (12, 40, True), (8, 59, False), (13, 10, False)):
+    at(_h, _m); tF_, gF_ = mk(TRADE_CAP="250000"); tF_.ref_of = lambda c: 50.0; tF_.on_tick("2330", 50.0)
+    rF_ = tF_.force_enter("2330", -1, 1, mode="imp"); ok(rF_[0] == _ok, (_h, _m, rF_))
+at(10, 0); print("強制進場不受鐵律 ③ OK")
 # 8) 進場補單限價最遠到昨收 ±5%:做多訊號 52.3(昨收 50)→ IOC 讓 2 檔 52.5(剛好 +5%)→ 補單 +1% = 52.8 → 收到 52.5
 t8_, g8_ = mk(TRADE_CAP="250000"); t8_.ref_of = lambda c: 50.0; t8_.on_tick("2330", 52.3); t8_.step([ENTX("2330", 52.3)]); ok(g8_.sent and g8_.sent[-1][3] == 52.5, g8_.sent); t8_.on_report(50, "A0001", 25, 0, 0)
 ok(g8_.sent[-1][:2] == ("2330", "B") and g8_.sent[-1][3] == 52.8, g8_.sent)   # 2026-11-25 做多有利方向最遠 +7%(53.5)→ 52.8 不用收(原收到 +5% 52.5)
@@ -1081,9 +1086,9 @@ t7r.resume([{"code": "6269", "bs": "S", "lots": 1, "price": 86.1, "time": "10:00
 ok(t7r.positions["6269"]["qty"] == 2); t7r.step([]); ok(t7r.positions["6269"]["state"] == HOLDING, t7r.positions["6269"]); at(10, 0)   # 2026-11-12 11:55 手動加碼不看時間
 # 11) 補今天 1 分 K → 移動停損利馬上有 Ka
 t11_, _ = mk(); at(10, 30); t11_.seed_mc("2330", [("2026-10-22", f"10:{m:02d}", 0, 0, 0, 100.0 + m, 0) for m in range(12)]); ok(t11_.ka_now("2330") is not None); at(10, 0)
-# 12) 強制進場 12:30 取消沒結束 → 10 秒後再送
+# 12) 強制進場 12:30(12/12 起 13:10)取消沒結束 → 10 秒後再送
 at(11, 0); t12_, g12_ = mk(TRADE_CAP="250000"); t12_.ref_of = lambda c: 50.0; t12_.on_tick("2330", 50.0); t12_.force_enter("2330", 1, 1, px=49.5); o12 = t12_.positions["2330"]["order"]; o12["no"] = o12["no"] or "A0001"
-at(12, 31); t12_.step([]); o12["exp_at"] -= 11; t12_.step([]); ok(sum(1 for x in g12_.sent if x[0] == "cancel") == 2, g12_.sent); at(10, 0)
+at(13, 10); t12_.step([]); o12["exp_at"] -= 11; t12_.step([]); ok(sum(1 for x in g12_.sent if x[0] == "cancel") == 2, g12_.sent); at(10, 0)
 # 2026-11-11 第三輪全改
 # 1) 留倉空單碰 6.5% 送漲停買回、鎖漲停沒成交 → 13:20 取消後 recheck 重送
 cf3 = tmp / "carry3.json"; cf3.write_text('[{"code":"1709","dir":-1,"lots":1,"entry":49.35,"typ":"0","judge":"判三"}]', encoding="utf-8"); ig3 = tmp / "ign4.txt"; ig3.write_text("1709\n", encoding="utf-8")

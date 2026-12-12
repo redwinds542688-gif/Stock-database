@@ -2271,13 +2271,13 @@ class Trader:
                       p.pop("_iron_pending", None)
                       fills = [(t_, px_) for t_, px_ in ip["fills"]] if ip.get("fills") else None
                       if self.iron_manual(p, ip["px"], ip["lots"], ip["what"], fills=fills): continue
-                  o = p.get("order")   # 2026-11-11 22:20 強制進場指定限價 ROD:過了 12:30 還沒成交完 → 取消剩下的(成交的照常接手)
+                  o = p.get("order")   # 2026-11-11 22:20 強制進場指定限價 ROD:過了 12:30 還沒成交完 → 取消剩下的(成交的照常接手);12/12 16:38 改到最後進場 13:10
                   if (p["state"] == ENTERING and p.get("forced") and o and o["purpose"] == "進場" and not o.get("dead") and o.get("no")
-                          and hm > self.force_to and (not o.get("exp_cut") or (o["exp_cut"] < 4 and time.time() - o.get("exp_at", 0) > 10))):   # 2026-11-11 22:44 使用者「全改」 12:取消 10 秒還沒結束 → 再送(最多 4 次)
+                          and hm >= self.last_entry and (not o.get("exp_cut") or (o["exp_cut"] < 4 and time.time() - o.get("exp_at", 0) > 10))):   # 2026-11-11 22:44 使用者「全改」 12:取消 10 秒還沒結束 → 再送(最多 4 次)
                       o["exp_cut"] = (o.get("exp_cut") or 0) + 1; o["exp_at"] = time.time(); self.gw.cancel(o["no"], p["code"], o["side"], o["typ"])
                       if o["exp_cut"] > 1: self.log(f"[交易] {p['code']} 強制進場單 {o['no']} 取消還沒結束 → 再取消一次(第 {o['exp_cut']} 次)"); continue
-                      self.log(f"[交易] {p['code']} 強制進場單 {o['no']} 過了 {self.force_to} 還沒成交完 → 取消(鐵律 ③)")
-                      self.alert(f"⏰ {self.name_of(p['code'])} {p['code']} 強制進場過了 {self.force_to}", "還沒成交的張數已取消(鐵律 ③ 只在 09:30~12:30 進場)")
+                      self.log(f"[交易] {p['code']} 強制進場單 {o['no']} 到了最後進場 {self.last_entry} 還沒成交完 → 取消")   # 2026-12-12 16:38 強制進場不受鐵律 ③ → 改到最後進場時間才取消(原 12:30)
+                      self.alert(f"⏰ {self.name_of(p['code'])} {p['code']} 強制進場到了 {self.last_entry}", f"還沒成交的張數已取消(最後進場時間 {self.last_entry})")
                   w = p.get("oco_del")
                   if w and time.time() - w["at"] > 5:   # 2026-11-08 20:50 刪條件單 5 秒沒回應 → 再刪一次(最多 3 次);還是沒回應就不掛新的,程式自己盯
                       if w["tries"] < 3:
@@ -2622,8 +2622,8 @@ class Trader:
             lots = int(lots or 0)
             if not self.enabled:
                 r = (False, "電腦的自動交易沒有開(TRADE_ENABLE / TRADE_ALLOW_PROD)")
-            elif not (self.j_from <= self.hm() <= self.force_to):     # 2026-11-11 15:38 使用者「進場時間 9 點半到 12 點半 這也是」:強制進場也只在 09:30~12:30
-                r = (False, f"強制進場只在 {self.j_from}~{self.force_to}(現在 {self.hm()})")
+            elif self.hm() < "09:00":     # 2026-12-12 16:38 使用者「手動跟強制 又不受鐵律9.30-12.30的管束」「解鎖 改」:強制進場不受鐵律 ③(原 11/11 15:38 只在 09:30~12:30);只擋開盤前,最後進場 13:10 照舊
+                r = (False, f"還沒開盤(現在 {self.hm()})")
             elif self.hm() >= self.last_entry:                         # 2026-10-29 稽核 #8:強制進場原本沒有時間限制(13:20 前一刻進場馬上又被平)
                 r = (False, f"已過最後進場時間 {self.last_entry}(TRADE_LAST_ENTRY),不接受強制進場")
             elif code in self.positions:
