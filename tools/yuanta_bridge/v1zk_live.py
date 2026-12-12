@@ -225,6 +225,48 @@ def zk_day(day, cfg, upto="13:31", codes=None, sigs_out=None):
     return taken
 
 
+def imp_sigs(pb, tb):
+    """2026-12-12 12:33 使用者「這個 我想要它有通知 一樣監控交易前15檔」「我只要看到訊號 做不做我決定」:改進版訊號(只通知、不下單、不算進出場)
+    做空(新寫法):Ka 往下、收 < Ka、OBV < OBV10、實心黑 K(收 < 開)—— 不看 Kb
+    做多(原本寫法):Ka、Kb 都往上、收 > Ka、OBV > OBV10、實心紅 K(收 > 開)
+    條件剛成立那根才算(連續成立只算第一根);09:05 起;開盤跳空 ≥1% 要等補位(Ka、Kb 都回到當天高低範圍內)。回傳 [(sd, t, 收)]"""
+    R = pb + tb
+    if len(R) < 40 or not tb or not pb: return []
+    o_ = [r[1] for r in R]; h_ = [r[2] for r in R]; l_ = [r[3] for r in R]; c = [r[4] for r in R]; v = [r[5] for r in R]
+    ka, kb = _ma(c, 10), _ma(c, 28)
+    O = [0.0]
+    for i in range(1, len(c)): O.append(O[-1] + (v[i] if c[i] > c[i - 1] else -v[i] if c[i] < c[i - 1] else 0))
+    O10 = _ma(O, 10); d0 = len(pb); gap = abs(o_[d0] / c[d0 - 1] - 1) * 100; out = []
+    for sd in (-1, 1):
+        x = lambda a, b: sd * (a - b); prev = False; okd = False
+        for i in range(d0, len(R)):
+            if None in (ka[i], kb[i], ka[i - 1], kb[i - 1], O10[i]): prev = False; continue
+            t = tb[i - d0][0]
+            cond = x(ka[i], ka[i - 1]) > 0 and x(c[i], ka[i]) > 0 and x(O[i], O10[i]) > 0 and x(c[i], o_[i]) > 0
+            if sd > 0: cond = cond and kb[i] > kb[i - 1]
+            new = cond and not prev; prev = cond
+            if gap >= 1 and not okd:
+                hi = max(h_[d0:i + 1]); lo = min(l_[d0:i + 1])
+                if lo <= kb[i] <= hi and lo <= ka[i] <= hi: okd = True
+            if new and t >= "09:05" and (gap < 1 or okd): out.append((sd, t, c[i]))
+    return out
+
+
+def imp_day(day, cfg, upto="13:31", codes=None):
+    """改進版訊號(全監控區,只用 < upto 的 K):[{code, sd, t, e}]"""
+    pday = prev_day(day, cfg)
+    if not pday: return []
+    tb_all = read_bars(day, cfg, upto)
+    if codes is None:
+        try: codes = json.load(open(HERE / "engine_data" / f"codes_{day}.json", encoding="utf-8"))["codes"]
+        except Exception: codes = sorted(tb_all)
+    pb_all = prev_bars(pday, codes); S = []
+    for code in codes:
+        tb = tb_all.get(code) or []; pb = pb_all.get(code) or []
+        for sd, t, e in imp_sigs(pb, tb): S.append(dict(code=code, sd=sd, t=t, e=e))
+    return S
+
+
 def vnet_short(e, x, lots):
     return round((e - x) * 1000 * lots - ((e + x) * 1000 * lots * 0.001425 * 0.25 + e * 1000 * lots * 0.0015))
 
@@ -476,11 +518,14 @@ class ZKLive:
                 sg = []; T = v1_day(day, self.cfg, upto=now_hm, OF=self.ofr.update(day), sigs_out=sg, done=zk_done); self.notify_sigs(day, now_hm, sg, "v1", rank_fn)
                 if trade: self.notify(day, now_hm, T, "v1")
             except Exception as e: self.log("[v1] 這輪出錯", repr(e))
+        if str(self.cfg.get("ENGINE_IMP", "0")) == "1":   # 2026-12-12 12:33 使用者:改進版訊號也要通知(同一套前 15 檔 + 鐵律 ①③⑧ + 晚 3 分不推);數量還沒定案,預設關(ENGINE_IMP=0)
+            try: self.notify_sigs(day, now_hm, imp_day(day, self.cfg, upto=now_hm, codes=sorted(codes) if codes else None), "改進版", rank_fn)
+            except Exception as e: self.log("[改進版] 這輪出錯", repr(e))
 
 
 def run(eng, cfg, log, now_fn=None):
     """引擎背景執行緒:09:01~13:31 每分鐘第 8 秒算一次(等中繼寫好上一分鐘的 K / 加權 / 台指期)"""
-    if str(cfg.get("ENGINE_ZK", "1")) != "1" and str(cfg.get("ENGINE_V1", "1")) != "1": log("[扎空/v1] ENGINE_ZK=0、ENGINE_V1=0,不跑"); return
+    if all(str(cfg.get(k, "1")) != "1" for k in ("ENGINE_ZK", "ENGINE_V1")): log("[扎空/v1/改進版] 全部關掉,不跑"); return
     z = ZKLive(eng, cfg, log); now_fn = now_fn or datetime.datetime.now; done = ""
     log("[扎空/v1] 盤中通知開始(只通知、不下單)")
     while True:
@@ -495,10 +540,14 @@ def run(eng, cfg, log, now_fn=None):
         time.sleep(1)
 
 
-if __name__ == "__main__":   # 回放:python v1zk_live.py 2026-12-10 [到幾點] [zk|v1]
+if __name__ == "__main__":   # 回放:python v1zk_live.py 2026-12-10 [到幾點] [zk|v1|imp]
     import sys
     d = sys.argv[1]; up = sys.argv[2] if len(sys.argv) > 2 else "13:31"; mode = sys.argv[3] if len(sys.argv) > 3 else "zk"
-    if mode == "v1":
+    if mode == "imp":   # 改進版訊號(還沒套前 15 檔 / 鐵律)
+        S = imp_day(d, {}, upto=up)
+        for r in sorted(S, key=lambda r: r["t"]): print(r["t"], r["code"], "多" if r["sd"] > 0 else "空", r["e"])
+        print(d, "改進版訊號", len(S), "個")
+    elif mode == "v1":
         T = v1_day(d, {}, upto=up, OF=OFReader().update(d))
         for r in T: print(r["t"], r["code"], "多" if r["sd"] > 0 else "空", r["e"], "→", r["xt"], r["x"], r["lots"], "張", "超額" if r["ov"] else "", r["why"], f"{vnet(r['sd'], r['e'], r['x'], r['lots']) if r['x'] else 0:+,}")
         print(d, "v1 做", len(T), "筆 淨", f"{sum(vnet(r['sd'], r['e'], r['x'], r['lots']) for r in T if r['x']):+,}")
