@@ -296,7 +296,7 @@ def imp_sim(tb, i, d, e):
     """改進版出場(和 trader.imp_hit 同一套,用 1 分 K 模擬):回傳 (出場分鐘, 價, 原因)。Kb 只用今天的收盤(trader 的 _mc 也只有今天)"""
     T = [r[0] for r in tb]; h = [r[2] for r in tb]; l = [r[3] for r in tb]; c = [r[4] for r in tb]
     pt = lambda p, up: round((math.ceil(p / tick(p) - 1e-9) if up else math.floor(p / tick(p) + 1e-9)) * tick(p), 2)
-    sl = pt(e * (1 - 0.02 * d), d < 0); best = e; act = False; turned = None
+    sl = pt(e * (1 - 0.02 * d), d < 0); best = e; act = False; turned = None; kb_at = i
     for q in range(i + 1, len(T)):
         tq = T[q]
         if tq >= "13:20": return tq, c[q], "13:20"
@@ -309,10 +309,10 @@ def imp_sim(tb, i, d, e):
         cl = c[:q + 1]; mins = mn(tq) - mn(T[i])
         if len(cl) >= 33:
             fav = d * (sum(cl[-28:]) - sum(cl[-33:-5])) / 28
-            if turned is None: turned = fav > 0
+            if turned is None: turned = fav > 0; kb_at = q if i + 1 < 33 else i   # 2026-12-12 18:38:進場時 Kb 算不出來 → 10 分鐘從算得出來那分鐘起算(和 trader 一樣)
             if fav > 0: turned = True
             if turned and fav < 0: return tq, c[q], "Kb轉向"
-            if not turned and mins >= 10: return tq, c[q], "10分Kb沒轉"
+            if not turned and mn(tq) - mn(T[kb_at]) >= 10: return tq, c[q], "10分Kb沒轉"
         if not act and mins >= 30: return tq, c[q], "30分未啟動"
         if act and len(cl) >= 10:
             ka = sum(cl[-10:]) / 10; g = max(0.004, 3 * tick(ka) / ka)

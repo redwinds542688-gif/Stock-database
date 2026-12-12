@@ -2589,7 +2589,7 @@ class Trader:
 
     def imp_hit(self, p, code, price):
         """2026-12-12 15:44 使用者「2 要換」:改進版出場(硬停損 2% 由 sl 管)。回傳出場原因或 None
-        ① 走 4% 後最好價回 1%(盤中)② 每分鐘收完:Kb(28)5 分鐘斜率 —— 進場時已往有利方向 → 轉不利就出;進場時不利 → 10 分鐘內要轉,沒轉就出、轉了再轉回不利也出
+        ① 走 4% 後最好價回 1%(盤中)② 每分鐘收完:Kb(28)5 分鐘斜率 —— 進場時已往有利方向 → 轉不利就出;進場時不利 → 10 分鐘內要轉,沒轉就出、轉了再轉回不利也出(18:38:進場時 Kb 還算不出來 → 10 分鐘從算得出來那分鐘起算)
         ③ 30 分鐘內沒啟動(浮贏 +0.5%,扣成本)就出 ④ 啟動後收盤離 Ka(10)超過 max(0.4%, 3 檔)就出。分 K 收盤 = self._mc(每分鐘最後一個價)"""
         d = p["dir"]; e = float(p.get("entry") or 0)
         if not (e > 0 and price > 0): return None
@@ -2606,10 +2606,13 @@ class Trader:
         if len(cl) >= 33:
             kb = lambda j: sum(cl[len(cl) - j - 28:len(cl) - j]) / 28
             fav = d * (kb(0) - kb(5))
-            if "kbok" not in st: st["kbok"] = fav > 0; st["turned"] = fav > 0
+            if "kbok" not in st:
+                st["kbok"] = fav > 0; st["turned"] = fav > 0
+                st["kb_from"] = ks[-1] if st.get("nokb") else t0[:5]   # 2026-12-12 18:38 使用者「好 改」:進場時 Kb 還算不出來(今天不到 33 根)→ 10 分鐘從 Kb 算得出來那分鐘起算
             if fav > 0: st["turned"] = True
             if st["turned"] and fav < 0: return "改進版:Kb轉向"
-            if not st["turned"] and mins >= IMP_KBN: return f"改進版:{IMP_KBN}分Kb沒轉"
+            kf = str(st.get("kb_from") or t0[:5]); mkb = (int(ks[-1][:2]) * 60 + int(ks[-1][3:5])) - (int(kf[:2]) * 60 + int(kf[3:5]))
+            if not st["turned"] and mkb >= IMP_KBN: return f"改進版:{IMP_KBN}分Kb沒轉"
         elif not st.get("nokb"):
             st["nokb"] = True; self.log(f"[交易] {code} 改進版出場:分K 只有 {len(cl)} 根(Kb 要 33 根),Kb 規則先不判,其他出場照常")
         if not st.get("act") and mins >= 30: return "改進版:30分未啟動"

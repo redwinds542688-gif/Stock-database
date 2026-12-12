@@ -2346,3 +2346,13 @@ _il = [json.loads(x) for x in _ilf.read_text(encoding="utf-8").splitlines() if x
 ok(any(x["ev"] == "exit" and x["code"] == "6269" and x["exit"] == 87.8 and x["lots"] == 1 for x in _il), _il[-2:])
 tn2, _ = _imp_mk(cl4); _n0 = len(_ilf.read_text(encoding="utf-8").splitlines()); tn2.force_enter("6269", 1, 1, 2.5, 1.5); ok(len(_ilf.read_text(encoding="utf-8").splitlines()) == _n0)   # 一般強制進場不記
 print("改進版 I6 做 / 沒做紀錄 OK")
+# I7) 2026-12-12 18:38 使用者「好 改」:進場時今天分 K 不到 33 根(Kb 算不出來)→ 10 分鐘從 Kb 算得出來那分鐘起算
+cl7 = [72.0 - i * 0.02 for i in range(25)]   # 09:00~09:24 共 25 根,一路小跌(做多 Kb 不利)
+tq7, gq7 = _imp_mk(cl7, start=(9, 25)); tq7.force_enter("6269", 1, 1, None, None, mode="imp"); pq7 = tq7.positions["6269"]; tq7.on_report(51, "A0001", 0, 1000, 71.5)
+_k7 = None
+for k in range(25, 50):
+    at(9, k); tq7._mc["6269"][f"09:{k - 1:02d}"] = 71.5; tq7.on_tick("6269", 71.5)
+    if pq7["state"] != HOLDING: _k7 = k; break
+ok(pq7.get("imp_st", {}).get("kb_from") == "09:32", pq7.get("imp_st"))
+ok(_k7 == 43, _k7, pq7.get("imp_st"))   # 09:32 Kb 才算得出來 → 09:42 那根收完(09:43)才算滿 10 分鐘;原本從 09:25 進場算會在 09:36 出
+print("改進版 I7 Kb 算不出來時 10 分鐘從算得出來起算 OK")
