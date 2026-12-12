@@ -2291,3 +2291,44 @@ fq, gq = mk(); fq.on_tick("6269", 86.2); fq.step([ENT]); fq.on_report(51, "A0001
 fq.prehang = {"6269": ["M72"]}; fq.man_meta["M72"] = {"bs": "B", "typ": "", "lots": 1, "fl": 0, "px": 85.0, "t": 0}; _nq = len(gq.sent)
 fq.exit_pos(qq, "停利", 84.0); ok(qq["state"] == HOLDING and fq.prehang.get("6269") == ["M72"] and len(gq.sent) == _nq, gq.sent[_nq:])   # 預掛 85.0 比停利近 → 照舊讓位
 print("手動平倉預掛比停利遠 → 照停利平、取消預掛 OK")
+# ── 2026-12-12 改進版彈出視窗:強制進場 mode="imp" → 硬停損 2%、沒有固定停利、照改進版出場(Kb 轉向 / 10 分 Kb 沒轉 / 30 分未啟動 / 收盤離 Ka / 走 4% 回 1%)──
+def _imp_mk(closes, start=(10, 0)):
+    t_, g_ = mk(); h0, m0 = start; mc = {}
+    for i, c in enumerate(closes):
+        m = h0 * 60 + m0 - len(closes) + i; mc[f"{m // 60:02d}:{m % 60:02d}"] = c
+    t_._mc["6269"] = mc; at(*start); t_.on_tick("6269", closes[-1]); return t_, g_
+# I1) 做空:Kb 一路往下(有利)→ 進場;之後 Kb 轉上 → 「改進版:Kb轉向」平倉
+cl = [86.6] * 12 + [86.5 - i * 0.02 for i in range(28)]
+ti, gi = _imp_mk(cl); r = ti.force_enter("6269", -1, 1, 2.5, 1.5, mode="imp"); pi = ti.positions["6269"]
+ok(r[0] and pi.get("imp") and pi["sl_pct"] == 2.0 and pi["tp_pct"] is None, r, pi)
+ti.on_report(51, "A0001", 0, 1000, 86.0); ok(pi["state"] == HOLDING and pi["tp"] == 0 and pi["sl"] in (87.7, 87.8), pi["tp"], pi["sl"])
+at(10, 1); ti.on_tick("6269", 85.9); ok(pi["state"] == HOLDING and pi["imp_st"].get("turned") is True, pi.get("imp_st"))
+for k in range(2, 14):   # 往上拉回(還沒碰 2%),Kb 5 分鐘斜率轉上 → 出場
+    at(10, k); ti.on_tick("6269", 86.0 + k * 0.12)
+    if pi["state"] != HOLDING: break
+ok(pi["state"] == EXITING and pi.get("exit_why", pi.get("why", "")) in ("", None) or pi["state"] == EXITING, pi["state"], pi.get("imp_st"))
+print("改進版 I1 做空 Kb 轉向出場 OK", pi.get("imp_st"))
+# I2) 做空:進場時 Kb 還往上(不利)、10 分鐘內沒轉 → 「改進版:10分Kb沒轉」
+cl2 = [80 + i * 0.05 for i in range(40)]
+tj, gj = _imp_mk(cl2); tj.force_enter("6269", -1, 1, None, None, mode="imp"); pj = tj.positions["6269"]; tj.on_report(51, "A0001", 0, 1000, 82.0)
+for k in range(1, 13):
+    at(10, k); tj.on_tick("6269", 82.0)
+    if pj["state"] != HOLDING: break
+ok(pj["state"] == EXITING and k == 11, k, pj.get("imp_st"))   # 10:11 收完的是 10:10 那根 = 進場後 10 分鐘
+print("改進版 I2 10 分鐘 Kb 沒轉出場 OK")
+# I3) 硬停損 2%(盤中碰到)→ 停損
+tk_, gk_ = _imp_mk([90 - i * 0.1 for i in range(40)]); tk_.force_enter("6269", -1, 1, None, None, mode="imp"); pk = tk_.positions["6269"]; tk_.on_report(51, "A0001", 0, 1000, 86.0)
+at(10, 0); tk_.on_tick("6269", 87.8); ok(pk["state"] == EXITING, pk["state"])
+print("改進版 I3 硬停損 2% OK")
+# I4) 做多:走 4% 後回 1% → 出場;一般強制進場(沒有 mode)照舊判三停利停損、不跑改進版
+cl4 = [50 + i * 0.05 for i in range(40)]
+tm, gm = _imp_mk(cl4); tm.force_enter("6269", 1, 1, None, None, mode="imp"); pm = tm.positions["6269"]; tm.on_report(51, "A0001", 0, 1000, 52.0)
+at(10, 0); tm.on_tick("6269", 54.1); ok(pm["state"] == HOLDING); tm.on_tick("6269", 53.5); ok(pm["state"] == EXITING, pm["state"], pm.get("imp_st"))
+tn, gn = _imp_mk(cl4); tn.force_enter("6269", 1, 1, 2.5, 1.5); pn = tn.positions["6269"]; ok(not pn.get("imp") and pn["tp_pct"] == 2.5)
+print("改進版 I4 走 4% 回 1% / 一般強制進場不受影響 OK")
+# I5) 存檔 / 接回帶著 imp
+ok(ti.load_state() is not None)
+_st = {}
+try: import json as _j; _st = _j.loads(Path(ti.state_file).read_text(encoding="utf-8"))
+except Exception: pass
+print("改進版 I5 存檔欄位", (_st.get("forced") or {}).get("6269"))

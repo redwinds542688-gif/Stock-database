@@ -20,6 +20,10 @@ from decimal import Decimal
 from pathlib import Path
 
 
+IMP_HARD_SL = 2.0   # 2026-12-12 15:44 改進版硬停損 2%
+IMP_PT, IMP_PP, IMP_ACT, IMP_KBN = 4.0, 1.0, 0.5, 10   # 走 4% 回 1%、啟動 +0.5%、Kb 沒轉 10 分鐘
+
+
 def tick_size(p):
     """台股升降單位"""
     return 0.01 if p < 10 else 0.05 if p < 50 else 0.1 if p < 100 else 0.5 if p < 500 else 1 if p < 1000 else 5
@@ -475,7 +479,7 @@ class Trader:
         try:
             js = {"day": self.now().strftime("%Y-%m-%d"), "locked": sorted(self.locked),
                   "oco": {c: p["oco_no"] for c, p in self.positions.items() if p.get("oco_live") and p.get("oco_no")},   # 2026-11-10 15:16 使用者「改」:元大條件單查詢一直失敗(簽章不合)→ 掛著的條件單編號存檔,中繼重開接回時用它,不重複掛
-                  "forced": {c: {"tp_pct": p.get("tp_pct"), "sl_pct": p.get("sl_pct")} for c, p in self.positions.items() if p.get("forced")}}
+                  "forced": {c: {"tp_pct": p.get("tp_pct"), "sl_pct": p.get("sl_pct"), "imp": p.get("imp")} for c, p in self.positions.items() if p.get("forced")}}
             old = self.load_state()
             for c, v in (old.get("forced") or {}).items():
                 js["forced"].setdefault(c, v)                       # 已平倉的也留著(同一天程式重開接回時還找得到)
@@ -689,6 +693,7 @@ class Trader:
                     m = (st.get("forced") or {}).get(c) or {}
                     d = 1 if w["bs"] == "B" else -1
                     p = self.new_pos(c, d, FORCED, "強制部位(接回)", forced=True); p["tp_pct"], p["sl_pct"] = m.get("tp_pct"), m.get("sl_pct")
+                    if m.get("imp"): p["imp"] = True   # 2026-12-12 改進版視窗下的單:接回也照改進版出場
                     p["order"] = {"no": w["no"], "tag": tg, "purpose": "進場", "side": w["bs"], "want": w["lots"] * 1000, "filled": 0, "cost": 0.0,
                                   "at": time.time(), "price": 0, "typ": w.get("typ", p["typ"]), "flag": "H" if d > 0 else "L", "tif": "0"}
                     self.log(f"[交易] 接回:{c} 強制進場單 {w['no']} 還掛著 → 進場中")
@@ -725,6 +730,7 @@ class Trader:
                     m = (st.get("forced") or {}).get(c) or {}
                     p = self.new_pos(c, d, FORCED, "強制部位(接回)", forced=True)
                     p["tp_pct"], p["sl_pct"] = m.get("tp_pct"), m.get("sl_pct")
+                    if m.get("imp"): p["imp"] = True   # 2026-12-12 改進版視窗下的單:接回也照改進版出場
                     self.set_forced_tpsl(p, avg)
                 else:
                     tp = sl = 0.0; title = ""; judge = "接回"; body = ""; exit_it = None
@@ -1437,8 +1443,8 @@ class Trader:
         except Exception: pass
         try:   # 2026-11-11 19:50 鐵律 ⑥ 移動停損利:每檔每分鐘最後一個價 = 那分鐘收盤(算 Ka 用)
             mc = self._mc.setdefault(code, {}); mc[self.hm()] = price
-            if len(mc) > 40:
-                for k_ in sorted(mc)[:-40]: mc.pop(k_, None)
+            if len(mc) > 60:   # 2026-12-12 改進版出場要 Kb(28 根)+ 5 分鐘斜率 → 留 60 分鐘(原 40)
+                for k_ in sorted(mc)[:-60]: mc.pop(k_, None)
         except Exception: pass
         self.check_kill()
         with self.lock:
@@ -1516,12 +1522,16 @@ class Trader:
             hit_fp = False
             if p.get("sub") in ("七2", "六4") and p.get("judge") not in (MANUAL, FORCED) and p.get("entry") and not (hit_tp or hit_sl or hit_mv or hit_mt):
                 hit_fp = self.fp_hit(p, price, d, float(p["entry"]))   # 2026-11-30 13:30 使用者「解鎖 改」:七2 / 六4 浮平 1:100
-            if not (hit_tp or hit_sl or hit_mv or hit_br or hit_mt or hit_fp):
+            hit_imp = None
+            if p.get("imp") and not (hit_tp or hit_sl or hit_mv or hit_br or hit_mt or hit_fp):
+                try: hit_imp = self.imp_hit(p, code, price)   # 2026-12-12 改進版出場(Kb 轉向 / 10 分 Kb 沒轉 / 30 分未啟動 / 收盤離 Ka / 走 4% 回 1%)
+                except Exception as e_: self.log(f"[交易] {code} 改進版出場判斷出錯(照其他出場)", repr(e_))
+            if not (hit_tp or hit_sl or hit_mv or hit_br or hit_mt or hit_fp or hit_imp):
                 return
-            why = f"超{mm:g}%" if hit_mv else "停利" if hit_tp else "停損" if hit_sl else "總平" if hit_br else "移平" if hit_mt else "浮平"   # 2026-11-11 22:47 使用者「總停損 =總平 移動停損利=移平」
+            why = hit_imp if hit_imp and not (hit_tp or hit_sl or hit_mv or hit_br or hit_mt or hit_fp) else f"超{mm:g}%" if hit_mv else "停利" if hit_tp else "停損" if hit_sl else "總平" if hit_br else "移平" if hit_mt else "浮平"   # 2026-11-11 22:47 使用者「總停損 =總平 移動停損利=移平」
             _osl = self.oco_sl(p) if hit_sl and not hit_tp else None   # 2026-11-27 停損加量能:元大條件單掛在硬停價 → 碰到原停損(量夠)時條件單不會觸發,程式自己平
             _oco_px = not (_osl is not None and _osl != p["sl"] and not ((price <= _osl) if d > 0 else (price >= _osl)))
-            if p.get("oco_live") and not hit_mv and not hit_br and not hit_mt and not hit_fp and _oco_px:
+            if p.get("oco_live") and not hit_mv and not hit_br and not hit_mt and not hit_fp and not hit_imp and _oco_px:
                 if not p.get("oco_noted"):
                     p["oco_noted"] = True; p["oco_hit_at"] = time.time(); p["oco_hit_why"] = why
                     self.log(f"[交易] {code} 價格 {price} 碰到{why},由元大條件單(OCO)平倉" + (f"({self.oco_grace:g} 秒內沒平掉由程式平)" if self.oco_grace > 0 else ""))
@@ -2566,6 +2576,37 @@ class Trader:
                         self.log(f"[交易] {c} 強制進場:元大顯示成交 {f_lots} 張 → 照元大接上")
                         self.after_report(p)
 
+    def imp_hit(self, p, code, price):
+        """2026-12-12 15:44 使用者「2 要換」:改進版出場(硬停損 2% 由 sl 管)。回傳出場原因或 None
+        ① 走 4% 後最好價回 1%(盤中)② 每分鐘收完:Kb(28)5 分鐘斜率 —— 進場時已往有利方向 → 轉不利就出;進場時不利 → 10 分鐘內要轉,沒轉就出、轉了再轉回不利也出
+        ③ 30 分鐘內沒啟動(浮贏 +0.5%,扣成本)就出 ④ 啟動後收盤離 Ka(10)超過 max(0.4%, 3 檔)就出。分 K 收盤 = self._mc(每分鐘最後一個價)"""
+        d = p["dir"]; e = float(p.get("entry") or 0)
+        if not (e > 0 and price > 0): return None
+        st = p.setdefault("imp_st", {}); best = st.get("best", e); best = max(best, price) if d > 0 else min(best, price); st["best"] = best
+        if (best / e - 1) * 100 * d >= IMP_PT:
+            stp = px_tick(best * (1 - IMP_PP / 100 * d), best)
+            if (price <= stp) if d > 0 else (price >= stp): return f"改進版:走{IMP_PT:g}%回{IMP_PP:g}%"
+        if not st.get("act") and ((d > 0 and best * (1 - IMP_ACT / 100) >= e * 1.00221) or (d < 0 and best * (1 + IMP_ACT / 100) <= e * (1 - 0.00221))): st["act"] = True
+        mc = self._mc.get(code) or {}; now = self.hm(); ks = sorted(k for k in mc if k < now)
+        if not ks or st.get("last") == ks[-1]: return None
+        st["last"] = ks[-1]; t0 = str(p.get("t0") or "")
+        if not t0 or ks[-1] < t0[:5]: return None
+        cl = [mc[k] for k in ks]; c = cl[-1]; mins = (int(ks[-1][:2]) * 60 + int(ks[-1][3:5])) - (int(t0[:2]) * 60 + int(t0[3:5]))
+        if len(cl) >= 33:
+            kb = lambda j: sum(cl[len(cl) - j - 28:len(cl) - j]) / 28
+            fav = d * (kb(0) - kb(5))
+            if "kbok" not in st: st["kbok"] = fav > 0; st["turned"] = fav > 0
+            if fav > 0: st["turned"] = True
+            if st["turned"] and fav < 0: return "改進版:Kb轉向"
+            if not st["turned"] and mins >= IMP_KBN: return f"改進版:{IMP_KBN}分Kb沒轉"
+        elif not st.get("nokb"):
+            st["nokb"] = True; self.log(f"[交易] {code} 改進版出場:分K 只有 {len(cl)} 根(Kb 要 33 根),Kb 規則先不判,其他出場照常")
+        if not st.get("act") and mins >= 30: return "改進版:30分未啟動"
+        if st.get("act") and len(cl) >= 10:
+            ka = sum(cl[-10:]) / 10; g = max(0.004, 3 * tick_size(ka) / ka)
+            if (c < ka * (1 - g)) if d > 0 else (c > ka * (1 + g)): return "改進版:收盤離Ka"
+        return None
+
     # ── 手機的強制指令 ──
     def set_forced_tpsl(self, p, avg):
         d = p["dir"]; tpp, slp = p.get("tp_pct"), p.get("sl_pct")
@@ -2573,7 +2614,7 @@ class Trader:
         p["sl"] = px_tick(avg * (1 - float(slp) / 100 * d), avg) if slp else 0.0
         if p["sl"]: p["sl"] = self.cap_sl(p["code"], d, p.get("judge"), p["sl"])   # 2026-11-11 15:36 元三 / 強三停損也收到 ±6.5% 線
 
-    def force_enter(self, code, d, lots, tp_pct=None, sl_pct=None, mkt=None, cmd_id=None, ref=None, px=None):
+    def force_enter(self, code, d, lots, tp_pct=None, sl_pct=None, mkt=None, cmd_id=None, ref=None, px=None, mode=None):
         """2026-10-28 強制進場:做多掛漲停買、做空掛跌停賣(ROD,一定成交);不佔 5 檔名額、不受虧損上限 / STOP 檔限制。回傳 (成功?, 訊息)"""
         with self.lock:
             if cmd_id and cmd_id in self.cmd_seen:
@@ -2606,6 +2647,8 @@ class Trader:
                 if mkt: self.mkt_of[code] = mkt
                 p = self.new_pos(code, d, FORCED, f"強制{'做多' if d > 0 else '做空'} {code}", forced=True)
                 p["tp_pct"], p["sl_pct"] = tp_pct, sl_pct
+                if mode == "imp":   # 2026-12-12 15:44 / 15:47 使用者:改進版彈出視窗拖曳下單 → 沒有固定停利、硬停損 2%,其餘照改進版出場(imp_hit)
+                    p["imp"] = True; p["tp_pct"], p["sl_pct"] = None, IMP_HARD_SL
                 try: p["ref"] = float(ref) if ref else None          # 手機帶來的昨收(電腦這檔沒有昨收時 ±6.5% 用)
                 except Exception: p["ref"] = None
                 # 2026-11-03 11:20 使用者「需要加上下調整價格的功能 漲停價跟跌停價」:手機指定委託價(px)→ 限價 ROD(沒到價不成交,成交後照樣接手);沒指定 = 原本的漲停買 / 跌停賣
@@ -3549,8 +3592,8 @@ class Trader:
             mc = self._mc.setdefault(code, {}); n = 0
             for r in rows or []:
                 if r[1] not in mc: mc[r[1]] = float(r[5]); n += 1
-            if len(mc) > 40:
-                for k_ in sorted(mc)[:-40]: mc.pop(k_, None)
+            if len(mc) > 60:   # 2026-12-12 改進版出場要 Kb(28 根)+ 5 分鐘斜率 → 留 60 分鐘(原 40)
+                for k_ in sorted(mc)[:-60]: mc.pop(k_, None)
             if n: self.log(f"[交易] {code} 補今天 1 分 K {n} 根(移動停損利馬上有 Ka)")
 
     def ka_now(self, code):

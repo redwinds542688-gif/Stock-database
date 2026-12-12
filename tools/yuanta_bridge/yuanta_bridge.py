@@ -1536,7 +1536,7 @@ class Bridge:
                 self.codes.append((code, mkt)); self.pending_sub.append((code, mkt))
             ref = cmd.get("ref")
             # 2026-11-11 23:06 使用者「全改」(第三輪) 4:手機帶來的昨收不再寫進電腦的昨收(原本會被這檔之後的判別式 ±5% / 6.5% 拿去用);只給 force_enter 在電腦沒有昨收時用
-            ok, msg = t.force_enter(code, int(cmd.get("dir", 0)), int(cmd.get("lots", 0)), cmd.get("tpPct"), cmd.get("slPct"), str(mkt), cid, ref, cmd.get("px"))   # 2026-11-03 px = 手機指定的委託價
+            ok, msg = t.force_enter(code, int(cmd.get("dir", 0)), int(cmd.get("lots", 0)), cmd.get("tpPct"), cmd.get("slPct"), str(mkt), cid, ref, cmd.get("px"), mode="imp" if cmd.get("mode") == "imp" else None)   # 2026-12-12 mode = imp:改進版彈出視窗(改進版出場)   # 2026-11-03 px = 手機指定的委託價
         else:
             return {"ok": False, "msg": "不認得的指令"}
         return {"ok": ok, "msg": msg, "pos": t.positions_view()}
