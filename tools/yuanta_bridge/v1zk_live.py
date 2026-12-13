@@ -236,6 +236,7 @@ IMP_LLOW = -9.5
 IMP_DN = -2.0        # 2026-12-13 15:01 同上:做多 B 路「大跌日止跌」:加權對昨收 ≤ IMP_DN %、近 15 分轉漲、離今天最低 ≥ IMP_UPLO 個百分點、個股近 30 分比加權多漲 ≥ IMP_RS30
 IMP_UPLO = 0.3
 IMP_RS30 = 0.8
+IMP_IXSTALE = 3      # 2026-12-13 18:48 使用者「改」(找漏洞 2):加權最後一筆離訊號超過 3 分鐘 = 加權斷,不做多
 
 
 def imp_ix(day):
@@ -254,15 +255,29 @@ def imp_long_ok(ix, pb, t, e, tb=None):
     if not ix or not pb: return False, "加權缺"
     ts, m = ix; k = [j for j, x in enumerate(ts) if x <= t]
     if not k: return False, "加權缺"
-    i = k[-1]; now = m[ts[i]]; ch = now - m[ts[max(0, i - IMP_IXB)]]; rs = (e / pb[-1][4] - 1) * 100 - now
+    i = k[-1]
+    if _hm_m(t) - _hm_m(ts[i]) > IMP_IXSTALE: return False, f"加權斷 {ts[i]}"   # 2026-12-13 18:48 使用者「改」(找漏洞 2):加權最後一筆離訊號超過 3 分鐘 = 缺資料,不做多
+    now = m[ts[i]]; ch = now - m[ts[max(0, i - IMP_IXB)]]; rs = (e / pb[-1][4] - 1) * 100 - now
     if ch > IMP_IXT and rs >= IMP_RS: return True, f"A 加權{IMP_IXB}分{ch:+.2f}% 強過加權{rs:+.2f}%"
-    if tb:
-        T = [r[0] for r in tb]
-        if t in T and now <= IMP_DN:
-            q = T.index(t); c15 = now - m[ts[max(0, i - 15)]]; up = now - min(m[x] for x in ts[:i + 1])
-            r30 = (e / tb[max(0, q - 30)][4] - 1) * 100 - (now - m[ts[max(0, i - 30)]])
-            if c15 > 0 and up >= IMP_UPLO and r30 >= IMP_RS30: return True, f"B 大跌止跌 加權{now:+.2f}% 離今低{up:+.2f} 30分強過{r30:+.2f}%"
+    if imp_dn(ix, pb, t, e, tb): return True, "B 大跌止跌"
     return False, f"加權{IMP_IXB}分{ch:+.2f}% 強過加權{rs:+.2f}%"
+
+
+def _hm_m(t): return int(str(t)[:2]) * 60 + int(str(t)[3:5])
+
+
+def imp_dn(ix, pb, t, e, tb):
+    """做多 B 路「大跌日止跌」四個條件(獨立判,等級的 ✓大跌止跌 也用這個;2026-12-13 18:48 找漏洞 7:原本 A 先過時大跌止跌永遠標 ✗)"""
+    try:
+        if not (ix and pb and tb): return False
+        ts, m = ix; k = [j for j, x in enumerate(ts) if x <= t]
+        if not k: return False
+        i = k[-1]; now = m[ts[i]]; T = [r[0] for r in tb]
+        if t not in T or now > IMP_DN or _hm_m(t) - _hm_m(ts[i]) > IMP_IXSTALE: return False
+        q = T.index(t); c15 = now - m[ts[max(0, i - 15)]]; up = now - min(m[x] for x in ts[:i + 1])
+        r30 = (e / tb[max(0, q - 30)][4] - 1) * 100 - (now - m[ts[max(0, i - 30)]])
+        return c15 > 0 and up >= IMP_UPLO and r30 >= IMP_RS30
+    except Exception: return False
 
 
 def imp_sigs(pb, tb):
@@ -342,7 +357,7 @@ def imp_day(day, cfg, upto="13:31", codes=None):
         tb = tb_all.get(code) or []; pb = pb_all.get(code) or []
         for sd, t, e, st in imp_sigs(pb, tb):
             if sd > 0 and not imp_long_ok(ix, pb, t, e, tb)[0]: continue   # 2026-12-13 14:39 使用者「照結論」:做多要加權近 60 分漲 > 0.2% 且個股強過加權 ≥ 1%
-            dn = sd > 0 and imp_long_ok(ix, pb, t, e, tb)[1].startswith("B")
+            dn = sd > 0 and imp_dn(ix, pb, t, e, tb)   # 2026-12-13 18:48 找漏洞 7:大跌止跌獨立判(A 先過也照標)
             g = imp_grade(pb, tb, t, sd, dn)
             if g and sd > 0: S.append(dict(code=code, sd=sd, t=t, e=e, sig=st, grade=g[0], gsurge=g[1], gdn=g[2], gvr=g[3])); continue
             S.append(dict(code=code, sd=sd, t=t, e=e, sig=st, **({"grade": g[0], "gkb": g[1], "gobv": g[2]} if g else {})))

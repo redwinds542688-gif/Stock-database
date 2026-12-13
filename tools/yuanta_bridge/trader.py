@@ -22,6 +22,7 @@ from pathlib import Path
 
 IMP_HARD_SL = 2.0   # 2026-12-12 15:44 改進版硬停損 2%
 IMP_LONG_LOW = -9.5   # 2026-12-13 15:27 改進版做多最低到昨收 −9.5%(同 v1zk_live.IMP_LLOW;±7% 外只認爆量紅 K,由通知端判)
+IMP_CHASE = 0.5   # 2026-12-13 18:48 使用者「改」(找漏洞 1):改進版拖曳下單現價比訊號價不利超過 0.5% 就不追
 IMP_PT, IMP_PP, IMP_ACT, IMP_KBN = 4.0, 1.0, 0.5, 10   # 走 4% 回 1%、啟動 +0.5%、Kb 沒轉 10 分鐘
 
 
@@ -2591,6 +2592,15 @@ class Trader:
                         self.after_report(p)
 
     def imp_hit(self, p, code, price):
+        """2026-12-13 18:48 使用者「改」(找漏洞 5):改進版出場狀態(最好價、啟動、Kb 有沒有轉、kb_from)跟著總停損 / 移動停損利一起存檔;
+           中繼重開接回同一筆(代碼 + 均價 + 方向一樣)就接回,不從頭算"""
+        if "imp_st" not in p:
+            st0 = self.prot_get(p, "imp_st"); p["imp_st"] = dict(st0) if isinstance(st0, dict) else {}
+        b = dict(p["imp_st"]); r = self._imp_hit0(p, code, price)
+        if p.get("imp_st") != b: self.prot_save(p)
+        return r
+
+    def _imp_hit0(self, p, code, price):
         """2026-12-12 15:44 使用者「2 要換」:改進版出場(硬停損 2% 由 sl 管)。回傳出場原因或 None
         ① 走 4% 後最好價回 1%(盤中)② 每分鐘收完:Kb(28)5 分鐘斜率 —— 進場時已往有利方向 → 轉不利就出;進場時不利 → 10 分鐘內要轉,沒轉就出、轉了再轉回不利也出(18:38:進場時 Kb 還算不出來 → 10 分鐘從算得出來那分鐘起算)
         ③ 30 分鐘內沒啟動(浮贏 +0.5%,扣成本)就出 ④ 啟動後收盤離 Ka(10)超過 max(0.4%, 3 檔)就出。分 K 收盤 = self._mc(每分鐘最後一個價)"""
@@ -2632,7 +2642,7 @@ class Trader:
         p["sl"] = px_tick(avg * (1 - float(slp) / 100 * d), avg) if slp else 0.0
         if p["sl"]: p["sl"] = self.cap_sl(p["code"], d, p.get("judge"), p["sl"])   # 2026-11-11 15:36 元三 / 強三停損也收到 ±6.5% 線
 
-    def force_enter(self, code, d, lots, tp_pct=None, sl_pct=None, mkt=None, cmd_id=None, ref=None, px=None, mode=None):
+    def force_enter(self, code, d, lots, tp_pct=None, sl_pct=None, mkt=None, cmd_id=None, ref=None, px=None, mode=None, sig=None):
         """2026-10-28 強制進場:做多掛漲停買、做空掛跌停賣(ROD,一定成交);不佔 5 檔名額、不受虧損上限 / STOP 檔限制。回傳 (成功?, 訊息)"""
         with self.lock:
             if cmd_id and cmd_id in self.cmd_seen:
@@ -2656,6 +2666,8 @@ class Trader:
                 r = (False, f"缺資料:逐筆(這檔最後一筆即時價是 {self.px_age(code):.0f} 秒前,沒辦法確認鐵律 ±5%,請稍後再試)")
             elif (px in (None, "") or not float(px or 0)) and not (px := shift(self.last_px[code], self.slip * d)):   # 2026-11-12 00:16 第四輪檢查:沒指定價 → 先算好「現價讓 2 檔」當委託價,後面 ±5% / 一張上限 / 張數 / 額度都用它算(原本張數和上限用現價)
                 r = (False, "算不出委託價")
+            elif mode == "imp" and (ch_ := self.imp_chase(code, d, sig)):
+                r = (False, ch_)
             elif (fb_ := self.force_block(code, d, ref, px, mode)):   # 2026-11-26 只算一次(缺昨收時會請中繼查)
                 r = (False, fb_)
             elif self.force_lots_why(code, d, lots, px, 2 if mode == "imp" else 1):   # 2026-11-11 19:59 使用者「分級張數 鎖定 監控所有判別式的進場」:強制進場也照鐵律 ⑤(超額不做、額度不夠不進)
@@ -2690,6 +2702,16 @@ class Trader:
         try: lp = float(px) if px not in (None, "") else 0.0
         except Exception: lp = 0.0
         return lp if lp > 0 else (self.last_px.get(code) or 0)
+
+    def imp_chase(self, code, d, sig):
+        """2026-12-13 18:48 使用者「改」(找漏洞 1):改進版拖曳下單不追價 —— 現價比通知的訊號價不利超過 IMP_CHASE %(做多高、做空低)就擋;
+           沒帶訊號價(舊版 App)不擋;沒有即時價交給後面的缺資料檢查。回擋下的原因(沒擋回空字串)"""
+        try: sp = float(sig or 0)
+        except Exception: sp = 0.0
+        last = self.last_px.get(code) or 0
+        if not (sp > 0 and last > 0): return ""
+        w = (last / sp - 1) * 100 * d
+        return f"現價 {last} 比訊號價 {sp} 不利 {w:.2f}%(超過 {IMP_CHASE:g}%),改進版不追" if w > IMP_CHASE + 1e-9 else ""
 
     def force_lots(self, code, d, lots, px=None, mul=1):
         """鐵律 ⑤(2026-11-11 19:59):強制進場張數 = min(手機送來的, 分級, 剩餘額度夠的張數)
@@ -3591,7 +3613,7 @@ class Trader:
         self.real_ent_save(p)
         try:
             if self._prot0 is None: self._prot0 = self.load_state().get("prot") or {}
-            self._prot0[p["code"]] = {"e": p.get("entry"), "d": p.get("dir"), "br0": p.get("br0"), "mt_a": p.get("mt_a"), "mt_px": p.get("mt_px"), "fp_best": p.get("fp_best")}   # 2026-11-21(檢查 T3)加方向 d
+            self._prot0[p["code"]] = {"e": p.get("entry"), "d": p.get("dir"), "br0": p.get("br0"), "mt_a": p.get("mt_a"), "mt_px": p.get("mt_px"), "fp_best": p.get("fp_best"), "imp_st": p.get("imp_st")}   # 2026-11-21(檢查 T3)加方向 d
             # 2026-11-22 使用者「全部做」(U5):原本先記時間再存 → 存失敗也要等 20 秒;改成存成功才記,失敗 5 秒後再存
             if time.time() - self._prot_t > 20: self._prot_t = time.time() if self.save_state() else time.time() - 15
         except Exception: pass

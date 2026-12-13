@@ -5,6 +5,7 @@
   自己的 App 用 owner 鑰匙經 Worker 載入 judge.js;看盤版(viewer.html)沒有。交接先讀 交接說明.md。
   ★ 2026-11-03 20:01 使用者「現在所有圖完善 鎖定 不可修改」:K 線圖 / 指標二 / 乖離圖 / 壓力圖 / 漲跌圖 / 轉折圖(含價格刻度、十字線、資訊列、縮放、切換箭頭、線色)全部鎖定,使用者明確說「解鎖」或「改」才可以動;改別的功能也不可以影響到圖(交接說明.md 規矩 8)。
   變更紀錄(2026-10-29 搬家以後,只寫畫面 / 功能,規則細節寫在 Stock-logic):
+  · 2026-12-13 18:48 改進版拖曳下單帶訊號價,電腦擋現價比訊號價不利 > 0.5%(不追價)
   · 2026-12-13 17:32 改進版超額(一張超過上限)也可拖曳下 1 張(不能加單),拖曳條寫「(超額)」(使用者「解鎖改 1」)
   · 2026-12-13 15:07 改進版做多也標等級:A(爆量 ≥ 5 倍或大跌止跌)/ B,徽章寫 ✓爆量N倍 / ✓大跌止跌
   · 2026-12-13 12:20 改進版視窗:張數旁加 −/+ 加單鍵(最多主導$ 張數 2 倍)、做空顯示 A/B/C 等級(Kb剛轉 / OBV有力),拖曳條也寫等級
@@ -9460,7 +9461,7 @@ function impDrag(o, lots, z, y){
   kn.onpointermove = ev => { if (!st) return; const dx = Math.max(0, Math.min(MAX(), ev.clientX - st.x0)); st.dx = dx; kn.style.left = (4 + dx) + 'px'; fill.style.width = (52 + dx) + 'px'; };
   const end = async () => { if (!st) return; const done = (st.dx || 0) >= MAX() - 6; st = null;
     if (!done){ kn.style.left = '4px'; fill.style.width = '52px'; IMP.tm = setInterval(impLoad, 3000); return; }
-    const cmd = {act: 'enter', code: o.code, dir: o.dir, lots, mode: 'imp', id: o.code + '-imp-' + Date.now(), name: o.name || ''}; if (y > 0) cmd.ref = y;
+    const cmd = {act: 'enter', code: o.code, dir: o.dir, lots, mode: 'imp', id: o.code + '-imp-' + Date.now(), name: o.name || ''}; if (y > 0) cmd.ref = y; if (o.e > 0) cmd.sig = o.e;   /* 2026-12-13 18:48 使用者「改」:帶訊號價,電腦擋追價 > 0.5% */
     const pin = fmPin.get(); if (pin) cmd.pin = pin;
     IMP.sending = true; er.textContent = '送出中…';
     let r = null; try{ const q = await fetch(fmApi() + 'cmd', {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify(cmd), signal: AbortSignal.timeout(12000)}); r = await q.json(); }

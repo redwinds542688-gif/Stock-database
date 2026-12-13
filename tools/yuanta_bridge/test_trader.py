@@ -2388,3 +2388,16 @@ t11b, _ = _imp_mk(cl11); r11b = t11b.force_enter("6269", -1, 1, None, None)
 Trader.IRON_LOTS = _IL11
 ok(r11a[0] and _lt(r11a) == 1 and not r11b[0] and "超額" in r11b[1], r11a, r11b, t11a.cap_lim())
 print("改進版 I11 超額下 1 張 OK")
+# I12) 2026-12-13 18:48 使用者「改」(找漏洞 1):改進版拖曳下單不追價(現價比訊號價不利 > 0.5% 擋;沒帶訊號價不擋)
+t12, _ = _imp_mk(cl); t12.on_tick("6269", 100.6)
+ok("不追" in t12.imp_chase("6269", 1, 100.0) and t12.imp_chase("6269", 1, 100.2) == "" and t12.imp_chase("6269", 1, None) == "")
+ok(t12.imp_chase("6269", -1, 100.0) == "" and "不追" in t12.imp_chase("6269", -1, 101.2))   # 做空:現價比訊號價低才不利
+r12 = t12.force_enter("6269", 1, 1, None, None, mode="imp", sig=100.0); ok(not r12[0] and "不追" in r12[1], r12)
+print("改進版 I12 不追價 OK")
+# I13) 同上(找漏洞 5):改進版出場狀態存檔,重開接回同一筆接得回來
+t13, _ = _imp_mk(cl); t13.force_enter("6269", -1, 1, None, None, mode="imp"); p13 = t13.positions["6269"]; t13.on_report(51, "A0001", 0, 1000, cl[-1])
+at(10, 1); t13.on_tick("6269", cl[-1] - 0.3)
+st13 = dict(p13.get("imp_st") or {}); sv13 = (t13._prot0 or {}).get("6269") or {}
+ok(st13.get("best") and sv13.get("imp_st") == st13, st13, sv13)
+q13 = {k: v for k, v in p13.items() if k != "imp_st"}; t13.imp_hit(q13, "6269", cl[-1] - 0.2); ok(q13["imp_st"].get("best") == st13["best"], q13.get("imp_st"), st13)
+print("改進版 I13 出場狀態存檔接回 OK")

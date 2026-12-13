@@ -29,3 +29,10 @@ g = Z.imp_grade(pb2, tb2, "09:10", 1); assert g[0] == "A" and g[1] and g[3] == 6
 g = Z.imp_grade(pb2, tb2, "09:09", 1); assert g[0] == "B" and not g[1], g
 g = Z.imp_grade(pb2, tb2, "09:09", 1, True); assert g[0] == "A" and g[2], g
 print("改進版做多等級 imp_grade OK")
+
+# 2026-12-13 18:48 找漏洞 2:加權最後一筆離訊號 > 3 分鐘 = 加權斷,不做多;7:大跌止跌獨立判
+I = ix([0.5 * k / 60 for k in range(61)])
+ok_, why_ = Z.imp_long_ok(I, pb, "10:05", 102.0); assert not ok_ and "加權斷" in why_, why_
+assert Z.imp_long_ok(I, pb, "10:03", 102.0)[0]
+I3 = ix(vals); assert Z.imp_dn(I3, pb, t, 91.8, tb) and not Z.imp_dn(I3, pb, t, 91.8, None)
+print("改進版 加權斷 / 大跌止跌獨立判 OK")
