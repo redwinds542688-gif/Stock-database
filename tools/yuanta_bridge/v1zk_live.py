@@ -260,13 +260,13 @@ def imp_sigs(pb, tb):
             if sd < 0:   # 2026-12-13 02:41 使用者「訊號之後,順方向的K、量是前5根平均的N倍以上,就進場 這個測看看 可以就改」:做空進場 = 訊號後的黑 K、量 ≥ 前 5 根平均 5 倍(爆量例外 ±7%;8 天前 15 名空 99 筆 −55,067 → 94 筆 −7,048);做多測了變差(−85,745 → −122,330)不改
                 av5 = sum(v[i - 5:i]) / 5 if i >= 5 else 0
                 rng15 = (max(h_[i - 15:i]) - min(l_[i - 15:i])) / c[i] * 100 if i >= 15 else 99   # 2026-12-13 11:15 使用者「改」:爆量前 15 分鐘振幅 ≤ 1.5%(縮得很緊才算;資通 12/11 10:17 前面亂震 1.93% 排除)
-                if sig and sig[0] < i and solid and av5 > 0 and v[i] >= IMP_VOLN * av5 and "09:15" <= t <= "12:45" and abs(c[i] / kb[i] - 1) * 100 <= IMP_SHORT_KB and rng15 <= IMP_TIGHT and not (first is not None and c[i] > first): hit = True   # 2026-12-13 09:52「都改」(02:50「爆量也不能離kb太遠」):爆量進場那根離 Kb 也 ≤ 2%
+                if sig and sig[0] < i and solid and av5 > 0 and v[i] >= IMP_VOLN * av5 and "09:15" <= t <= "12:45" and abs(c[i] / kb[i] - 1) * 100 <= IMP_SHORT_KB and rng15 <= IMP_TIGHT and -7 <= p <= 7 and not (first is not None and c[i] > first): hit = True   # 2026-12-13 09:52「都改」(02:50「爆量也不能離kb太遠」):爆量進場那根離 Kb 也 ≤ 2%
             elif sig:
                 tk_ = tick(ka[i]); kr = round(round(ka[i] / tk_) * tk_, 2)
                 if (l_[i] <= kr < c[i] or min(ka[i], kb[i]) < c[i] < max(ka[i], kb[i])) and solid and ka[i] > sig[1] and kb[i] > sig[2] and inwin: hit = True
             if hit: out.append((sd, t, c[i], tb[sig[0] - d0][0] if sig[0] >= d0 else "")); sig = None; continue
-            ok = t >= "09:05" and (gap < 1 or okd) and (sd < 0 or -7 <= p <= 7)   # 做空:進場要爆量,±7% 例外(02:40「好 爆量例外」)   # 2026-12-12 23:11 使用者「超過+-7%的多空點都不算」:訊號也要在昨收 ±7% 內(台玻 12/11 10:08 −9% 的空訊號放到 12:07 才進場)
-            if sd < 0 and new and (gap < 1 or okd): first = c[i] if first is None else max(first, c[i])   # 2026-12-13 00:04 使用者「多個做空點 以最高的為基準」「這樣可以」:基準價 = 之前空訊號的最高收盤(台玻 12/11 12:07 61.0 / 12:23 61.2 / 12:39 61.7 → 12:41 61.3 進場)
+            ok = t >= "09:05" and (gap < 1 or okd) and -7 <= p <= 7   # 2026-12-13 12:27 使用者「改」:做空恢復 ±7%(「爆量例外」原本是講台玻 10:57 做多;跌停邊緣不空)   # 2026-12-12 23:11 使用者「超過+-7%的多空點都不算」:訊號也要在昨收 ±7% 內(台玻 12/11 10:08 −9% 的空訊號放到 12:07 才進場)
+            if sd < 0 and new and (gap < 1 or okd) and -7 <= p <= 7: first = c[i] if first is None else max(first, c[i])   # 2026-12-13 00:04 使用者「多個做空點 以最高的為基準」「這樣可以」:基準價 = 之前空訊號的最高收盤(台玻 12/11 12:07 61.0 / 12:23 61.2 / 12:39 61.7 → 12:41 61.3 進場)
             if new and ok: sig = (i, ka[i], kb[i])
     return out
 
