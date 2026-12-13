@@ -5,6 +5,7 @@
   自己的 App 用 owner 鑰匙經 Worker 載入 judge.js;看盤版(viewer.html)沒有。交接先讀 交接說明.md。
   ★ 2026-11-03 20:01 使用者「現在所有圖完善 鎖定 不可修改」:K 線圖 / 指標二 / 乖離圖 / 壓力圖 / 漲跌圖 / 轉折圖(含價格刻度、十字線、資訊列、縮放、切換箭頭、線色)全部鎖定,使用者明確說「解鎖」或「改」才可以動;改別的功能也不可以影響到圖(交接說明.md 規矩 8)。
   變更紀錄(2026-10-29 搬家以後,只寫畫面 / 功能,規則細節寫在 Stock-logic):
+  · 2026-12-13 21:55 大盤圖刻度字:圖被壓矮時不再互相疊、最上面的不再壓到標題
   · 2026-12-13 21:15 大盤圖拖十字線 / 縮放 / 捲動改成每個畫面週期最多重畫一次(原本手指每動一下整張重畫);手機背景監控在盤外也最多 60 秒才完整重算一次
   · 2026-12-13 21:10 明細「這天的元大成交還沒拿到…原因」窄手機會被切成「…」→ 改成自動換行看得到全文
   · 2026-12-13 21:05 返回鍵 / 滑鼠右鍵:在當沖、明細分頁、資訊面板、大盤看過去某天時,按一下回主頁(大盤、今天),不再沒反應、第二下直接退出程式
@@ -912,7 +913,7 @@ try{ if (localStorage.getItem('mysh.rw') !== '20261130v'){ ['mysh.backfill', 'my
   }catch(_){}
 }catch(e){} })();
 </script>
-  <meta name="app-build" content="202612132110">   <!-- 網頁版本戳(年月日時分);App 用它判斷下載的網頁是不是比內建的舊 -->
+  <meta name="app-build" content="202612132200">   <!-- 網頁版本戳(年月日時分);App 用它判斷下載的網頁是不是比內建的舊 -->
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="theme-color" content="#12151C">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -5323,7 +5324,9 @@ function mkcDraw(){ try{
   if (pv.length){ const mn = Math.min(...pv), mx = Math.max(...pv), sp = Math.max(1, mx - mn), st = [10, 20, 50, 100, 200, 500, 1000].find(v => sp / v <= 7) || 1000, lo = Math.floor(mn / st) * st, hi = Math.ceil(mx / st) * st || lo + st;
     const y1 = v => T1 + (B1 - T1) * (hi - v) / Math.max(1, hi - lo);
     h += '<!--VG-->';   /* 2026-12-07 09:49 使用者「大盤圖 有黑線」:時間直格線原本畫在漲跌色塊上面(綠底上一條黑線)→ 直格線改墊在色塊底下 */
-    for (let v = hi; v >= lo; v -= st) h += `<line x1="${L}" x2="${W - R}" y1="${y1(v)}" y2="${y1(v)}" stroke="#2A3346"/><text class="mky" data-y="${y1(v).toFixed(1)}" x="${L - 4}" y="${y1(v) + 4}" font-size="13" fill="#A9B2C4" text-anchor="end">${v}</text>`;
+    /* 2026-12-13 使用者「再找看看有沒有其他問題」:圖矮(電腦視窗壓扁 / 手機橫放)時刻度字互相疊、最上面那個壓到標題 → 最上面的字往下收進圖裡,和上一個字距離不到 14px 就不寫(格線照畫) */
+    let lyP_ = -1e9; for (let v = hi; v >= lo; v -= st){ const ly = Math.max(y1(v) + 4, T1 + 12), sh_ = ly - lyP_ >= 14; if (sh_) lyP_ = ly;
+      h += `<line x1="${L}" x2="${W - R}" y1="${y1(v)}" y2="${y1(v)}" stroke="#2A3346"/>` + (sh_ ? `<text class="mky" data-y="${y1(v).toFixed(1)}" x="${L - 4}" y="${ly}" font-size="13" fill="#A9B2C4" text-anchor="end">${v}</text>` : ''); }
     if (MKC.y0){ if (y1(MKC.y0) >= T1 - 1 && y1(MKC.y0) <= B1 + 1) h += `<line x1="${L}" x2="${W - R}" y1="${y1(MKC.y0)}" y2="${y1(MKC.y0)}" stroke="#FFFFFF" stroke-width="1.2"/><text x="${W - R - 2}" y="${y1(MKC.y0) - 3 < T1 + 27 ? Math.max(y1(MKC.y0) + 14, T1 + 28) : y1(MKC.y0) - 3}" font-size="12.5" fill="#A9B2C4" text-anchor="end">昨收 ${MKC.y0.toFixed(0)}</text>`;   /* 2026-12-07 17:57 使用者「大盤 昨收0.00% 位置 劃一條 白線」:昨收線由灰色虛線改白色實線 */ /* 2026-11-27 00:19 使用者「可以不要疊在一起嗎」:昨收線太靠近圖頂 → 標籤改寫在線下面,不跟右上角「10分均線」疊 */
       if (IX.length > 1){ const P = IX.map((p, k) => (k ? 'L' : 'M') + x(p[0]).toFixed(1) + ' ' + y1(p[1]).toFixed(1)).join(' '); const up = IX[IX.length - 1][1] >= MKC.y0;
         { const yb = y1(MKC.y0), A_ = `${P} L${x(IX[IX.length - 1][0])} ${yb} L${x(IX[0][0])} ${yb} Z`; void up;   /* 2026-12-05 08:55 使用者「按鍵 大盤 也採用同樣的畫法」:和資訊卡一樣 Yahoo 畫法 —— 昨收虛線為基準,高於昨收那段塗紅、低於塗綠(原本整片看收盤一個顏色) */
