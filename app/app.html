@@ -5,6 +5,7 @@
   自己的 App 用 owner 鑰匙經 Worker 載入 judge.js;看盤版(viewer.html)沒有。交接先讀 交接說明.md。
   ★ 2026-11-03 20:01 使用者「現在所有圖完善 鎖定 不可修改」:K 線圖 / 指標二 / 乖離圖 / 壓力圖 / 漲跌圖 / 轉折圖(含價格刻度、十字線、資訊列、縮放、切換箭頭、線色)全部鎖定,使用者明確說「解鎖」或「改」才可以動;改別的功能也不可以影響到圖(交接說明.md 規矩 8)。
   變更紀錄(2026-10-29 搬家以後,只寫畫面 / 功能,規則細節寫在 Stock-logic):
+  · 2026-12-13 19:08 改進版張數固定分級縮 20 萬(不管主導機張數模式 / 多空上限),跟回測同一套(使用者「解鎖改」)
   · 2026-12-13 18:48 改進版拖曳下單帶訊號價,電腦擋現價比訊號價不利 > 0.5%(不追價)
   · 2026-12-13 17:32 改進版超額(一張超過上限)也可拖曳下 1 張(不能加單),拖曳條寫「(超額)」(使用者「解鎖改 1」)
   · 2026-12-13 15:07 改進版做多也標等級:A(爆量 ≥ 5 倍或大跌止跌)/ B,徽章寫 ✓爆量N倍 / ✓大跌止跌
@@ -9364,9 +9365,9 @@ async function impLoad(){ const o = IMP.cur; if (!o || IMP.busy) return; IMP.bus
     if (IMP.cur === o){ if (j && j.ok) IMP.data = j; else IMP.err = (j && j.msg) || '電腦沒有回應'; impPaint(); } }
   catch(e){ if (IMP.cur === o){ IMP.err = '電腦沒有回應'; impPaint(); } }
   IMP.busy = false; }
-function impLots(z){ try{ const cap = capFund(), one = z * 1000, c_ = Math.min(cap, 250000), lm_ = +window.MLOT || 1;
-  if (!(z > 0) || one > c_ || (lm_ === 3 && z > 150)) return 0;
-  return lm_ === 2 ? 1 : lm_ === 3 ? Math.max(1, Math.min(z * 3000 <= c_ + 1e-6 ? 3 : z * 2000 <= c_ + 1e-6 ? 2 : 1, Math.floor(c_ / one))) : Math.max(1, Math.floor(c_ / one)); }catch(e){ return 0; } }
+function impLots(z){   // 2026-12-13 19:08 使用者「解鎖改」(找漏洞 6):改進版張數固定分級縮・多空上限 20 萬(同電腦 IMP_LOT_CAP / 回測 NEW):一張 ×3 ≤ 20 萬 3 張、×2 ≤ 20 萬 2 張、≤ 20 萬 1 張;> 20 萬 = 超額(回 0,視窗照下 1 張)
+  const c_ = 200000; if (!(z > 0) || z > 250 || z * 1000 > c_ + 1e-6) return 0;
+  return z * 3000 <= c_ + 1e-6 ? 3 : z * 2000 <= c_ + 1e-6 ? 2 : 1; }
 const impEsc = s => String(s == null ? '' : s).replace(/[&<>"]/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;'}[c]));
 function impGeom(){   // 大盤圖畫圖區的螢幕 x 範圍(兩張圖時間軸對齊用);拿不到就用視窗自己的左右邊
   try{ const mk = el('mkChart'); if (mk && MKC.open && window.mkcGeom){ const r = mk.getBoundingClientRect(), g = mkcGeom(); if (r.width > 100) return {x0: r.left + g.L, x1: r.left + g.W - g.R, top: r.top + g.T1, bot: r.top + g.B1}; } }catch(e){}

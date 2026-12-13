@@ -2407,3 +2407,11 @@ r14 = t14.force_enter("6269", -1, 1, None, None, mode="imp"); p14 = t14.position
 at(10, 1); t14.on_tick("6269", 106.7); ok(r14[0] and p14["state"] == HOLDING, r14, p14["state"], p14.get("sl"))   # 過了 +6.5%(106.5)照抱
 at(10, 2); t14.on_tick("6269", 108.5); ok(p14["state"] == EXITING, p14["state"], p14.get("sl"))   # 106.2 × 1.02 = 108.32 → 跳到 0.5 檔 108.5 硬停損
 print("改進版 I14 線內近線不套 ±6.5%、停損照 2% OK")
+# I15) 2026-12-13 19:08 使用者「解鎖改」(找漏洞 6):改進版張數固定分級縮 20 萬(不管張數模式 / 多空上限),加單 2 倍,超額 1 張
+_IL15 = Trader.IRON_LOTS; Trader.IRON_LOTS = True
+def _n15(px, lots):
+    t_, _ = _imp_mk([px * (1 - 0.0005 * i) for i in range(40)]); t_.cap = 250000; t_.lot_mode = 0
+    return t_.force_lots("6269", -1, lots, None, 2)
+ok(_n15(60.0, 99) == 6 and _n15(60.0, 3) == 3 and _n15(90.0, 99) == 4 and _n15(150.0, 99) == 2 and _n15(220.0, 99) == 1, [_n15(x, 99) for x in (60.0, 90.0, 150.0, 220.0)])
+Trader.IRON_LOTS = _IL15
+print("改進版 I15 張數固定分級縮 20 萬 OK")

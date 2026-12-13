@@ -22,6 +22,7 @@ from pathlib import Path
 
 IMP_HARD_SL = 2.0   # 2026-12-12 15:44 改進版硬停損 2%
 IMP_LONG_LOW = -9.5   # 2026-12-13 15:27 改進版做多最低到昨收 −9.5%(同 v1zk_live.IMP_LLOW;±7% 外只認爆量紅 K,由通知端判)
+IMP_LOT_CAP = 200000   # 2026-12-13 19:08 使用者「解鎖改」:改進版張數固定分級縮 20 萬(≤ 66.6 元 3 張、≤ 100 元 2 張、≤ 200 元 1 張、> 200 元超額 1 張)
 IMP_CHASE = 0.5   # 2026-12-13 18:48 使用者「改」(找漏洞 1):改進版拖曳下單現價比訊號價不利超過 0.5% 就不追
 IMP_PT, IMP_PP, IMP_ACT, IMP_KBN = 4.0, 1.0, 0.5, 10   # 走 4% 回 1%、啟動 +0.5%、Kb 沒轉 10 分鐘
 
@@ -2719,7 +2720,8 @@ class Trader:
         pr = self._force_px(code, d, px)
         if pr <= 0: return lots
         n = min(int(lots), (max(1, tier321(pr, self.cap_lim())) if getattr(self, "lot_mode", 0) == 3 and self.cap > 0 else lot_tier_qty(pr, self.cap_lim())) * max(1, int(mul)) if Trader.IRON_LOTS else int(lots))   # 2026-11-30 分級縮 = 15 萬分級
-        if Trader.IRON_LOTS and int(mul) >= 2 and (n < 1 or (self.cap_lim() > 0 and pr * 1000 > self.cap_lim())): n = min(int(lots), 1)   # 2026-12-13 17:32 使用者「解鎖改 1」:改進版(mul=2)超額也給下 1 張(不加單);剩餘 500 萬額度照樣檢查
+        if Trader.IRON_LOTS and int(mul) >= 2:   # 2026-12-13 19:08 使用者「解鎖改」(找漏洞 6):改進版張數固定照「分級縮・多空上限 20 萬」(跟回測 NEW 同一套,不管主導機的張數模式 / 多空上限);加單到 2 倍;超額(一張 > 20 萬)下 1 張、不加單(17:32「解鎖改 1」);剩餘 500 萬額度照樣檢查
+            b_ = tier321(pr, IMP_LOT_CAP); n = min(int(lots), b_ * max(1, int(mul))) if b_ >= 1 else min(int(lots), 1)
         if self.max_amount > 0 and Trader.IRON_LOTS:
             room = self.max_amount - self.amount_today - self.hold_reserve() - self.pend_reserve(); lu = self.lu_of(code, pr)
             n = min(n, int(room // ((pr + lu) * 1000)))
