@@ -228,6 +228,41 @@ def zk_day(day, cfg, upto="13:31", codes=None, sigs_out=None):
 IMP_TIGHT = 1.5     # 2026-12-13 做空爆量前 15 分鐘振幅上限 %
 IMP_VOLN = 5.0       # 2026-12-13 做空進場爆量倍數(前 5 根平均)
 IMP_SHORT_KB = 2.0   # 2026-12-13 空訊號收盤離 Kb 上限 %
+IMP_IXB = 60         # 2026-12-13 14:39 使用者「照結論」+ 選「加權60分>0.2%+強過加權≥1%」:做多要加權近 60 分鐘(分 K 根數)漲 > IMP_IXT %
+IMP_IXT = 0.2
+IMP_RS = 1.0         # 2026-12-13 同上:做多進場時 個股對昨收漲跌% − 加權對昨收漲跌% ≥ IMP_RS(8 天前 15 名:做多 −76,815 → +13,871、合計 −50,052 → +40,634)
+IMP_LVOLN = 5.0      # 2026-12-13 15:01 使用者「改」:做多超過 ±7% 只認爆量紅 K(量 ≥ 前 5 根平均 5 倍),最低到昨收 IMP_LLOW %
+IMP_LLOW = -9.5
+IMP_DN = -2.0        # 2026-12-13 15:01 同上:做多 B 路「大跌日止跌」:加權對昨收 ≤ IMP_DN %、近 15 分轉漲、離今天最低 ≥ IMP_UPLO 個百分點、個股近 30 分比加權多漲 ≥ IMP_RS30
+IMP_UPLO = 0.3
+IMP_RS30 = 0.8
+
+
+def imp_ix(day):
+    """做多大盤條件用的加權:中繼 ix_poll 寫的 engine_data/ix_live/<日期>.json → (排序後時間, {HH:MM: 對昨收%});沒有回 None"""
+    try:
+        j = json.loads((HERE / "engine_data" / "ix_live" / f"{day}.json").read_text(encoding="utf-8")); y = float(j.get("y") or 0); m = j.get("m") or {}
+        if not (y and m): return None
+        ts = sorted(m); return ts, {t: (float(m[t]) / y - 1) * 100 for t in ts}
+    except Exception: return None
+
+
+def imp_long_ok(ix, pb, t, e, tb=None):
+    """做多大盤 + 個股強度,A、B 任一成立就放行;加權缺資料 / 沒昨收 → 不做多(缺資料改擋)。回傳 (ok, 說明)
+    A:加權近 IMP_IXB 根漲 > IMP_IXT % 且 個股漲跌% − 加權漲跌% ≥ IMP_RS
+    B(大跌日止跌):加權對昨收 ≤ IMP_DN %、近 15 根轉漲(> 0)、離今天最低 ≥ IMP_UPLO 個百分點、個股近 30 根漲幅 − 加權近 30 根漲幅 ≥ IMP_RS30"""
+    if not ix or not pb: return False, "加權缺"
+    ts, m = ix; k = [j for j, x in enumerate(ts) if x <= t]
+    if not k: return False, "加權缺"
+    i = k[-1]; now = m[ts[i]]; ch = now - m[ts[max(0, i - IMP_IXB)]]; rs = (e / pb[-1][4] - 1) * 100 - now
+    if ch > IMP_IXT and rs >= IMP_RS: return True, f"A 加權{IMP_IXB}分{ch:+.2f}% 強過加權{rs:+.2f}%"
+    if tb:
+        T = [r[0] for r in tb]
+        if t in T and now <= IMP_DN:
+            q = T.index(t); c15 = now - m[ts[max(0, i - 15)]]; up = now - min(m[x] for x in ts[:i + 1])
+            r30 = (e / tb[max(0, q - 30)][4] - 1) * 100 - (now - m[ts[max(0, i - 30)]])
+            if c15 > 0 and up >= IMP_UPLO and r30 >= IMP_RS30: return True, f"B 大跌止跌 加權{now:+.2f}% 離今低{up:+.2f} 30分強過{r30:+.2f}%"
+    return False, f"加權{IMP_IXB}分{ch:+.2f}% 強過加權{rs:+.2f}%"
 
 
 def imp_sigs(pb, tb):
@@ -261,11 +296,14 @@ def imp_sigs(pb, tb):
                 av5 = sum(v[i - 5:i]) / 5 if i >= 5 else 0
                 rng15 = (max(h_[i - 15:i]) - min(l_[i - 15:i])) / c[i] * 100 if i >= 15 else 99   # 2026-12-13 11:15 使用者「改」:爆量前 15 分鐘振幅 ≤ 1.5%(縮得很緊才算;資通 12/11 10:17 前面亂震 1.93% 排除)
                 if sig and sig[0] < i and solid and av5 > 0 and v[i] >= IMP_VOLN * av5 and "09:15" <= t <= "12:45" and abs(c[i] / kb[i] - 1) * 100 <= IMP_SHORT_KB and rng15 <= IMP_TIGHT and -7 <= p <= 7 and not (first is not None and c[i] > first): hit = True   # 2026-12-13 09:52「都改」(02:50「爆量也不能離kb太遠」):爆量進場那根離 Kb 也 ≤ 2%
+            elif sig and not (-7 <= p <= 7):   # 2026-12-13 15:01 使用者「改」:做多超過 ±7% 只認爆量紅 K(量 ≥ 前 5 根平均 IMP_LVOLN 倍、昨收 −9.5%~+7%;台玻 12/11 10:49 訊號 −9.0% → 10:57 59.4 爆量 8.2 倍進場)
+                av5 = sum(v[i - 5:i]) / 5 if i >= 5 else 0
+                if sig[0] < i and solid and av5 > 0 and v[i] >= IMP_LVOLN * av5 and "09:15" <= t <= "12:45" and IMP_LLOW <= p <= 7: hit = True
             elif sig:
                 tk_ = tick(ka[i]); kr = round(round(ka[i] / tk_) * tk_, 2)
                 if (l_[i] <= kr < c[i] or min(ka[i], kb[i]) < c[i] < max(ka[i], kb[i])) and solid and ka[i] > sig[1] and kb[i] > sig[2] and inwin: hit = True
             if hit: out.append((sd, t, c[i], tb[sig[0] - d0][0] if sig[0] >= d0 else "")); sig = None; continue
-            ok = t >= "09:05" and (gap < 1 or okd) and -7 <= p <= 7   # 2026-12-13 12:27 使用者「改」:做空恢復 ±7%(「爆量例外」原本是講台玻 10:57 做多;跌停邊緣不空)   # 2026-12-12 23:11 使用者「超過+-7%的多空點都不算」:訊號也要在昨收 ±7% 內(台玻 12/11 10:08 −9% 的空訊號放到 12:07 才進場)
+            ok = t >= "09:05" and (gap < 1 or okd) and (-7 <= p <= 7 or (sd > 0 and IMP_LLOW <= p < -7))   # 2026-12-13 15:01「改」:做多訊號可到昨收 −9.5%(進場要爆量紅 K)   # 2026-12-13 12:27 使用者「改」:做空恢復 ±7%(「爆量例外」原本是講台玻 10:57 做多;跌停邊緣不空)   # 2026-12-12 23:11 使用者「超過+-7%的多空點都不算」:訊號也要在昨收 ±7% 內(台玻 12/11 10:08 −9% 的空訊號放到 12:07 才進場)
             if sd < 0 and new and (gap < 1 or okd) and -7 <= p <= 7: first = c[i] if first is None else max(first, c[i])   # 2026-12-13 00:04 使用者「多個做空點 以最高的為基準」「這樣可以」:基準價 = 之前空訊號的最高收盤(台玻 12/11 12:07 61.0 / 12:23 61.2 / 12:39 61.7 → 12:41 61.3 進場)
             if new and ok: sig = (i, ka[i], kb[i])
     return out
@@ -294,10 +332,11 @@ def imp_day(day, cfg, upto="13:31", codes=None):
     if codes is None:
         try: codes = json.load(open(HERE / "engine_data" / f"codes_{day}.json", encoding="utf-8"))["codes"]
         except Exception: codes = sorted(tb_all)
-    pb_all = prev_bars(pday, codes); S = []
+    pb_all = prev_bars(pday, codes); S = []; ix = imp_ix(day)
     for code in codes:
         tb = tb_all.get(code) or []; pb = pb_all.get(code) or []
         for sd, t, e, st in imp_sigs(pb, tb):
+            if sd > 0 and not imp_long_ok(ix, pb, t, e, tb)[0]: continue   # 2026-12-13 14:39 使用者「照結論」:做多要加權近 60 分漲 > 0.2% 且個股強過加權 ≥ 1%
             g = imp_grade(pb, tb, t, sd); S.append(dict(code=code, sd=sd, t=t, e=e, sig=st, **({"grade": g[0], "gkb": g[1], "gobv": g[2]} if g else {})))
     return S
 

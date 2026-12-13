@@ -1,0 +1,23 @@
+"""2026-12-13 15:01 改進版做多大盤條件 imp_long_ok:A(加權 60 分漲 > 0.2% 且強過加權 ≥ 1%)/ B(大跌日止跌)/ 缺資料擋"""
+import v1zk_live as Z
+
+
+def ix(vals):
+    ts = [f"{9 + k // 60:02d}:{k % 60:02d}" for k in range(len(vals))]; return ts, dict(zip(ts, vals))
+
+
+pb = [("13:30", 100, 100, 100, 100.0, 1)]
+# A:加權 09:00 0% → 10:00 +0.5%,個股 +2% → 強過 1.5%
+I = ix([0.5 * k / 60 for k in range(61)])
+assert Z.imp_long_ok(I, pb, "10:00", 102.0)[0]
+assert not Z.imp_long_ok(I, pb, "10:00", 101.0)[0]           # 強過只有 0.5%
+assert not Z.imp_long_ok(None, pb, "10:00", 102.0)[0]        # 加權缺 → 擋
+# B:加權一路跌到 −5.5% 再彈到 −4.7%(近 15 分轉漲、離今低 0.8),個股近 30 分 +2%
+vals = [-0.1375 * k for k in range(41)] + [-5.5 + 0.04 * k for k in range(1, 21)]
+I = ix(vals); t = I[0][-1]
+tb = [(x, 90, 90, 90, 90.0, 1) for x in I[0][:-1]] + [(t, 91.8, 91.8, 91.8, 91.8, 1)]
+ok, why = Z.imp_long_ok(I, pb, t, 91.8, tb); assert ok and why.startswith("B"), why
+assert not Z.imp_long_ok(I, pb, t, 91.8)[0]                   # 沒給 tb → 不算 B
+I2 = ix([v + 4 for v in vals])                                # 加權只有 −1%:不是大跌日
+assert not Z.imp_long_ok(I2, pb, t, 91.8, tb)[0]
+print("改進版做多大盤條件 imp_long_ok OK")
