@@ -2356,3 +2356,13 @@ for k in range(25, 50):
 ok(pq7.get("imp_st", {}).get("kb_from") == "09:32", pq7.get("imp_st"))
 ok(_k7 == 43, _k7, pq7.get("imp_st"))   # 09:32 Kb 才算得出來 → 09:42 那根收完(09:43)才算滿 10 分鐘;原本從 09:25 進場算會在 09:36 出
 print("改進版 I7 Kb 算不出來時 10 分鐘從算得出來起算 OK")
+# I8) 2026-12-13 12:24 使用者「解鎖改」:改進版(mode=imp)拖曳下單張數可到分級 2 倍;一般強制進場仍收到分級
+import re
+_IL8 = Trader.IRON_LOTS; Trader.IRON_LOTS = True
+_lt = lambda r_: int(re.search(r"(\d+) 張", r_[1]).group(1)) if r_[0] else 0
+t8a, _ = _imp_mk(cl); n8a = _lt(t8a.force_enter("6269", -1, 99, None, None, mode="imp"))
+t8b, _ = _imp_mk(cl); n8b = _lt(t8b.force_enter("6269", -1, 99, None, None))
+ok(n8a == 2 * n8b and n8b >= 1, (n8a, n8b))
+t8c, _ = _imp_mk(cl); ok(_lt(t8c.force_enter("6269", -1, 1, None, None, mode="imp")) == 1)   # 沒加就照送來的
+Trader.IRON_LOTS = _IL8
+print("改進版 I8 加單到分級 2 倍 OK", n8a, n8b)
