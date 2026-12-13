@@ -1,0 +1,15 @@
+{
+ "name": "edge_tables",
+ "branch": "main",
+ "cwd": "backtest/tools",
+ "timeout_min": 300,
+ "cmds": [
+  "git log --oneline -3",
+  "git show fbc0982b~4:backtest/tools/table/一.json >/dev/null 2>&1; python3 alloc.py 2>&1 | grep -v '^⚠' | tail -26 > /tmp/edge_alloc_before.txt; cat /tmp/edge_alloc_before.txt",
+  "for rs in 一 一2 三2 九 八 十2 六5 六6; do python3 allsig.py $rs 2>&1 | grep -v '^⚠' | tail -1 | cut -c1-120; done",
+  "python3 alloc.py 2>&1 | grep -v '^⚠' | tail -26"
+ ],
+ "outputs": [
+  "table/一.json", "table/一2.json", "table/三2.json", "table/九.json", "table/八.json", "table/十2.json", "table/六5.json", "table/六6.json"
+ ]
+}
