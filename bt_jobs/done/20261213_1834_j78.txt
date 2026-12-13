@@ -1,0 +1,132 @@
+完成 j78|2026-12-13 22:23:24|耗時 37.6 分|stock-logic fix-1213-j12 89c99169|結果:桌面 bt_out/jobs/j78/
+
+最後 150 行紀錄:
+工作 20261213_1834_j78.json 開始 2026-12-13 21:45:50
+{
+ "name": "j78",
+ "branch": "fix-1213-j12",
+ "cwd": "backtest/tools",
+ "cmds": [
+  "git log --oneline -5; python3 mk_allsig.py | tail -1",
+  "git show origin/main:backtest/tools/table/七.json > /tmp/old_七.json; python3 -c \"import json,sys;f=lambda p:[t for r in json.load(open(p)) for t in r['runs'].get('',{}).get('tr',[])];T=f(sys.argv[2]);print(sys.argv[1],len(T),'筆 贏',sum(1 for t in T if (t['x']/t['e']-1)*t['side']*100>0.25),'合計 %+.1f%%'%sum((t['x']/t['e']-1)*t['side']*100-0.25 for t in T))\" 舊七 /tmp/old_七.json",
+  "python3 allsig.py 七 2>&1 | grep -v '^⚠' | tail -1 | cut -c1-100",
+  "python3 -c \"import json,sys;f=lambda p:[t for r in json.load(open(p)) for t in r['runs'].get('',{}).get('tr',[])];T=f(sys.argv[2]);print(sys.argv[1],len(T),'筆 贏',sum(1 for t in T if (t['x']/t['e']-1)*t['side']*100>0.25),'合計 %+.1f%%'%sum((t['x']/t['e']-1)*t['side']*100-0.25 for t in T))\" 新七 table/七.json",
+  "git show origin/main:backtest/tools/table/八.json > /tmp/old_八.json; python3 -c \"import json,sys;f=lambda p:[t for r in json.load(open(p)) for t in r['runs'].get('',{}).get('tr',[])];T=f(sys.argv[2]);print(sys.argv[1],len(T),'筆 贏',sum(1 for t in T if (t['x']/t['e']-1)*t['side']*100>0.25),'合計 %+.1f%%'%sum((t['x']/t['e']-1)*t['side']*100-0.25 for t in T))\" 舊八 /tmp/old_八.json",
+  "python3 allsig.py 八 2>&1 | grep -v '^⚠' | tail -1 | cut -c1-100",
+  "python3 -c \"import json,sys;f=lambda p:[t for r in json.load(open(p)) for t in r['runs'].get('',{}).get('tr',[])];T=f(sys.argv[2]);print(sys.argv[1],len(T),'筆 贏',sum(1 for t in T if (t['x']/t['e']-1)*t['side']*100>0.25),'合計 %+.1f%%'%sum((t['x']/t['e']-1)*t['side']*100-0.25 for t in T))\" 新八 table/八.json",
+  "python3 alloc.py 2>&1 | grep -v '^⚠' | tail -26",
+  "cd ../chk && python3 phone_sim_cmp.py --rs 七,八 --live 2026-12-11 --pub $HOME/bt/Stock-database 2>&1 | tail -14",
+  "cd ../chk && python3 phone_sim_cmp.py 2>&1 | tail -30"
+ ],
+ "outputs": [
+  "table/七.json",
+  "table/八.json",
+  "../chk/phone_sim_proof/*.txt"
+ ],
+ "timeout_min": 240
+}
+
+stock-logic fix-1213-j12 89c99169
+
+$ git log --oneline -5; python3 mk_allsig.py | tail -1
+89c99169 取消判九加權開盤跳空 0.3%(使用者「九拿掉 六5留著」;逐日驗證 −7%、好處只靠 12/09)
+f73797f8 判九:加權開盤跳空跌 ≥ 0.3% 今天不空(使用者「增加參數呢」→「改」;手機 replayJ9 t9IxGap、模擬器 T9IXGAP)
+454d65f5 判八:台指期 60 分反彈 > 0.3% 不空、離今高不到 40 分不空;判七:加權 30 分沒反彈到 0.1% 不空(使用者「改 判八兩條都加 判七也照建議」;手機 replayJ8 / replayJ7、模擬器 T8TX60 / T8HIMIN / T7IX30MIN)
+ebe2abd0 判六:六6 離今低超過 40 分不追;六5 Ka 5 分斜率 < −0.25% 不做(使用者「改 六6 和 六5 都改」;手機 replayRS / replayPV、模擬器 RLOMIN / PVKAS)
+4b8da3dd 判三:加權 30 分內反彈 > 0.42% 不空;判三2:加權今天和單子反方向不做(使用者「判三 贏單相似 留下 沒有相似就是輸單排除掉」;手機 ixBad / 模擬器 _ix_bad)
+規則指紋 變了的判別式: (沒有)
+(結束碼 0,0 秒)
+
+$ git show origin/main:backtest/tools/table/七.json > /tmp/old_七.json; python3 -c "import json,sys;f=lambda p:[t for r in json.load(open(p)) for t in r['runs'].get('',{}).get('tr',[])];T=f(sys.argv[2]);print(sys.argv[1],len(T),'筆 贏',sum(1 for t in T if (t['x']/t['e']-1)*t['side']*100>0.25),'合計 %+.1f%%'%sum((t['x']/t['e']-1)*t['side']*100-0.25 for t in T))" 舊七 /tmp/old_七.json
+舊七 35 筆 贏 23 合計 +41.0%
+(結束碼 0,0 秒)
+
+$ python3 allsig.py 七 2>&1 | grep -v '^⚠' | tail -1 | cut -c1-100
+七 檔天 0 版本 0 超出 0 → /home/redwi/bt/stock-logic/backtest/tools/table/七.json
+(結束碼 0,428 秒)
+
+$ python3 -c "import json,sys;f=lambda p:[t for r in json.load(open(p)) for t in r['runs'].get('',{}).get('tr',[])];T=f(sys.argv[2]);print(sys.argv[1],len(T),'筆 贏',sum(1 for t in T if (t['x']/t['e']-1)*t['side']*100>0.25),'合計 %+.1f%%'%sum((t['x']/t['e']-1)*t['side']*100-0.25 for t in T))" 新七 table/七.json
+新七 0 筆 贏 0 合計 +0.0%
+(結束碼 0,0 秒)
+
+$ git show origin/main:backtest/tools/table/八.json > /tmp/old_八.json; python3 -c "import json,sys;f=lambda p:[t for r in json.load(open(p)) for t in r['runs'].get('',{}).get('tr',[])];T=f(sys.argv[2]);print(sys.argv[1],len(T),'筆 贏',sum(1 for t in T if (t['x']/t['e']-1)*t['side']*100>0.25),'合計 %+.1f%%'%sum((t['x']/t['e']-1)*t['side']*100-0.25 for t in T))" 舊八 /tmp/old_八.json
+舊八 146 筆 贏 61 合計 +47.2%
+(結束碼 0,0 秒)
+
+$ python3 allsig.py 八 2>&1 | grep -v '^⚠' | tail -1 | cut -c1-100
+八 檔天 0 版本 0 超出 0 → /home/redwi/bt/stock-logic/backtest/tools/table/八.json
+(結束碼 0,407 秒)
+
+$ python3 -c "import json,sys;f=lambda p:[t for r in json.load(open(p)) for t in r['runs'].get('',{}).get('tr',[])];T=f(sys.argv[2]);print(sys.argv[1],len(T),'筆 贏',sum(1 for t in T if (t['x']/t['e']-1)*t['side']*100>0.25),'合計 %+.1f%%'%sum((t['x']/t['e']-1)*t['side']*100-0.25 for t in T))" 新八 table/八.json
+新八 0 筆 贏 0 合計 +0.0%
+(結束碼 0,0 秒)
+
+$ python3 alloc.py 2>&1 | grep -v '^⚠' | tail -26
+現行 系統 291 筆 +803,893 金額勝率 88.6% 輸的天 6/45
+   (參考:進出各滑 1 檔 +629,748 金額勝率 82.7%)
+  判六    19 筆    +27,970  78.9%
+  判六3   37 筆    +61,291  81.2%
+  判五    13 筆    +39,775 100.0%
+  判一2   24 筆    +79,875  85.5%
+  判二    26 筆    +58,770  91.2%
+  判十    34 筆   +102,087  94.2%
+  判十2   30 筆   +177,206  93.8%
+  判三2   18 筆    +43,757  95.9%
+  判七3   42 筆   +103,480  87.6%
+  判六4    5 筆    +17,095  94.9%
+  判六5   19 筆    +28,719  77.6%
+  判六6   18 筆    +30,875  75.7%
+  判六7    6 筆    +32,993  93.4%
+總表範圍外(不確定) 0 []
+(結束碼 0,365 秒)
+
+$ cd ../chk && python3 phone_sim_cmp.py --rs 七,八 --live 2026-12-11 --pub $HOME/bt/Stock-database 2>&1 | tail -14
+           ~~~~~~~~~~~~~~~~~^^
+  File "/home/redwi/.local/share/uv/python/cpython-3.13.18-linux-x86_64-gnu/lib/python3.13/concurrent/futures/_base.py", line 402, in __get_result
+    raise self._exception
+  File "/home/redwi/.local/share/uv/python/cpython-3.13.18-linux-x86_64-gnu/lib/python3.13/concurrent/futures/thread.py", line 59, in run
+    result = self.fn(*self.args, **self.kwargs)
+  File "/home/redwi/bt/stock-logic/backtest/chk/phone_sim_cmp.py", line 188, in run_sim
+    out = pool.apply(_sim_child, (argv, env)) if pool else subprocess.run([sys.executable, '-I', *argv], capture_output=True, text=True, env=env, timeout=600).stdout
+          ~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/redwi/.local/share/uv/python/cpython-3.13.18-linux-x86_64-gnu/lib/python3.13/multiprocessing/pool.py", line 360, in apply
+    return self.apply_async(func, args, kwds).get()
+           ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~^^
+  File "/home/redwi/.local/share/uv/python/cpython-3.13.18-linux-x86_64-gnu/lib/python3.13/multiprocessing/pool.py", line 774, in get
+    raise self._value
+NameError: name '_E' is not defined
+(結束碼 0,34 秒)
+
+$ cd ../chk && python3 phone_sim_cmp.py 2>&1 | tail -30
+    if _E('T7IX30MIN', '0') > 0:   # 2026-12-13 🔓→🔒 使用者「判七也照建議」:加權 30 分內沒反彈到 T7IX30MIN% 不空(手機 replayJ7 同一套;沒加權資料 → 不看)
+       ^^
+NameError: name '_E' is not defined. Did you mean: '_s'?
+"""
+
+The above exception was the direct cause of the following exception:
+
+Traceback (most recent call last):
+  File "/home/redwi/bt/stock-logic/backtest/chk/phone_sim_cmp.py", line 373, in <module>
+    sys.exit(main() or 0)
+             ~~~~^^
+  File "/home/redwi/bt/stock-logic/backtest/chk/phone_sim_cmp.py", line 314, in main
+    rs, srs, d, code, _ = futs[f]; _res = f.result(); sims.setdefault((rs, d, code), []).extend(_res); subn[srs] = subn.get(srs, 0) + len(_res)
+                                          ~~~~~~~~^^
+  File "/home/redwi/.local/share/uv/python/cpython-3.13.18-linux-x86_64-gnu/lib/python3.13/concurrent/futures/_base.py", line 453, in result
+    return self.__get_result()
+           ~~~~~~~~~~~~~~~~~^^
+  File "/home/redwi/.local/share/uv/python/cpython-3.13.18-linux-x86_64-gnu/lib/python3.13/concurrent/futures/_base.py", line 402, in __get_result
+    raise self._exception
+  File "/home/redwi/.local/share/uv/python/cpython-3.13.18-linux-x86_64-gnu/lib/python3.13/concurrent/futures/thread.py", line 59, in run
+    result = self.fn(*self.args, **self.kwargs)
+  File "/home/redwi/bt/stock-logic/backtest/chk/phone_sim_cmp.py", line 188, in run_sim
+    out = pool.apply(_sim_child, (argv, env)) if pool else subprocess.run([sys.executable, '-I', *argv], capture_output=True, text=True, env=env, timeout=600).stdout
+          ~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/redwi/.local/share/uv/python/cpython-3.13.18-linux-x86_64-gnu/lib/python3.13/multiprocessing/pool.py", line 360, in apply
+    return self.apply_async(func, args, kwds).get()
+           ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~^^
+  File "/home/redwi/.local/share/uv/python/cpython-3.13.18-linux-x86_64-gnu/lib/python3.13/multiprocessing/pool.py", line 774, in get
+    raise self._value
+NameError: name '_E' is not defined
+(結束碼 0,1016 秒)
+
