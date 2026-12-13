@@ -36,3 +36,11 @@ ok_, why_ = Z.imp_long_ok(I, pb, "10:05", 102.0); assert not ok_ and "加權斷"
 assert Z.imp_long_ok(I, pb, "10:03", 102.0)[0]
 I3 = ix(vals); assert Z.imp_dn(I3, pb, t, 91.8, tb) and not Z.imp_dn(I3, pb, t, 91.8, None)
 print("改進版 加權斷 / 大跌止跌獨立判 OK")
+
+# 2026-12-13 19:15 贏單邊際:做空收盤離 Ka(往下)%
+pb4 = [(f"13:{k:02d}", 100, 100, 100, 100.0, 1) for k in range(10)]
+tb4 = [("09:00", 100, 100, 99, 99.0, 1)]
+assert abs(Z.imp_ska(pb4, tb4, "09:00", 99.0) - 0.9009) < 0.01            # Ka 99.9、收 99 → 離 0.9%
+assert Z.imp_ska(pb4, [("09:00", 100, 101, 100, 101.0, 1)], "09:00", 101.0) < 0   # 收在 Ka 上方 → 負的(做空擋)
+assert Z.IMP_LONG_END == "11:17" and Z.IMP_SKA == 1.7
+print("改進版 贏單邊際 OK")

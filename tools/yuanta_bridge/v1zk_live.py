@@ -236,6 +236,8 @@ IMP_LLOW = -9.5
 IMP_DN = -2.0        # 2026-12-13 15:01 同上:做多 B 路「大跌日止跌」:加權對昨收 ≤ IMP_DN %、近 15 分轉漲、離今天最低 ≥ IMP_UPLO 個百分點、個股近 30 分比加權多漲 ≥ IMP_RS30
 IMP_UPLO = 0.3
 IMP_RS30 = 0.8
+IMP_LONG_END = "11:17"   # 2026-12-13 19:15 使用者「改」(贏單邊際):做多只在 11:17 前進場(8 天贏單最晚 11:17;逐日驗證 +19,140 → +24,593)
+IMP_SKA = 1.7        # 2026-12-13 19:15 同上:做空收盤要在 Ka 下方(> 0)且離 Ka 不超過 1.7%(贏單 0.02~1.68%;逐日驗證 +26,763 → +29,635)
 IMP_IXSTALE = 3      # 2026-12-13 18:48 使用者「改」(找漏洞 2):加權最後一筆離訊號超過 3 分鐘 = 加權斷,不做多
 
 
@@ -264,6 +266,15 @@ def imp_long_ok(ix, pb, t, e, tb=None):
 
 
 def _hm_m(t): return int(str(t)[:2]) * 60 + int(str(t)[3:5])
+
+
+def imp_ska(pb, tb, t, e):
+    """做空收盤離 Ka(跨日 10 根收盤平均)往下幾 %:(Ka − 收) / Ka × 100;算不出來回 0(不擋)"""
+    try:
+        c = [r[4] for r in list(pb) + list(tb)]; i = len(pb) + [r[0] for r in tb].index(t)
+        if i < 9: return 0.0
+        ka = sum(c[i - 9:i + 1]) / 10; return (ka - e) / ka * 100
+    except Exception: return 0.0
 
 
 def imp_dn(ix, pb, t, e, tb):
@@ -356,6 +367,8 @@ def imp_day(day, cfg, upto="13:31", codes=None):
     for code in codes:
         tb = tb_all.get(code) or []; pb = pb_all.get(code) or []
         for sd, t, e, st in imp_sigs(pb, tb):
+            if sd > 0 and t > IMP_LONG_END: continue   # 2026-12-13 19:15 使用者「改」(贏單邊際):做多只在 11:17 前
+            if sd < 0 and not (0 < imp_ska(pb, tb, t, e) <= IMP_SKA): continue   # 2026-12-13 19:15 同上:做空收盤要在 Ka 下方、離 Ka 不超過 1.7%(贏單範圍 0.02~1.68%;實際排掉的是收盤還在 Ka 上方的空:2409 12/11 11:29、2408 12/09 11:35)
             if sd > 0 and not imp_long_ok(ix, pb, t, e, tb)[0]: continue   # 2026-12-13 14:39 使用者「照結論」:做多要加權近 60 分漲 > 0.2% 且個股強過加權 ≥ 1%
             dn = sd > 0 and imp_dn(ix, pb, t, e, tb)   # 2026-12-13 18:48 找漏洞 7:大跌止跌獨立判(A 先過也照標)
             g = imp_grade(pb, tb, t, sd, dn)
