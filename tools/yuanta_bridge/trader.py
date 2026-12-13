@@ -2618,7 +2618,8 @@ class Trader:
         if not st.get("act") and mins >= 30: return "改進版:30分未啟動"
         if st.get("act") and len(cl) >= 10:
             ka = sum(cl[-10:]) / 10; g = max(0.004, 3 * tick_size(ka) / ka)
-            if (c < ka * (1 - g)) if d > 0 else (c > ka * (1 + g)): return "改進版:收盤離Ka"
+            kbv = sum(cl[-28:]) / 28 if len(cl) >= 28 else None   # 2026-12-13 09:52 使用者「都改」(00:12「再加一個ka必須穿kb」):收盤離 Ka 還要 Ka 已穿過 Kb(做多 Ka < Kb、做空 Ka > Kb)才出場
+            if kbv is not None and ((c < ka * (1 - g) and ka < kbv) if d > 0 else (c > ka * (1 + g) and ka > kbv)): return "改進版:收盤離Ka且Ka穿Kb"
         return None
 
     # ── 手機的強制指令 ──

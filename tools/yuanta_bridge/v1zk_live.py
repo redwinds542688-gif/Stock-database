@@ -258,7 +258,7 @@ def imp_sigs(pb, tb):
             p = (c[i] / y - 1) * 100; hit = False; inwin = "09:15" <= t <= "12:45" and -7 <= p <= 7
             if sd < 0:   # 2026-12-13 02:41 使用者「訊號之後,順方向的K、量是前5根平均的N倍以上,就進場 這個測看看 可以就改」:做空進場 = 訊號後的黑 K、量 ≥ 前 5 根平均 5 倍(爆量例外 ±7%;8 天前 15 名空 99 筆 −55,067 → 94 筆 −7,048);做多測了變差(−85,745 → −122,330)不改
                 av5 = sum(v[i - 5:i]) / 5 if i >= 5 else 0
-                if sig and sig[0] < i and solid and av5 > 0 and v[i] >= IMP_VOLN * av5 and "09:15" <= t <= "12:45" and not (first is not None and c[i] > first): hit = True
+                if sig and sig[0] < i and solid and av5 > 0 and v[i] >= IMP_VOLN * av5 and "09:15" <= t <= "12:45" and abs(c[i] / kb[i] - 1) * 100 <= IMP_SHORT_KB and not (first is not None and c[i] > first): hit = True   # 2026-12-13 09:52「都改」(02:50「爆量也不能離kb太遠」):爆量進場那根離 Kb 也 ≤ 2%
             elif sig:
                 tk_ = tick(ka[i]); kr = round(round(ka[i] / tk_) * tk_, 2)
                 if (l_[i] <= kr < c[i] or min(ka[i], kb[i]) < c[i] < max(ka[i], kb[i])) and solid and ka[i] > sig[1] and kb[i] > sig[2] and inwin: hit = True
@@ -321,7 +321,8 @@ def imp_sim(tb, i, d, e):
         if not act and mins >= 30: return tq, c[q], "30分未啟動"
         if act and len(cl) >= 10:
             ka = sum(cl[-10:]) / 10; g = max(0.004, 3 * tick(ka) / ka)
-            if (c[q] < ka * (1 - g)) if d > 0 else (c[q] > ka * (1 + g)): return tq, c[q], "收盤離Ka"
+            kbv = sum(cl[-28:]) / 28 if len(cl) >= 28 else None   # 2026-12-13 09:52「都改」:收盤離 Ka 還要 Ka 穿 Kb(和 trader 一樣)
+            if kbv is not None and ((c[q] < ka * (1 - g) and ka < kbv) if d > 0 else (c[q] > ka * (1 + g) and ka > kbv)): return tq, c[q], "收盤離Ka且Ka穿Kb"
     return T[-1], c[-1], "收盤"
 
 
