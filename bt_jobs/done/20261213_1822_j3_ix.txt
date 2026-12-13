@@ -1,0 +1,123 @@
+完成 j3_ix|2026-12-13 21:13:17|耗時 42.5 分|stock-logic fix-1213-j12 89c99169|結果:桌面 bt_out/jobs/j3_ix/
+
+最後 150 行紀錄:
+工作 20261213_1822_j3_ix.json 開始 2026-12-13 20:30:49
+{
+ "name": "j3_ix",
+ "branch": "fix-1213-j12",
+ "cwd": "backtest/tools",
+ "cmds": [
+  "git log --oneline -2; python3 mk_allsig.py | tail -1",
+  "git show origin/main:backtest/tools/table/三.json > /tmp/old_三.json; python3 -c \"import json,sys;f=lambda p:[t for r in json.load(open(p)) for t in r['runs'].get('',{}).get('tr',[])];T=f(sys.argv[2]);print(sys.argv[1],len(T),'筆 贏',sum(1 for t in T if (t['x']/t['e']-1)*t['side']*100>0.25),'合計 %+.1f%%'%sum((t['x']/t['e']-1)*t['side']*100-0.25 for t in T))\" 舊三 /tmp/old_三.json",
+  "python3 allsig.py 三 2>&1 | grep -v '^⚠' | tail -1 | cut -c1-100",
+  "python3 -c \"import json,sys;f=lambda p:[t for r in json.load(open(p)) for t in r['runs'].get('',{}).get('tr',[])];T=f(sys.argv[2]);print(sys.argv[1],len(T),'筆 贏',sum(1 for t in T if (t['x']/t['e']-1)*t['side']*100>0.25),'合計 %+.1f%%'%sum((t['x']/t['e']-1)*t['side']*100-0.25 for t in T))\" 新三 table/三.json",
+  "git show origin/main:backtest/tools/table/三2.json > /tmp/old_三2.json; python3 -c \"import json,sys;f=lambda p:[t for r in json.load(open(p)) for t in r['runs'].get('',{}).get('tr',[])];T=f(sys.argv[2]);print(sys.argv[1],len(T),'筆 贏',sum(1 for t in T if (t['x']/t['e']-1)*t['side']*100>0.25),'合計 %+.1f%%'%sum((t['x']/t['e']-1)*t['side']*100-0.25 for t in T))\" 舊三2 /tmp/old_三2.json",
+  "python3 allsig.py 三2 2>&1 | grep -v '^⚠' | tail -1 | cut -c1-100",
+  "python3 -c \"import json,sys;f=lambda p:[t for r in json.load(open(p)) for t in r['runs'].get('',{}).get('tr',[])];T=f(sys.argv[2]);print(sys.argv[1],len(T),'筆 贏',sum(1 for t in T if (t['x']/t['e']-1)*t['side']*100>0.25),'合計 %+.1f%%'%sum((t['x']/t['e']-1)*t['side']*100-0.25 for t in T))\" 新三2 table/三2.json",
+  "python3 alloc.py 2>&1 | grep -v '^⚠' | tail -26",
+  "cd ../chk && python3 phone_sim_cmp.py --rs 三 --live 2026-12-11 --pub $HOME/bt/Stock-database 2>&1 | tail -14",
+  "cd ../chk && python3 phone_sim_cmp.py 2>&1 | tail -30"
+ ],
+ "outputs": [
+  "table/三.json",
+  "table/三2.json",
+  "table/三.fp",
+  "table/三2.fp",
+  "../chk/phone_sim_proof/*.txt"
+ ],
+ "timeout_min": 240
+}
+
+stock-logic fix-1213-j12 89c99169
+
+$ git log --oneline -2; python3 mk_allsig.py | tail -1
+89c99169 取消判九加權開盤跳空 0.3%(使用者「九拿掉 六5留著」;逐日驗證 −7%、好處只靠 12/09)
+f73797f8 判九:加權開盤跳空跌 ≥ 0.3% 今天不空(使用者「增加參數呢」→「改」;手機 replayJ9 t9IxGap、模擬器 T9IXGAP)
+規則指紋 變了的判別式: (沒有)
+(結束碼 0,0 秒)
+
+$ git show origin/main:backtest/tools/table/三.json > /tmp/old_三.json; python3 -c "import json,sys;f=lambda p:[t for r in json.load(open(p)) for t in r['runs'].get('',{}).get('tr',[])];T=f(sys.argv[2]);print(sys.argv[1],len(T),'筆 贏',sum(1 for t in T if (t['x']/t['e']-1)*t['side']*100>0.25),'合計 %+.1f%%'%sum((t['x']/t['e']-1)*t['side']*100-0.25 for t in T))" 舊三 /tmp/old_三.json
+舊三 56 筆 贏 41 合計 +49.7%
+(結束碼 0,0 秒)
+
+$ python3 allsig.py 三 2>&1 | grep -v '^⚠' | tail -1 | cut -c1-100
+三 檔天 51 版本 104 超出 0 → /home/redwi/bt/stock-logic/backtest/tools/table/三.json
+(結束碼 0,470 秒)
+
+$ python3 -c "import json,sys;f=lambda p:[t for r in json.load(open(p)) for t in r['runs'].get('',{}).get('tr',[])];T=f(sys.argv[2]);print(sys.argv[1],len(T),'筆 贏',sum(1 for t in T if (t['x']/t['e']-1)*t['side']*100>0.25),'合計 %+.1f%%'%sum((t['x']/t['e']-1)*t['side']*100-0.25 for t in T))" 新三 table/三.json
+新三 52 筆 贏 40 合計 +54.3%
+(結束碼 0,0 秒)
+
+$ git show origin/main:backtest/tools/table/三2.json > /tmp/old_三2.json; python3 -c "import json,sys;f=lambda p:[t for r in json.load(open(p)) for t in r['runs'].get('',{}).get('tr',[])];T=f(sys.argv[2]);print(sys.argv[1],len(T),'筆 贏',sum(1 for t in T if (t['x']/t['e']-1)*t['side']*100>0.25),'合計 %+.1f%%'%sum((t['x']/t['e']-1)*t['side']*100-0.25 for t in T))" 舊三2 /tmp/old_三2.json
+舊三2 79 筆 贏 50 合計 +78.1%
+(結束碼 0,0 秒)
+
+$ python3 allsig.py 三2 2>&1 | grep -v '^⚠' | tail -1 | cut -c1-100
+三2 檔天 74 版本 224 超出 0 → /home/redwi/bt/stock-logic/backtest/tools/table/三2.json
+(結束碼 0,447 秒)
+
+$ python3 -c "import json,sys;f=lambda p:[t for r in json.load(open(p)) for t in r['runs'].get('',{}).get('tr',[])];T=f(sys.argv[2]);print(sys.argv[1],len(T),'筆 贏',sum(1 for t in T if (t['x']/t['e']-1)*t['side']*100>0.25),'合計 %+.1f%%'%sum((t['x']/t['e']-1)*t['side']*100-0.25 for t in T))" 新三2 table/三2.json
+新三2 74 筆 贏 51 合計 +80.0%
+(結束碼 0,0 秒)
+
+$ python3 alloc.py 2>&1 | grep -v '^⚠' | tail -26
+現行 系統 317 筆 +812,600 金額勝率 85.9% 輸的天 6/45
+   (參考:進出各滑 1 檔 +621,968 金額勝率 79.5%)
+  判六    18 筆    +23,850  77.0%
+  判六3   33 筆    +61,549  82.2%
+  判五    12 筆    +30,157 100.0%
+  判七    13 筆    +38,723  91.3%
+  判一2   23 筆    +78,341  85.3%
+  判二    26 筆    +58,770  91.2%
+  判十    33 筆   +101,991  94.2%
+  判十2   30 筆   +177,206  93.8%
+  判三2   17 筆    +38,961  94.3%
+  判七3   42 筆   +103,480  87.6%
+  判六4    5 筆    +17,095  94.9%
+  判六5   16 筆    +24,268  73.5%
+  判六6   43 筆    +25,216  60.3%
+  判六7    6 筆    +32,993  93.4%
+總表範圍外(不確定) 0 []
+(結束碼 0,392 秒)
+
+$ cd ../chk && python3 phone_sim_cmp.py --rs 三 --live 2026-12-11 --pub $HOME/bt/Stock-database 2>&1 | tail -14
+手機 vs 模擬器 2026-12-11 (盤後實際資料)
+判三: 比 128 檔(模擬器 3 筆)不一樣 0
+⑧ 台指期 12-11:比 2715 個情況 不一樣 0
+子判別式模擬器筆數:三 0、三2 3
+合計 128 檔,不一樣 0
+(結束碼 0,205 秒)
+
+$ cd ../chk && python3 phone_sim_cmp.py 2>&1 | tail -30
+    if _E('T7IX30MIN', '0') > 0:   # 2026-12-13 🔓→🔒 使用者「判七也照建議」:加權 30 分內沒反彈到 T7IX30MIN% 不空(手機 replayJ7 同一套;沒加權資料 → 不看)
+       ^^
+NameError: name '_E' is not defined. Did you mean: '_s'?
+"""
+
+The above exception was the direct cause of the following exception:
+
+Traceback (most recent call last):
+  File "/home/redwi/bt/stock-logic/backtest/chk/phone_sim_cmp.py", line 373, in <module>
+    sys.exit(main() or 0)
+             ~~~~^^
+  File "/home/redwi/bt/stock-logic/backtest/chk/phone_sim_cmp.py", line 314, in main
+    rs, srs, d, code, _ = futs[f]; _res = f.result(); sims.setdefault((rs, d, code), []).extend(_res); subn[srs] = subn.get(srs, 0) + len(_res)
+                                          ~~~~~~~~^^
+  File "/home/redwi/.local/share/uv/python/cpython-3.13.18-linux-x86_64-gnu/lib/python3.13/concurrent/futures/_base.py", line 453, in result
+    return self.__get_result()
+           ~~~~~~~~~~~~~~~~~^^
+  File "/home/redwi/.local/share/uv/python/cpython-3.13.18-linux-x86_64-gnu/lib/python3.13/concurrent/futures/_base.py", line 402, in __get_result
+    raise self._exception
+  File "/home/redwi/.local/share/uv/python/cpython-3.13.18-linux-x86_64-gnu/lib/python3.13/concurrent/futures/thread.py", line 59, in run
+    result = self.fn(*self.args, **self.kwargs)
+  File "/home/redwi/bt/stock-logic/backtest/chk/phone_sim_cmp.py", line 188, in run_sim
+    out = pool.apply(_sim_child, (argv, env)) if pool else subprocess.run([sys.executable, '-I', *argv], capture_output=True, text=True, env=env, timeout=600).stdout
+          ~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/redwi/.local/share/uv/python/cpython-3.13.18-linux-x86_64-gnu/lib/python3.13/multiprocessing/pool.py", line 360, in apply
+    return self.apply_async(func, args, kwds).get()
+           ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~^^
+  File "/home/redwi/.local/share/uv/python/cpython-3.13.18-linux-x86_64-gnu/lib/python3.13/multiprocessing/pool.py", line 774, in get
+    raise self._value
+NameError: name '_E' is not defined
+(結束碼 0,1030 秒)
+
