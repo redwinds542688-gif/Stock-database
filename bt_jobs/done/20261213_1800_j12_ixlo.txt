@@ -1,0 +1,100 @@
+完成 j12_ixlo|2026-12-13 20:25:08|耗時 139.3 分|stock-logic fix-1213-j12 bb148164|結果:桌面 bt_out/jobs/j12_ixlo/
+
+最後 150 行紀錄:
+工作 20261213_1800_j12_ixlo.json 開始 2026-12-13 18:05:51
+{
+ "name": "j12_ixlo",
+ "branch": "fix-1213-j12",
+ "cwd": "backtest/tools",
+ "cmds": [
+  "git log --oneline -1; python3 mk_allsig.py | tail -1",
+  "git show origin/main:backtest/tools/table/一2.json > /tmp/j12_old.json; python3 -c \"import json;f=lambda p:[t for r in json.load(open(p)) for t in r['runs'].get('',{}).get('tr',[])];[print(n,len(T),'筆 贏',sum(1 for t in T if (t['x']/t['e']-1)*t['side']*100>0.25),'合計 %+.1f%%'%sum((t['x']/t['e']-1)*t['side']*100-0.25 for t in T)) for n,T in (('舊',f('/tmp/j12_old.json')),)]\"",
+  "python3 allsig.py 一2 2>&1 | grep -v '^⚠' | tail -2 | cut -c1-120",
+  "python3 -c \"import json;f=lambda p:[t for r in json.load(open(p)) for t in r['runs'].get('',{}).get('tr',[])];T=f('table/一2.json');print('新',len(T),'筆 贏',sum(1 for t in T if (t['x']/t['e']-1)*t['side']*100>0.25),'合計 %+.1f%%'%sum((t['x']/t['e']-1)*t['side']*100-0.25 for t in T))\"",
+  "python3 alloc.py 2>&1 | grep -v '^⚠' | tail -26",
+  "cd ../chk && python3 phone_sim_cmp.py --rs 一 --live 2026-12-11 --pub $HOME/bt/Stock-database 2>&1 | tail -14",
+  "cd ../chk && python3 phone_sim_cmp.py 2>&1 | tail -30"
+ ],
+ "outputs": [
+  "table/一2.json",
+  "table/一2.fp",
+  "../chk/phone_sim_proof/*.txt"
+ ],
+ "timeout_min": 240
+}
+
+stock-logic fix-1213-j12 bb148164
+
+$ git log --oneline -1; python3 mk_allsig.py | tail -1
+bb148164 判一急彈空(一2):加權離今低已漲 ≥1% 不空(使用者「解鎖改」;手機 replayJ11 ixlo / 模擬器 T11IXLO / rs_env J12)
+規則指紋 變了的判別式: (沒有)
+(結束碼 0,0 秒)
+
+$ git show origin/main:backtest/tools/table/一2.json > /tmp/j12_old.json; python3 -c "import json;f=lambda p:[t for r in json.load(open(p)) for t in r['runs'].get('',{}).get('tr',[])];[print(n,len(T),'筆 贏',sum(1 for t in T if (t['x']/t['e']-1)*t['side']*100>0.25),'合計 %+.1f%%'%sum((t['x']/t['e']-1)*t['side']*100-0.25 for t in T)) for n,T in (('舊',f('/tmp/j12_old.json')),)]"
+舊 399 筆 贏 272 合計 +645.4%
+(結束碼 0,0 秒)
+
+$ python3 allsig.py 一2 2>&1 | grep -v '^⚠' | tail -2 | cut -c1-120
+一2 規則指紋跟舊表不同 → 舊列不沿用,全部日子重跑
+一2 檔天 333 版本 1421 超出 0 → /home/redwi/bt/stock-logic/backtest/tools/table/一2.json
+(結束碼 0,493 秒)
+
+$ python3 -c "import json;f=lambda p:[t for r in json.load(open(p)) for t in r['runs'].get('',{}).get('tr',[])];T=f('table/一2.json');print('新',len(T),'筆 贏',sum(1 for t in T if (t['x']/t['e']-1)*t['side']*100>0.25),'合計 %+.1f%%'%sum((t['x']/t['e']-1)*t['side']*100-0.25 for t in T))"
+新 343 筆 贏 270 合計 +718.9%
+(結束碼 0,0 秒)
+
+$ python3 alloc.py 2>&1 | grep -v '^⚠' | tail -26
+現行 系統 321 筆 +814,480 金額勝率 86.0% 輸的天 6/45
+   (參考:進出各滑 1 檔 +621,155 金額勝率 79.5%)
+  判六    18 筆    +23,850  77.0%
+  判六3   34 筆    +61,086  81.8%
+  判五    12 筆    +30,157 100.0%
+  判七    14 筆    +37,553  89.1%
+  判一2   23 筆    +78,341  85.3%
+  判二    26 筆    +58,770  91.2%
+  判十    33 筆   +101,991  94.2%
+  判十2   30 筆   +177,206  93.8%
+  判三2   23 筆    +31,027  78.2%
+  判七3   42 筆   +103,480  87.6%
+  判六4    5 筆    +17,095  94.9%
+  判六5   16 筆    +24,268  73.5%
+  判六6   39 筆    +36,663  66.4%
+  判六7    6 筆    +32,993  93.4%
+總表範圍外(不確定) 0 []
+(結束碼 0,395 秒)
+
+$ cd ../chk && python3 phone_sim_cmp.py --rs 一 --live 2026-12-11 --pub $HOME/bt/Stock-database 2>&1 | tail -14
+手機 vs 模擬器 2026-12-11 (盤後實際資料)
+判一: 比 128 檔(模擬器 0 筆)不一樣 0
+⑧ 台指期 12-11:比 2715 個情況 不一樣 0
+子判別式模擬器筆數:一 0、一2 0
+⚠ 這些子判別式這幾天模擬器 0 筆,進出場邏輯沒比到:一2
+⚠ 這些判別式這幾天模擬器 0 筆,進出場邏輯沒比到(要另外挑有交易的日子比):判一
+合計 128 檔,不一樣 0
+(結束碼 0,217 秒)
+
+$ cd ../chk && python3 phone_sim_cmp.py 2>&1 | tail -30
+手機 vs 模擬器 2026-11-04,2026-11-05,2026-11-06,2026-11-10,2026-11-11,2026-11-12 (d25 凍結資料)
+判一: 比 677 檔(模擬器 30 筆)不一樣 0
+判二: 比 677 檔(模擬器 26 筆)不一樣 0
+判三: 比 677 檔(模擬器 27 筆)不一樣 0
+判四: 比 677 檔(模擬器 25 筆)不一樣 0
+判五: 比 677 檔(模擬器 0 筆)不一樣 0
+判六: 比 677 檔(模擬器 92 筆)不一樣 0
+判七: 比 677 檔(模擬器 77 筆)不一樣 0
+判八: 比 677 檔(模擬器 45 筆)不一樣 0
+判九: 比 677 檔(模擬器 36 筆)不一樣 0
+判十: 比 677 檔(模擬器 229 筆)不一樣 0
+⑧ 台指期 11-04:比 2715 個情況 不一樣 0
+⑧ 台指期 11-05:比 2715 個情況 不一樣 0
+⑧ 台指期 11-06:比 2715 個情況 不一樣 0
+⑧ 台指期 11-10:比 2715 個情況 不一樣 0
+⑧ 台指期 11-11:比 2715 個情況 不一樣 0
+⑧ 台指期 11-12:比 2715 個情況 不一樣 0
+子判別式模擬器筆數:一 2、一2 28、二 26、三 8、三2 19、四 25、五 0、六 4、六3 35、六4 8、六5 10、六6 31、六7 4、七 8、七2 42、七3 27、八 45、九 36、十 215、十2 14
+⚠ 這些判別式這幾天模擬器 0 筆,進出場邏輯沒比到(要另外挑有交易的日子比):判五
+合計 6770 檔,不一樣 0
+全部一致,已寫 .phone_sim_ok(可以推)
+已寫比對證明 backtest/chk/phone_sim_proof/91c5845667bb….txt(要提交)
+(結束碼 0,7248 秒)
+
