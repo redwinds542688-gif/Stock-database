@@ -627,10 +627,11 @@ class ZKLive:
                 S[k] = {"iron1": round(pct, 2)}; self.log(f"[{label}] {r['code']} {r['t']} 離昨收 {pct:+.1f}% 超出鐵律 ① 範圍,不推"); continue
             # 2026-12-11 11:37 使用者「套」:鐵律 ⑧(台指期方向 60 分、台指期 vs 加權強弱 0.7%、急彈不做空 / 急殺不做多、空單離今低、缺資料不發)
             # 用引擎同一套 tx_ok,照判別式 ENGINE_SIG_TXRS(預設判一)的 ⑧ 設定判;引擎沒有 tx_ok / 出錯 = 不推
-            fn = getattr(self.eng, "tx_ok", None); rs = str(self.cfg.get("ENGINE_SIG_TXRS", "一") or "一")
-            try: ok8 = bool(fn and fn(rs, r["code"], r["t"], r["sd"]))
-            except Exception as e: ok8 = False; self.log(f"[{label}] {r['code']} {r['t']} ⑧ 檢查出錯", repr(e))
-            if not ok8: S[k] = {"iron8": 1}; self.log(f"[{label}] {r['code']} {r['t']} 鐵律 ⑧ 沒過,不推"); continue
+            if label != "改進版":   # 2026-12-13 17:20 使用者「解鎖 改」:改進版通知不套鐵律 ⑧(大盤只看改進版自己的條件:做多加權 60 分 / 大跌止跌;8 天前 15 名套 ⑧ 合計 +45,903 → +26,380,12/11 華經 10:56、台玻 10:57 都被 ⑧ 擋)
+                fn = getattr(self.eng, "tx_ok", None); rs = str(self.cfg.get("ENGINE_SIG_TXRS", "一") or "一")
+                try: ok8 = bool(fn and fn(rs, r["code"], r["t"], r["sd"]))
+                except Exception as e: ok8 = False; self.log(f"[{label}] {r['code']} {r['t']} ⑧ 檢查出錯", repr(e))
+                if not ok8: S[k] = {"iron8": 1}; self.log(f"[{label}] {r['code']} {r['t']} 鐵律 ⑧ 沒過,不推"); continue
             sd = r["sd"]; nm = names.get(r["code"], r["code"]); side = "做多" if sd > 0 else "做空"
             it = {"d": day, "t": now_hm, "title": f"{nm} {r['code']} {label}{word} {side} {r['e']:.2f}", "kind": "sig", "key": k + "|" + word,
                   "body": f"{r['t']} {'多' if sd > 0 else '空'}{word} · " + (f"訊號 {r['sig']} · " if r.get("sig") else "") + f"成交量第 {rk} · {label}{word}" + ((f" · {r['grade']}級 爆量{r.get('gvr', 0)}倍{'✓' if r.get('gsurge') else '✗'} 大跌止跌{'✓' if r.get('gdn') else '✗'}" if sd > 0 else f" · {r['grade']}級 Kb剛轉{'✓' if r.get('gkb') else '✗'} OBV有力{'✓' if r.get('gobv') else '✗'}") if r.get("grade") else "")}   # 2026-12-13 15:07 做多兩級(爆量 / 大跌止跌)   # 2026-12-12 改進版帶訊號時間(手機彈出視窗畫訊號虛線)
