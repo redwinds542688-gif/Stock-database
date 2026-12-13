@@ -2380,3 +2380,11 @@ r10 = t10.force_enter("6269", 1, 1, None, None, mode="imp"); p10 = t10.positions
 at(10, 1); t10.on_tick("6269", 92.1); ok(r10[0] and p10["state"] == HOLDING, r10, p10["state"])
 at(10, 2); t10.on_tick("6269", 90.1); ok(p10["state"] == EXITING, p10["state"])   # 92 × 0.98 = 90.16 → 硬停損
 print("改進版 I10 進場已在 ±6.5% 外不強平、硬停損照停 OK")
+# I11) 2026-12-13 17:32 使用者「解鎖改 1」:改進版超額(一張 > 上限)也給下 1 張、不加單;一般強制進場照舊擋超額
+_IL11 = Trader.IRON_LOTS; Trader.IRON_LOTS = True
+cl11 = [380.0 - i * 0.5 for i in range(40)]
+t11a, _ = _imp_mk(cl11); r11a = t11a.force_enter("6269", -1, 3, None, None, mode="imp")
+t11b, _ = _imp_mk(cl11); r11b = t11b.force_enter("6269", -1, 1, None, None)
+Trader.IRON_LOTS = _IL11
+ok(r11a[0] and _lt(r11a) == 1 and not r11b[0] and "超額" in r11b[1], r11a, r11b, t11a.cap_lim())
+print("改進版 I11 超額下 1 張 OK")

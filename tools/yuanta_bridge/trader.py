@@ -2697,6 +2697,7 @@ class Trader:
         pr = self._force_px(code, d, px)
         if pr <= 0: return lots
         n = min(int(lots), (max(1, tier321(pr, self.cap_lim())) if getattr(self, "lot_mode", 0) == 3 and self.cap > 0 else lot_tier_qty(pr, self.cap_lim())) * max(1, int(mul)) if Trader.IRON_LOTS else int(lots))   # 2026-11-30 分級縮 = 15 萬分級
+        if Trader.IRON_LOTS and int(mul) >= 2 and (n < 1 or (self.cap_lim() > 0 and pr * 1000 > self.cap_lim())): n = min(int(lots), 1)   # 2026-12-13 17:32 使用者「解鎖改 1」:改進版(mul=2)超額也給下 1 張(不加單);剩餘 500 萬額度照樣檢查
         if self.max_amount > 0 and Trader.IRON_LOTS:
             room = self.max_amount - self.amount_today - self.hold_reserve() - self.pend_reserve(); lu = self.lu_of(code, pr)
             n = min(n, int(room // ((pr + lu) * 1000)))
@@ -2706,7 +2707,7 @@ class Trader:
         pr = self._force_px(code, d, px)
         if not Trader.IRON_LOTS: return ""
         if pr <= 0: return "還沒有這檔的元大即時價,算不出鐵律張數,不給強制進場"
-        if self.cap_lim() > 0 and pr * 1000 > self.cap_lim(): return f"一張 {pr * 1000:,.0f} 超過 {self.cap_lim():,.0f}(超額),鐵律不給進"
+        if self.cap_lim() > 0 and pr * 1000 > self.cap_lim() and int(mul) < 2: return f"一張 {pr * 1000:,.0f} 超過 {self.cap_lim():,.0f}(超額),鐵律不給進"   # 2026-12-13 17:32「解鎖改 1」:改進版(mul=2)超額照下 1 張
         if self.force_lots(code, d, lots, px, mul) < 1: return f"今天 500 萬額度剩下的不夠 1 張(鐵律 ⑤)"
         return ""
 
