@@ -1,5 +1,5 @@
 {
- "at": "2026-12-13 15:29",
+ "at": "2026-12-14 07:41",
  "month": "2026-12",
  "period": [
   "2026-12-01",
@@ -11,214 +11,77 @@
  "rule": "只記錄不動作(使用者 12/04「程式全部正常使用」;超過額度自動計費)。參考等級:推估 ≥90% 或已用 ≥60% → 1;已用 ≥85% → 2;≥97% → 3",
  "usage": {
   "worker": {
-   "used": 621219,
-   "proj": 1723309,
+   "used": 623211,
+   "proj": 1687495,
    "quota": 10000000,
    "used_pct": 6.2,
-   "proj_pct": 17.2
+   "proj_pct": 16.9
   },
   "do": {
-   "used": 424601,
-   "proj": 1183991,
+   "used": 426292,
+   "proj": 1161935,
    "quota": 1000000,
-   "used_pct": 42.5,
-   "proj_pct": 118.4
+   "used_pct": 42.6,
+   "proj_pct": 116.2
   }
  },
  "subdomain_off": false,
  "subdomain_enabled_now": true,
  "action": "",
  "top": {
-  "2026-12-13": {
-   "tot": 301,
+  "2026-12-14": {
+   "tot": 208,
    "top": [
     [
      "pc|gh:",
-     208
+     125
     ],
     [
      "do|gh:",
-     65
+     40
     ],
     [
-     "pc|gh:tools/yuanta_bridge",
+     "pc|gh:判別式任務.md",
      6
     ],
     [
-     "pc|gh:交接紀錄.md",
-     3
+     "do|breadth",
+     6
     ],
     [
-     "pc|gh:判別式任務.md",
-     3
-    ],
-    [
-     "do|yquote=register",
-     2
-    ],
-    [
-     "pc|gh:app/viewer.html",
-     2
-    ],
-    [
-     "pc|db=q",
-     2
-    ],
-    [
-     "pc|gh:Cloudflare用量.md",
-     1
-    ],
-    [
-     "pc|gh:app/cf_usage.json",
-     1
-    ],
-    [
-     "pc|gh:cf_guard.json",
-     1
-    ],
-    [
-     "pc|yquote=register",
-     1
-    ],
-    [
-     "none|/app",
-     1
-    ],
-    [
-     "pc|gh:android/app",
-     1
-    ],
-    [
-     "do|gh:android/app",
-     1
-    ],
-    [
-     "pc|gh:app/app.html",
-     1
-    ],
-    [
-     "do|gh:交接紀錄.md",
-     1
-    ],
-    [
-     "pc|r2=list",
-     1
-    ]
-   ]
-  },
-  "2026-12-12": {
-   "tot": 402,
-   "top": [
-    [
-     "pc|gh:",
-     254
-    ],
-    [
-     "do|gh:",
-     81
-    ],
-    [
-     "pc|gh:tools/yuanta_bridge",
-     10
-    ],
-    [
-     "do|push=sub",
+     "pc|gh:bt_jobs/done",
      5
     ],
     [
-     "pc|gh:判別式任務.md",
+     "pc|gh:交接紀錄.md",
      4
     ],
     [
-     "pc|gh:pool.js",
+     "pc|gh:backtest/tools",
      3
     ],
     [
-     "pc|gh:pool.json",
+     "pc|gh:backtest/chk",
      3
     ],
     [
-     "pc|gh:kline/index.json",
+     "pc|gh:tools/yuanta_bridge",
      3
+    ],
+    [
+     "pc|gh:bt_jobs/running.txt",
+     3
+    ],
+    [
+     "none|breadth",
+     2
     ],
     [
      "do|yquote=register",
-     3
-    ],
-    [
-     "do|gh:app/app.html",
-     3
-    ],
-    [
-     "pc|gh:kline_rev/*",
      2
     ],
     [
-     "pc|yquote=register",
-     2
-    ],
-    [
-     "pc|gh:bugs/bug_20261211102135.json",
-     1
-    ],
-    [
-     "pc|gh:bugs/bug_20261211114420.json",
-     1
-    ],
-    [
-     "pc|gh:bugs/bug_20261211151045.json",
-     1
-    ],
-    [
-     "pc|gh:bugs/list.json",
-     1
-    ],
-    [
-     "pc|gh:bugs/usage.json",
-     1
-    ],
-    [
-     "pc|gh:kline/2355",
-     1
-    ],
-    [
-     "pc|gh:kline/2374",
-     1
-    ],
-    [
-     "pc|gh:kline/2413",
-     1
-    ],
-    [
-     "pc|gh:kline/2464",
-     1
-    ],
-    [
-     "pc|gh:kline/2465",
-     1
-    ],
-    [
-     "pc|gh:kline/4916",
-     1
-    ],
-    [
-     "pc|gh:kline/6209",
-     1
-    ],
-    [
-     "pc|gh:pool_full.json",
-     1
-    ],
-    [
-     "pc|gh:Cloudflare用量.md",
-     1
-    ],
-    [
-     "pc|gh:app/cf_usage.json",
-     1
-    ],
-    [
-     "pc|gh:cf_guard.json",
+     "do|gh:bt_jobs/done",
      1
     ],
     [
@@ -226,43 +89,220 @@
      1
     ],
     [
-     "do|gh:data.json",
+     "pc|yquote=register",
      1
     ],
     [
-     "pc|gh:bars_history.json",
+     "pc|gh:bt_jobs/20261214_0405_final.json",
      1
     ],
     [
-     "do|gh:kline/index.json",
+     "pc|gh:backtest/sim_day.py",
      1
     ],
     [
-     "pc|db=q",
+     "pc|gh:judge.js",
      1
+    ]
+   ]
+  },
+  "2026-12-13": {
+   "tot": 2184,
+   "top": [
+    [
+     "do|log=get",
+     607
     ],
     [
-     "do|gh:bars_history.json",
-     1
+     "free|log=get",
+     303
     ],
     [
-     "pc|gh:kline/7767",
-     1
+     "pc|gh:",
+     240
     ],
     [
-     "key|push=sub",
-     1
+     "do|trade=fills",
+     239
     ],
     [
-     "key|gh:app/app.html",
-     1
+     "none|trade=fills",
+     237
+    ],
+    [
+     "do|gh:",
+     71
+    ],
+    [
+     "none|ixbars",
+     66
+    ],
+    [
+     "none|fbars",
+     62
+    ],
+    [
+     "none|breadth",
+     49
+    ],
+    [
+     "none|codes",
+     28
+    ],
+    [
+     "do|breadth",
+     22
+    ],
+    [
+     "do|trade=pos",
+     22
+    ],
+    [
+     "none|codes=t00",
+     21
+    ],
+    [
+     "none|trade=pos",
+     20
+    ],
+    [
+     "do|ixbars",
+     15
+    ],
+    [
+     "pc|gh:tools/yuanta_bridge",
+     12
+    ],
+    [
+     "pc|gh:交接紀錄.md",
+     10
+    ],
+    [
+     "do|fbars",
+     10
+    ],
+    [
+     "do|log=days",
+     9
+    ],
+    [
+     "do|codes",
+     8
+    ],
+    [
+     "none|log=days",
+     7
+    ],
+    [
+     "do|yquote=register",
+     6
+    ],
+    [
+     "pc|gh:android/app",
+     6
+    ],
+    [
+     "none|extra=get",
+     6
+    ],
+    [
+     "none|quota=get",
+     6
+    ],
+    [
+     "none|elig=get",
+     6
+    ],
+    [
+     "do|elig=get",
+     6
+    ],
+    [
+     "none|usmkt=get",
+     6
+    ],
+    [
+     "do|usmkt=get",
+     6
+    ],
+    [
+     "none|review=get",
+     6
+    ],
+    [
+     "do|review=get",
+     6
+    ],
+    [
+     "none|yref",
+     6
+    ],
+    [
+     "do|yref",
+     6
+    ],
+    [
+     "pc|yquote=register",
+     5
+    ],
+    [
+     "pc|gh:判別式任務.md",
+     5
+    ],
+    [
+     "do|bars",
+     5
+    ],
+    [
+     "do|gh:交接紀錄.md",
+     4
+    ],
+    [
+     "do|gh:android/app",
+     3
     ],
     [
      "pc|gh:app/app.html",
-     1
+     3
     ],
     [
      "pc|gh:app/viewer.html",
+     3
+    ],
+    [
+     "none|bars",
+     3
+    ],
+    [
+     "none|ybars",
+     3
+    ],
+    [
+     "none|yahoo",
+     3
+    ],
+    [
+     "pc|db=q",
+     2
+    ],
+    [
+     "pc|gh:Cloudflare用量.md",
+     1
+    ],
+    [
+     "pc|gh:app/cf_usage.json",
+     1
+    ],
+    [
+     "pc|gh:cf_guard.json",
+     1
+    ],
+    [
+     "none|/app",
+     1
+    ],
+    [
+     "pc|r2=list",
      1
     ],
     [
@@ -270,14 +310,46 @@
      1
     ],
     [
-     "pc|gh:交接紀錄.md",
+     "pc|gh:bt_jobs/20261213_1828_j6_lo_ka.json",
+     1
+    ],
+    [
+     "do|gh:bt_jobs/20261213_1828_j6_lo_ka.json",
+     1
+    ],
+    [
+     "pc|gh:bt_jobs/20261213_1925_j9_ixgap.json",
+     1
+    ],
+    [
+     "do|gh:app/viewer.html",
+     1
+    ],
+    [
+     "pc|gh:bt_jobs/done",
+     1
+    ],
+    [
+     "do|gh:bt_jobs/done",
+     1
+    ],
+    [
+     "do|ybars",
+     1
+    ],
+    [
+     "pc|gh:app_header.md",
+     1
+    ],
+    [
+     "pc|gh:backtest/chk",
      1
     ]
    ]
   }
  },
  "github": {
-  "repo_mb": 273.9,
+  "repo_mb": 275.0,
   "private": false,
   "warn": ""
  }
