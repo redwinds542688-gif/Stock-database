@@ -21,6 +21,7 @@ from pathlib import Path
 
 
 IMP_HARD_SL = 2.0   # 2026-12-12 15:44 改進版硬停損 2%
+IMP_LONG_LOW = -9.5   # 2026-12-13 15:27 改進版做多最低到昨收 −9.5%(同 v1zk_live.IMP_LLOW;±7% 外只認爆量紅 K,由通知端判)
 IMP_PT, IMP_PP, IMP_ACT, IMP_KBN = 4.0, 1.0, 0.5, 10   # 走 4% 回 1%、啟動 +0.5%、Kb 沒轉 10 分鐘
 
 
@@ -1509,6 +1510,8 @@ class Trader:
             man = p.get("judge") in (MANUAL, FORCED) and self.man_move > 0
             mm = self.man_move if man else self.j7_move if p.get("judge") in ("判七", "判四", "判五") and self.j7_move > 0 else self.max_move   # 2026-11-09 15:43 判七第一次修改(使用者「解鎖改」):判七空單漲到昨收 +8% 才強平(其他判別式照舊 ±6.5%)
             hit_mv = (man or not p.get("no_max_move")) and ref > 0 and mm > 0 and ((price <= ref * (1 - mm / 100)) if d > 0 else (price >= ref * (1 + mm / 100)))
+            if hit_mv and p.get("imp") and p.get("entry") and ((float(p["entry"]) <= ref * (1 - mm / 100)) if d > 0 else (float(p["entry"]) >= ref * (1 + mm / 100))):
+                hit_mv = False   # 2026-12-13 15:27 使用者「解鎖 改」:改進版進場價本來就在 ±6.5% 外(做多 −9.5%~−7% 爆量紅 K,台玻 12/11 10:57 −8.0%)→ 不套 ±6.5% 強平,照改進版出場 + 硬停損 2%
             hit_br = False; hit_mt = False
             if self.mtsl > 0 and p.get("sub") != "六4" and not (hit_tp or hit_sl or hit_mv):   # 2026-11-25 六4 不套 ⑥(使用者「六4 解鎖 改」:抱到 13:20)   # 2026-11-11 19:50 鐵律 ⑥ 移動停損利;20:25 使用者「123478改」② 所有部位都由中繼即時盯一份(判別式部位引擎也會推平倉通知,誰先到誰平)
                 hit_mt = self.mt_px_hit(p, price, d, p.get("entry"))   # 2026-11-13 02:37 鐵律 ⑥ 改用股價(使用者「解鎖 改」)
@@ -2653,7 +2656,7 @@ class Trader:
                 r = (False, f"缺資料:逐筆(這檔最後一筆即時價是 {self.px_age(code):.0f} 秒前,沒辦法確認鐵律 ±5%,請稍後再試)")
             elif (px in (None, "") or not float(px or 0)) and not (px := shift(self.last_px[code], self.slip * d)):   # 2026-11-12 00:16 第四輪檢查:沒指定價 → 先算好「現價讓 2 檔」當委託價,後面 ±5% / 一張上限 / 張數 / 額度都用它算(原本張數和上限用現價)
                 r = (False, "算不出委託價")
-            elif (fb_ := self.force_block(code, d, ref, px)):   # 2026-11-26 只算一次(缺昨收時會請中繼查)
+            elif (fb_ := self.force_block(code, d, ref, px, mode)):   # 2026-11-26 只算一次(缺昨收時會請中繼查)
                 r = (False, fb_)
             elif self.force_lots_why(code, d, lots, px, 2 if mode == "imp" else 1):   # 2026-11-11 19:59 使用者「分級張數 鎖定 監控所有判別式的進場」:強制進場也照鐵律 ⑤(超額不做、額度不夠不進)
                 r = (False, self.force_lots_why(code, d, lots, px, 2 if mode == "imp" else 1))
@@ -2707,7 +2710,7 @@ class Trader:
         if self.force_lots(code, d, lots, px, mul) < 1: return f"今天 500 萬額度剩下的不夠 1 張(鐵律 ⑤)"
         return ""
 
-    def force_block(self, code, d, ref=None, px=None):
+    def force_block(self, code, d, ref=None, px=None, mode=None):
         """2026-11-03 13:21 使用者「加 強制進場 該股票-6.5%不做多 反之亦然」:現價離昨收 ≤ −6.5% 不給強制做多、≥ +6.5% 不給強制做空;回擋下的原因(沒擋回空字串)"""
         try: y = float(ref) if ref else 0.0
         except Exception: y = 0.0
@@ -2720,6 +2723,9 @@ class Trader:
         # 2026-11-25 使用者「強制進場也一樣」(同手動進場):做多只擋低於 −lim%、做空只擋高於 +lim%
         _bad = lambda r: self.pct_bad(d, r / 100, lim)   # 2026-11-25 統一範圍(做多 −5%~+7%、做空 −7%~+5%)
         _tx = self.pct_txt(d, lim) + f",不能強制{'做多' if d > 0 else '做空'}"
+        if mode == "imp":   # 2026-12-13 15:27 使用者「解鎖 改」:改進版(拖曳下單)不套鐵律 ① ±5%,範圍照改進版:做多 −9.5%~+7%、做空 ±7%(台玻 12/11 10:57 −8.0% 爆量做多)
+            _bad = lambda r: not ((IMP_LONG_LOW <= r <= 7) if d > 0 else (-7 <= r <= 7))
+            _tx = f"改進版{'做多 −9.5%~+7%' if d > 0 else '做空 ±7%'},不能{'做多' if d > 0 else '做空'}"
         if _bad(ch): return f"現價 {last} 離昨收 {ch:+.1f}%({_tx})"
         try: lp = float(px) if px not in (None, "") else 0.0
         except Exception: lp = 0.0
@@ -3477,6 +3483,8 @@ class Trader:
             if ref <= 0 or mm <= 0: return sl
             v = ref * (1 - d * mm / 100); t = tick_size(v)
             lim = round(math.floor(v / t + 1e-6) * t if d < 0 else math.ceil(v / t - 1e-6) * t, 2)
+            _p = self.positions.get(code) or {}
+            if _p.get("imp") and _p.get("entry") and ((float(_p["entry"]) <= lim) if d > 0 else (float(_p["entry"]) >= lim)): return sl   # 2026-12-13 15:27 使用者「解鎖 改」:改進版進場價已在 ±6.5% 線外 → 停損不收到線上(照硬停損 2%)
             nsl = min(sl, lim) if d < 0 else max(sl, lim)
             if abs(nsl - sl) > 1e-9: self.log(f"[交易] {code} {judge} 停損 {sl} 超過昨收 {ref} ±{mm:g}% → 改 {nsl}(元大條件單同一價)")
             return nsl

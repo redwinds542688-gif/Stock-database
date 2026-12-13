@@ -623,7 +623,7 @@ class ZKLive:
             y = float((getattr(self.eng, "prev", {}) or {}).get(r["code"]) or 0) or self.prevc.get(r["code"], 0)
             if not y > 0: S[k] = {"noprev": 1}; self.log(f"[{label}] {r['code']} {r['t']} 缺昨收,鐵律 ① 沒辦法檢查,不推"); continue
             pct = (r["e"] / y - 1) * 100
-            if (r["sd"] > 0 and not (-IRON_PCT <= pct <= IRON_FAV)) or (r["sd"] < 0 and not (-IRON_FAV <= pct <= IRON_PCT)):
+            if label != "改進版" and ((r["sd"] > 0 and not (-IRON_PCT <= pct <= IRON_FAV)) or (r["sd"] < 0 and not (-IRON_FAV <= pct <= IRON_PCT))):   # 2026-12-13 15:27 使用者「解鎖 改」:改進版不套鐵律 ①(範圍照 imp_sigs:做多 −9.5%~+7% 且超過 ±7% 只認爆量紅 K、做空 ±7%;台玻 12/11 10:57 −8.0% 才會通知)
                 S[k] = {"iron1": round(pct, 2)}; self.log(f"[{label}] {r['code']} {r['t']} 離昨收 {pct:+.1f}% 超出鐵律 ① 範圍,不推"); continue
             # 2026-12-11 11:37 使用者「套」:鐵律 ⑧(台指期方向 60 分、台指期 vs 加權強弱 0.7%、急彈不做空 / 急殺不做多、空單離今低、缺資料不發)
             # 用引擎同一套 tx_ok,照判別式 ENGINE_SIG_TXRS(預設判一)的 ⑧ 設定判;引擎沒有 tx_ok / 出錯 = 不推

@@ -2366,3 +2366,17 @@ ok(n8a == 2 * n8b and n8b >= 1, (n8a, n8b))
 t8c, _ = _imp_mk(cl); ok(_lt(t8c.force_enter("6269", -1, 1, None, None, mode="imp")) == 1)   # 沒加就照送來的
 Trader.IRON_LOTS = _IL8
 print("改進版 I8 加單到分級 2 倍 OK", n8a, n8b)
+# I9) 2026-12-13 15:27 使用者「解鎖 改」:改進版拖曳下單不套鐵律 ① ±5%:做多 −9.5%~+7%、做空 ±7%;一般強制進場照舊
+i9, _ = mk(); i9.ref_of = lambda c: 100.0; i9.on_tick("1802", 92.0)
+ok(i9.force_block("1802", 1, mode="imp") == "" and "−5%" in i9.force_block("1802", 1), i9.force_block("1802", 1, mode="imp"))   # −8%:改進版做多可以、一般擋
+i9.on_tick("1802", 90.0); ok("改進版" in i9.force_block("1802", 1, mode="imp"))    # −10% 超過 −9.5% 擋
+i9.on_tick("1802", 93.5); ok(i9.force_block("1802", -1, mode="imp") == "" and i9.force_block("1802", -1) == "")   # 做空 −6.5% 兩邊都可以
+i9.on_tick("1802", 106.0); ok(i9.force_block("1802", -1, mode="imp") == "" and i9.force_block("1802", -1) != "")   # 做空 +6%:改進版可以、一般擋
+i9.on_tick("1802", 107.5); ok("改進版" in i9.force_block("1802", -1, mode="imp"))  # 做空 +7.5% 擋
+print("改進版 I9 拖曳下單不套鐵律 ① OK")
+# I10) 2026-12-13 15:27 同上:改進版做多進場價已在 −6.5% 外(昨收 100、進 92)→ 不套 ±6.5% 強平;再跌到硬停損 2% 照停
+t10, _ = _imp_mk([91.0 + i * 0.03 for i in range(40)]); t10.ref_of = lambda c: 100.0; t10.on_tick("6269", 92.0)
+r10 = t10.force_enter("6269", 1, 1, None, None, mode="imp"); p10 = t10.positions["6269"]; t10.on_report(51, "A0001", 0, 1000, 92.0)
+at(10, 1); t10.on_tick("6269", 92.1); ok(r10[0] and p10["state"] == HOLDING, r10, p10["state"])
+at(10, 2); t10.on_tick("6269", 90.1); ok(p10["state"] == EXITING, p10["state"])   # 92 × 0.98 = 90.16 → 硬停損
+print("改進版 I10 進場已在 ±6.5% 外不強平、硬停損照停 OK")
