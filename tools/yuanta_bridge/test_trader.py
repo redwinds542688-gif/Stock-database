@@ -2401,3 +2401,9 @@ st13 = dict(p13.get("imp_st") or {}); sv13 = (t13._prot0 or {}).get("6269") or {
 ok(st13.get("best") and sv13.get("imp_st") == st13, st13, sv13)
 q13 = {k: v for k, v in p13.items() if k != "imp_st"}; t13.imp_hit(q13, "6269", cl[-1] - 0.2); ok(q13["imp_st"].get("best") == st13["best"], q13.get("imp_st"), st13)
 print("改進版 I13 出場狀態存檔接回 OK")
+# I14) 2026-12-13 18:52 使用者「解鎖改」(找漏洞 3):改進版進場在 ±6.5% 線內近線(做空 +6.2%)→ 不套 ±6.5%、停損照 2%
+t14, _ = _imp_mk([104.0 + i * 0.05 for i in range(40)]); t14.ref_of = lambda c: 100.0; t14.on_tick("6269", 106.2)
+r14 = t14.force_enter("6269", -1, 1, None, None, mode="imp"); p14 = t14.positions["6269"]; t14.on_report(51, "A0001", 0, 1000, 106.2)
+at(10, 1); t14.on_tick("6269", 106.7); ok(r14[0] and p14["state"] == HOLDING, r14, p14["state"], p14.get("sl"))   # 過了 +6.5%(106.5)照抱
+at(10, 2); t14.on_tick("6269", 108.5); ok(p14["state"] == EXITING, p14["state"], p14.get("sl"))   # 106.2 × 1.02 = 108.32 → 跳到 0.5 檔 108.5 硬停損
+print("改進版 I14 線內近線不套 ±6.5%、停損照 2% OK")

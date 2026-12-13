@@ -1511,7 +1511,7 @@ class Trader:
             man = p.get("judge") in (MANUAL, FORCED) and self.man_move > 0
             mm = self.man_move if man else self.j7_move if p.get("judge") in ("判七", "判四", "判五") and self.j7_move > 0 else self.max_move   # 2026-11-09 15:43 判七第一次修改(使用者「解鎖改」):判七空單漲到昨收 +8% 才強平(其他判別式照舊 ±6.5%)
             hit_mv = (man or not p.get("no_max_move")) and ref > 0 and mm > 0 and ((price <= ref * (1 - mm / 100)) if d > 0 else (price >= ref * (1 + mm / 100)))
-            if hit_mv and p.get("imp") and p.get("entry") and ((float(p["entry"]) <= ref * (1 - mm / 100)) if d > 0 else (float(p["entry"]) >= ref * (1 + mm / 100))):
+            if hit_mv and p.get("imp"):   # 2026-12-13 18:52 使用者「解鎖改」(找漏洞 3):改進版一律不套 ±6.5% 強平(原本只限進場價已在線外),停損只看改進版硬停損 2%(同回測)
                 hit_mv = False   # 2026-12-13 15:27 使用者「解鎖 改」:改進版進場價本來就在 ±6.5% 外(做多 −9.5%~−7% 爆量紅 K,台玻 12/11 10:57 −8.0%)→ 不套 ±6.5% 強平,照改進版出場 + 硬停損 2%
             hit_br = False; hit_mt = False
             if self.mtsl > 0 and p.get("sub") != "六4" and not (hit_tp or hit_sl or hit_mv):   # 2026-11-25 六4 不套 ⑥(使用者「六4 解鎖 改」:抱到 13:20)   # 2026-11-11 19:50 鐵律 ⑥ 移動停損利;20:25 使用者「123478改」② 所有部位都由中繼即時盯一份(判別式部位引擎也會推平倉通知,誰先到誰平)
@@ -3507,7 +3507,7 @@ class Trader:
             v = ref * (1 - d * mm / 100); t = tick_size(v)
             lim = round(math.floor(v / t + 1e-6) * t if d < 0 else math.ceil(v / t - 1e-6) * t, 2)
             _p = self.positions.get(code) or {}
-            if _p.get("imp") and _p.get("entry") and ((float(_p["entry"]) <= lim) if d > 0 else (float(_p["entry"]) >= lim)): return sl   # 2026-12-13 15:27 使用者「解鎖 改」:改進版進場價已在 ±6.5% 線外 → 停損不收到線上(照硬停損 2%)
+            if _p.get("imp"): return sl   # 2026-12-13 18:52 使用者「解鎖改」(找漏洞 3):改進版停損一律不收到 ±6.5% 線上(原本只限進場價已在線外;線內近線會把 2% 停損收成 0.3%)   # 2026-12-13 15:27 使用者「解鎖 改」:改進版進場價已在 ±6.5% 線外 → 停損不收到線上(照硬停損 2%)
             nsl = min(sl, lim) if d < 0 else max(sl, lim)
             if abs(nsl - sl) > 1e-9: self.log(f"[交易] {code} {judge} 停損 {sl} 超過昨收 {ref} ±{mm:g}% → 改 {nsl}(元大條件單同一價)")
             return nsl
