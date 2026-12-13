@@ -1,0 +1,18 @@
+{
+ "name": "final",
+ "branch": "fix-1213-j12",
+ "cwd": "backtest/tools",
+ "cmds": [
+  "git log --oneline -5; python3 mk_allsig.py | tail -1",
+  "git show origin/main:backtest/tools/table/九.json > /tmp/old_九.json; python3 -c \"import json,sys;f=lambda p:[t for r in json.load(open(p)) for t in r['runs'].get('',{}).get('tr',[])];T=f(sys.argv[2]);print(sys.argv[1],len(T),'筆 贏',sum(1 for t in T if (t['x']/t['e']-1)*t['side']*100>0.25),'合計 %+.1f%%'%sum((t['x']/t['e']-1)*t['side']*100-0.25 for t in T))\" 舊九 /tmp/old_九.json",
+  "python3 allsig.py 九 2>&1 | grep -v '^⚠' | tail -1 | cut -c1-100",
+  "python3 -c \"import json,sys;f=lambda p:[t for r in json.load(open(p)) for t in r['runs'].get('',{}).get('tr',[])];T=f(sys.argv[2]);print(sys.argv[1],len(T),'筆 贏',sum(1 for t in T if (t['x']/t['e']-1)*t['side']*100>0.25),'合計 %+.1f%%'%sum((t['x']/t['e']-1)*t['side']*100-0.25 for t in T))\" 新九 table/九.json",
+  "cd ../chk && python3 phone_sim_cmp.py --rs 九 --live 2026-12-11 --pub $HOME/bt/Stock-database 2>&1 | tail -14",
+  "cd ../chk && python3 phone_sim_cmp.py 2>&1 | tail -30"
+ ],
+ "outputs": [
+  "table/九.json",
+  "../chk/phone_sim_proof/*.txt"
+ ],
+ "timeout_min": 200
+}
