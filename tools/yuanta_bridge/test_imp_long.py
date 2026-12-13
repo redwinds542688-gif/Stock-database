@@ -21,3 +21,11 @@ assert not Z.imp_long_ok(I, pb, t, 91.8)[0]                   # 沒給 tb → �
 I2 = ix([v + 4 for v in vals])                                # 加權只有 −1%:不是大跌日
 assert not Z.imp_long_ok(I2, pb, t, 91.8, tb)[0]
 print("改進版做多大盤條件 imp_long_ok OK")
+
+# 2026-12-13 15:07 做多兩級:爆量 ≥ 5 倍 → A;大跌止跌 → A;其他 B
+pb2 = [(f"12:{k:02d}", 50, 50, 50, 50.0, 100) for k in range(40)]
+tb2 = [(f"09:{k:02d}", 50, 50, 50, 50.0, 100) for k in range(10)] + [("09:10", 50, 51, 50, 51.0, 600)]
+g = Z.imp_grade(pb2, tb2, "09:10", 1); assert g[0] == "A" and g[1] and g[3] == 6.0, g
+g = Z.imp_grade(pb2, tb2, "09:09", 1); assert g[0] == "B" and not g[1], g
+g = Z.imp_grade(pb2, tb2, "09:09", 1, True); assert g[0] == "A" and g[2], g
+print("改進版做多等級 imp_grade OK")

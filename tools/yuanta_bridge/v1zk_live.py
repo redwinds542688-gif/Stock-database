@@ -309,10 +309,15 @@ def imp_sigs(pb, tb):
     return out
 
 
-def imp_grade(pb, tb, t, sd):
+def imp_grade(pb, tb, t, sd, dn=False):
     """2026-12-13 12:20 使用者「改」(通知下單拖曳裡標等級):改進版做空等級(只做空;做多回 None)。
     ① Kb 剛轉:Kb 前 15 分鐘沒有已經往下走超過 0.5%;② OBV 有力:OBV 5 分鐘往下 ≥ 前 30 分鐘 OBV 區間的 40%。兩項 A、一項 B、零項 C(8 天前 15 名:兩項 38 筆 +24,883,但多來自 12/02,僅供參考)"""
-    if sd >= 0: return None
+    if sd > 0:   # 2026-12-13 15:07 使用者「改」:做多兩級 —— A = 進場那根量 ≥ 前 5 根平均 IMP_LVOLN 倍(沖)或走 B 路大跌止跌(dn);其他 B。回傳 (級, 爆量?, 大跌止跌?, 量倍)
+        try:   # (8 天 49 筆多:量 ≥ 5 倍 5 筆全賺 +10,852、B 路 4 筆 +9,593;做空那套鏡像到做多是反的,不用)
+            R = list(pb) + list(tb); v = [r[5] for r in R]; i = len(pb) + [r[0] for r in tb].index(t); av5 = sum(v[i - 5:i]) / 5 if i >= 5 else 0
+            vr = v[i] / av5 if av5 else 0; f1 = vr >= IMP_LVOLN
+            return ("A" if f1 or dn else "B"), f1, bool(dn), round(vr, 1)
+        except Exception: return None
     try:
         R = list(pb) + list(tb); d0 = len(pb); c = [r[4] for r in R]; v = [r[5] for r in R]; i = d0 + [r[0] for r in tb].index(t)
         if i < 45: return None
@@ -337,7 +342,10 @@ def imp_day(day, cfg, upto="13:31", codes=None):
         tb = tb_all.get(code) or []; pb = pb_all.get(code) or []
         for sd, t, e, st in imp_sigs(pb, tb):
             if sd > 0 and not imp_long_ok(ix, pb, t, e, tb)[0]: continue   # 2026-12-13 14:39 使用者「照結論」:做多要加權近 60 分漲 > 0.2% 且個股強過加權 ≥ 1%
-            g = imp_grade(pb, tb, t, sd); S.append(dict(code=code, sd=sd, t=t, e=e, sig=st, **({"grade": g[0], "gkb": g[1], "gobv": g[2]} if g else {})))
+            dn = sd > 0 and imp_long_ok(ix, pb, t, e, tb)[1].startswith("B")
+            g = imp_grade(pb, tb, t, sd, dn)
+            if g and sd > 0: S.append(dict(code=code, sd=sd, t=t, e=e, sig=st, grade=g[0], gsurge=g[1], gdn=g[2], gvr=g[3])); continue
+            S.append(dict(code=code, sd=sd, t=t, e=e, sig=st, **({"grade": g[0], "gkb": g[1], "gobv": g[2]} if g else {})))
     return S
 
 
@@ -625,7 +633,7 @@ class ZKLive:
             if not ok8: S[k] = {"iron8": 1}; self.log(f"[{label}] {r['code']} {r['t']} 鐵律 ⑧ 沒過,不推"); continue
             sd = r["sd"]; nm = names.get(r["code"], r["code"]); side = "做多" if sd > 0 else "做空"
             it = {"d": day, "t": now_hm, "title": f"{nm} {r['code']} {label}{word} {side} {r['e']:.2f}", "kind": "sig", "key": k + "|" + word,
-                  "body": f"{r['t']} {'多' if sd > 0 else '空'}{word} · " + (f"訊號 {r['sig']} · " if r.get("sig") else "") + f"成交量第 {rk} · {label}{word}" + (f" · {r['grade']}級 Kb剛轉{'✓' if r.get('gkb') else '✗'} OBV有力{'✓' if r.get('gobv') else '✗'}" if r.get("grade") else "")}   # 2026-12-12 改進版帶訊號時間(手機彈出視窗畫訊號虛線)
+                  "body": f"{r['t']} {'多' if sd > 0 else '空'}{word} · " + (f"訊號 {r['sig']} · " if r.get("sig") else "") + f"成交量第 {rk} · {label}{word}" + ((f" · {r['grade']}級 爆量{r.get('gvr', 0)}倍{'✓' if r.get('gsurge') else '✗'} 大跌止跌{'✓' if r.get('gdn') else '✗'}" if sd > 0 else f" · {r['grade']}級 Kb剛轉{'✓' if r.get('gkb') else '✗'} OBV有力{'✓' if r.get('gobv') else '✗'}") if r.get("grade") else "")}   # 2026-12-13 15:07 做多兩級(爆量 / 大跌止跌)   # 2026-12-12 改進版帶訊號時間(手機彈出視窗畫訊號虛線)
             if self._send(it):
                 S[k] = {"rk": rk, "e": r["e"], "sd": r["sd"]}; self.log(f"[{label}] {word} {nm} {r['code']} {side} {r['t']} {r['e']} 量第{rk}")
                 if label == "改進版": imp_note(day, {"t": r["t"], "sig": r.get("sig", ""), "code": r["code"], "name": nm, "sd": sd, "e": r["e"], "rk": rk, "sent": now_hm})
