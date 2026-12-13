@@ -11,8 +11,7 @@
   "python3 allsig.py 六6 2>&1 | grep -v '^⚠' | tail -1 | cut -c1-100",
   "python3 -c \"import json,sys;f=lambda p:[t for r in json.load(open(p)) for t in r['runs'].get('',{}).get('tr',[])];T=f(sys.argv[2]);print(sys.argv[1],len(T),'筆 贏',sum(1 for t in T if (t['x']/t['e']-1)*t['side']*100>0.25),'合計 %+.1f%%'%sum((t['x']/t['e']-1)*t['side']*100-0.25 for t in T))\" 新六6 table/六6.json",
   "python3 alloc.py 2>&1 | grep -v '^⚠' | tail -26",
-  "cd ../chk && python3 phone_sim_cmp.py --rs 六 --live 2026-12-11 --pub $HOME/bt/Stock-database 2>&1 | tail -14",
-  "cd ../chk && python3 phone_sim_cmp.py 2>&1 | tail -30"
+  "cd ../chk && python3 phone_sim_cmp.py --rs 六 --live 2026-12-11 --pub $HOME/bt/Stock-database 2>&1 | tail -14"
  ],
  "outputs": [
   "table/六5.json",
