@@ -271,6 +271,21 @@ def imp_sigs(pb, tb):
     return out
 
 
+def imp_grade(pb, tb, t, sd):
+    """2026-12-13 12:20 使用者「改」(通知下單拖曳裡標等級):改進版做空等級(只做空;做多回 None)。
+    ① Kb 剛轉:Kb 前 15 分鐘沒有已經往下走超過 0.5%;② OBV 有力:OBV 5 分鐘往下 ≥ 前 30 分鐘 OBV 區間的 40%。兩項 A、一項 B、零項 C(8 天前 15 名:兩項 38 筆 +24,883,但多來自 12/02,僅供參考)"""
+    if sd >= 0: return None
+    try:
+        R = list(pb) + list(tb); d0 = len(pb); c = [r[4] for r in R]; v = [r[5] for r in R]; i = d0 + [r[0] for r in tb].index(t)
+        if i < 45: return None
+        O = [0.0]
+        for k in range(1, len(c)): O.append(O[-1] + (v[k] if c[k] > c[k - 1] else -v[k] if c[k] < c[k - 1] else 0))
+        kb = lambda k: sum(c[k - 27:k + 1]) / 28; r30 = (max(O[i - 30:i + 1]) - min(O[i - 30:i + 1])) or 1
+        f1 = -(kb(i) / kb(i - 15) - 1) * 100 <= 0.5; f2 = (O[i - 5] - O[i]) / r30 * 100 >= 40
+        return ("A" if f1 and f2 else "B" if f1 or f2 else "C"), f1, f2
+    except Exception: return None
+
+
 def imp_day(day, cfg, upto="13:31", codes=None):
     """改進版進場點(全監控區,只用 < upto 的 K):[{code, sd, t, e}]"""
     pday = prev_day(day, cfg)
@@ -282,7 +297,8 @@ def imp_day(day, cfg, upto="13:31", codes=None):
     pb_all = prev_bars(pday, codes); S = []
     for code in codes:
         tb = tb_all.get(code) or []; pb = pb_all.get(code) or []
-        for sd, t, e, st in imp_sigs(pb, tb): S.append(dict(code=code, sd=sd, t=t, e=e, sig=st))
+        for sd, t, e, st in imp_sigs(pb, tb):
+            g = imp_grade(pb, tb, t, sd); S.append(dict(code=code, sd=sd, t=t, e=e, sig=st, **({"grade": g[0], "gkb": g[1], "gobv": g[2]} if g else {})))
     return S
 
 
@@ -570,7 +586,7 @@ class ZKLive:
             if not ok8: S[k] = {"iron8": 1}; self.log(f"[{label}] {r['code']} {r['t']} 鐵律 ⑧ 沒過,不推"); continue
             sd = r["sd"]; nm = names.get(r["code"], r["code"]); side = "做多" if sd > 0 else "做空"
             it = {"d": day, "t": now_hm, "title": f"{nm} {r['code']} {label}{word} {side} {r['e']:.2f}", "kind": "sig", "key": k + "|" + word,
-                  "body": f"{r['t']} {'多' if sd > 0 else '空'}{word} · " + (f"訊號 {r['sig']} · " if r.get("sig") else "") + f"成交量第 {rk} · {label}{word}"}   # 2026-12-12 改進版帶訊號時間(手機彈出視窗畫訊號虛線)
+                  "body": f"{r['t']} {'多' if sd > 0 else '空'}{word} · " + (f"訊號 {r['sig']} · " if r.get("sig") else "") + f"成交量第 {rk} · {label}{word}" + (f" · {r['grade']}級 Kb剛轉{'✓' if r.get('gkb') else '✗'} OBV有力{'✓' if r.get('gobv') else '✗'}" if r.get("grade") else "")}   # 2026-12-12 改進版帶訊號時間(手機彈出視窗畫訊號虛線)
             if self._send(it):
                 S[k] = {"rk": rk, "e": r["e"], "sd": r["sd"]}; self.log(f"[{label}] {word} {nm} {r['code']} {side} {r['t']} {r['e']} 量第{rk}")
                 if label == "改進版": imp_note(day, {"t": r["t"], "sig": r.get("sig", ""), "code": r["code"], "name": nm, "sd": sd, "e": r["e"], "rk": rk, "sent": now_hm})

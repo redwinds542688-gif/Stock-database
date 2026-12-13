@@ -5,6 +5,7 @@
   自己的 App 用 owner 鑰匙經 Worker 載入 judge.js;看盤版(viewer.html)沒有。交接先讀 交接說明.md。
   ★ 2026-11-03 20:01 使用者「現在所有圖完善 鎖定 不可修改」:K 線圖 / 指標二 / 乖離圖 / 壓力圖 / 漲跌圖 / 轉折圖(含價格刻度、十字線、資訊列、縮放、切換箭頭、線色)全部鎖定,使用者明確說「解鎖」或「改」才可以動;改別的功能也不可以影響到圖(交接說明.md 規矩 8)。
   變更紀錄(2026-10-29 搬家以後,只寫畫面 / 功能,規則細節寫在 Stock-logic):
+  · 2026-12-13 12:20 改進版視窗:張數旁加 −/+ 加單鍵(最多主導$ 張數 2 倍)、做空顯示 A/B/C 等級(Kb剛轉 / OBV有力),拖曳條也寫等級
   · 2026-12-12 16:54 改進版彈出視窗(使用者「我要這樣 做主動買賣」):買賣盤五檔和最新 3 筆成交拿掉,改成「主動買賣 最近 5 分鐘成交」逐價 5 列(中間價格、左主動買紅條、右主動賣綠條)+ 合計比例條,張數和拖曳條接在下面,一頁放得下
   · 2026-12-12 改進版彈出視窗(使用者「好 改」):改進版進場通知 → 五個按鍵以下跳視窗(上面通知欄切到大盤,大盤圖區蓋台指期 1 分 K + 大盤線,和個股 1 分 K 同一段 30 分鐘、時間軸對齊、訊號綠虛線);買賣盤五檔(電腦還沒收到五檔就顯示最佳一檔)、5 分鐘內外盤、最新 3 筆成交、排隊數「還有 N 則」;張數主導$;拖到底 = 強制進場(一定成交,電腦照改進版出場);連續來的排隊,拖曳送出或關掉才跳下一則;只有能下單的鑰匙會跳
   · 2026-12-10 13:58 大盤圖上下滑(紅綠色塊或黑色地方)不分快慢都是放大 / 縮小
@@ -9334,7 +9335,9 @@ const impM = hm => (+String(hm).slice(0, 2)) * 60 + (+String(hm).slice(3, 5));
 function impParse(x){
   const m = /^(.+?) (\d{4,6}[A-Z]?) 改進版進場 (做多|做空) ([\d.]+)/.exec(x.title || ''); if (!m) return null;
   const b = x.body || '', t = (/^(\d\d:\d\d)/.exec(b) || [])[1] || x.t || '', sg = (/訊號 (\d\d:\d\d)/.exec(b) || [])[1] || '', rk = (/成交量第 (\d+)/.exec(b) || [])[1] || '';
-  return {name: m[1], code: m[2], dir: m[3] === '做多' ? 1 : -1, e: +m[4], t, sig: sg, rk, key: m[2] + '|' + t + '|' + m[3]};
+  const gm = /([ABC])級/.exec(b);   // 2026-12-13 12:20 使用者「改」:引擎附的做空等級(A/B/C + Kb剛轉 / OBV有力 ✓✗)
+  return {name: m[1], code: m[2], dir: m[3] === '做多' ? 1 : -1, e: +m[4], t, sig: sg, rk, key: m[2] + '|' + t + '|' + m[3],
+    grade: gm ? gm[1] : '', gkb: /Kb剛轉✓/.test(b), gobv: /OBV有力✓/.test(b)};
 }
 function impPush(x){ try{
   if (!vTrade() || !fmApi()) return;
@@ -9344,7 +9347,7 @@ function impPush(x){ try{
   IMP.q.push(o); if (!IMP.cur) impNext(); else impPaint();
 }catch(e){} }
 window.impPush = impPush;
-function impNext(){ IMP.cur = IMP.q.shift() || null; IMP.data = null; IMP.sent = false; if (!IMP.cur){ impClose(true); return; } impOpen(); }
+function impNext(){ IMP.cur = IMP.q.shift() || null; IMP.data = null; IMP.sent = false; IMP.add = 0; if (!IMP.cur){ impClose(true); return; } impOpen(); }
 function impClose(all){ try{ clearInterval(IMP.tm); IMP.tm = 0; const w = el('impWin'), o = el('impTop'); if (w) w.remove(); if (o) o.remove(); window.removeEventListener('resize', impPaint); }catch(e){}
   if (!all) setTimeout(impNext, 50); else IMP.cur = null; }
 function impOpen(){
@@ -9372,7 +9375,7 @@ function impPaint(){
   const x0 = G ? Math.max(0, G.x0 - wl) : 46, x1 = G ? Math.min(W, G.x1 - wl) : W - 6;
   const side = o.dir > 0 ? '做多' : '做空', col = o.dir > 0 ? '#ef4444' : '#22c55e';
   const y = +d.y || 0, bars = (d.bars || []).filter(b => b && b.length >= 5), last = bars.length ? bars[bars.length - 1] : null, z = last ? +last[4] : o.e;
-  const pct = y > 0 ? (z / y - 1) * 100 : null, lots = impLots(z), hsl = o.dir > 0 ? z * 0.98 : z * 1.02;
+  const pct = y > 0 ? (z / y - 1) * 100 : null, lots0 = impLots(z), lots = lots0 ? Math.min(lots0 * 2, lots0 + (IMP.add || 0)) : 0, hsl = o.dir > 0 ? z * 0.98 : z * 1.02;
   // 個股 1 分 K:最近 30 分(今天的;昨天的只拿來算均線)
   const cl = bars.map(b => +b[4]), ma = (k, i) => i >= k - 1 ? cl.slice(i - k + 1, i + 1).reduce((a, b) => a + b, 0) / k : null;
   const today = bars.map((b, i) => ({b, i})).filter(r => String(r.b[0])[0] !== 'p'), lastM = today.length ? impM(today[today.length - 1].b[0]) : impM(o.t || '09:30'), m0 = lastM - 29;
@@ -9399,7 +9402,9 @@ function impPaint(){
     return `<div class="impfr"><div style="position:relative;padding-left:4px"><i style="right:0;width:${Math.round((+r[1] || 0) / fmx * 100)}%;background:rgba(239,68,68,.28);border-radius:3px 0 0 3px"></i><span>${lotK(r[1]).toLocaleString('en-US')}</span></div><span style="text-align:center;color:${pcol(+r[0])}">${(+r[0]).toFixed(2)}</span><div style="position:relative;text-align:right;padding-right:4px"><i style="left:0;width:${Math.round((+r[2] || 0) / fmx * 100)}%;background:rgba(34,197,94,.28);border-radius:0 3px 3px 0"></i><span>${lotK(r[2]).toLocaleString('en-US')}</span></div></div>`; }).join('');
   const f5 = d.flow5 || {out: 0, in: 0}, ft = (+f5.out || 0) + (+f5.in || 0), po = ft ? Math.round(f5.out / ft * 100) : 50;
   const nq = IMP.q.length;
-  const hint = IMP.sent ? `已送出 ${side} ${lots} 張` : lots ? `拖到底 → ${side} ${lots} 張` : '超額或額度不足,不能下單';
+  const gC = {A: ['#3a2e05', '#f5c542', '#ffd866'], B: ['#1b2530', '#6b7785', '#c9d4df'], C: ['#2a1414', '#7a3a3a', '#ff9a9a']}[o.grade] || null;
+  const gHtml = gC ? `<span style="flex-shrink:0;display:inline-flex;flex-direction:column;align-items:center;padding:1px 7px;border-radius:6px;background:${gC[0]};border:1px solid ${gC[1]};color:${gC[2]};line-height:1.15"><b style="font-size:14px;font-weight:800">${o.grade} 級</b><span style="font-size:9.5px;white-space:nowrap"><span style="color:${o.gkb ? '#3ddc84' : '#6b7785'}">${o.gkb ? '✓' : '✗'}Kb剛轉</span> <span style="color:${o.gobv ? '#3ddc84' : '#6b7785'}">${o.gobv ? '✓' : '✗'}OBV有力</span></span></span>` : '';
+  const hint = IMP.sent ? `已送出 ${side} ${lots} 張` : lots ? `拖到底 → ${side} ${lots} 張${o.grade ? ' · ' + o.grade + ' 級' : ''}` : '超額或額度不足,不能下單';
   w.innerHTML = `<style>#impWin .impfr{display:grid;grid-template-columns:minmax(0,1fr) 64px minmax(0,1fr);font-size:12px;line-height:17px;height:17px}#impWin .impfr i{position:absolute;top:2px;bottom:2px}#impWin .impfr span{position:relative}</style>
     <div style="display:flex;align-items:center;gap:8px;flex-shrink:0"><span style="background:${o.dir > 0 ? '#a32626' : '#1f7a4d'};color:#fff;font-size:12px;font-weight:700;padding:3px 8px;border-radius:6px;white-space:nowrap">改進版 · ${side}</span>
       <div style="display:flex;flex-direction:column;flex:1;min-width:0"><div style="font-size:16px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${impEsc(o.name)} <span style="font-size:12px;color:#e8d48b">${o.code}</span> <span style="color:${pct != null && pct < 0 ? '#3ddc84' : '#ff6b6b'}">${z.toFixed(2)}</span> <span style="font-size:12px;color:${pct != null && pct < 0 ? '#3ddc84' : '#ff6b6b'}">${pct == null ? '' : (pct > 0 ? '+' : '') + pct.toFixed(1) + '%'}</span></div>
@@ -9411,7 +9416,10 @@ function impPaint(){
     <div style="flex-shrink:0"><div style="display:flex;justify-content:space-between;font-size:11px"><span style="color:#ff6b6b">合計 主動買 ${lotK(f5.out).toLocaleString('en-US')} 張 ${po}%</span><span style="color:#3ddc84">主動賣 ${lotK(f5.in).toLocaleString('en-US')} 張 ${100 - po}%</span></div>
       <div style="display:flex;height:6px;border-radius:3px;overflow:hidden;margin-top:3px"><div style="width:${po}%;background:#ef4444"></div><div style="width:${100 - po}%;background:#22c55e"></div></div></div>
     <div style="margin-top:4px;display:flex;flex-direction:column;gap:8px;flex-shrink:0">
-      <div style="display:flex;align-items:center;gap:6px"><span style="font-size:13px;color:#9aa7b4">張數</span><span style="font-size:18px;font-weight:600">${lots || '—'} 張</span><span style="font-size:11px;color:#6b7785;border:1px solid #3a4655;border-radius:4px;padding:1px 6px">主導$ 統一節制</span>
+      <div style="display:flex;align-items:center;gap:6px"><span style="font-size:13px;color:#9aa7b4">張數</span>
+        <button id="impMinus" aria-label="減少張數" style="flex-shrink:0;width:32px;height:32px;border-radius:16px;border:1px solid #3a4655;background:#0e141b;color:${IMP.add ? '#e6edf3' : '#3a4655'};font-size:18px;font-weight:700;padding:0">−</button>
+        <span style="flex-shrink:0;font-size:18px;font-weight:600;min-width:40px;text-align:center;color:${IMP.add ? '#ffd866' : '#e6edf3'}">${lots || '—'} 張</span>
+        <button id="impPlus" aria-label="加單" style="flex-shrink:0;width:32px;height:32px;border-radius:16px;border:1px solid #f5c542;background:#3a2e05;color:${lots0 && lots < lots0 * 2 ? '#ffd866' : '#6b5a1a'};font-size:18px;font-weight:700;padding:0">+</button>${gHtml}
         <span style="margin-left:auto;font-size:12px;color:#9aa7b4;text-align:right">委託 <span style="color:#e6edf3">一定成交</span><br>硬停損 <span style="color:#ffb454">${hsl.toFixed(2)}</span>(2%)</span></div>
       <div id="impEr" style="font-size:12px;color:#ff6b6b;min-height:0"></div>
       <div id="impSl" style="position:relative;height:56px;border-radius:28px;background:${IMP.sent ? '#14301f' : '#0e141b'};border:1px solid #2f5d45;overflow:hidden;touch-action:none">
@@ -9420,6 +9428,9 @@ function impPaint(){
         <div id="impKn" style="position:absolute;top:3px;left:4px;width:48px;height:48px;border-radius:24px;background:${lots && !IMP.sent ? '#22c55e' : '#3a4655'};color:#06210f;display:flex;align-items:center;justify-content:center;font-size:22px;font-weight:700;${IMP.sent ? 'display:none' : ''}">→</div></div></div>`;
   el('impX').onclick = () => impClose(false);
   impTop(G, d, o, m0, lastM);
+  try{ const pl = el('impPlus'), mi = el('impMinus');   // 2026-12-13 12:20 使用者「改」:加單鍵(最多主導$ 張數 2 倍;張數之後電腦仍照鐵律 ⑤ 檢查)
+    if (pl) pl.onclick = () => { if (IMP.sent || !lots0 || lots >= lots0 * 2) return; IMP.add = (IMP.add || 0) + 1; impPaint(); };
+    if (mi) mi.onclick = () => { if (IMP.sent || !(IMP.add > 0)) return; IMP.add -= 1; impPaint(); }; }catch(e){}
   if (!IMP.sent && lots) impDrag(o, lots, z, y);
 }
 function impTop(G, d, o, m0, lastM){   // 上面大盤圖區:蓋一層台指期 1 分 K(紫框刻度)+ 大盤線,和個股圖同一段 30 分鐘、同一個 x
