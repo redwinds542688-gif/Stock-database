@@ -3387,8 +3387,9 @@ class Trader:
                 p["_iron_retry"] = {"px": price, "lots": lots, "what": what, "fills": fills}; self.log(f"[交易] {p['code']} {what}:還沒有昨收,① 等昨收補上再檢查")
             ex = self.mon_excluded(p["code"], price, p["dir"]) if p.get("judge") == MANUAL else ""
             if ex: why.append(f"被監控排除({ex})")
-            bad_p = [px_ for _, px_ in fl if ref > 0 and px_ > 0 and self.man_pct_bad(p["dir"], px_ / ref - 1)]   # 2026-11-25 手動進場 / 強制進場(使用者「強制進場也一樣」)同一套單邊
-            if bad_p: why.append(f"成交價離昨收 {(bad_p[0] / ref - 1) * 100:+.1f}%({self.man_pct_txt(p['dir'])})")
+            _pb = (lambda d_, r_: not ((IMP_LONG_LOW <= r_ * 100 <= 7) if d_ > 0 else (-7 <= r_ * 100 <= 7))) if p.get("imp") else self.man_pct_bad   # 2026-12-14 01:33 使用者問「手動進場會被馬上平倉嗎」→ 查到:改進版拖曳進場成交後還照鐵律 ① ±5% 檢查,超過就整個平掉(12/13 15:27「解鎖 改」只改了進場前的 force_block)→ 改進版成交價照改進版範圍(做多 −9.5%~+7%、做空 ±7%)
+            bad_p = [px_ for _, px_ in fl if ref > 0 and px_ > 0 and _pb(p["dir"], px_ / ref - 1)]   # 2026-11-25 手動進場 / 強制進場(使用者「強制進場也一樣」)同一套單邊
+            if bad_p: why.append(f"成交價離昨收 {(bad_p[0] / ref - 1) * 100:+.1f}%({('改進版做多 −9.5%~+7%' if p['dir'] > 0 else '改進版做空 ±7%') if p.get('imp') else self.man_pct_txt(p['dir'])})")
             if not why and p.get("judge") == MANUAL and not p.get("_dm_noted"):   # 2026-11-26 缺資料改擋:已經成交的手動單缺資料 → 只通知不平倉(使用者「只通知不平倉」)
                 dm = self.man_data_why(p["code"])
                 if dm:

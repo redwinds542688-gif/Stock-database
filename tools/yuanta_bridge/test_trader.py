@@ -2415,3 +2415,15 @@ def _n15(px, lots):
 ok(_n15(60.0, 99) == 6 and _n15(60.0, 3) == 3 and _n15(90.0, 99) == 4 and _n15(150.0, 99) == 2 and _n15(220.0, 99) == 1, [_n15(x, 99) for x in (60.0, 90.0, 150.0, 220.0)])
 Trader.IRON_LOTS = _IL15
 print("改進版 I15 張數固定分級縮 20 萬 OK")
+# I16) 2026-12-14 01:33 改進版拖曳進場成交後的鐵律檢查照改進版範圍(做多 −9.5%~+7%、做空 ±7%),不照 ① ±5% 平掉
+_IL16 = Trader.IRON_LOTS; Trader.IRON_LOTS = True
+def _st16(d, fill, cl0):
+    t_, _ = _imp_mk(cl0); t_.ref_of = lambda c: 100.0; t_.on_tick("6269", fill)
+    r_ = t_.force_enter("6269", d, 1, None, None, mode="imp"); p_ = t_.positions.get("6269")
+    if not (r_[0] and p_): return ("沒進", r_)
+    t_.on_report(51, "A0001", 0, 1000, fill); at(10, 1); t_.on_tick("6269", fill); t_.step([]); return p_["state"]   # step 才檢查成交後鐵律(_iron_pending)
+s16a = _st16(1, 92.0, [91.0 + i * 0.03 for i in range(40)]); s16b = _st16(-1, 106.0, [107.0 - i * 0.03 for i in range(40)])
+Trader.IRON_LOTS = _IL16
+Trader.IRON_LOTS = True; s16c = _st16(1, 90.0, [89.0 + i * 0.03 for i in range(40)]); Trader.IRON_LOTS = _IL16   # −10%:超過改進版範圍(force_block 先擋 → 沒進)
+ok(s16a == HOLDING and s16b == HOLDING and s16c != HOLDING, s16a, s16b, s16c)
+print("改進版 I16 成交後鐵律照改進版範圍 OK")
