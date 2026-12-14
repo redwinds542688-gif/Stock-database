@@ -84,3 +84,8 @@ tbD = [("09:%02d" % k, 100, 100, 100, 100.0 - 0.1 * k, 10) for k in range(40)]
 tbE = [("09:%02d" % k, 100, 100, 100, 100.0 + 0.1 * (k % 2), 10) for k in range(40)]
 assert abs(Z.imp_obv15([], tbD, "09:39") - 15.0) < 1e-9 and Z.imp_obv15([], tbE, "09:39") < 1 and Z.imp_obv15([], tbD, "09:20") == 99.0 and Z.IMP_SOBV == 1.0
 print("改進版 做空 OBV 力道 OK")
+# 2026-12-15 01:45 做多:短線彈、整段沒比大盤強不進
+assert (Z.IMP_LPOP, Z.IMP_LRS60) == (0.5, 0.5)
+tbF = [("09:%02d" % k if k < 60 else "10:%02d" % (k - 60), 100, 100, 100, 100.0 + (0.06 * (k - 59) if k >= 60 else 0), 1) for k in range(71)]
+assert abs(Z.imp_mv([], tbF, "10:10", 10) - 0.6) < 0.01 and Z.imp_mv([], tbF, "10:10", 60) < 0.7
+print("改進版 做多短線彈 OK")
