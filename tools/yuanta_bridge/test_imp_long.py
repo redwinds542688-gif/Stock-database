@@ -66,3 +66,9 @@ print("改進版 Ka 走平 / 大盤 60 分漲 OK")
 tb9 = [("09:%02d" % k, 100, 100, 100, 100.0 - 0.1 * k, 1) for k in range(31)]
 assert abs(Z.imp_mv([], tb9, "09:30", 30) + 3.0) < 1e-9 and Z.imp_mv([], tb9, "09:10", 30) == 0.0 and Z.IMP_S30 == 2.1
 print("改進版 做空不追 OK")
+# 2026-12-14 22:43 做空只在 Ka 往下拉開才空(×2)
+tbA = [("09:%02d" % k, 100, 100, 100, 100.0, 1) for k in range(40)]
+tbB = tbA[:35] + [("09:%02d" % k, 100, 100, 100, 100.0 - 0.5 * (k - 34), 1) for k in range(35, 40)]
+assert abs(Z.imp_kakb_wide([], tbA, "09:39")) < 1e-9 and Z.imp_kakb_wide([], tbB, "09:39") > 0.2 and Z.imp_kakb_wide([], tbA, "09:20") == 99.0
+assert (Z.IMP_SKW, Z.IMP_SMUL) == (0.2, 2)
+print("改進版 做空 Ka 拉開 OK")
