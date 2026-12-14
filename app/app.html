@@ -5,6 +5,7 @@
   自己的 App 用 owner 鑰匙經 Worker 載入 judge.js;看盤版(viewer.html)沒有。交接先讀 交接說明.md。
   ★ 2026-11-03 20:01 使用者「現在所有圖完善 鎖定 不可修改」:K 線圖 / 指標二 / 乖離圖 / 壓力圖 / 漲跌圖 / 轉折圖(含價格刻度、十字線、資訊列、縮放、切換箭頭、線色)全部鎖定,使用者明確說「解鎖」或「改」才可以動;改別的功能也不可以影響到圖(交接說明.md 規矩 8)。
   變更紀錄(2026-10-29 搬家以後,只寫畫面 / 功能,規則細節寫在 Stock-logic):
+  · 2026-12-14 12:06 K 圖根數:從清單等外面點進去一律初始 40 根;在圖裡按 ◀ ▶ 換股票才沿用目前縮放的根數
   · 2026-12-14 10:46 返回鍵 / 滑鼠右鍵:改進版彈出視窗也能一按關掉(和按 ✕ 一樣)
   · 2026-12-14 10:33 改進版彈出視窗:視窗矮時 K 圖跟著縮(最矮 100),還放不下就視窗往上長,下面「拖到底」鍵不再被切掉
   · 2026-12-13 21:55 大盤圖刻度字:圖被壓矮時不再互相疊、最上面的不再壓到標題
@@ -915,7 +916,7 @@ try{ if (localStorage.getItem('mysh.rw') !== '20261130v'){ ['mysh.backfill', 'my
   }catch(_){}
 }catch(e){} })();
 </script>
-  <meta name="app-build" content="202612141046">   <!-- 網頁版本戳(年月日時分);App 用它判斷下載的網頁是不是比內建的舊 -->
+  <meta name="app-build" content="202612141207">   <!-- 網頁版本戳(年月日時分);App 用它判斷下載的網頁是不是比內建的舊 -->
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="theme-color" content="#12151C">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -7990,6 +7991,7 @@ async function openChart(code, name, view = 0){
   //   已經在圖裡換股票(◀ ▶)就維持現在這張
   try{ if (!el('sheet').classList.contains('open') && window.clickSnd) clickSnd(); }catch(e){}   // 2026-12-02 09:22 使用者「點選股票 進入K線也要這聲音」:從外面點股票進 K 圖響一聲「噠」(圖裡 ◀ ▶ 換股票是按鈕,本來就響,不重複)
   try{ if (!el('sheet').classList.contains('open')) rfSetView(view === 1 || view === 2 ? view : 0); }catch(e){}
+  try{ if (!el('sheet').classList.contains('open')) window.__kW = YH.defaultBars + 3; }catch(e){}   /* 2026-12-14 12:05 使用者「之前有設定 初始」→ 選 A:從外面(清單、訊息、當沖、明細…)點進 K 圖一律回初始 40 根;已經在圖裡按 ◀ ▶ 換股票才沿用目前縮放的根數 */
   setTimeout(ivFit, 0);
   try{ const r = el('result'); if (r && !el('sheet').classList.contains('open')) window.__listY = r.scrollTop; }catch(e){}   // 2026-10-27 18:30 記下進圖前清單捲到哪
   try{ if (window.getXLock && getXLock()) { getXLock().follow = true; getXLock().fresh = true; } }catch(e){}
