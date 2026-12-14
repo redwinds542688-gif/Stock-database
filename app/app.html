@@ -5,6 +5,7 @@
   自己的 App 用 owner 鑰匙經 Worker 載入 judge.js;看盤版(viewer.html)沒有。交接先讀 交接說明.md。
   ★ 2026-11-03 20:01 使用者「現在所有圖完善 鎖定 不可修改」:K 線圖 / 指標二 / 乖離圖 / 壓力圖 / 漲跌圖 / 轉折圖(含價格刻度、十字線、資訊列、縮放、切換箭頭、線色)全部鎖定,使用者明確說「解鎖」或「改」才可以動;改別的功能也不可以影響到圖(交接說明.md 規矩 8)。
   變更紀錄(2026-10-29 搬家以後,只寫畫面 / 功能,規則細節寫在 Stock-logic):
+  · 2026-12-14 10:33 改進版彈出視窗:視窗矮時 K 圖跟著縮(最矮 100),還放不下就視窗往上長,下面「拖到底」鍵不再被切掉
   · 2026-12-13 21:55 大盤圖刻度字:圖被壓矮時不再互相疊、最上面的不再壓到標題
   · 2026-12-13 21:15 大盤圖拖十字線 / 縮放 / 捲動改成每個畫面週期最多重畫一次(原本手指每動一下整張重畫);手機背景監控在盤外也最多 60 秒才完整重算一次
   · 2026-12-13 21:10 明細「這天的元大成交還沒拿到…原因」窄手機會被切成「…」→ 改成自動換行看得到全文
@@ -913,7 +914,7 @@ try{ if (localStorage.getItem('mysh.rw') !== '20261130v'){ ['mysh.backfill', 'my
   }catch(_){}
 }catch(e){} })();
 </script>
-  <meta name="app-build" content="202612132200">   <!-- 網頁版本戳(年月日時分);App 用它判斷下載的網頁是不是比內建的舊 -->
+  <meta name="app-build" content="202612141034">   <!-- 網頁版本戳(年月日時分);App 用它判斷下載的網頁是不是比內建的舊 -->
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="theme-color" content="#12151C">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -9388,7 +9389,7 @@ function impGeom(){   // 大盤圖畫圖區的螢幕 x 範圍(兩張圖時間軸
   return null; }
 function impPaint(){
   const w = el('impWin'), o = IMP.cur; if (!w || !o) return;
-  const tb = document.querySelector('.toolbar'), tr = tb ? tb.getBoundingClientRect() : {top: innerHeight * 0.38}, top = Math.max(60, Math.round(tr.top));
+  const tb = document.querySelector('.toolbar'), tr = tb ? tb.getBoundingClientRect() : {top: innerHeight * 0.38}, top = Math.max(40, Math.round(tr.top) - (IMP.up || 0));
   w.style.cssText = `position:fixed;left:0;right:0;top:${top}px;bottom:0;z-index:2500;background:#121820;border-top:2px solid ${o.dir > 0 ? '#ef4444' : '#22c55e'};border-radius:12px 12px 0 0;color:#e6edf3;display:flex;flex-direction:column;gap:6px;padding:8px 10px 12px;box-sizing:border-box;overflow:hidden;font-variant-numeric:tabular-nums`;
   const W = w.clientWidth - 20, d = IMP.data || {}, G = impGeom(), wl = w.getBoundingClientRect().left + 10;
   const x0 = G ? Math.max(0, G.x0 - wl) : 46, x1 = G ? Math.min(W, G.x1 - wl) : W - 6;
@@ -9398,7 +9399,7 @@ function impPaint(){
   // 個股 1 分 K:最近 30 分(今天的;昨天的只拿來算均線)
   const cl = bars.map(b => +b[4]), ma = (k, i) => i >= k - 1 ? cl.slice(i - k + 1, i + 1).reduce((a, b) => a + b, 0) / k : null;
   const today = bars.map((b, i) => ({b, i})).filter(r => String(r.b[0])[0] !== 'p'), lastM = today.length ? impM(today[today.length - 1].b[0]) : impM(o.t || '09:30'), m0 = lastM - 29;
-  const show = today.filter(r => impM(r.b[0]) >= m0), X = m => x0 + (x1 - x0) * (m - m0) / 29, H = 150;
+  const show = today.filter(r => impM(r.b[0]) >= m0), X = m => x0 + (x1 - x0) * (m - m0) / 29, H = IMP.kh || 150;   /* 2026-12-14 10:31 使用者(電腦矮視窗)「下面切到」:K 圖高度跟著視窗縮,拖曳鍵一定看得到 */
   const vals = show.flatMap(r => [+r.b[2], +r.b[3], ma(10, r.i), ma(28, r.i)]).filter(v => v > 0), hi = vals.length ? Math.max(...vals) : z * 1.01, lo = vals.length ? Math.min(...vals) : z * 0.99, sp = Math.max(hi - lo, z * 0.002);
   const Y = v => 16 + (H - 32) * (hi + sp * 0.04 - v) / (sp * 1.08), bw = Math.max(2, Math.min(9, (x1 - x0) / 30 * 0.6));
   let k = '';
@@ -9451,6 +9452,13 @@ function impPaint(){
     if (pl) pl.onclick = () => { if (IMP.sent || !lots0 || ovr || lots >= lots0 * 2) return; IMP.add = (IMP.add || 0) + 1; impPaint(); };
     if (mi) mi.onclick = () => { if (IMP.sent || !(IMP.add > 0)) return; IMP.add -= 1; impPaint(); }; }catch(e){}
   if (!IMP.sent && lots) impDrag(o, lots, z, y);
+  try{ const ov = w.scrollHeight - w.clientHeight, h0 = IMP.kh || 150;   // 內容比視窗高 → K 圖縮掉超出的量(最矮 60);視窗變高 → 放回 150
+    const canUp = Math.round(tr.top) - (IMP.up || 0) > 40;   // 先把 K 圖縮到 100,還不夠就視窗往上長,真的到頂了 K 圖才再縮到 60
+    if (ov > 0 && h0 > 100){ IMP.kh = Math.max(100, h0 - ov - 2); impPaint(); }
+    else if (ov > 0 && canUp){ IMP.up = (IMP.up || 0) + ov + 2; impPaint(); }
+    else if (ov > 0 && h0 > 60){ IMP.kh = Math.max(60, h0 - ov - 2); impPaint(); }   // K 圖已經最矮還放不下 → 視窗往上長(蓋住按鍵 / 大盤圖下緣)
+    else if (ov < -8 && IMP.up > 0){ IMP.up = Math.max(0, IMP.up + ov + 4); impPaint(); }
+    else if (ov < -8 && h0 < 150){ IMP.kh = Math.min(150, h0 - ov - 4); impPaint(); } }catch(e){}
 }
 function impTop(G, d, o, m0, lastM){   // 上面大盤圖區:蓋一層台指期 1 分 K(紫框刻度)+ 大盤線,和個股圖同一段 30 分鐘、同一個 x
   let t = el('impTop'); if (!G){ if (t) t.remove(); return; }
