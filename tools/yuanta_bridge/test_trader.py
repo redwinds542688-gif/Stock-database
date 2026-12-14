@@ -2453,3 +2453,13 @@ ok(r19[0] and o19 and o19[-1][5] == 110.0 and o19[-1][6] >= 90.3, r19, o19, t19.
 p19 = t19.positions["6269"]; t19.slvol = lambda: (1.0, 15, 4.0)   # 停損加量能開著(硬停 4% = 88.3,低於跌停)→ 條件單停損收到 90.3
 ok(t19.oco_sl(p19) == 90.3, t19.oco_sl(p19))
 print("改進版 I19 條件單停損不低於跌停 + 3 檔 OK")
+# I20) 2026-12-15 00:59 使用者「解鎖改」:改進版做空不套 ④ 總停損 / ⑥ 移平(做多照舊)
+def _i20(d):
+    t_, _ = _imp_mk([86.0] * 40); t_.br_now = lambda: 0.5; t_.on_tick("6269", 86.0)
+    t_.force_enter("6269", d, 1, None, None, mode="imp"); p_ = t_.positions["6269"]; t_.on_report(51, "A0001", 0, 1000, 86.0); t_.on_tick("6269", 86.0)   # 先記下進場寬度 0.5
+    t_.br_now = lambda: (0.9 if d < 0 else 0.1)   # 寬度大反向
+    at(10, 1); t_.on_tick("6269", 86.0 * (1 - 0.017 * d))   # 虧 1.7%(> 總停損 1.5%,還沒碰停損)
+    return p_["state"]
+s20s, s20l = _i20(-1), _i20(1)
+ok(s20s == HOLDING and s20l == EXITING, s20s, s20l)
+print("改進版 I20 做空不套 ④ / ⑥ OK")

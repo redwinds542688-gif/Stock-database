@@ -1540,7 +1540,7 @@ class Trader:
             if hit_mv and p.get("imp"):   # 2026-12-13 18:52 使用者「解鎖改」(找漏洞 3):改進版一律不套 ±6.5% 強平(原本只限進場價已在線外),停損只看改進版硬停損 2%(同回測)
                 hit_mv = False   # 2026-12-13 15:27 使用者「解鎖 改」:改進版進場價本來就在 ±6.5% 外(做多 −9.5%~−7% 爆量紅 K,台玻 12/11 10:57 −8.0%)→ 不套 ±6.5% 強平,照改進版出場 + 硬停損 2%
             hit_br = False; hit_mt = False
-            if self.mtsl > 0 and p.get("sub") != "六4" and not (hit_tp or hit_sl or hit_mv):   # 2026-11-25 六4 不套 ⑥(使用者「六4 解鎖 改」:抱到 13:20)   # 2026-11-11 19:50 鐵律 ⑥ 移動停損利;20:25 使用者「123478改」② 所有部位都由中繼即時盯一份(判別式部位引擎也會推平倉通知,誰先到誰平)
+            if self.mtsl > 0 and p.get("sub") != "六4" and not (p.get("imp") and d < 0) and not (hit_tp or hit_sl or hit_mv):   # 2026-12-15 00:59 使用者「解鎖改」:改進版做空不套 ⑥ 移平   # 2026-11-25 六4 不套 ⑥(使用者「六4 解鎖 改」:抱到 13:20)   # 2026-11-11 19:50 鐵律 ⑥ 移動停損利;20:25 使用者「123478改」② 所有部位都由中繼即時盯一份(判別式部位引擎也會推平倉通知,誰先到誰平)
                 hit_mt = self.mt_px_hit(p, price, d, p.get("entry"))   # 2026-11-13 02:37 鐵律 ⑥ 改用股價(使用者「解鎖 改」)
                 if hit_mt and (str(p.get("judge") or "").startswith("判") or p.get("judge") in (MANUAL, FORCED)):   # 2026-12-07 13:12 使用者「所以要修正」(12/07 啟碁 6285 元三 11:05 量 1.27 倍照移平):元三 / 強三也套   # 2026-11-27 #20 使用者「解鎖 改」:⑥ 碰到時台指期量不夠 → 不移平,之後再碰再看
                     _m6 = self.mt6vol()
@@ -1549,7 +1549,7 @@ class Trader:
                         if p.get("_mt6_noted") != self.hm():
                             if not p.get("_mt6_noted"): self.log(f"[交易] {code} 碰到 ⑥ 移平(現價 {price})但台指期近 {_m6[1]} 分量不到前 10 天平均 {_m6[0]:g} 倍 → 先不移平")
                             p["_mt6_noted"] = self.hm()
-            if self.brx_l > 0 and not (hit_tp or hit_sl or hit_mv) and p.get("entry"):   # 2026-11-11 19:16 總停損;20:25 ② 所有部位都由中繼即時盯一份
+            if self.brx_l > 0 and not (p.get("imp") and d < 0) and not (hit_tp or hit_sl or hit_mv) and p.get("entry"):   # 2026-12-15 00:59 使用者「解鎖改」:改進版做空不套 ④ 總停損(只看停損 3% / 停利 4% / 13:20)   # 2026-11-11 19:16 總停損;20:25 ② 所有部位都由中繼即時盯一份
                 if p.get("br0") is None:
                     p["br0"] = self.prot_get(p, "br0")   # ③ 重開接回:用存檔的進場寬度
                     if p["br0"] is None: p["br0"] = self.br_now()
@@ -3686,7 +3686,8 @@ class Trader:
             d = p["dir"]; ref = self.ref_of(code) or p.get("ref") or 0; mm = self.man_move if self.man_move > 0 else self.max_move
             if not p.get("forced") and p.get("judge") not in (MANUAL, FORCED):   # 2026-11-26 使用者「全改」(稽核 9):判別式部位進場中用和持倉中一樣的 ② 幅度(判七 / 四 / 五 j7_move、其他 max_move)
                 mm = self.j7_move if p.get("judge") in ("判七", "判四", "判五") and self.j7_move > 0 else self.max_move
-            if ref > 0 and mm > 0 and ((price <= ref * (1 - mm / 100)) if d > 0 else (price >= ref * (1 + mm / 100))): return f"超{mm:g}%"
+            if not p.get("imp") and ref > 0 and mm > 0 and ((price <= ref * (1 - mm / 100)) if d > 0 else (price >= ref * (1 + mm / 100))): return f"超{mm:g}%"   # 2026-12-15 改進版不套 ±6.5%(同持倉中)
+            if p.get("imp") and d < 0: return ""   # 2026-12-15 00:59 使用者「解鎖改」:改進版做空進場中也不套 ⑥ / ④
             if self.mtsl > 0 and p.get("sub") != "六4" and self.mt_px_hit(p, price, d, avg): return "移平"   # 2026-11-13 02:37 ⑥ 改用股價(六4 不套)
             if self.brx_l > 0 and avg > 0:
                 if p.get("br0") is None: p["br0"] = self.br_now()
