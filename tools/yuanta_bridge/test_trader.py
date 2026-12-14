@@ -2436,3 +2436,10 @@ def _x17(vol_ok):
 r17a, r17b = _x17(False), _x17(True); t17.slvol = lambda: None; r17c = _x17(False)
 ok(r17a is None and r17b and "走4%" in r17b and r17c and "走4%" in r17c, r17a, r17b, r17c)   # 停損加量能關掉 → 照出
 print("改進版 I17 無量先不出 OK")
+# I18) 2026-12-14 23:41 使用者「解鎖改」:改進版做多上限 +5%(昨收 100:現價 105.5 擋、104.5 可進)
+def _fb18(last):
+    t_, _ = _imp_mk([last - 0.3 + i * 0.01 for i in range(40)]); t_.ref_of = lambda c: 100.0; t_.on_tick("6269", last)
+    return t_.force_block("6269", 1, 100.0, None, mode="imp")
+r18a, r18b = _fb18(105.5), _fb18(104.5)
+ok("+5%" in r18a and r18b == "", r18a, r18b)
+print("改進版 I18 做多上限 +5% OK")

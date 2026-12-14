@@ -21,6 +21,7 @@ from pathlib import Path
 
 
 IMP_HARD_SL = 2.0   # 2026-12-12 15:44 改進版硬停損 2%
+IMP_LONG_HIGH = 5.0   # 2026-12-14 23:41 使用者「解鎖改 我們現在只有針對改進版」:改進版做多上限 +7% → +5%(同 v1zk_live.IMP_LHI;14 天 +5%~+7% 做多 15 筆 4 贏 −20,339)
 IMP_LONG_LOW = -9.5   # 2026-12-13 15:27 改進版做多最低到昨收 −9.5%(同 v1zk_live.IMP_LLOW;±7% 外只認爆量紅 K,由通知端判)
 IMP_LOT_CAP = 200000   # 2026-12-13 19:08 使用者「解鎖改」:改進版張數固定分級縮 20 萬(≤ 66.6 元 3 張、≤ 100 元 2 張、≤ 200 元 1 張、> 200 元超額 1 張)
 IMP_CHASE = 0.5   # 2026-12-13 18:48 使用者「改」(找漏洞 1):改進版拖曳下單現價比訊號價不利超過 0.5% 就不追
@@ -2754,8 +2755,8 @@ class Trader:
         _bad = lambda r: self.pct_bad(d, r / 100, lim)   # 2026-11-25 統一範圍(做多 −5%~+7%、做空 −7%~+5%)
         _tx = self.pct_txt(d, lim) + f",不能強制{'做多' if d > 0 else '做空'}"
         if mode == "imp":   # 2026-12-13 15:27 使用者「解鎖 改」:改進版(拖曳下單)不套鐵律 ① ±5%,範圍照改進版:做多 −9.5%~+7%、做空 ±7%(台玻 12/11 10:57 −8.0% 爆量做多)
-            _bad = lambda r: not ((IMP_LONG_LOW <= r <= 7) if d > 0 else (-7 <= r <= 7))
-            _tx = f"改進版{'做多 −9.5%~+7%' if d > 0 else '做空 ±7%'},不能{'做多' if d > 0 else '做空'}"
+            _bad = lambda r: not ((IMP_LONG_LOW <= r < IMP_LONG_HIGH) if d > 0 else (-7 <= r <= 7))   # 2026-12-14 23:41 做多上限 +5%
+            _tx = f"改進版{f'做多 −9.5%~+{IMP_LONG_HIGH:g}%' if d > 0 else '做空 ±7%'},不能{'做多' if d > 0 else '做空'}"
         if _bad(ch): return f"現價 {last} 離昨收 {ch:+.1f}%({_tx})"
         try: lp = float(px) if px not in (None, "") else 0.0
         except Exception: lp = 0.0
@@ -3397,9 +3398,9 @@ class Trader:
                 p["_iron_retry"] = {"px": price, "lots": lots, "what": what, "fills": fills}; self.log(f"[交易] {p['code']} {what}:還沒有昨收,① 等昨收補上再檢查")
             ex = self.mon_excluded(p["code"], price, p["dir"]) if p.get("judge") == MANUAL else ""
             if ex: why.append(f"被監控排除({ex})")
-            _pb = (lambda d_, r_: not ((IMP_LONG_LOW <= r_ * 100 <= 7) if d_ > 0 else (-7 <= r_ * 100 <= 7))) if p.get("imp") else self.man_pct_bad   # 2026-12-14 01:33 使用者問「手動進場會被馬上平倉嗎」→ 查到:改進版拖曳進場成交後還照鐵律 ① ±5% 檢查,超過就整個平掉(12/13 15:27「解鎖 改」只改了進場前的 force_block)→ 改進版成交價照改進版範圍(做多 −9.5%~+7%、做空 ±7%)
+            _pb = (lambda d_, r_: not ((IMP_LONG_LOW <= r_ * 100 <= IMP_LONG_HIGH + 0.5) if d_ > 0 else (-7 <= r_ * 100 <= 7))) if p.get("imp") else self.man_pct_bad   # 2026-12-14 01:33 使用者問「手動進場會被馬上平倉嗎」→ 查到:改進版拖曳進場成交後還照鐵律 ① ±5% 檢查,超過就整個平掉(12/13 15:27「解鎖 改」只改了進場前的 force_block)→ 改進版成交價照改進版範圍(做多 −9.5%~+7%、做空 ±7%)
             bad_p = [px_ for _, px_ in fl if ref > 0 and px_ > 0 and _pb(p["dir"], px_ / ref - 1)]   # 2026-11-25 手動進場 / 強制進場(使用者「強制進場也一樣」)同一套單邊
-            if bad_p: why.append(f"成交價離昨收 {(bad_p[0] / ref - 1) * 100:+.1f}%({('改進版做多 −9.5%~+7%' if p['dir'] > 0 else '改進版做空 ±7%') if p.get('imp') else self.man_pct_txt(p['dir'])})")
+            if bad_p: why.append(f"成交價離昨收 {(bad_p[0] / ref - 1) * 100:+.1f}%({(f'改進版做多 −9.5%~+{IMP_LONG_HIGH + 0.5:g}%(+{IMP_LONG_HIGH:g}% 加追價 0.5%)' if p['dir'] > 0 else '改進版做空 ±7%') if p.get('imp') else self.man_pct_txt(p['dir'])})")
             if not why and p.get("judge") == MANUAL and not p.get("_dm_noted"):   # 2026-11-26 缺資料改擋:已經成交的手動單缺資料 → 只通知不平倉(使用者「只通知不平倉」)
                 dm = self.man_data_why(p["code"])
                 if dm:
