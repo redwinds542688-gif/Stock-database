@@ -1,0 +1,12 @@
+{
+ "name": "psc_1214_fix",
+ "branch": "main",
+ "cwd": "backtest/chk",
+ "cmds": [
+  "git log --oneline -1",
+  "python3 phone_sim_cmp.py --live 2026-12-14 --pub $HOME/bt/Stock-database --out /tmp/psc_1214b.txt 2>&1 | tail -40",
+  "cat /tmp/psc_1214b.txt | head -80"
+ ],
+ "outputs": ["/tmp/psc_1214b.txt"],
+ "timeout_min": 60
+}
