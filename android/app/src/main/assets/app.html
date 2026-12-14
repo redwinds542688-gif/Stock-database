@@ -13,6 +13,7 @@
   · 2026-12-13 21:15 大盤圖拖十字線 / 縮放 / 捲動改成每個畫面週期最多重畫一次(原本手指每動一下整張重畫);手機背景監控在盤外也最多 60 秒才完整重算一次
   · 2026-12-13 21:10 明細「這天的元大成交還沒拿到…原因」窄手機會被切成「…」→ 改成自動換行看得到全文
   · 2026-12-13 21:05 返回鍵 / 滑鼠右鍵:在當沖、明細分頁、資訊面板、大盤看過去某天時,按一下回主頁(大盤、今天),不再沒反應、第二下直接退出程式
+  · 2026-12-14 10:14 改進版通知視窗彈出時,上方一律跳回大盤(收掉個股看盤 / K 圖 / 公式選單 / 資訊面板 / 設定),視窗蓋在按鍵列以下
   · 2026-12-13 19:08 改進版張數固定分級縮 20 萬(不管主導機張數模式 / 多空上限),跟回測同一套(使用者「解鎖改」)
   · 2026-12-13 18:48 改進版拖曳下單帶訊號價,電腦擋現價比訊號價不利 > 0.5%(不追價)
   · 2026-12-13 17:32 改進版超額(一張超過上限)也可拖曳下 1 張(不能加單),拖曳條寫「(超額)」(使用者「解鎖改 1」)
@@ -9379,7 +9380,20 @@ window.impPush = impPush;
 function impNext(){ IMP.cur = IMP.q.shift() || null; IMP.data = null; IMP.sent = false; IMP.add = 0; if (!IMP.cur){ impClose(true); return; } impOpen(); }
 function impClose(all){ try{ clearInterval(IMP.tm); IMP.tm = 0; const w = el('impWin'), o = el('impTop'); if (w) w.remove(); if (o) o.remove(); window.removeEventListener('resize', impPaint); }catch(e){}
   if (!all) setTimeout(impNext, 50); else IMP.cur = null; }
+function impToMkt(){   /* 2026-12-14 10:12 使用者「這視窗彈出時 最上面的通知欄不管是在哪一個按鍵下 都要跳回大盤 這樣我才可以對照 上面是大盤 下面是個股視窗」→「改」:
+     圖一是開著個股看盤頁(群創)時通知跳出來,上面還是個股頁 → 先把蓋在大盤上面的畫面收掉(個股看盤 / K 圖 / 公式選單 / 資訊面板 / 設定),當沖 / 明細 / 只看某判別式 / 看過去某天 → 回大盤今天;
+     強制交易 / 拖輸 / 鑰匙這些使用者自己開的小視窗不動 */
+  const T = f => { try{ f(); }catch(e){} };
+  T(() => { const sv = document.getElementById('sv'); if (sv && sv.classList.contains('on') && window.closeStockView) closeStockView(); });   // 個股看盤(圖一上方)
+  T(() => { const sh = document.getElementById('sheet'); if (sh && sh.classList.contains('open') && !document.getElementById('fmWin')) closeChart(); });   // K 圖(上面開著強制交易視窗就不收)
+  T(() => { const m = document.getElementById('rsMenu'); if (m && !m.classList.contains('hidden') && window.closeRsMenu) closeRsMenu(); });
+  T(() => { const inf = document.getElementById('infoView'); if (inf && !inf.classList.contains('hidden') && window.hideInfo) hideInfo(); });
+  T(() => { const pn = document.querySelector('.panel'); if (pn && pn.classList.contains('open')){ pn.classList.remove('open'); if (window.feeLock) feeLock(); if (window.refreshToolbar) refreshToolbar(); } });
+  T(() => { if (window.LOG_RS){ window.LOG_RS = null; } if (window.nlSetView && (window.NL_VIEW || 'msg') !== 'msg') nlSetView('msg', ''); });
+  T(() => { const d0 = (window.NL_DAYS || [])[0]; if (d0 && window.NL_TOPDAY && window.NL_TOPDAY !== d0 && window.__mkDay){ window.NL_TOPDAY = d0; __mkDay(d0); } });
+}
 function impOpen(){
+  impToMkt();
   try{ if (!MKC.open){ const b = el('refreshBtn'); if (b) b.click(); } }catch(e){}   // 使用者「只要有通知 上面通知欄一律切換大盤那個按鍵」
   let w = el('impWin'); if (!w){ w = document.createElement('div'); w.id = 'impWin'; document.body.appendChild(w); window.addEventListener('resize', impPaint); }
   impPaint(); impLoad(); clearInterval(IMP.tm); IMP.tm = setInterval(impLoad, 3000);
