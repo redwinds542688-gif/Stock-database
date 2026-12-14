@@ -742,7 +742,7 @@ class ZKLive:
                 if (t, n) not in cache:
                     vs = sorted(((v, c) for (c, tt), v in CV.items() if tt == t), reverse=True)[:n]; cache[(t, n)] = {c: j + 1 for j, (_, c) in enumerate(vs)}
                 return cache[(t, n)].get(code, 0)
-            imp_n = int(self.cfg.get("ENGINE_IMP_TOPN", 20) or 20)   # 2026-12-14 20:56 使用者「前15 改 前20」:改進版通知改成當下累計成交量前 20 檔(扎空 / v1 照 ENGINE_SIG_TOPN)
+            imp_n = int(self.cfg.get("ENGINE_IMP_TOPN", 30) or 30)   # 2026-12-14 21:40 使用者「改成前30」(20:56「前15 改 前20」):改進版通知改成當下累計成交量前 30 檔(扎空 / v1 照 ENGINE_SIG_TOPN)
             rank_imp = lambda code, t: rank_fn(code, t, imp_n)
         except Exception as e: self.log("[扎空/v1] 成交量排名出錯", repr(e)); return
         zk_done = set()   # 2026-12-11 14:04 使用者「改」:一檔一天最多一多一空 —— 扎空做過空的股票,v1 不再做空
