@@ -55,3 +55,10 @@ print("改進版 做空量加速度 OK")
 tb7 = [("09:00", 100, 100, 96, 98.0, 1), ("09:01", 98, 101, 98, 100.0, 1)]
 assert abs(Z.imp_fromlo(tb7, "09:01", 100.0) - 4.1667) < 0.01 and Z.imp_fromlo(tb7, "09:00", 98.0) < 4 and Z.IMP_LFL == 4.0
 print("改進版 做多離今低 OK")
+# 2026-12-14 22:04 做多 Ka 走平不進 / 做空加權 60 根漲 ≥ 0.55% 不空
+pb8 = [("13:%02d" % k, 100, 100, 100, 100.0, 1) for k in range(15)]
+tb8 = [("09:00", 100, 100, 100, 100.0, 1), ("09:01", 100, 101, 100, 101.0, 1)]
+assert abs(Z.imp_ka_slope(pb8, tb8, "09:00")) < 1e-9 and Z.imp_ka_slope(pb8, tb8, "09:01") > 0.04 and Z.imp_ka_slope([], tb8, "09:00") == 99.0
+I8 = ix([0.01 * k for k in range(61)])
+assert abs(Z.imp_ix_ch(I8, "10:00") - 0.6) < 1e-9 and Z.imp_ix_ch(None, "10:00") == -99.0 and (Z.IMP_LKA, Z.IMP_SI60) == (0.04, 0.55)
+print("改進版 Ka 走平 / 大盤 60 分漲 OK")

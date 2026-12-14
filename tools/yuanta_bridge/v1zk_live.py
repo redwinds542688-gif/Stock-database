@@ -355,6 +355,21 @@ def imp_grade(pb, tb, t, sd, dn=False):
     except Exception: return None
 
 
+IMP_LKA, IMP_SI60 = 0.04, 0.55   # 2026-12-14 22:04 做多 Ka 斜率下限 % / 做空加權 60 根漲幅上限 %(前 30 名 14 天 246 筆 +110,958 → 208 筆 +165,429)
+def imp_ka_slope(pb, tb, t):
+    """Ka(10)現在 vs 5 根前的漲幅 %(接前一天);算不出來 → 99(不擋)"""
+    try:
+        c = [r[4] for r in list(pb) + list(tb)]; j = len(pb) + [r[0] for r in tb].index(t)
+        if j < 14: return 99.0
+        return (sum(c[j - 9:j + 1]) / sum(c[j - 14:j - 4]) - 1) * 100
+    except Exception: return 99.0
+def imp_ix_ch(ix, t, n=60):
+    """加權近 n 根(到 t 為止)漲跌 %;缺資料 → −99(不擋)"""
+    try:
+        ts, m = ix; k = [q for q, x in enumerate(ts) if x <= t]
+        if not k: return -99.0
+        return m[ts[k[-1]]] - m[ts[max(0, k[-1] - n)]]
+    except Exception: return -99.0
 IMP_LFL = 4.0   # 2026-12-14 17:54 做多離今低上限 %
 def imp_fromlo(tb, t, e):
     """進場價離今天(到進場那根為止)最低點幾 %"""
@@ -390,6 +405,8 @@ def imp_day(day, cfg, upto="13:31", codes=None):
             if sd < 0 and (sblk or not imp_sacc_ok(tb, t)): sblk = True; continue   # 2026-12-14 16:53 使用者「改」(無量下跌到真跌要抓到參數變化):做空進場那根近 5 分平均量 < 前 10 分平均量 × 1.3 = 無量下跌 → 這次放棄,這檔今天之後的空也不發(14 天 +45,600 → +74,610,9 天好 4 天差)
             if sd > 0 and not imp_long_ok(ix, pb, t, e, tb)[0]: continue   # 2026-12-13 14:39 使用者「照結論」:做多要加權近 60 分漲 > 0.2% 且個股強過加權 ≥ 1%
             if sd > 0 and (lblk or imp_fromlo(tb, t, e) >= IMP_LFL): lblk = True; continue   # 2026-12-14 17:54 使用者「改」:做多進場價離今天最低點 ≥ 4% = 追高 → 這次放棄,這檔今天之後的多也不發(14 天 77 筆多單:≥ 4% 26 筆 81% 輸 −36,957;門檻 3.5~5% 都大虧;回測 14 天 +75,008 → +111,965)
+            if sd > 0 and imp_ka_slope(pb, tb, t) <= IMP_LKA: lblk = True; continue   # 2026-12-14 22:04 使用者「改12」① 做多 Ka 5 分鐘斜率 ≤ 0.04%(Ka 走平)不進,這檔今天之後的多也不發(前 20 名 14 天 62 筆多單:10 筆 80% 輸 −16,276;門檻 0~0.08% 都虧)
+            if sd < 0 and imp_ix_ch(ix, t) >= IMP_SI60: sblk = True; continue   # 2026-12-14 22:04 同上 ② 做空時加權近 60 根漲 ≥ 0.55% 不空,這檔今天之後的空也不發(93 筆空單:16 筆 81% 輸 −21,175)
             dn = sd > 0 and imp_dn(ix, pb, t, e, tb)   # 2026-12-13 18:48 找漏洞 7:大跌止跌獨立判(A 先過也照標)
             g = imp_grade(pb, tb, t, sd, dn)
             if g and sd > 0: S.append(dict(code=code, sd=sd, t=t, e=e, sig=st, grade=g[0], gsurge=g[1], gdn=g[2], gvr=g[3])); continue
