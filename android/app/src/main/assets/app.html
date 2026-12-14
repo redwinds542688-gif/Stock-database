@@ -6,6 +6,7 @@
   ★ 2026-11-03 20:01 使用者「現在所有圖完善 鎖定 不可修改」:K 線圖 / 指標二 / 乖離圖 / 壓力圖 / 漲跌圖 / 轉折圖(含價格刻度、十字線、資訊列、縮放、切換箭頭、線色)全部鎖定,使用者明確說「解鎖」或「改」才可以動;改別的功能也不可以影響到圖(交接說明.md 規矩 8)。
   變更紀錄(2026-10-29 搬家以後,只寫畫面 / 功能,規則細節寫在 Stock-logic):
   · 2026-12-14 12:10 紫色網底(突破 / 快平):改成離最近的平倉價(停損 / 移平 / 強平)≤ 2 檔才顯示,不再動不動就亮
+  · 2026-12-14 08:55 手機 / 平板(含 iPhone、iPad)橫放改左右兩欄:左 = 大盤 / 通知欄 + 按鍵(整個螢幕高),右 = 監控清單;直放、電腦不變;改進版視窗橫放時蓋右欄
   · 2026-12-14 12:06 K 圖根數:從清單等外面點進去一律初始 40 根;在圖裡按 ◀ ▶ 換股票才沿用目前縮放的根數
   · 2026-12-14 10:46 返回鍵 / 滑鼠右鍵:改進版彈出視窗也能一按關掉(和按 ✕ 一樣)
   · 2026-12-14 10:33 改進版彈出視窗:視窗矮時 K 圖跟著縮(最矮 100),還放不下就視窗往上長,下面「拖到底」鍵不再被切掉
@@ -918,7 +919,7 @@ try{ if (localStorage.getItem('mysh.rw') !== '20261130v'){ ['mysh.backfill', 'my
   }catch(_){}
 }catch(e){} })();
 </script>
-  <meta name="app-build" content="202612141208">   <!-- 網頁版本戳(年月日時分);App 用它判斷下載的網頁是不是比內建的舊 -->
+  <meta name="app-build" content="202612141341">   <!-- 網頁版本戳(年月日時分);App 用它判斷下載的網頁是不是比內建的舊 -->
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="theme-color" content="#12151C">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -941,6 +942,15 @@ try{ if (localStorage.getItem('mysh.rw') !== '20261130v'){ ['mysh.backfill', 'my
 
   /* ── 標題 ── */
   /* 標題 + 監控面板固定在螢幕頂端的絕對位置,完全不隨清單捲動 */
+  /* 2026-12-14 08:52 使用者「改橫向版」「平板也一樣」「還有自動適配手機電腦平板蘋果..」→「改」:
+     手指操作的裝置(Android / iPhone / Android 平板 / iPad)橫放時改左右兩欄 —— 左 56%:標題 + 大盤 / 通知欄 + 五顆鍵,整個螢幕高;右 44%:監控清單。
+     直放、電腦(滑鼠)不變。判斷交給 JS(看手指操作 + 寬 > 高 × 1.15),在 <html> 加 land2 */
+  html.land2 .fixedtop{right:auto!important;bottom:0!important;width:56vw!important;display:flex!important;flex-direction:column!important;padding-left:env(safe-area-inset-left);box-sizing:border-box;--u:calc(56vw / 30);--uf:var(--u)}
+  html.land2 .fixedtop > .panel{height:auto!important;flex:1 1 auto!important;min-height:0}
+  html.land2 #result, html.land2 #resultFrame{left:56vw!important;top:0!important;--u:calc((44vw - env(safe-area-inset-right)) / 30);--uf:var(--u)}
+  html.land2 #result{padding-right:env(safe-area-inset-right)}
+  html.land2 #topSpacer{height:0!important}
+  html.land2 .masthead h1{font-size:min(7vh, 30px)!important}
   .fixedtop{position:fixed;top:0;left:0;right:0;z-index:50;
             background:var(--ink);
             padding-top:env(safe-area-inset-top)}
@@ -3357,11 +3367,18 @@ function listFit(rowH){ try{
 try{ document.fonts && document.fonts.ready.then(() => { try{ fitBands(); }catch(e){} }); document.fonts && document.fonts.addEventListener && document.fonts.addEventListener('loadingdone', () => { try{ fitBands(); }catch(e){} }); }catch(e){}
 window.fitBands = fitBands;
 
+/* 2026-12-14 橫向兩欄:手指操作 + 橫放 → html.land2;切換時大盤圖、清單、卡片字都重排 */
+(() => { const H = document.documentElement; let last = null;
+  const coarse = () => { try{ return matchMedia('(pointer: coarse)').matches || (navigator.maxTouchPoints || 0) > 0 && !matchMedia('(pointer: fine)').matches; }catch(e){ return false; } };
+  const apply = () => { const on = coarse() && innerWidth > innerHeight * 1.15; if (on === last) return; last = on; H.classList.toggle('land2', on);
+    requestAnimationFrame(() => { try{ fitBands(); }catch(e){} try{ if (window.MKC && MKC.emb) mkcDraw(); }catch(e){} try{ if (window.nlRender) nlRender(); }catch(e){} try{ dispatchEvent(new Event('resize')); }catch(e){} }); };
+  apply(); addEventListener('resize', apply); addEventListener('orientationchange', () => setTimeout(apply, 200));
+  try{ matchMedia('(pointer: coarse)').addEventListener('change', apply); }catch(e){} })();
 /* 固定區高度會隨面板開合改變,佔位元素同步跟上,清單才不會被蓋住 */
 (() => {
   const top = document.querySelector('.fixedtop');
   const spacer = document.getElementById('topSpacer');
-  const sync = () => { spacer.style.height = top.offsetHeight + 'px'; const r = document.getElementById('result'); if (r) r.style.top = top.offsetHeight + 'px'; const fr = document.getElementById('resultFrame'); if (fr){ fr.style.top = top.offsetHeight + 'px'; fr.classList.toggle('hidden', !r || r.classList.contains('hidden')); } if (window.fitBands) fitBands(); };   // 2026-10-27 09:30 固定區高度一變,八列的列高跟著重算   // 2026-10-18 清單改成自己捲動,頂端貼著固定區
+  const sync = () => { if (document.documentElement.classList.contains('land2')) return; spacer.style.height = top.offsetHeight + 'px'; const r = document.getElementById('result'); if (r) r.style.top = top.offsetHeight + 'px'; const fr = document.getElementById('resultFrame'); if (fr){ fr.style.top = top.offsetHeight + 'px'; fr.classList.toggle('hidden', !r || r.classList.contains('hidden')); } if (window.fitBands) fitBands(); };   // 2026-10-27 09:30 固定區高度一變,八列的列高跟著重算   // 2026-10-18 清單改成自己捲動,頂端貼著固定區
   new ResizeObserver(sync).observe(top);
   addEventListener('load', sync);
   sync();
@@ -9408,12 +9425,13 @@ function impLots(z){   // 2026-12-13 19:08 使用者「解鎖改」(找漏洞 6)
   return z * 3000 <= c_ + 1e-6 ? 3 : z * 2000 <= c_ + 1e-6 ? 2 : 1; }
 const impEsc = s => String(s == null ? '' : s).replace(/[&<>"]/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;'}[c]));
 function impGeom(){   // 大盤圖畫圖區的螢幕 x 範圍(兩張圖時間軸對齊用);拿不到就用視窗自己的左右邊
+  if (document.documentElement.classList.contains('land2')) return null;   // 2026-12-14 橫向兩欄:視窗在右欄,不和左欄大盤圖對齊
   try{ const mk = el('mkChart'); if (mk && MKC.open && window.mkcGeom){ const r = mk.getBoundingClientRect(), g = mkcGeom(); if (r.width > 100) return {x0: r.left + g.L, x1: r.left + g.W - g.R, top: r.top + g.T1, bot: r.top + g.B1}; } }catch(e){}
   return null; }
 function impPaint(){
   const w = el('impWin'), o = IMP.cur; if (!w || !o) return;
-  const tb = document.querySelector('.toolbar'), tr = tb ? tb.getBoundingClientRect() : {top: innerHeight * 0.38}, top = Math.max(40, Math.round(tr.top) - (IMP.up || 0));
-  w.style.cssText = `position:fixed;left:0;right:0;top:${top}px;bottom:0;z-index:2500;background:#121820;border-top:2px solid ${o.dir > 0 ? '#ef4444' : '#22c55e'};border-radius:12px 12px 0 0;color:#e6edf3;display:flex;flex-direction:column;gap:6px;padding:8px 10px 12px;box-sizing:border-box;overflow:hidden;font-variant-numeric:tabular-nums`;
+  const tb = document.querySelector('.toolbar'), tr = tb ? tb.getBoundingClientRect() : {top: innerHeight * 0.38}, top = Math.max(40, Math.round(tr.top) - (IMP.up || 0)), L2_ = document.documentElement.classList.contains('land2');   /* 2026-12-14 橫向兩欄:視窗蓋在右欄(監控清單)整個高度,左欄大盤圖照看 */
+  w.style.cssText = `position:fixed;left:${L2_ ? '56vw' : '0'};right:0;top:${L2_ ? 0 : top}px;bottom:0;z-index:2500;background:#121820;border-top:2px solid ${o.dir > 0 ? '#ef4444' : '#22c55e'};border-radius:12px 12px 0 0;color:#e6edf3;display:flex;flex-direction:column;gap:6px;padding:8px 10px 12px;box-sizing:border-box;overflow-x:hidden;overflow-y:auto;overscroll-behavior:contain;font-variant-numeric:tabular-nums`;
   const W = w.clientWidth - 20, d = IMP.data || {}, G = impGeom(), wl = w.getBoundingClientRect().left + 10;
   const x0 = G ? Math.max(0, G.x0 - wl) : 46, x1 = G ? Math.min(W, G.x1 - wl) : W - 6;
   const side = o.dir > 0 ? '做多' : '做空', col = o.dir > 0 ? '#ef4444' : '#22c55e';
@@ -9422,7 +9440,7 @@ function impPaint(){
   // 個股 1 分 K:最近 30 分(今天的;昨天的只拿來算均線)
   const cl = bars.map(b => +b[4]), ma = (k, i) => i >= k - 1 ? cl.slice(i - k + 1, i + 1).reduce((a, b) => a + b, 0) / k : null;
   const today = bars.map((b, i) => ({b, i})).filter(r => String(r.b[0])[0] !== 'p'), lastM = today.length ? impM(today[today.length - 1].b[0]) : impM(o.t || '09:30'), m0 = lastM - 29;
-  const show = today.filter(r => impM(r.b[0]) >= m0), X = m => x0 + (x1 - x0) * (m - m0) / 29, H = IMP.kh || 150;   /* 2026-12-14 10:31 使用者(電腦矮視窗)「下面切到」:K 圖高度跟著視窗縮,拖曳鍵一定看得到 */
+  const show = today.filter(r => impM(r.b[0]) >= m0), X = m => x0 + (x1 - x0) * (m - m0) / 29, H = IMP.kh != null ? IMP.kh : 150;   /* 2026-12-14 10:31 使用者(電腦矮視窗)「下面切到」:K 圖高度跟著視窗縮,拖曳鍵一定看得到 */
   const vals = show.flatMap(r => [+r.b[2], +r.b[3], ma(10, r.i), ma(28, r.i)]).filter(v => v > 0), hi = vals.length ? Math.max(...vals) : z * 1.01, lo = vals.length ? Math.min(...vals) : z * 0.99, sp = Math.max(hi - lo, z * 0.002);
   const Y = v => 16 + (H - 32) * (hi + sp * 0.04 - v) / (sp * 1.08), bw = Math.max(2, Math.min(9, (x1 - x0) / 30 * 0.6));
   let k = '';
@@ -9453,7 +9471,7 @@ function impPaint(){
       <div style="display:flex;flex-direction:column;flex:1;min-width:0"><div style="font-size:16px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${impEsc(o.name)} <span style="font-size:12px;color:#e8d48b">${o.code}</span> <span style="color:${pct != null && pct < 0 ? '#3ddc84' : '#ff6b6b'}">${z.toFixed(2)}</span> <span style="font-size:12px;color:${pct != null && pct < 0 ? '#3ddc84' : '#ff6b6b'}">${pct == null ? '' : (pct > 0 ? '+' : '') + pct.toFixed(1) + '%'}</span></div>
       <div style="font-size:11px;color:#9aa7b4;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">進場 ${impEsc(o.t)}${o.sig ? ' · 訊號 ' + impEsc(o.sig) : ''}${o.rk ? ' · 量第 ' + impEsc(o.rk) : ''}</div></div>
       <button id="impX" aria-label="關閉視窗" style="width:44px;height:44px;flex-shrink:0;border:0;background:transparent;color:#9aa7b4;font-size:22px">✕</button></div>
-    <svg width="${W}" height="${H}" style="flex-shrink:0;background:#0e141b;border-radius:6px">${k}</svg>
+    <svg width="${W}" height="${Math.max(H, 1)}" style="flex-shrink:0;background:#0e141b;border-radius:6px;${H < 30 ? 'display:none' : ''}">${k}</svg>
     <div style="display:flex;align-items:center;gap:6px;flex-shrink:0"><span style="font-size:13px;font-weight:700">主動買賣</span><span style="font-size:11px;color:#9aa7b4">最近 5 分鐘成交</span>${nq ? `<span style="margin-left:auto;background:#3a2a0a;border:1px solid #f5a524;color:#ffc861;font-size:12px;font-weight:700;padding:2px 8px;border-radius:12px;white-space:nowrap">還有 ${nq} 則</span>` : ''}</div>
     <div style="flex-shrink:0"><div class="impfr" style="font-size:11px;color:#9aa7b4;line-height:16px;height:16px"><span style="padding-left:4px;color:#ff6b6b">主動買(張)</span><span style="text-align:center">價格</span><span style="text-align:right;padding-right:4px;color:#3ddc84">主動賣(張)</span></div>${rowsF}</div>
     <div style="flex-shrink:0"><div style="display:flex;justify-content:space-between;font-size:11px"><span style="color:#ff6b6b">合計 主動買 ${lotK(f5.out).toLocaleString('en-US')} 張 ${po}%</span><span style="color:#3ddc84">主動賣 ${lotK(f5.in).toLocaleString('en-US')} 張 ${100 - po}%</span></div>
@@ -9475,13 +9493,14 @@ function impPaint(){
     if (pl) pl.onclick = () => { if (IMP.sent || !lots0 || ovr || lots >= lots0 * 2) return; IMP.add = (IMP.add || 0) + 1; impPaint(); };
     if (mi) mi.onclick = () => { if (IMP.sent || !(IMP.add > 0)) return; IMP.add -= 1; impPaint(); }; }catch(e){}
   if (!IMP.sent && lots) impDrag(o, lots, z, y);
-  try{ const ov = w.scrollHeight - w.clientHeight, h0 = IMP.kh || 150;   // 內容比視窗高 → K 圖縮掉超出的量(最矮 60);視窗變高 → 放回 150
-    const canUp = Math.round(tr.top) - (IMP.up || 0) > 40;   // 先把 K 圖縮到 100,還不夠就視窗往上長,真的到頂了 K 圖才再縮到 60
+  try{ const ov = w.scrollHeight - w.clientHeight, h0 = IMP.kh != null ? IMP.kh : 150;   // 內容比視窗高 → K 圖縮掉超出的量(最矮 60);視窗變高 → 放回 150
+    const canUp = !L2_ && Math.round(tr.top) - (IMP.up || 0) > 40;   // 先把 K 圖縮到 100,還不夠就視窗往上長,真的到頂了 K 圖才再縮到 60
     if (ov > 0 && h0 > 100){ IMP.kh = Math.max(100, h0 - ov - 2); impPaint(); }
     else if (ov > 0 && canUp){ IMP.up = (IMP.up || 0) + ov + 2; impPaint(); }
     else if (ov > 0 && h0 > 60){ IMP.kh = Math.max(60, h0 - ov - 2); impPaint(); }   // K 圖已經最矮還放不下 → 視窗往上長(蓋住按鍵 / 大盤圖下緣)
+    else if (ov > 0 && L2_ && h0 > 0){ IMP.kh = 0; impPaint(); }   // 手機橫放太矮:K 圖先收起來(左欄大盤圖還在),拖到底鍵優先
     else if (ov < -8 && IMP.up > 0){ IMP.up = Math.max(0, IMP.up + ov + 4); impPaint(); }
-    else if (ov < -8 && h0 < 150){ IMP.kh = Math.min(150, h0 - ov - 4); impPaint(); } }catch(e){}
+    else if (ov < -8 && h0 < 150 && !(h0 === 0 && ov > -70)){ IMP.kh = h0 === 0 ? 60 : Math.min(150, h0 - ov - 4); impPaint(); } }catch(e){}
 }
 function impTop(G, d, o, m0, lastM){   // 上面大盤圖區:蓋一層台指期 1 分 K(紫框刻度)+ 大盤線,和個股圖同一段 30 分鐘、同一個 x
   let t = el('impTop'); if (!G){ if (t) t.remove(); return; }
