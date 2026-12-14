@@ -376,6 +376,17 @@ def imp_pkb(pb, tb, t):
         R = list(pb) + list(tb); j = len(pb) + [r[0] for r in tb].index(t)
         return round((R[j - 1][4] - R[j - 1][1]) / R[j - 1][1] * 100, 3) if j >= 1 and R[j - 1][1] else None
     except Exception: return None
+IMP_SOBV = 1.0   # 2026-12-15 01:24 做空 OBV 近 15 根往下力道下限
+def imp_obv15(pb, tb, t):
+    """做空方向 OBV 近 15 根變化 ÷ 前 30 根平均量(往下 = 正);算不出來 → 99(不擋)"""
+    try:
+        R = list(pb) + list(tb); i = len(pb) + [r[0] for r in tb].index(t)
+        if i < 31: return 99.0
+        c = [r[4] for r in R]; v = [r[5] for r in R]; O = [0.0]
+        for j in range(1, i + 1): O.append(O[-1] + (v[j] if c[j] > c[j - 1] else -v[j] if c[j] < c[j - 1] else 0))
+        a30 = sum(v[i - 30:i]) / 30 or 1
+        return -(O[i] - O[i - 15]) / a30
+    except Exception: return 99.0
 IMP_SKW, IMP_SMUL = 0.2, 2   # 2026-12-14 22:43 做空 Ka/Kb 拉開門檻(百分點)/ 張數倍數
 def imp_kakb_wide(pb, tb, t, n=5):
     """做空方向的 Ka−Kb 距離近 n 根擴大幾個百分點:−[(Ka/Kb−1) − (n 根前 Ka/Kb−1)] × 100;算不出來 → 99(不擋)"""
@@ -451,6 +462,7 @@ def imp_day(day, cfg, upto="13:31", codes=None):
             if sd > 0 and imp_ka_slope(pb, tb, t) <= IMP_LKA: lblk = True; continue   # 2026-12-14 22:04 使用者「改12」① 做多 Ka 5 分鐘斜率 ≤ 0.04%(Ka 走平)不進,這檔今天之後的多也不發(前 20 名 14 天 62 筆多單:10 筆 80% 輸 −16,276;門檻 0~0.08% 都虧)
             if sd < 0 and imp_ix_ch(ix, t) >= IMP_SI60: sblk = True; continue   # 2026-12-14 22:04 同上 ② 做空時加權近 60 根漲 ≥ 0.55% 不空,這檔今天之後的空也不發(93 筆空單:16 筆 81% 輸 −21,175)
             if sd < 0 and imp_mv(pb, tb, t, 30) <= -IMP_S30: sblk = True; continue   # 2026-12-14 22:33 使用者「改」:做空時近 30 根已跌 ≥ 2.1% = 追空 → 不空,這檔今天之後的空也不發(前 30 名 14 天 8 筆 88% 輸 −11,560;門檻 1.5~3% 都正;+165,429 → +176,989,4 天好 0 天差)
+            if sd < 0 and imp_obv15(pb, tb, t) < IMP_SOBV: sblk = True; continue   # 2026-12-15 01:24 使用者「改」(贏單邊界):做空時 OBV 近 15 根往下力道 < 1(÷ 前 30 根平均量)= 賣量不夠 → 不空,這檔今天之後的空也不發(14 天 104 筆空單:擋 4 筆全輸 −8,468、4 天;門檻 0.5~1.14 都只擋輸單)
             smul = IMP_SMUL if (sd < 0 and imp_kakb_wide(pb, tb, t) >= IMP_SKW) else 1   # 2026-12-15 01:06 使用者「全部做 ka下拉開乘以2 改」:做空不再只做 Ka 拉開的(出場改抱到 13:20 後沒拉開的也賺),Ka 往下拉開(近 5 根擴大 ≥ 0.2 個百分點)的張數 ×2、其他 1 倍(14 天做空 24 筆 +142,676 → 104 筆 +259,893)
             if imp_amt5(tb, t) < IMP_AMT5 or imp_lim_gap(pb, e, sd) < IMP_LGAP:   # 2026-12-15 00:00 使用者「解鎖改」:近 5 分成交金額 < 1,000 萬不進(14 天擋 9 筆 8 輸 −3,883);停損價(2%)離跌停(做空:漲停)< 3 檔不進(防鎖死出不來;14 天擋 2 筆 +4,667,當保險)
                 if sd > 0: lblk = True

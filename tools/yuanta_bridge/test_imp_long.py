@@ -79,3 +79,8 @@ pbC = [("13:30", 100, 100, 100, 100.0, 1)]
 assert Z.imp_lim_gap(pbC, 92.0, 1) == 2 and Z.imp_lim_gap(pbC, 93.0, 1) >= 3 and Z.imp_lim_gap(pbC, 108.0, -1) < 3 and Z.imp_lim_gap(pbC, 105.0, -1) >= 3 and Z.imp_lim_gap([], 92.0, 1) == 99
 assert (Z.IMP_AMT5, Z.IMP_LGAP) == (10_000_000, 3)
 print("改進版 成交金額 / 離漲跌停 OK")
+# 2026-12-15 01:24 做空 OBV 近 15 根往下力道
+tbD = [("09:%02d" % k, 100, 100, 100, 100.0 - 0.1 * k, 10) for k in range(40)]
+tbE = [("09:%02d" % k, 100, 100, 100, 100.0 + 0.1 * (k % 2), 10) for k in range(40)]
+assert abs(Z.imp_obv15([], tbD, "09:39") - 15.0) < 1e-9 and Z.imp_obv15([], tbE, "09:39") < 1 and Z.imp_obv15([], tbD, "09:20") == 99.0 and Z.IMP_SOBV == 1.0
+print("改進版 做空 OBV 力道 OK")
