@@ -444,8 +444,8 @@
 },
 {
 "code": "2609",
-"name": "2609",
-"market": "",
+"name": "陽明",
+"market": "twse",
 "close": 55.2,
 "prev": 55.2,
 "date": ""
@@ -748,8 +748,8 @@
 },
 {
 "code": "4938",
-"name": "4938",
-"market": "",
+"name": "和碩",
+"market": "twse",
 "close": 80.1,
 "prev": 80.1,
 "date": ""
