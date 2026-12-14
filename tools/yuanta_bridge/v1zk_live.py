@@ -370,6 +370,12 @@ def imp_ix_ch(ix, t, n=60):
         if not k: return -99.0
         return m[ts[k[-1]]] - m[ts[max(0, k[-1] - n)]]
     except Exception: return -99.0
+def imp_pkb(pb, tb, t):
+    """前一根 K 實體 %((收−開)/開;接前一天)"""
+    try:
+        R = list(pb) + list(tb); j = len(pb) + [r[0] for r in tb].index(t)
+        return round((R[j - 1][4] - R[j - 1][1]) / R[j - 1][1] * 100, 3) if j >= 1 and R[j - 1][1] else None
+    except Exception: return None
 IMP_SKW, IMP_SMUL = 0.2, 2   # 2026-12-14 22:43 做空 Ka/Kb 拉開門檻(百分點)/ 張數倍數
 def imp_kakb_wide(pb, tb, t, n=5):
     """做空方向的 Ka−Kb 距離近 n 根擴大幾個百分點:−[(Ka/Kb−1) − (n 根前 Ka/Kb−1)] × 100;算不出來 → 99(不擋)"""
@@ -427,8 +433,9 @@ def imp_day(day, cfg, upto="13:31", codes=None):
             if sd < 0 and imp_kakb_wide(pb, tb, t) < IMP_SKW: sblk = True; continue   # 2026-12-14 22:43 使用者「改」(要贏 不是要筆數):做空只在 Ka 往下離 Kb 拉開(近 5 根擴大 ≥ 0.2 個百分點)才空,張數 ×2(IMP_SMUL;拖曳視窗自動帶);沒拉開的擋掉、這檔今天之後的空也不發(前 30 名 14 天:拉開 27 筆 70% 贏 +51,085、沒拉開 93 筆 −2,201;×2 後 14 天 +176,989 → +230,275,最差日 −16,356 → −17,879)
             dn = sd > 0 and imp_dn(ix, pb, t, e, tb)   # 2026-12-13 18:48 找漏洞 7:大跌止跌獨立判(A 先過也照標)
             g = imp_grade(pb, tb, t, sd, dn)
-            if g and sd > 0: S.append(dict(code=code, sd=sd, t=t, e=e, sig=st, grade=g[0], gsurge=g[1], gdn=g[2], gvr=g[3])); continue
-            S.append(dict(code=code, sd=sd, t=t, e=e, sig=st, mul=IMP_SMUL, **({"grade": g[0], "gkb": g[1], "gobv": g[2]} if g else {})))   # 2026-12-14 22:43 做空 ×2
+            pkb = imp_pkb(pb, tb, t) if sd > 0 else None   # 2026-12-14 22:53 使用者「好」:做多前一根 K 實體 %(黑 K ≤ −0.45% 的先記錄觀察,之後再決定要不要加倍)
+            if g and sd > 0: S.append(dict(code=code, sd=sd, t=t, e=e, sig=st, grade=g[0], gsurge=g[1], gdn=g[2], gvr=g[3], pkb=pkb)); continue
+            S.append(dict(code=code, sd=sd, t=t, e=e, sig=st, mul=IMP_SMUL if sd < 0 else 1, pkb=pkb, **({"grade": g[0], "gkb": g[1], "gobv": g[2]} if g else {})))   # 2026-12-14 22:43 做空 ×2
     return S
 
 
@@ -513,7 +520,7 @@ def imp_review(day, cfg=None):
     for nt in notes:
         code, d, e = nt["code"], int(nt["sd"]), float(nt["e"]); tb = TB.get(code) or []
         T = [r[0] for r in tb]; sim = None
-        if nt["t"] in T: xt, x, why = imp_sim(tb, T.index(nt["t"]), d, e, day); n = NEW(e) or 1; sim = dict(xt=xt, x=x, why=why, lots=n, net=vnet(d, e, x, n))
+        if nt["t"] in T: xt, x, why = imp_sim(tb, T.index(nt["t"]), d, e, day); n = (NEW(e) or 1) * max(1, int(nt.get("mul", 1) or 1)); sim = dict(xt=xt, x=x, why=why, lots=n, net=vnet(d, e, x, n))
         en = next((j for j, x in enumerate(tr) if j not in used and x.get("ev") == "enter" and x.get("code") == code and int(x.get("dir") or 0) == d and str(x.get("at", "")) >= nt["sent"]), None)
         real = None
         if en is not None:
@@ -525,7 +532,8 @@ def imp_review(day, cfg=None):
     did = [r for r in rows if r["did"]]; nod = [r for r in rows if not r["did"]]
     rn = sum(r["real"]["net"] for r in did if r["real"] and "net" in r["real"]); dsim = sum(r["sim"]["net"] for r in did if r["sim"]); nsim = sum(r["sim"]["net"] for r in nod if r["sim"])
     txt = (f"通知 {len(rows)} 則 · 做 {len(did)} 筆 實際 {rn:+,}(同幾筆照規則模擬 {dsim:+,})· 沒做 {len(nod)} 則 模擬 {nsim:+,}"
-           + (f" · 你的挑選 vs 全做:{rn - (dsim + nsim):+,}" if rows else ""))
+           + (f" · 你的挑選 vs 全做:{rn - (dsim + nsim):+,}" if rows else "")
+           + (lambda pk: f" · 做多前K黑(≤−0.45%){len(pk)} 則 模擬 {sum(r['sim']['net'] for r in pk):+,}(觀察中,加倍會再多這麼多)" if pk else "")([r for r in rows if r.get("sd") == 1 and r.get("pkb") is not None and r["pkb"] <= -0.452 and r["sim"]]))
     try:
         with open(d0 / f"{day}_review.json", "w", encoding="utf-8") as f: json.dump(dict(day=day, rows=rows, text=txt), f, ensure_ascii=False)
     except Exception: pass
@@ -749,7 +757,7 @@ class ZKLive:
                   "body": f"{r['t']} {'多' if sd > 0 else '空'}{word} · " + (f"訊號 {r['sig']} · " if r.get("sig") else "") + f"成交量第 {rk} · {label}{word}" + (f" · 加碼×{int(r['mul'])}" if int(r.get("mul", 1) or 1) > 1 else "") + ((f" · {r['grade']}級 爆量{r.get('gvr', 0)}倍{'✓' if r.get('gsurge') else '✗'} 大跌止跌{'✓' if r.get('gdn') else '✗'}" if sd > 0 else f" · {r['grade']}級 Kb剛轉{'✓' if r.get('gkb') else '✗'} OBV有力{'✓' if r.get('gobv') else '✗'}") if r.get("grade") else "")}   # 2026-12-13 15:07 做多兩級(爆量 / 大跌止跌)   # 2026-12-12 改進版帶訊號時間(手機彈出視窗畫訊號虛線)
             if self._send(it):
                 S[k] = {"rk": rk, "e": r["e"], "sd": r["sd"]}; self.log(f"[{label}] {word} {nm} {r['code']} {side} {r['t']} {r['e']} 量第{rk}")
-                if label == "改進版": imp_note(day, {"t": r["t"], "sig": r.get("sig", ""), "code": r["code"], "name": nm, "sd": sd, "e": r["e"], "rk": rk, "sent": now_hm, "mul": int(r.get("mul", 1) or 1)})
+                if label == "改進版": imp_note(day, {"t": r["t"], "sig": r.get("sig", ""), "code": r["code"], "name": nm, "sd": sd, "e": r["e"], "rk": rk, "sent": now_hm, "mul": int(r.get("mul", 1) or 1), "pkb": r.get("pkb")})
         self._save()
 
     def round(self, day, now_hm):
