@@ -390,32 +390,61 @@ def _jl(path):
     except Exception: return []
 
 
-def imp_sim(tb, i, d, e):
+IMP_SNOV = (1.0, 15, 4.0)   # 2026-12-14 13:10 使用者「好 解鎖 改」:改進版除 13:20 總平、鐵律 ②(改進版本來就不套)外,出場遇台指期無量(近 15 分量 < 前 10 日同時段平均 × 1,= trader.slvol 1:15:4)一律先不出,2% 硬停延到 4%(前 8 天 +54,803 → +80,415,最差 −3,540 → −7,904;12/14 定穎 3715 被誤殺)
+_TXV = {}
+def tx_vol_ok(day, hm, ratio=IMP_SNOV[0], win=IMP_SNOV[1]):
+    """台指期近 win 分 1 分 K 量合計(不含 t−win、含 t)≥ 前 10 個交易日同時段平均 × ratio(trader.sl_vol_ok 同一套);缺資料 → True"""
+    try:
+        D = HERE / "kline_futures" / "TXF"
+        def rd(d):
+            if d not in _TXV:
+                m = {}
+                try:
+                    with open(D / f"{d}.csv", encoding="utf-8") as fh:
+                        for r in csv.DictReader(fh):
+                            if r.get("date") == d and r.get("volume") not in (None, ""): m[r["time"][:5]] = float(r["volume"])
+                except Exception: pass
+                if d != datetime.date.today().isoformat(): _TXV[d] = m
+                else: return m
+            return _TXV[d]
+        mi = lambda t: int(t[:2]) * 60 + int(t[3:5]); t1 = mi(hm); t0 = t1 - win
+        T = rd(day)
+        if not T: return True
+        P = [m for m in (rd(f.stem) for f in sorted(D.glob("????-??-??.csv")) if f.stem < day) if m][-10:]
+        if not P: return True
+        sw = lambda m: sum(v for t, v in m.items() if t0 < mi(t) <= t1)
+        avg = sum(sw(m) for m in P) / len(P)
+        return avg <= 0 or sw(T) >= avg * ratio - 1e-9
+    except Exception: return True
+
+def imp_sim(tb, i, d, e, day=None):
     """改進版出場(和 trader.imp_hit 同一套,用 1 分 K 模擬):回傳 (出場分鐘, 價, 原因)。Kb 只用今天的收盤(trader 的 _mc 也只有今天)"""
     T = [r[0] for r in tb]; h = [r[2] for r in tb]; l = [r[3] for r in tb]; c = [r[4] for r in tb]
     pt = lambda p, up: round((math.ceil(p / tick(p) - 1e-9) if up else math.floor(p / tick(p) + 1e-9)) * tick(p), 2)
     sl = pt(e * (1 - 0.02 * d), d < 0); best = e; act = False; turned = None; kb_at = i
+    sl4 = pt(e * (1 - IMP_SNOV[2] / 100 * d), d < 0); nov = lambda tq: bool(day) and not tx_vol_ok(day, tq)   # 無量先不出(13:20 除外)
     for q in range(i + 1, len(T)):
         tq = T[q]
         if tq >= "13:20": return tq, c[q], "13:20"
-        if (d < 0 and h[q] >= sl) or (d > 0 and l[q] <= sl): return tq, sl, "硬停損2%"
+        if ((d < 0 and h[q] >= sl) or (d > 0 and l[q] <= sl)) and not nov(tq): return tq, sl, "硬停損2%"
+        if day and ((d < 0 and h[q] >= sl4) or (d > 0 and l[q] <= sl4)): return tq, sl4, f"硬停{IMP_SNOV[2]:g}%"
         best = min(best, l[q]) if d < 0 else max(best, h[q])
         if (best / e - 1) * 100 * d >= 4:
             stp = pt(best * (1 - 0.01 * d), d < 0)
-            if (d < 0 and h[q] >= stp) or (d > 0 and l[q] <= stp): return tq, stp, "走4%回1%"
+            if ((d < 0 and h[q] >= stp) or (d > 0 and l[q] <= stp)) and not nov(tq): return tq, stp, "走4%回1%"
         if not act and ((d > 0 and best * 0.995 >= e * 1.00221) or (d < 0 and best * 1.005 <= e * (1 - 0.00221))): act = True
         cl = c[:q + 1]; mins = mn(tq) - mn(T[i])
         if len(cl) >= 33:
             fav = d * (sum(cl[-28:]) - sum(cl[-33:-5])) / 28
             if turned is None: turned = fav > 0; kb_at = q if i + 1 < 33 else i   # 2026-12-12 18:38:進場時 Kb 算不出來 → 10 分鐘從算得出來那分鐘起算(和 trader 一樣)
             if fav > 0: turned = True
-            if turned and fav < 0: return tq, c[q], "Kb轉向"
-            if not turned and mn(tq) - mn(T[kb_at]) >= 10: return tq, c[q], "10分Kb沒轉"
-        if not act and mins >= 30: return tq, c[q], "30分未啟動"
+            if turned and fav < 0 and not nov(tq): return tq, c[q], "Kb轉向"
+            if not turned and mn(tq) - mn(T[kb_at]) >= 10 and not nov(tq): return tq, c[q], "10分Kb沒轉"
+        if not act and mins >= 30 and not nov(tq): return tq, c[q], "30分未啟動"
         if act and len(cl) >= 10:
             ka = sum(cl[-10:]) / 10; g = max(0.004, 3 * tick(ka) / ka)
             kbv = sum(cl[-28:]) / 28 if len(cl) >= 28 else None   # 2026-12-13 09:52「都改」:收盤離 Ka 還要 Ka 穿 Kb(和 trader 一樣)
-            if kbv is not None and ((c[q] < ka * (1 - g) and ka < kbv) if d > 0 else (c[q] > ka * (1 + g) and ka > kbv)): return tq, c[q], "收盤離Ka且Ka穿Kb"
+            if kbv is not None and ((c[q] < ka * (1 - g) and ka < kbv) if d > 0 else (c[q] > ka * (1 + g) and ka > kbv)) and not nov(tq): return tq, c[q], "收盤離Ka且Ka穿Kb"
     return T[-1], c[-1], "收盤"
 
 
@@ -429,7 +458,7 @@ def imp_review(day, cfg=None):
     for nt in notes:
         code, d, e = nt["code"], int(nt["sd"]), float(nt["e"]); tb = TB.get(code) or []
         T = [r[0] for r in tb]; sim = None
-        if nt["t"] in T: xt, x, why = imp_sim(tb, T.index(nt["t"]), d, e); n = NEW(e) or 1; sim = dict(xt=xt, x=x, why=why, lots=n, net=vnet(d, e, x, n))
+        if nt["t"] in T: xt, x, why = imp_sim(tb, T.index(nt["t"]), d, e, day); n = NEW(e) or 1; sim = dict(xt=xt, x=x, why=why, lots=n, net=vnet(d, e, x, n))
         en = next((j for j, x in enumerate(tr) if j not in used and x.get("ev") == "enter" and x.get("code") == code and int(x.get("dir") or 0) == d and str(x.get("at", "")) >= nt["sent"]), None)
         real = None
         if en is not None:

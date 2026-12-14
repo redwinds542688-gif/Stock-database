@@ -2427,3 +2427,11 @@ Trader.IRON_LOTS = _IL16
 Trader.IRON_LOTS = True; s16c = _st16(1, 90.0, [89.0 + i * 0.03 for i in range(40)]); Trader.IRON_LOTS = _IL16   # −10%:超過改進版範圍(force_block 先擋 → 沒進)
 ok(s16a == HOLDING and s16b == HOLDING and s16c != HOLDING, s16a, s16b, s16c)
 print("改進版 I16 成交後鐵律照改進版範圍 OK")
+# I17) 2026-12-14 13:10 使用者「好 解鎖 改」:改進版出場(13:20 總平、鐵律 ② 以外)遇台指期無量先不出;量夠照出
+t17, _ = _imp_mk(cl); t17.slvol = lambda: (1.0, 15, 4.0)
+def _x17(vol_ok):
+    t17.sl_vol_ok = lambda hm, r, w: vol_ok
+    return t17._imp_hit0({"dir": 1, "entry": 100.0, "imp_st": {"best": 105.0}, "t0": "09:30:00"}, "6269", 103.0)   # 走 4% 回 1%(105 × 0.99 = 103.95 → 取到 103.5)
+r17a, r17b = _x17(False), _x17(True); t17.slvol = lambda: None; r17c = _x17(False)
+ok(r17a is None and r17b and "走4%" in r17b and r17c and "走4%" in r17c, r17a, r17b, r17c)   # 停損加量能關掉 → 照出
+print("改進版 I17 無量先不出 OK")

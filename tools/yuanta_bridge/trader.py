@@ -2607,10 +2607,15 @@ class Trader:
         ③ 30 分鐘內沒啟動(浮贏 +0.5%,扣成本)就出 ④ 啟動後收盤離 Ka(10)超過 max(0.4%, 3 檔)就出。分 K 收盤 = self._mc(每分鐘最後一個價)"""
         d = p["dir"]; e = float(p.get("entry") or 0)
         if not (e > 0 and price > 0): return None
+        def nv(why, hm=None):   # 2026-12-14 13:10 使用者「好 解鎖 改」:改進版除了 13:20 總平、鐵律 ② 以外,出場遇台指期無量(停損加量能同一把尺 slvol)一律先暫緩;2% 硬停由停損加量能延到硬停 4%(v1zk_live.imp_sim 同步)
+            sv = self.slvol(); hm = hm or self.hm()
+            if not sv or self.sl_vol_ok(hm, sv[0], sv[1]): return False
+            if st.get("nov") != why: st["nov"] = why; self.log(f"[交易] {code} 改進版{why}:台指期近 {sv[1]} 分量不到前 10 天平均 {sv[0]:g} 倍 → 無量先不出")
+            return True
         st = p.setdefault("imp_st", {}); best = st.get("best", e); best = max(best, price) if d > 0 else min(best, price); st["best"] = best
         if (best / e - 1) * 100 * d >= IMP_PT:
             stp = px_tick(best * (1 - IMP_PP / 100 * d), best)
-            if (price <= stp) if d > 0 else (price >= stp): return f"改進版:走{IMP_PT:g}%回{IMP_PP:g}%"
+            if ((price <= stp) if d > 0 else (price >= stp)) and not nv(f"走{IMP_PT:g}%回{IMP_PP:g}%"): return f"改進版:走{IMP_PT:g}%回{IMP_PP:g}%"
         if not st.get("act") and ((d > 0 and best * (1 - IMP_ACT / 100) >= e * 1.00221) or (d < 0 and best * (1 + IMP_ACT / 100) <= e * (1 - 0.00221))): st["act"] = True
         mc = self._mc.get(code) or {}; now = self.hm(); ks = sorted(k for k in mc if k < now)
         if not ks or st.get("last") == ks[-1]: return None
@@ -2624,16 +2629,16 @@ class Trader:
                 st["kbok"] = fav > 0; st["turned"] = fav > 0
                 st["kb_from"] = ks[-1] if st.get("nokb") else t0[:5]   # 2026-12-12 18:38 使用者「好 改」:進場時 Kb 還算不出來(今天不到 33 根)→ 10 分鐘從 Kb 算得出來那分鐘起算
             if fav > 0: st["turned"] = True
-            if st["turned"] and fav < 0: return "改進版:Kb轉向"
+            if st["turned"] and fav < 0 and not nv("Kb轉向", ks[-1]): return "改進版:Kb轉向"
             kf = str(st.get("kb_from") or t0[:5]); mkb = (int(ks[-1][:2]) * 60 + int(ks[-1][3:5])) - (int(kf[:2]) * 60 + int(kf[3:5]))
-            if not st["turned"] and mkb >= IMP_KBN: return f"改進版:{IMP_KBN}分Kb沒轉"
+            if not st["turned"] and mkb >= IMP_KBN and not nv(f"{IMP_KBN}分Kb沒轉", ks[-1]): return f"改進版:{IMP_KBN}分Kb沒轉"
         elif not st.get("nokb"):
             st["nokb"] = True; self.log(f"[交易] {code} 改進版出場:分K 只有 {len(cl)} 根(Kb 要 33 根),Kb 規則先不判,其他出場照常")
-        if not st.get("act") and mins >= 30: return "改進版:30分未啟動"
+        if not st.get("act") and mins >= 30 and not nv("30分未啟動", ks[-1]): return "改進版:30分未啟動"
         if st.get("act") and len(cl) >= 10:
             ka = sum(cl[-10:]) / 10; g = max(0.004, 3 * tick_size(ka) / ka)
             kbv = sum(cl[-28:]) / 28 if len(cl) >= 28 else None   # 2026-12-13 09:52 使用者「都改」(00:12「再加一個ka必須穿kb」):收盤離 Ka 還要 Ka 已穿過 Kb(做多 Ka < Kb、做空 Ka > Kb)才出場
-            if kbv is not None and ((c < ka * (1 - g) and ka < kbv) if d > 0 else (c > ka * (1 + g) and ka > kbv)): return "改進版:收盤離Ka且Ka穿Kb"
+            if kbv is not None and ((c < ka * (1 - g) and ka < kbv) if d > 0 else (c > ka * (1 + g) and ka > kbv)) and not nv("收盤離Ka且Ka穿Kb", ks[-1]): return "改進版:收盤離Ka且Ka穿Kb"
         return None
 
     # ── 手機的強制指令 ──
