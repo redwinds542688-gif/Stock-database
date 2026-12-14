@@ -1962,6 +1962,7 @@ class Engine:
         for (rs, code), p in list(self.pos.items()):
             k = f"{rs}|{code}|{p['t']}"
             if k in self.drag or p.get("over"): continue
+            if (JUDGE[rs], code, str(p.get("t") or "")) in getattr(self, "noent", ()): continue   # 2026-12-14 13:33 使用者「1 改」(漢翔 2634 判六 11:08 沒進場,12:24 還跳可能拖輸):中繼沒進場的那筆不發
             rows = sorted(r for r in (bars.get(code) or []) if p["t"] < r[0] <= hm)
             if len(rows) < mins: continue
             e = float(p["px"]); sd = p["side"]
