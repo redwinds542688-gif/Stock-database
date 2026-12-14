@@ -1179,18 +1179,23 @@ def cost_rates():
     return p("broker", 0.1425) * p("disc", 25) + p("exch", 0), p("tax", 0.15)
 
 
+LIMBARS = 10   # 2026-12-14 09:12 使用者「改」(臻鼎 4958 12/11 收跌停、有成交的 1 分 K 248 根 < 250 被排除)→ 選「漲跌停鎖住的分鐘不扣」:前一天收漲停 / 跌停 → K 棒門檻少 10 根
+
+
 def days_ok(s, R):
-    """手機 daysOk 同一套:連續 R["days"] 天,每天 成交張數 ≥ lots、有成交的 1 分K ≥ bars、振幅 ≥ amp(d3 = [[日期, 張數, K棒, 振幅], …] 新到舊)"""
+    """手機 daysOk 同一套:連續 R["days"] 天,每天 成交張數 ≥ lots、有成交的 1 分K ≥ bars、振幅 ≥ amp(d3 = [[日期, 張數, K棒, 振幅], …] 新到舊)
+       2026-12-14:前一天收漲停 / 跌停(名單 limit_up / limit_hit = 1,鎖住的分鐘沒有 K)→ 那一天 K 棒門檻少 LIMBARS 根(250 → 240)"""
     d3 = s.get("d3")
+    b0 = R["bars"] - (LIMBARS if (s.get("limit_hit") == 1 or s.get("limit_up") == 1) else 0)
     if not isinstance(d3, list):   # 舊名單沒有 d3:只看前一天
         if s.get("lots") is not None and _f(s.get("lots"), 0) < R["lots"]: return False
-        if s.get("bars") is not None and _f(s.get("bars"), 0) < R["bars"]: return False
+        if s.get("bars") is not None and _f(s.get("bars"), 0) < b0: return False
         return True
     for i in range(R["days"]):
         if i >= len(d3) or not d3[i]: return False
         _, lo, br, am = (list(d3[i]) + [None] * 4)[:4]
         if lo is not None and lo < R["lots"]: return False
-        if br is not None and br < R["bars"]: return False
+        if br is not None and br < (b0 if i == 0 else R["bars"]): return False
         if am is not None and am < R["amp"]: return False
     return True
 
