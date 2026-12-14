@@ -392,6 +392,7 @@ def imp_mv(pb, tb, t, n):
         c = [r[4] for r in list(pb) + list(tb)]; j = len(pb) + [r[0] for r in tb].index(t)
         return (c[j] / c[j - n] - 1) * 100 if j >= n else 0.0
     except Exception: return 0.0
+IMP_SSL, IMP_STP = 3.0, 4.0   # 2026-12-15 00:52 改進版做空停損 / 停利 %(trader.IMP_SHORT_SL / IMP_SHORT_TP)
 IMP_AMT5, IMP_LGAP = 10_000_000, 3   # 2026-12-15 00:00 近 5 分成交金額下限(元)/ 停損離漲跌停最少檔數
 def imp_amt5(tb, t):
     """進場那根(含)近 5 根成交金額(收 × 量,元);算不出來 → 很大(不擋)"""
@@ -399,13 +400,14 @@ def imp_amt5(tb, t):
         T = [r[0] for r in tb]; i = T.index(t)
         return sum(tb[j][4] * tb[j][5] for j in range(max(0, i - 4), i + 1))
     except Exception: return 1e18
-def imp_lim_gap(pb, e, sd, sl=0.02):
+def imp_lim_gap(pb, e, sd, sl=None):
     """2% 停損價離跌停(做多)/ 漲停(做空)幾檔;沒昨收 → 99(不擋)"""
     try:
         y = pb[-1][4]
         if not (y > 0): return 99
         v = y * (1.1 if sd < 0 else 0.9); tk = tick(v)
         L = round((math.floor(v / tk + 1e-9) if sd < 0 else math.ceil(v / tk - 1e-9)) * tk, 2)
+        sl = sl if sl is not None else (0.02 if sd > 0 else IMP_SSL / 100)   # 2026-12-15 做空停損改 3%
         stop = e * (1 - sl * sd)
         return round(((stop - L) if sd > 0 else (L - stop)) / tick(L))
     except Exception: return 99
@@ -504,6 +506,16 @@ def tx_vol_ok(day, hm, ratio=IMP_SNOV[0], win=IMP_SNOV[1]):
 
 def imp_sim(tb, i, d, e, day=None):
     """改進版出場(和 trader.imp_hit 同一套,用 1 分 K 模擬):回傳 (出場分鐘, 價, 原因)。Kb 只用今天的收盤(trader 的 _mc 也只有今天)"""
+    T = [r[0] for r in tb]
+    if d < 0:   # 2026-12-15 00:52 使用者「改這個」:做空只看停損 3%(碰到就出,不套無量暫緩)/ 固定停利 4% / 13:20(同 trader IMP_SHORT_SL / IMP_SHORT_TP)
+        h_ = [r[2] for r in tb]; l_ = [r[3] for r in tb]; c_ = [r[4] for r in tb]
+        ptx = lambda p, up: round((math.ceil(p / tick(p) - 1e-9) if up else math.floor(p / tick(p) + 1e-9)) * tick(p), 2)
+        slx = ptx(e * (1 + IMP_SSL / 100), True); tpx = ptx(e * (1 - IMP_STP / 100), False)
+        for q in range(i + 1, len(T)):
+            if T[q] >= "13:20": return T[q], c_[q], "13:20"
+            if h_[q] >= slx: return T[q], slx, f"停損{IMP_SSL:g}%"
+            if l_[q] <= tpx: return T[q], tpx, f"停利{IMP_STP:g}%"
+        return T[-1], c_[-1], "收盤"
     T = [r[0] for r in tb]; h = [r[2] for r in tb]; l = [r[3] for r in tb]; c = [r[4] for r in tb]
     pt = lambda p, up: round((math.ceil(p / tick(p) - 1e-9) if up else math.floor(p / tick(p) + 1e-9)) * tick(p), 2)
     sl = pt(e * (1 - 0.02 * d), d < 0); best = e; act = False; turned = None; kb_at = i

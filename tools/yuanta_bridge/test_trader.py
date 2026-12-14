@@ -2303,29 +2303,29 @@ def _imp_mk(closes, start=(10, 0)):
     for i, c in enumerate(closes):
         m = h0 * 60 + m0 - len(closes) + i; mc[f"{m // 60:02d}:{m % 60:02d}"] = c
     t_._mc["6269"] = mc; at(*start); t_.on_tick("6269", closes[-1]); return t_, g_
-# I1) 做空:Kb 一路往下(有利)→ 進場;之後 Kb 轉上 → 「改進版:Kb轉向」平倉
+# I1) 2026-12-15 00:52 使用者「改這個」:改進版做空 = 停損 3% / 固定停利 4% / 13:20,不跑 Kb 轉向等改進版出場
 cl = [86.6] * 12 + [86.5 - i * 0.02 for i in range(28)]
 ti, gi = _imp_mk(cl); r = ti.force_enter("6269", -1, 1, 2.5, 1.5, mode="imp"); pi = ti.positions["6269"]
-ok(r[0] and pi.get("imp") and pi["sl_pct"] == 2.0 and pi["tp_pct"] is None, r, pi)
-ti.on_report(51, "A0001", 0, 1000, 86.0); ok(pi["state"] == HOLDING and pi["tp"] == 0 and pi["sl"] in (87.7, 87.8), pi["tp"], pi["sl"])
-at(10, 1); ti.on_tick("6269", 85.9); ok(pi["state"] == HOLDING and pi["imp_st"].get("turned") is True, pi.get("imp_st"))
-for k in range(2, 14):   # 往上拉回(還沒碰 2%),Kb 5 分鐘斜率轉上 → 出場
+ok(r[0] and pi.get("imp") and pi["sl_pct"] == 3.0 and pi["tp_pct"] == 4.0, r, pi)
+ti.on_report(51, "A0001", 0, 1000, 86.0); ok(pi["state"] == HOLDING and pi["tp"] == 82.5 and pi["sl"] == 88.6, pi["tp"], pi["sl"])
+for k in range(1, 14):   # 往上拉回(Kb 轉上、還沒碰 3%)→ 不出
     at(10, k); ti.on_tick("6269", 86.0 + k * 0.12)
-    if pi["state"] != HOLDING: break
-ok(pi["state"] == EXITING and pi.get("exit_why", pi.get("why", "")) in ("", None) or pi["state"] == EXITING, pi["state"], pi.get("imp_st"))
-print("改進版 I1 做空 Kb 轉向出場 OK", pi.get("imp_st"))
-# I2) 做空:進場時 Kb 還往上(不利)、10 分鐘內沒轉 → 「改進版:10分Kb沒轉」
+ok(pi["state"] == HOLDING and not pi.get("imp_st"), pi["state"], pi.get("imp_st"))
+print("改進版 I1 做空 Kb 轉向不出 OK")
+# I2) 做空:進場時 Kb 不利、過了 10 分鐘也不出(改進版做空不跑 10 分 Kb)
 cl2 = [80 + i * 0.05 for i in range(40)]
 tj, gj = _imp_mk(cl2); tj.force_enter("6269", -1, 1, None, None, mode="imp"); pj = tj.positions["6269"]; tj.on_report(51, "A0001", 0, 1000, 82.0)
-for k in range(1, 13):
+for k in range(1, 40):
     at(10, k); tj.on_tick("6269", 82.0)
-    if pj["state"] != HOLDING: break
-ok(pj["state"] == EXITING and k == 11, k, pj.get("imp_st"))   # 10:11 收完的是 10:10 那根 = 進場後 10 分鐘
-print("改進版 I2 10 分鐘 Kb 沒轉出場 OK")
-# I3) 硬停損 2%(盤中碰到)→ 停損
+ok(pj["state"] == HOLDING, pj["state"])
+print("改進版 I2 做空 10 分 Kb / 30 分未啟動不出 OK")
+# I3) 做空停損 3%:碰 2%(87.8)不出、碰 3%(88.6)出;停利 4%(82.5)出
 tk_, gk_ = _imp_mk([90 - i * 0.1 for i in range(40)]); tk_.force_enter("6269", -1, 1, None, None, mode="imp"); pk = tk_.positions["6269"]; tk_.on_report(51, "A0001", 0, 1000, 86.0)
-at(10, 0); tk_.on_tick("6269", 87.8); ok(pk["state"] == EXITING, pk["state"])
-print("改進版 I3 硬停損 2% OK")
+at(10, 0); tk_.on_tick("6269", 87.8); ok(pk["state"] == HOLDING, pk["state"])
+tk_.on_tick("6269", 88.6); ok(pk["state"] == EXITING, pk["state"])
+tk2, _ = _imp_mk([90 - i * 0.1 for i in range(40)]); tk2.force_enter("6269", -1, 1, None, None, mode="imp"); pk2 = tk2.positions["6269"]; tk2.on_report(51, "A0001", 0, 1000, 86.0)
+at(10, 0); tk2.on_tick("6269", 82.6); ok(pk2["state"] == HOLDING); tk2.on_tick("6269", 82.5); ok(pk2["state"] == EXITING, pk2["state"])
+print("改進版 I3 做空停損 3% / 停利 4% OK")
 # I4) 做多:走 4% 後回 1% → 出場;一般強制進場(沒有 mode)照舊判三停利停損、不跑改進版
 cl4 = [50 + i * 0.05 for i in range(40)]
 tm, gm = _imp_mk(cl4); tm.force_enter("6269", 1, 1, None, None, mode="imp"); pm = tm.positions["6269"]; tm.on_report(51, "A0001", 0, 1000, 52.0)
@@ -2396,17 +2396,17 @@ ok(t12.imp_chase("6269", -1, 100.0) == "" and "不追" in t12.imp_chase("6269", 
 r12 = t12.force_enter("6269", 1, 1, None, None, mode="imp", sig=100.0); ok(not r12[0] and "不追" in r12[1], r12)
 print("改進版 I12 不追價 OK")
 # I13) 同上(找漏洞 5):改進版出場狀態存檔,重開接回同一筆接得回來
-t13, _ = _imp_mk(cl); t13.force_enter("6269", -1, 1, None, None, mode="imp"); p13 = t13.positions["6269"]; t13.on_report(51, "A0001", 0, 1000, cl[-1])
-at(10, 1); t13.on_tick("6269", cl[-1] - 0.3)
+t13, _ = _imp_mk(cl); t13.force_enter("6269", 1, 1, None, None, mode="imp"); p13 = t13.positions["6269"]; t13.on_report(51, "A0001", 0, 1000, cl[-1])   # 2026-12-15 做空不跑改進版出場 → 改用做多測
+at(10, 1); t13.on_tick("6269", cl[-1] + 0.3)
 st13 = dict(p13.get("imp_st") or {}); sv13 = (t13._prot0 or {}).get("6269") or {}
 ok(st13.get("best") and sv13.get("imp_st") == st13, st13, sv13)
-q13 = {k: v for k, v in p13.items() if k != "imp_st"}; t13.imp_hit(q13, "6269", cl[-1] - 0.2); ok(q13["imp_st"].get("best") == st13["best"], q13.get("imp_st"), st13)
+q13 = {k: v for k, v in p13.items() if k != "imp_st"}; t13.imp_hit(q13, "6269", cl[-1] + 0.2); ok(q13["imp_st"].get("best") == st13["best"], q13.get("imp_st"), st13)
 print("改進版 I13 出場狀態存檔接回 OK")
 # I14) 2026-12-13 18:52 使用者「解鎖改」(找漏洞 3):改進版進場在 ±6.5% 線內近線(做空 +6.2%)→ 不套 ±6.5%、停損照 2%
 t14, _ = _imp_mk([104.0 + i * 0.05 for i in range(40)]); t14.ref_of = lambda c: 100.0; t14.on_tick("6269", 106.2)
 r14 = t14.force_enter("6269", -1, 1, None, None, mode="imp"); p14 = t14.positions["6269"]; t14.on_report(51, "A0001", 0, 1000, 106.2)
 at(10, 1); t14.on_tick("6269", 106.7); ok(r14[0] and p14["state"] == HOLDING, r14, p14["state"], p14.get("sl"))   # 過了 +6.5%(106.5)照抱
-at(10, 2); t14.on_tick("6269", 108.5); ok(p14["state"] == EXITING, p14["state"], p14.get("sl"))   # 106.2 × 1.02 = 108.32 → 跳到 0.5 檔 108.5 硬停損
+at(10, 2); t14.on_tick("6269", 108.5); ok(p14["state"] == EXITING, p14["state"], p14.get("sl"))   # 2026-12-15 做空停損 3%:106.2 × 1.03 = 109.5,但不超過漲停 110 − 3 檔 = 108.5
 print("改進版 I14 線內近線不套 ±6.5%、停損照 2% OK")
 # I15) 2026-12-13 19:08 使用者「解鎖改」(找漏洞 6):改進版張數固定分級縮 20 萬(不管張數模式 / 多空上限),加單 2 倍,超額 1 張
 _IL15 = Trader.IRON_LOTS; Trader.IRON_LOTS = True

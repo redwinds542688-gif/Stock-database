@@ -21,6 +21,7 @@ from pathlib import Path
 
 
 IMP_HARD_SL = 2.0   # 2026-12-12 15:44 改進版硬停損 2%
+IMP_SHORT_SL, IMP_SHORT_TP = 3.0, 4.0   # 2026-12-15 00:52 使用者「改這個」:改進版做空出場改成「停損 3%、固定停利 4%、其他抱到 13:20」(Kb 轉向 / 10 分 Kb / 30 分未啟動 / 收盤離 Ka / 走 4% 回 1% 全拿掉;停損不套無量暫緩)。120 筆空單 14 天 +48,884 → +182,972
 IMP_LONG_HIGH = 5.0   # 2026-12-14 23:41 使用者「解鎖改 我們現在只有針對改進版」:改進版做多上限 +7% → +5%(同 v1zk_live.IMP_LHI;14 天 +5%~+7% 做多 15 筆 4 贏 −20,339)
 IMP_LONG_LOW = -9.5   # 2026-12-13 15:27 改進版做多最低到昨收 −9.5%(同 v1zk_live.IMP_LLOW;±7% 外只認爆量紅 K,由通知端判)
 IMP_LOT_CAP = 200000   # 2026-12-13 19:08 使用者「解鎖改」:改進版張數固定分級縮 20 萬(≤ 66.6 元 3 張、≤ 100 元 2 張、≤ 200 元 1 張、> 200 元超額 1 張)
@@ -1528,7 +1529,7 @@ class Trader:
             #   13:17 使用者「那就改 該股票+-8.5% 為停損」:元三 / 強三改用離昨收 ±8.5%(做多跌到 −8.5%、做空漲到 +8.5%)強制平倉,不是完全不管
             if hit_sl:   # 2026-11-27 使用者「解鎖 改 4%」:停損加量能 —— 碰到停損價時台指期量不夠 = 無量反彈先不停、續抱;虧到硬停價(元大條件單也掛在那)才出
                 _v = self.slvol()
-                if _v and (str(p.get("judge") or "").startswith("判") or p.get("judge") in (MANUAL, FORCED)) and not self.sl_vol_ok(self.hm(), _v[0], _v[1]):   # 2026-12-07 13:16 使用者「判三有套移平 移平有套量能 所以就要照做 不管強制或手動」:元三 / 強三也套
+                if _v and not (p.get("imp") and d < 0) and (str(p.get("judge") or "").startswith("判") or p.get("judge") in (MANUAL, FORCED)) and not self.sl_vol_ok(self.hm(), _v[0], _v[1]):   # 2026-12-07 13:16 使用者「判三有套移平 移平有套量能 所以就要照做 不管強制或手動」:元三 / 強三也套
                     _h = self.oco_sl(p); hit_sl = (price <= _h) if d > 0 else (price >= _h)
                     if not hit_sl and p.get("_slv_noted") != self.hm():
                         if not p.get("_slv_noted"): self.log(f"[交易] {code} 碰到停損 {p['sl']}(現價 {price})但台指期近 {_v[1]} 分量不到前 10 天平均 {_v[0]:g} 倍 → 無量反彈先不停,硬停 {_h}")
@@ -2622,6 +2623,7 @@ class Trader:
            中繼重開接回同一筆(代碼 + 均價 + 方向一樣)就接回,不從頭算"""
         if "imp_st" not in p:
             st0 = self.prot_get(p, "imp_st"); p["imp_st"] = dict(st0) if isinstance(st0, dict) else {}
+        if p.get("dir", 1) < 0: return None   # 2026-12-15 00:52 使用者「改這個」:改進版做空只看停損 3% / 停利 4% / 13:20,不用改進版出場
         b = dict(p["imp_st"]); r = self._imp_hit0(p, code, price)
         if p.get("imp_st") != b: self.prot_save(p)
         return r
@@ -2672,6 +2674,9 @@ class Trader:
         p["tp"] = px_tick(avg * (1 + float(tpp) / 100 * d), avg) if tpp else 0.0   # 2026-11-22 取到升降單位(做多停利往上、停損往下;做空相反)
         p["sl"] = px_tick(avg * (1 - float(slp) / 100 * d), avg) if slp else 0.0
         if p["sl"]: p["sl"] = self.cap_sl(p["code"], d, p.get("judge"), p["sl"])   # 2026-11-11 15:36 元三 / 強三停損也收到 ±6.5% 線
+        if p["sl"] and p.get("imp"):   # 2026-12-15 00:52 改進版停損(程式盯的)也不超過「跌停 + 3 檔 / 漲停 − 3 檔」(同條件單)
+            g = lim_guard(self.ref_of(p["code"]) or p.get("ref") or 0, d)
+            if g: p["sl"] = max(p["sl"], g) if d > 0 else min(p["sl"], g)
 
     def force_enter(self, code, d, lots, tp_pct=None, sl_pct=None, mkt=None, cmd_id=None, ref=None, px=None, mode=None, sig=None):
         """2026-10-28 強制進場:做多掛漲停買、做空掛跌停賣(ROD,一定成交);不佔 5 檔名額、不受虧損上限 / STOP 檔限制。回傳 (成功?, 訊息)"""
@@ -2709,7 +2714,7 @@ class Trader:
                 p = self.new_pos(code, d, FORCED, f"強制{'做多' if d > 0 else '做空'} {code}", forced=True)
                 p["tp_pct"], p["sl_pct"] = tp_pct, sl_pct
                 if mode == "imp":   # 2026-12-12 15:44 / 15:47 使用者:改進版彈出視窗拖曳下單 → 沒有固定停利、硬停損 2%,其餘照改進版出場(imp_hit)
-                    p["imp"] = True; p["tp_pct"], p["sl_pct"] = None, IMP_HARD_SL
+                    p["imp"] = True; p["tp_pct"], p["sl_pct"] = (None, IMP_HARD_SL) if d > 0 else (IMP_SHORT_TP, IMP_SHORT_SL)   # 2026-12-15 00:52 做空:停利 4% / 停損 3%
                     self.imp_log({"ev": "enter", "code": code, "dir": d, "lots": lots, "px": px, "last": self.last_px.get(code), "id": cmd_id})   # 2026-12-12 17:06 使用者「改」:做 / 沒做紀錄
                 try: p["ref"] = float(ref) if ref else None          # 手機帶來的昨收(電腦這檔沒有昨收時 ±6.5% 用)
                 except Exception: p["ref"] = None
@@ -3526,6 +3531,7 @@ class Trader:
 
     def _oco_sl0(self, p):
         """元大條件單的停損價:停損加量能開著、判別式部位 → 掛硬停價(進場均價 ∓ 硬停%,再收到 ±6.5% 線);一般停損改由程式盯(量夠才停)+ 引擎平倉通知"""
+        if p.get("imp") and p.get("dir", 1) < 0: return p["sl"]   # 2026-12-15 00:52 改進版做空停損 3% 不套無量暫緩 → 條件單就掛 3%(再收到漲停 − 3 檔)
         try:
             v = self.slvol(); e = float(p.get("entry") or 0)
             if v and e > 0 and (str(p.get("judge") or "").startswith("判") or p.get("judge") in (MANUAL, FORCED)) and p.get("sl"):   # 2026-12-07 元三 / 強三停損也加量能 → 條件單一樣掛硬停價
