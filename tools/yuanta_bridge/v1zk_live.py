@@ -355,6 +355,17 @@ def imp_grade(pb, tb, t, sd, dn=False):
     except Exception: return None
 
 
+IMP_SACC = 1.3   # 2026-12-14 16:53 做空量加速度門檻(近 5 分平均每分量 ÷ 前 10 分平均每分量)
+def imp_sacc_ok(tb, t):
+    """做空量加速度:進場那根(含)近 5 根平均量 ≥ 再往前 10 根平均量 × IMP_SACC 才算真跌;今天不到 15 根 / 前 10 根沒量 → 放行"""
+    try:
+        T = [r[0] for r in tb]; i = T.index(t); v = [r[5] for r in tb]
+        if i < 15: return True
+        p = sum(v[i - 14:i - 4]) / 10
+        return p <= 0 or (sum(v[i - 4:i + 1]) / 5) / p >= IMP_SACC - 1e-9
+    except Exception: return True
+
+
 def imp_day(day, cfg, upto="13:31", codes=None):
     """改進版進場點(全監控區,只用 < upto 的 K):[{code, sd, t, e}]"""
     pday = prev_day(day, cfg)
@@ -365,10 +376,11 @@ def imp_day(day, cfg, upto="13:31", codes=None):
         except Exception: codes = sorted(tb_all)
     pb_all = prev_bars(pday, codes); S = []; ix = imp_ix(day)
     for code in codes:
-        tb = tb_all.get(code) or []; pb = pb_all.get(code) or []
+        tb = tb_all.get(code) or []; pb = pb_all.get(code) or []; sblk = False
         for sd, t, e, st in imp_sigs(pb, tb):
             if sd > 0 and t > IMP_LONG_END: continue   # 2026-12-13 19:15 使用者「改」(贏單邊際):做多只在 11:17 前
             if sd < 0 and not (0 < imp_ska(pb, tb, t, e) <= IMP_SKA): continue   # 2026-12-13 19:15 同上:做空收盤要在 Ka 下方、離 Ka 不超過 1.7%(贏單範圍 0.02~1.68%;實際排掉的是收盤還在 Ka 上方的空:2409 12/11 11:29、2408 12/09 11:35)
+            if sd < 0 and (sblk or not imp_sacc_ok(tb, t)): sblk = True; continue   # 2026-12-14 16:53 使用者「改」(無量下跌到真跌要抓到參數變化):做空進場那根近 5 分平均量 < 前 10 分平均量 × 1.3 = 無量下跌 → 這次放棄,這檔今天之後的空也不發(14 天 +45,600 → +74,610,9 天好 4 天差)
             if sd > 0 and not imp_long_ok(ix, pb, t, e, tb)[0]: continue   # 2026-12-13 14:39 使用者「照結論」:做多要加權近 60 分漲 > 0.2% 且個股強過加權 ≥ 1%
             dn = sd > 0 and imp_dn(ix, pb, t, e, tb)   # 2026-12-13 18:48 找漏洞 7:大跌止跌獨立判(A 先過也照標)
             g = imp_grade(pb, tb, t, sd, dn)

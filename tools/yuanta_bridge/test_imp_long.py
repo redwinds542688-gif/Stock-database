@@ -44,3 +44,10 @@ assert abs(Z.imp_ska(pb4, tb4, "09:00", 99.0) - 0.9009) < 0.01            # Ka 9
 assert Z.imp_ska(pb4, [("09:00", 100, 101, 100, 101.0, 1)], "09:00", 101.0) < 0   # 收在 Ka 上方 → 負的(做空擋)
 assert Z.IMP_LONG_END == "11:17" and Z.IMP_SKA == 1.7
 print("改進版 贏單邊際 OK")
+# 2026-12-14 16:53 做空量加速度:近 5 根平均量 ≥ 前 10 根平均量 × 1.3 才算真跌
+tb5 = [(f"09:{k:02d}", 100, 100, 100, 100.0, 100) for k in range(20)]
+assert Z.imp_sacc_ok(tb5, "09:19") is False                         # 量平 → 1.0 倍 → 擋
+tb6 = tb5[:15] + [(f"09:{k:02d}", 100, 100, 100, 100.0, 140) for k in range(15, 20)]
+assert Z.imp_sacc_ok(tb6, "09:19") and Z.imp_sacc_ok(tb5, "09:10")   # 1.4 倍 → 過;不到 15 根 → 放行
+assert Z.IMP_SACC == 1.3
+print("改進版 做空量加速度 OK")
