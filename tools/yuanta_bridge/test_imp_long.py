@@ -62,3 +62,7 @@ assert abs(Z.imp_ka_slope(pb8, tb8, "09:00")) < 1e-9 and Z.imp_ka_slope(pb8, tb8
 I8 = ix([0.01 * k for k in range(61)])
 assert abs(Z.imp_ix_ch(I8, "10:00") - 0.6) < 1e-9 and Z.imp_ix_ch(None, "10:00") == -99.0 and (Z.IMP_LKA, Z.IMP_SI60) == (0.04, 0.55)
 print("改進版 Ka 走平 / 大盤 60 分漲 OK")
+# 2026-12-14 22:33 做空近 30 根已跌 ≥ 2.1% 不追
+tb9 = [("09:%02d" % k, 100, 100, 100, 100.0 - 0.1 * k, 1) for k in range(31)]
+assert abs(Z.imp_mv([], tb9, "09:30", 30) + 3.0) < 1e-9 and Z.imp_mv([], tb9, "09:10", 30) == 0.0 and Z.IMP_S30 == 2.1
+print("改進版 做空不追 OK")

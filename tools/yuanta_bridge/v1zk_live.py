@@ -370,6 +370,13 @@ def imp_ix_ch(ix, t, n=60):
         if not k: return -99.0
         return m[ts[k[-1]]] - m[ts[max(0, k[-1] - n)]]
     except Exception: return -99.0
+IMP_S30 = 2.1   # 2026-12-14 22:33 做空近 30 根跌幅上限 %
+def imp_mv(pb, tb, t, n):
+    """近 n 根漲跌 %(接前一天);算不出來 → 0"""
+    try:
+        c = [r[4] for r in list(pb) + list(tb)]; j = len(pb) + [r[0] for r in tb].index(t)
+        return (c[j] / c[j - n] - 1) * 100 if j >= n else 0.0
+    except Exception: return 0.0
 IMP_LFL = 4.0   # 2026-12-14 17:54 做多離今低上限 %
 def imp_fromlo(tb, t, e):
     """進場價離今天(到進場那根為止)最低點幾 %"""
@@ -407,6 +414,7 @@ def imp_day(day, cfg, upto="13:31", codes=None):
             if sd > 0 and (lblk or imp_fromlo(tb, t, e) >= IMP_LFL): lblk = True; continue   # 2026-12-14 17:54 使用者「改」:做多進場價離今天最低點 ≥ 4% = 追高 → 這次放棄,這檔今天之後的多也不發(14 天 77 筆多單:≥ 4% 26 筆 81% 輸 −36,957;門檻 3.5~5% 都大虧;回測 14 天 +75,008 → +111,965)
             if sd > 0 and imp_ka_slope(pb, tb, t) <= IMP_LKA: lblk = True; continue   # 2026-12-14 22:04 使用者「改12」① 做多 Ka 5 分鐘斜率 ≤ 0.04%(Ka 走平)不進,這檔今天之後的多也不發(前 20 名 14 天 62 筆多單:10 筆 80% 輸 −16,276;門檻 0~0.08% 都虧)
             if sd < 0 and imp_ix_ch(ix, t) >= IMP_SI60: sblk = True; continue   # 2026-12-14 22:04 同上 ② 做空時加權近 60 根漲 ≥ 0.55% 不空,這檔今天之後的空也不發(93 筆空單:16 筆 81% 輸 −21,175)
+            if sd < 0 and imp_mv(pb, tb, t, 30) <= -IMP_S30: sblk = True; continue   # 2026-12-14 22:33 使用者「改」:做空時近 30 根已跌 ≥ 2.1% = 追空 → 不空,這檔今天之後的空也不發(前 30 名 14 天 8 筆 88% 輸 −11,560;門檻 1.5~3% 都正;+165,429 → +176,989,4 天好 0 天差)
             dn = sd > 0 and imp_dn(ix, pb, t, e, tb)   # 2026-12-13 18:48 找漏洞 7:大跌止跌獨立判(A 先過也照標)
             g = imp_grade(pb, tb, t, sd, dn)
             if g and sd > 0: S.append(dict(code=code, sd=sd, t=t, e=e, sig=st, grade=g[0], gsurge=g[1], gdn=g[2], gvr=g[3])); continue
