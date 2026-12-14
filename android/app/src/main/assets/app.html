@@ -5,6 +5,7 @@
   自己的 App 用 owner 鑰匙經 Worker 載入 judge.js;看盤版(viewer.html)沒有。交接先讀 交接說明.md。
   ★ 2026-11-03 20:01 使用者「現在所有圖完善 鎖定 不可修改」:K 線圖 / 指標二 / 乖離圖 / 壓力圖 / 漲跌圖 / 轉折圖(含價格刻度、十字線、資訊列、縮放、切換箭頭、線色)全部鎖定,使用者明確說「解鎖」或「改」才可以動;改別的功能也不可以影響到圖(交接說明.md 規矩 8)。
   變更紀錄(2026-10-29 搬家以後,只寫畫面 / 功能,規則細節寫在 Stock-logic):
+  · 2026-12-14 13:48 紫色提示的「平倉價」加上停利價、元大條件單硬停價:任何一種平倉價前 2 檔內才亮
   · 2026-12-14 12:10 紫色網底(突破 / 快平):改成離最近的平倉價(停損 / 移平 / 強平)≤ 2 檔才顯示,不再動不動就亮
   · 2026-12-14 08:55 手機 / 平板(含 iPhone、iPad)橫放改左右兩欄:左 = 大盤 / 通知欄 + 按鍵(整個螢幕高),右 = 監控清單;直放、電腦不變;改進版視窗橫放時蓋右欄
   · 2026-12-14 12:06 K 圖根數:從清單等外面點進去一律初始 40 根;在圖裡按 ◀ ▶ 換股票才沿用目前縮放的根數
@@ -919,7 +920,7 @@ try{ if (localStorage.getItem('mysh.rw') !== '20261130v'){ ['mysh.backfill', 'my
   }catch(_){}
 }catch(e){} })();
 </script>
-  <meta name="app-build" content="202612141341">   <!-- 網頁版本戳(年月日時分);App 用它判斷下載的網頁是不是比內建的舊 -->
+  <meta name="app-build" content="202612141348">   <!-- 網頁版本戳(年月日時分);App 用它判斷下載的網頁是不是比內建的舊 -->
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="theme-color" content="#12151C">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -5818,7 +5819,7 @@ function hintVolOk(R, miss){ const M = miss === undefined ? true : miss; try{ if
 function holdHintOne(p, bars){
   const code = String(p.code), d = +p.dir || (p.side === 'long' ? 1 : -1), z = +(((LIVE.get(code) || {}).z) || 0) || (bars.length ? +bars[bars.length - 1].close : 0), e = +p.entry || 0;
   if (!(z > 0) || !(e > 0)) return null;
-  const XL = Object.assign({}, p.xl && typeof p.xl === 'object' ? p.xl : (+p.sl > 0 ? {sl: +p.sl} : {})), NM = {sl: '停損', mt: '移平', fx: '強平'};
+  const XL = Object.assign({}, p.xl && typeof p.xl === 'object' ? p.xl : (+p.sl > 0 ? {sl: +p.sl} : {})), NM = {sl: '停損', mt: '移平', fx: '強平', tp: '停利', os: '條件單停損'};
   /* 2026-11-28 11:10 使用者「註記不用加 但條件要加上 不要動不動就 小心 反轉」:提示也看台指期量能(和判別式出場同一套:近 15 分量 ÷ 前 10 天同時段平均)——
      停損線:量 ≥ 1 倍才算(量不夠 = 無量續抱,改看 4% 硬停線);移平線:量 ≥ ⑥ 倍數(judge.js IRON_MT6_VOL,沒有就不看量)才算;反轉 / 小心(站回均線、買盤回來)量 ≥ 1 倍才算,不夠 → 續抱;反轉另外要量 ≥ 1.5 倍(11:59 使用者「小心1倍 反轉 1.5倍 這樣才有差異」),1~1.5 倍 → 小心 */
   const vOk = R => hintVolOk(R), r1 = (typeof IRON_SL_VOL !== 'undefined' && IRON_SL_VOL) ? +IRON_SL_VOL[0] : 1, r6 = (typeof IRON_MT6_VOL !== 'undefined' && IRON_MT6_VOL) ? +IRON_MT6_VOL[0] : 0, r9 = (typeof IRON_VRV_VOL !== 'undefined' && IRON_VRV_VOL) ? +IRON_VRV_VOL[0] : 1;
@@ -5828,11 +5829,13 @@ function holdHintOne(p, bars){
   const isJ = String(p.judge || '').startsWith('判');
   if (isJ && XL.sl > 0 && !hintVolOk(r1, false)){ const hd = (typeof IRON_SL_VOL !== 'undefined' && IRON_SL_VOL) ? +IRON_SL_VOL[1] : 4; let hs = e * (1 - d * hd / 100); const fx = +XL.fx; if (fx > 0 && (d < 0 ? hs > fx : hs < fx)) hs = fx; XL.sl = hs; }
   if (isJ && XL.mt > 0 && r6 > 0 && !hintVolOk(r6, false)) delete XL.mt;
-  let nk = '', nr = 9; for (const k of ['sl', 'mt', 'fx']){ const x = +XL[k]; if (!(x > 0)) continue; if (d < 0 ? x < z : x > z) continue; const r = Math.abs(x / z - 1); if (r < nr){ nr = r; nk = k; } }
+  let nk = '', nr = 9; for (const k of ['sl', 'mt', 'fx', 'os']){ const x = +XL[k]; if (!(x > 0)) continue; if (d < 0 ? x < z : x > z) continue; const r = Math.abs(x / z - 1); if (r < nr){ nr = r; nk = k; } }
+  /* 2026-12-14 13:46 使用者「平倉有很多方式 都是接近任何平倉前二檔 才顯示」:停利(順向那一邊)、元大條件單硬停也算平倉價,誰最近看誰 */
+  { const x = +XL.tp; if (x > 0 && (d < 0 ? x <= z : x >= z)){ const r = Math.abs(x / z - 1); if (r < nr){ nr = r; nk = 'tp'; } } }
   /* 2026-12-14 12:07 使用者「為什麼動不動就跑出這個 這個改在平倉前2檔再顯示」:紫色網底(突破 / 快平)改看「離最近的平倉價(停損 / 移平 / 強平)還幾檔」,≤ 2 檔才亮(原本快平 ≤ 0.5%、突破不看距離) */
   const tk = nk ? Math.round(Math.abs(+XL[nk] - z) / tickOf(Math.min(+XL[nk], z)) + 1e-6) : 99; HINT.tk.set(code, tk);
   const pnl = (z / e - 1) * 100 * d, b0 = p.br0 == null ? null : +p.br0, bn = p.brn == null ? null : +p.brn, bxl = +p.bxl || 0, bxe = +p.bxe || 0;
-  if (nk && tk <= 2) return {k: 1, w: nk === 'sl' ? '快碰到停損' : nk === 'mt' ? '快被移平' : '快強平'};
+  if (nk && tk <= 2) return {k: 1, w: '快' + (nk === 'sl' ? '碰到停損' : nk === 'mt' ? '被移平' : nk === 'tp' ? '停利' : nk === 'os' ? '碰到條件單停損' : '強平')};
   if (bxl > 0 && bxe > 0 && b0 != null && bn != null && isFinite(b0) && isFinite(bn) && -pnl > bxl && (d > 0 ? b0 - bn : bn - b0) >= bxe * 0.8 - 1e-9) return {k: 1, w: '快總平'};
   const C = bars.map(q => +q.close), V = bars.map(q => +q.volume || 0), n = C.length; if (n < 29) return null;
   let kb = 0; for (let i = n - 28; i < n; i++) kb += C[i]; kb /= 28;

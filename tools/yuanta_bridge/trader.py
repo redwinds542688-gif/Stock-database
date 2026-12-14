@@ -2865,6 +2865,11 @@ class Trader:
             man = p.get("judge") in (MANUAL, FORCED) and self.man_move > 0
             mm = self.man_move if man else self.j7_move if p.get("judge") in ("判七", "判四", "判五") and self.j7_move > 0 else self.max_move
             if (man or not p.get("no_max_move")) and ref > 0 and mm > 0: out["fx"] = round(ref * (1 - mm / 100) if d > 0 else ref * (1 + mm / 100), 4)
+            # 2026-12-14 13:46 使用者「平倉有很多方式 都是接近任何平倉前二檔 才顯示」:手機紫色提示也要看停利價(順向)和元大條件單的硬停價(只給手機看,不改平倉判斷)
+            if p.get("tp"): out["tp"] = round(float(p["tp"]), 4)
+            if p.get("oco_live") and p.get("sl"):
+                o = self.oco_sl(p)
+                if o and abs(float(o) - float(p["sl"])) > 1e-9: out["os"] = round(float(o), 4)
         except Exception: pass
         return {k: v for k, v in out.items() if v > 0}
 
