@@ -5,6 +5,7 @@
   自己的 App 用 owner 鑰匙經 Worker 載入 judge.js;看盤版(viewer.html)沒有。交接先讀 交接說明.md。
   ★ 2026-11-03 20:01 使用者「現在所有圖完善 鎖定 不可修改」:K 線圖 / 指標二 / 乖離圖 / 壓力圖 / 漲跌圖 / 轉折圖(含價格刻度、十字線、資訊列、縮放、切換箭頭、線色)全部鎖定,使用者明確說「解鎖」或「改」才可以動;改別的功能也不可以影響到圖(交接說明.md 規矩 8)。
   變更紀錄(2026-10-29 搬家以後,只寫畫面 / 功能,規則細節寫在 Stock-logic):
+  · 2026-12-14 10:46 返回鍵 / 滑鼠右鍵:改進版彈出視窗也能一按關掉(和按 ✕ 一樣)
   · 2026-12-14 10:33 改進版彈出視窗:視窗矮時 K 圖跟著縮(最矮 100),還放不下就視窗往上長,下面「拖到底」鍵不再被切掉
   · 2026-12-13 21:55 大盤圖刻度字:圖被壓矮時不再互相疊、最上面的不再壓到標題
   · 2026-12-13 21:15 大盤圖拖十字線 / 縮放 / 捲動改成每個畫面週期最多重畫一次(原本手指每動一下整張重畫);手機背景監控在盤外也最多 60 秒才完整重算一次
@@ -914,7 +915,7 @@ try{ if (localStorage.getItem('mysh.rw') !== '20261130v'){ ['mysh.backfill', 'my
   }catch(_){}
 }catch(e){} })();
 </script>
-  <meta name="app-build" content="202612141034">   <!-- 網頁版本戳(年月日時分);App 用它判斷下載的網頁是不是比內建的舊 -->
+  <meta name="app-build" content="202612141046">   <!-- 網頁版本戳(年月日時分);App 用它判斷下載的網頁是不是比內建的舊 -->
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="theme-color" content="#12151C">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -7948,6 +7949,7 @@ window.appBack = () => { let did = false; const T = f => { try{ if (f()) did = t
     if (window.feeLock && (document.querySelector('.wheels > .wheel:not(.locked), #acctRow:not(.lk)') || (sf && sf.classList.contains('show')))){ feeLock(); k = true; }   // 解鎖的滾輪 / 張數鍵鎖回
     if (pn && pn.classList.contains('open')){ pn.classList.remove('open'); if (window.feeLock) feeLock(); if (window.refreshToolbar) refreshToolbar(); k = true; }   // 設定收起
     return k; });
+  T(() => { if (document.getElementById('impWin') && window.impClose){ impClose(false); return true; } });   /* 2026-12-14 10:45 使用者「手機返回 滑鼠右鍵 也要有回上一頁的功能」:改進版彈出視窗 → 按一下 = 按 ✕(關掉這則,排隊的下一則照常跳) */
   /* 2026-12-13 21:02 使用者「手機返回跟滑鼠右鍵 經常進入一個畫面 退出沒反應 再按一次確實整個程式退出 回到手機桌面」:
      原本在 當沖 / 明細 分頁、資訊面板、大盤分頁看過去某天時按返回 → 這裡沒算「有開東西」回 '' → 手機直接問離開 / 第二下就退出。改:這些也算畫面,按一下回主頁(大盤分頁、今天) */
   T(() => { const inf = document.getElementById('infoView'); if (inf && !inf.classList.contains('hidden') && window.hideInfo){ hideInfo(); return true; } });
