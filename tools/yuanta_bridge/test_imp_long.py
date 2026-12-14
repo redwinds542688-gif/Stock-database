@@ -72,3 +72,10 @@ tbB = tbA[:35] + [("09:%02d" % k, 100, 100, 100, 100.0 - 0.5 * (k - 34), 1) for 
 assert abs(Z.imp_kakb_wide([], tbA, "09:39")) < 1e-9 and Z.imp_kakb_wide([], tbB, "09:39") > 0.2 and Z.imp_kakb_wide([], tbA, "09:20") == 99.0
 assert (Z.IMP_SKW, Z.IMP_SMUL) == (0.2, 2)
 print("改進版 做空 Ka 拉開 OK")
+# 2026-12-15 00:00 近 5 分成交金額 / 停損離漲跌停檔數
+tbC = [("09:%02d" % k, 100, 100, 100, 100.0, 20000) for k in range(10)]
+assert Z.imp_amt5(tbC, "09:09") == 10_000_000 and Z.imp_amt5(tbC, "09:02") == 6_000_000
+pbC = [("13:30", 100, 100, 100, 100.0, 1)]
+assert Z.imp_lim_gap(pbC, 92.0, 1) == 2 and Z.imp_lim_gap(pbC, 93.0, 1) >= 3 and Z.imp_lim_gap(pbC, 108.0, -1) < 3 and Z.imp_lim_gap(pbC, 106.0, -1) >= 3 and Z.imp_lim_gap([], 92.0, 1) == 99
+assert (Z.IMP_AMT5, Z.IMP_LGAP) == (10_000_000, 3)
+print("改進版 成交金額 / 離漲跌停 OK")

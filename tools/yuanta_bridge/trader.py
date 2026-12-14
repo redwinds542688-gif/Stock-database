@@ -49,6 +49,29 @@ def px_tick(v, ref):
     return round(r, 2)
 
 
+def limit_down(ref):
+    """2026-12-15 跌停價 = 昨收 × 0.9 往上取到升降單位;沒昨收回 0"""
+    if not ref or ref <= 0: return 0.0
+    v = ref * 0.9; t = tick_size(v); ld = math.ceil(v / t - 1e-6) * t
+    if tick_size(ld) != t: ld = math.ceil(v / tick_size(ld) - 1e-6) * tick_size(ld)
+    return round(ld, 2)
+
+
+def lim_guard(ref, d, n=3):
+    """2026-12-15 00:00 使用者「解鎖改」:改進版停損不能比「跌停價 + n 檔」低(做多)/ 不能比「漲停價 − n 檔」高(做空);回那條線(沒昨收回 0)"""
+    if d > 0:
+        ld = limit_down(ref)
+        if not ld: return 0.0
+        x = ld
+        for _ in range(n): x = round(x + tick_size(x), 2)
+        return x
+    lu = limit_up(ref)
+    if not lu: return 0.0
+    x = lu
+    for _ in range(n): x = round(x - tick_size(x - 1e-9), 2)
+    return x
+
+
 def limit_up(ref):
     """2026-11-02 漲停價 = 昨收 × 1.1 往下取到升降單位;沒昨收回 0"""
     if not ref or ref <= 0: return 0.0
@@ -797,10 +820,10 @@ class Trader:
                          f"元大條件單 {'在(' + p['oco_no'] + ')' if oco else '沒有'}")
                 if oco and (not self.oco_ok(c) or self.prehang.get(c)):   # 13:20 後接回 / 有預掛 → 元大上還在的條件單刪掉(有預掛的下面照沒預掛的張數重掛)
                     self.gw.delete_oco(p["oco_no"]); p["oco_live"] = False; self.log(f"[交易] 接回:{c} 已過 {self.force_exit} 或有預掛 → 刪除元大條件單 {p['oco_no']}")
-                if (not oco or self.prehang.get(c)) and self.oco_ok(c) and p["tp"] and p["sl"]:
+                if (not oco or self.prehang.get(c)) and self.oco_ok(c) and self.oco_tp(p) and p["sl"]:
                     p["oco_no"] = None; self.oco_q.append(c)
-                    self.gw.place_oco(c, p["mkt"], d, self.oco_lots(c), p["tp"], self.oco_sl(p))
-                elif not (p["tp"] and p["sl"]):
+                    self.gw.place_oco(c, p["mkt"], d, self.oco_lots(c), self.oco_tp(p), self.oco_sl(p))
+                elif not (self.oco_tp(p) and p["sl"]):
                     self.log(f"[交易] !! {c} 找不到停利 / 停損價,只剩 ±{self.max_move}%、手機平倉通知、強平和 13:20 會出場")
               except Exception as e_:
                 self._resume_err(c, net.get(c, 0), cost, FORCED if by.get(c) == "F" else "接回", e_)
@@ -1912,12 +1935,13 @@ class Trader:
             self.log(f"[交易] {code} 不是程式送的平倉單成交 {lots} 張 @ {price}(元大條件單 / 手動)")
             p["exit_why"] = p.get("exit_why") or "元大條件單 / 手動"
             # 2026-11-13 10:37 使用者「改」(還沒補上的 1):元大停損停利條件單自己成交 → 卡片寫「條件單停利 / 條件單停損」,不再寫成元平
-            if p["exit_why"] == "元大條件單 / 手動" and p.get("oco_live") and p.get("tp") and p.get("sl") and not p.get("oco_why"):
-                if (price >= p["tp"]) if p["dir"] > 0 else (price <= p["tp"]): p["oco_why"] = "停利"
+            _otp = self.oco_tp(p)   # 2026-12-15 改進版沒有固定停利 → 用條件單的停利價(漲停 / 跌停)
+            if p["exit_why"] == "元大條件單 / 手動" and p.get("oco_live") and _otp and p.get("sl") and not p.get("oco_why"):
+                if (price >= _otp) if p["dir"] > 0 else (price <= _otp): p["oco_why"] = "停利"
                 elif (price <= self.oco_sl(p)) if p["dir"] > 0 else (price >= self.oco_sl(p)): p["oco_why"] = "硬停" if self.oco_sl(p) != p["sl"] else "停損"
             # 2026-11-08 使用者「元三強三 變成 元平強平 條件單呢會自己消失嗎」→「改」:不是條件單自己觸發的平倉(元平:手動平倉 / 預掛成交)→
             #   元大的條件單不會自己消失 → 程式刪掉;只平一部分 → 照剩下張數重掛。價格到了停利 / 停損 = 條件單自己在平,不動它
-            oco_hit = p.get("oco_live") and p.get("tp") and p.get("sl") and ((price >= p["tp"] or price <= self.oco_sl(p)) if p["dir"] > 0 else (price <= p["tp"] or price >= self.oco_sl(p)))
+            oco_hit = p.get("oco_live") and _otp and p.get("sl") and ((price >= _otp or price <= self.oco_sl(p)) if p["dir"] > 0 else (price <= _otp or price >= self.oco_sl(p)))
             self.book_close(p, take, price); self.rt_mark(order_no, take)   # 2026-11-21 使用者「全改」(檢查 T7):記下這幾張已算過(之後對帳不再算)
             if take > 0 and p["qty"] > 0 and not p.get("forced_close") and p.get("entry"):
                 # 2026-12-05 13:27 使用者「要補發通知」(南亞科 2 張手動回補 1 張,通知欄沒有任何出場通知):手動只平一部分 → 發一則「部分平倉」通知
@@ -2171,9 +2195,9 @@ class Trader:
                 self.gw.delete_oco(p["oco_no"]); return
             self.gw.delete_oco(p["oco_no"])
         self.save_state()   # 2026-11-10 刪掉的條件單編號從狀態檔拿掉
-        if p["state"] == HOLDING and p["qty"] > 0 and p.get("tp") and p.get("sl") and self.positions.get(c) is p and self.oco_ok(c):
+        if p["state"] == HOLDING and p["qty"] > 0 and self.oco_tp(p) and p.get("sl") and self.positions.get(c) is p and self.oco_ok(c):
             p["oco_no"] = None; self.oco_q.append(c); p.pop("oco_noted", None); p.pop("oco_hit_at", None)
-            n = self.oco_lots(c); self.gw.place_oco(c, p["mkt"], p["dir"], n, p["tp"], self.oco_sl(p))
+            n = self.oco_lots(c); self.gw.place_oco(c, p["mkt"], p["dir"], n, self.oco_tp(p), self.oco_sl(p))
             self.log(f"[交易] {c} 掛元大停損停利條件單 {n} 張(停利 {p['tp']} / 停損 {self.oco_sl(p)}{'(硬停,原停損 ' + str(p['sl']) + ' 程式盯量)' if self.oco_sl(p) != p['sl'] else ''}){'(預掛 ' + str(p['qty'] - n) + ' 張不掛)' if n < p['qty'] else ''}")
 
     def on_strategy_delete_reply(self, strategy_no, status, msg=""):
@@ -3500,7 +3524,7 @@ class Trader:
             return avg <= 0 or sw(T) >= avg * ratio - 1e-9
         except Exception: return True
 
-    def oco_sl(self, p):
+    def _oco_sl0(self, p):
         """元大條件單的停損價:停損加量能開著、判別式部位 → 掛硬停價(進場均價 ∓ 硬停%,再收到 ±6.5% 線);一般停損改由程式盯(量夠才停)+ 引擎平倉通知"""
         try:
             v = self.slvol(); e = float(p.get("entry") or 0)
@@ -3509,6 +3533,24 @@ class Trader:
                 return min(h, p["sl"]) if d > 0 else max(h, p["sl"])   # 不比原停損還近
         except Exception: pass
         return p["sl"]
+
+    def oco_tp(self, p):
+        """2026-12-15 00:00 使用者「解鎖改」(改進版也要掛條件單):條件單的停利價;改進版沒有固定停利 → 做多掛漲停價、做空掛跌停價(碰到才觸發,等於只守停損)"""
+        if p.get("tp"): return p["tp"]
+        if p.get("imp"):
+            ref = self.ref_of(p["code"]) or p.get("ref") or 0
+            return (limit_up(ref) if p["dir"] > 0 else limit_down(ref)) or 0.0
+        return p.get("tp")
+
+    def oco_sl(self, p):
+        """2026-12-15 00:00 使用者「解鎖改」(防跌停鎖死):改進版的元大條件單停損價不低於跌停 + 3 檔(做空不高於漲停 − 3 檔)"""
+        h = self._oco_sl0(p)
+        try:
+            if p.get("imp") and h:
+                g = lim_guard(self.ref_of(p["code"]) or p.get("ref") or 0, p["dir"])
+                if g: h = max(h, g) if p["dir"] > 0 else min(h, g)
+        except Exception: pass
+        return h
 
     def cap_sl(self, code, d, judge, sl):
         """2026-11-11 14:57 使用者「缺口 一樣要跟剛剛設定的進出場範圍一樣」:判別式部位的停損價不超過昨收 ±強平線(6.5%),
@@ -4158,9 +4200,9 @@ class Trader:
                 except Exception as e: self.log(f"[交易] 補進場發卡失敗 {e!r}")
             self.log(f"[交易] 持倉 {p['code']} {p['judge']} {'多' if p['dir'] > 0 else '空'} {lots} 張 均價 {avg:.2f} 停利 {p['tp']} 停損 {p['sl']}")
             self.real_ent_save(p)
-            if self.oco_ok(p["code"]) and p["tp"] and p["sl"]:
+            if self.oco_ok(p["code"]) and self.oco_tp(p) and p["sl"]:
                 p["oco_no"] = None; self.oco_q.append(p["code"])
-                self.gw.place_oco(p["code"], p["mkt"], p["dir"], p["qty"] or lots, p["tp"], self.oco_sl(p))
+                self.gw.place_oco(p["code"], p["mkt"], p["dir"], p["qty"] or lots, self.oco_tp(p), self.oco_sl(p))
             return
         # 平倉
         take = min(lots, max(p["qty"], 0)); extra = lots - take

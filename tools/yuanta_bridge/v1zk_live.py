@@ -392,6 +392,23 @@ def imp_mv(pb, tb, t, n):
         c = [r[4] for r in list(pb) + list(tb)]; j = len(pb) + [r[0] for r in tb].index(t)
         return (c[j] / c[j - n] - 1) * 100 if j >= n else 0.0
     except Exception: return 0.0
+IMP_AMT5, IMP_LGAP = 10_000_000, 3   # 2026-12-15 00:00 近 5 分成交金額下限(元)/ 停損離漲跌停最少檔數
+def imp_amt5(tb, t):
+    """進場那根(含)近 5 根成交金額(收 × 量,元);算不出來 → 很大(不擋)"""
+    try:
+        T = [r[0] for r in tb]; i = T.index(t)
+        return sum(tb[j][4] * tb[j][5] for j in range(max(0, i - 4), i + 1))
+    except Exception: return 1e18
+def imp_lim_gap(pb, e, sd, sl=0.02):
+    """2% 停損價離跌停(做多)/ 漲停(做空)幾檔;沒昨收 → 99(不擋)"""
+    try:
+        y = pb[-1][4]
+        if not (y > 0): return 99
+        v = y * (1.1 if sd < 0 else 0.9); tk = tick(v)
+        L = round((math.floor(v / tk + 1e-9) if sd < 0 else math.ceil(v / tk - 1e-9)) * tk, 2)
+        stop = e * (1 - sl * sd)
+        return round(((stop - L) if sd > 0 else (L - stop)) / tick(L))
+    except Exception: return 99
 IMP_LHI = 5.0   # 2026-12-14 23:41 改進版做多上限(對昨收 %;trader.IMP_LONG_HIGH 同步)
 IMP_LFL = 4.0   # 2026-12-14 17:54 做多離今低上限 %
 def imp_fromlo(tb, t, e):
@@ -433,6 +450,10 @@ def imp_day(day, cfg, upto="13:31", codes=None):
             if sd < 0 and imp_ix_ch(ix, t) >= IMP_SI60: sblk = True; continue   # 2026-12-14 22:04 同上 ② 做空時加權近 60 根漲 ≥ 0.55% 不空,這檔今天之後的空也不發(93 筆空單:16 筆 81% 輸 −21,175)
             if sd < 0 and imp_mv(pb, tb, t, 30) <= -IMP_S30: sblk = True; continue   # 2026-12-14 22:33 使用者「改」:做空時近 30 根已跌 ≥ 2.1% = 追空 → 不空,這檔今天之後的空也不發(前 30 名 14 天 8 筆 88% 輸 −11,560;門檻 1.5~3% 都正;+165,429 → +176,989,4 天好 0 天差)
             if sd < 0 and imp_kakb_wide(pb, tb, t) < IMP_SKW: sblk = True; continue   # 2026-12-14 22:43 使用者「改」(要贏 不是要筆數):做空只在 Ka 往下離 Kb 拉開(近 5 根擴大 ≥ 0.2 個百分點)才空,張數 ×2(IMP_SMUL;拖曳視窗自動帶);沒拉開的擋掉、這檔今天之後的空也不發(前 30 名 14 天:拉開 27 筆 70% 贏 +51,085、沒拉開 93 筆 −2,201;×2 後 14 天 +176,989 → +230,275,最差日 −16,356 → −17,879)
+            if imp_amt5(tb, t) < IMP_AMT5 or imp_lim_gap(pb, e, sd) < IMP_LGAP:   # 2026-12-15 00:00 使用者「解鎖改」:近 5 分成交金額 < 1,000 萬不進(14 天擋 9 筆 8 輸 −3,883);停損價(2%)離跌停(做空:漲停)< 3 檔不進(防鎖死出不來;14 天擋 2 筆 +4,667,當保險)
+                if sd > 0: lblk = True
+                else: sblk = True
+                continue
             dn = sd > 0 and imp_dn(ix, pb, t, e, tb)   # 2026-12-13 18:48 找漏洞 7:大跌止跌獨立判(A 先過也照標)
             g = imp_grade(pb, tb, t, sd, dn)
             pkb = imp_pkb(pb, tb, t) if sd > 0 else None   # 2026-12-14 22:53 使用者「好」:做多前一根 K 實體 %(黑 K ≤ −0.45% 的先記錄觀察,之後再決定要不要加倍)

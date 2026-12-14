@@ -2443,3 +2443,13 @@ def _fb18(last):
 r18a, r18b = _fb18(105.5), _fb18(104.5)
 ok("+5%" in r18a and r18b == "", r18a, r18b)
 print("改進版 I18 做多上限 +5% OK")
+# I19) 2026-12-15 00:00 使用者「解鎖改」:改進版成交後也掛元大條件單:做多停利 = 漲停價、停損不低於跌停 + 3 檔(昨收 100:跌停 90、+3 檔 = 90.3)
+_mc19 = [93.0 + i * 0.01 for i in range(40)]
+t19, g19 = mk(TRADE_BROKER_STOP="1"); t19._mc["6269"] = {f"{(600 - 40 + i) // 60:02d}:{(600 - 40 + i) % 60:02d}": c for i, c in enumerate(_mc19)}; at(10, 0)
+t19.ref_of = lambda c: 100.0; t19.on_tick("6269", 92.0)
+r19 = t19.force_enter("6269", 1, 1, None, None, mode="imp"); t19.on_report(51, "A0001", 0, 1000, 92.0)
+o19 = [s_ for s_ in g19.sent if s_[0] == "oco"]
+ok(r19[0] and o19 and o19[-1][5] == 110.0 and o19[-1][6] >= 90.3, r19, o19, t19.positions.get("6269", {}).get("sl"))
+p19 = t19.positions["6269"]; t19.slvol = lambda: (1.0, 15, 4.0)   # 停損加量能開著(硬停 4% = 88.3,低於跌停)→ 條件單停損收到 90.3
+ok(t19.oco_sl(p19) == 90.3, t19.oco_sl(p19))
+print("改進版 I19 條件單停損不低於跌停 + 3 檔 OK")
