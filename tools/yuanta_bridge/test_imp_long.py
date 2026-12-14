@@ -51,3 +51,7 @@ tb6 = tb5[:15] + [(f"09:{k:02d}", 100, 100, 100, 100.0, 140) for k in range(15, 
 assert Z.imp_sacc_ok(tb6, "09:19") and Z.imp_sacc_ok(tb5, "09:10")   # 1.4 倍 → 過;不到 15 根 → 放行
 assert Z.IMP_SACC == 1.3
 print("改進版 做空量加速度 OK")
+# 2026-12-14 17:54 做多離今低 ≥ 4% 不追
+tb7 = [("09:00", 100, 100, 96, 98.0, 1), ("09:01", 98, 101, 98, 100.0, 1)]
+assert abs(Z.imp_fromlo(tb7, "09:01", 100.0) - 4.1667) < 0.01 and Z.imp_fromlo(tb7, "09:00", 98.0) < 4 and Z.IMP_LFL == 4.0
+print("改進版 做多離今低 OK")
