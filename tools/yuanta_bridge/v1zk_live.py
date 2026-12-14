@@ -518,7 +518,7 @@ def tx_vol_ok(day, hm, ratio=IMP_SNOV[0], win=IMP_SNOV[1]):
         return avg <= 0 or sw(T) >= avg * ratio - 1e-9
     except Exception: return True
 
-def imp_sim(tb, i, d, e, day=None):
+def imp_sim(tb, i, d, e, day=None, y=None):
     """改進版出場(和 trader.imp_hit 同一套,用 1 分 K 模擬):回傳 (出場分鐘, 價, 原因)。Kb 只用今天的收盤(trader 的 _mc 也只有今天)"""
     T = [r[0] for r in tb]
     if d < 0:   # 2026-12-15 00:52 使用者「改這個」:做空只看停損 3%(碰到就出,不套無量暫緩)/ 固定停利 4% / 13:20(同 trader IMP_SHORT_SL / IMP_SHORT_TP)
@@ -533,7 +533,12 @@ def imp_sim(tb, i, d, e, day=None):
     T = [r[0] for r in tb]; h = [r[2] for r in tb]; l = [r[3] for r in tb]; c = [r[4] for r in tb]
     pt = lambda p, up: round((math.ceil(p / tick(p) - 1e-9) if up else math.floor(p / tick(p) + 1e-9)) * tick(p), 2)
     sl = pt(e * (1 - 0.02 * d), d < 0); best = e; act = False; turned = None; kb_at = i
-    sl4 = pt(e * (1 - IMP_SNOV[2] / 100 * d), d < 0); nov = lambda tq: bool(day) and not tx_vol_ok(day, tq)   # 無量先不出(13:20 除外)
+    sl4 = pt(e * (1 - IMP_SNOV[2] / 100 * d), d < 0)
+    if y and y > 0 and d > 0:   # 2026-12-15 01:53 使用者「全修正」(停損漏洞 4):無量延後的 4% 硬停不低於跌停 + 3 檔(同 trader.lim_guard)
+        v_ = y * 0.9; L_ = round(math.ceil(v_ / tick(v_) - 1e-9) * tick(v_), 2)
+        for _ in range(3): L_ = round(L_ + tick(L_), 2)
+        sl4 = max(sl4, L_)
+    nov = lambda tq: bool(day) and not tx_vol_ok(day, tq)   # 無量先不出(13:20 除外)
     for q in range(i + 1, len(T)):
         tq = T[q]
         if tq >= "13:20": return tq, c[q], "13:20"
@@ -565,11 +570,13 @@ def imp_review(day, cfg=None):
     notes = _jl(d0 / f"{day}_notes.jsonl"); tr = _jl(d0 / f"{day}_trades.jsonl")
     if not notes and not tr: return [], ""
     TB = read_bars(day, cfg); rows = []; used = set()
+    try: PC = prev_bars(prev_day(day, cfg), sorted({str(n.get("code")) for n in notes}))   # 2026-12-15 昨收(硬停不低於跌停 + 3 檔用)
+    except Exception: PC = {}
     ex_ = [x for x in tr if x.get("ev") == "exit"]
     for nt in notes:
         code, d, e = nt["code"], int(nt["sd"]), float(nt["e"]); tb = TB.get(code) or []
         T = [r[0] for r in tb]; sim = None
-        if nt["t"] in T: xt, x, why = imp_sim(tb, T.index(nt["t"]), d, e, day); n = (NEW(e) or 1) * max(1, int(nt.get("mul", 1) or 1)); sim = dict(xt=xt, x=x, why=why, lots=n, net=vnet(d, e, x, n))
+        if nt["t"] in T: xt, x, why = imp_sim(tb, T.index(nt["t"]), d, e, day, (PC.get(code) or [[0] * 5])[-1][4] if PC else None); n = (NEW(e) or 1) * max(1, int(nt.get("mul", 1) or 1)); sim = dict(xt=xt, x=x, why=why, lots=n, net=vnet(d, e, x, n))
         en = next((j for j, x in enumerate(tr) if j not in used and x.get("ev") == "enter" and x.get("code") == code and int(x.get("dir") or 0) == d and str(x.get("at", "")) >= nt["sent"]), None)
         real = None
         if en is not None:

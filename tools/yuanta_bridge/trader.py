@@ -21,6 +21,7 @@ from pathlib import Path
 
 
 IMP_HARD_SL = 2.0   # 2026-12-12 15:44 改進版硬停損 2%
+IMP_PART_S = 30.0   # 2026-12-15 01:53 改進版進場單部分成交幾秒後取消剩下的
 IMP_SHORT_SL, IMP_SHORT_TP = 3.0, 4.0   # 2026-12-15 00:52 使用者「改這個」:改進版做空出場改成「停損 3%、固定停利 4%、其他抱到 13:20」(Kb 轉向 / 10 分 Kb / 30 分未啟動 / 收盤離 Ka / 走 4% 回 1% 全拿掉;停損不套無量暫緩)。120 筆空單 14 天 +48,884 → +182,972
 IMP_LONG_HIGH = 5.0   # 2026-12-14 23:41 使用者「解鎖改 我們現在只有針對改進版」:改進版做多上限 +7% → +5%(同 v1zk_live.IMP_LHI;14 天 +5%~+7% 做多 15 筆 4 贏 −20,339)
 IMP_LONG_LOW = -9.5   # 2026-12-13 15:27 改進版做多最低到昨收 −9.5%(同 v1zk_live.IMP_LLOW;±7% 外只認爆量紅 K,由通知端判)
@@ -379,6 +380,7 @@ class Trader:
         self._px_at = {}; self._dmiss = {}; self._dw_at = 0.0; self._br_lag = None
         # 2026-11-26 使用者「都修正」(情境回放 3):持倉的 ⑨ 反轉平 / ⑧ 急彈贏單 / 急殺贏單(引擎用台指期 / 加權算)→ 讀中繼寫的檔看新不新(20 秒快取)
         _hd = Path(__file__).resolve().parent
+        self.bars_dir = Path(cfg.get("BARS_DIR") or (_hd / "bars_yuanta"))   # 2026-12-15 中繼本機 1 分 K(改進版重開補分 K 用)
         self.txf_dir = Path(cfg.get("TRADE_TXF_DIR") or (_hd / "kline_futures" / "TXF"))      # 中繼 ⑧ 每分鐘寫的台指期 1 分 K <日期>.csv
         self.ixl_dir = Path(cfg.get("TRADE_IXLIVE_DIR") or (_hd / "engine_data" / "ix_live"))  # 中繼 ix_poll 寫的加權 <日期>.json {"m": {HH:MM: 收}}
         self._txc = {}
@@ -728,7 +730,7 @@ class Trader:
                 if tg[:1] == "F" and net.get(c, 0) == 0 and c not in self.positions:
                     m = (st.get("forced") or {}).get(c) or {}
                     d = 1 if w["bs"] == "B" else -1
-                    p = self.new_pos(c, d, FORCED, "強制部位(接回)", forced=True); p["tp_pct"], p["sl_pct"] = m.get("tp_pct"), m.get("sl_pct")
+                    p = self.new_pos(c, d, FORCED, "強制部位(接回)", forced=True); p["tp_pct"], p["sl_pct"] = m.get("tp_pct"), m.get("sl_pct"); self.fix_sl_pct(p, m, c)
                     if m.get("imp"): p["imp"] = True   # 2026-12-12 改進版視窗下的單:接回也照改進版出場
                     p["order"] = {"no": w["no"], "tag": tg, "purpose": "進場", "side": w["bs"], "want": w["lots"] * 1000, "filled": 0, "cost": 0.0,
                                   "at": time.time(), "price": 0, "typ": w.get("typ", p["typ"]), "flag": "H" if d > 0 else "L", "tif": "0"}
@@ -765,7 +767,7 @@ class Trader:
                 if by[c] == "F":
                     m = (st.get("forced") or {}).get(c) or {}
                     p = self.new_pos(c, d, FORCED, "強制部位(接回)", forced=True)
-                    p["tp_pct"], p["sl_pct"] = m.get("tp_pct"), m.get("sl_pct")
+                    p["tp_pct"], p["sl_pct"] = m.get("tp_pct"), m.get("sl_pct"); self.fix_sl_pct(p, m, c)
                     if m.get("imp"): p["imp"] = True   # 2026-12-12 改進版視窗下的單:接回也照改進版出場
                     self.set_forced_tpsl(p, avg)
                 else:
@@ -1489,6 +1491,9 @@ class Trader:
             if p and p["state"] == ENTERING and self.hm() >= "09:00":   # 2026-11-11 22:35 使用者「改 1 2 3 4 5」 2:強制進場限價只成交一部分(還在進場中)→ 已成交的張數也照 6.5% / 總停損 / 移動停損利盯
                 # 2026-11-26 使用者「全改」(稽核 9):原本只有強制進場;程式自己的進場單(限價 / 補單)只成交一部分還在進場中時也一樣盯(已成交 ≥ 1 張;補單前 IOC 成交的也算)
                 o = p.get("order"); fl_ = (o or {}).get("filled", 0) + (p.get("pre_filled") or 0)
+                if o and p.get("imp") and o.get("purpose") == "進場" and fl_ >= 1000 and not o.get("dead") and not o.get("cancel_sent") and o.get("no") and time.time() - float(o.get("at") or time.time()) >= IMP_PART_S:
+                    o["cancel_sent"] = True; self.gw.cancel(o["no"], code, o["side"], o["typ"])   # 2026-12-15 01:53 使用者「全修正」(停損漏洞 1):改進版進場單 30 秒沒全部成交 → 取消剩下的,已成交的轉持倉(照停損 / 條件單)
+                    self.log(f"[交易] {code} 改進版進場單 {IMP_PART_S:g} 秒只成交 {fl_ // 1000} 張 → 取消剩下的,已成交的轉持倉")
                 if o and o.get("purpose") == "進場" and fl_ >= 1000 and not o.get("dead") and not p.get("close_after_entry"):
                     why = self.iron_hit_part(p, code, price, (o["cost"] + (p.get("pre_cost") or 0.0)) / fl_)
                     if why and not p.get("forced"):   # 2026-11-26(稽核 9)判別式部位:取消剩下的,已成交的轉持倉當下照這個原因平(不標強平)
@@ -2644,6 +2649,8 @@ class Trader:
             stp = px_tick(best * (1 - IMP_PP / 100 * d), best)
             if ((price <= stp) if d > 0 else (price >= stp)) and not nv(f"走{IMP_PT:g}%回{IMP_PP:g}%"): return f"改進版:走{IMP_PT:g}%回{IMP_PP:g}%"
         if not st.get("act") and ((d > 0 and best * (1 - IMP_ACT / 100) >= e * 1.00221) or (d < 0 and best * (1 + IMP_ACT / 100) <= e * (1 - 0.00221))): st["act"] = True
+        _fk = (self.now().strftime("%Y-%m-%d"), code); _fs = self.__dict__.setdefault("_mcfill", set())
+        if len(self._mc.get(code) or {}) < 40 and _fk not in _fs: _fs.add(_fk); self.mc_fill(code)   # 2026-12-15 01:53 使用者「全修正」(停損漏洞 3):盤中重開 → 從中繼存的 1 分 K 補回前面的分 K 收盤(Kb 要 33 根)
         mc = self._mc.get(code) or {}; now = self.hm(); ks = sorted(k for k in mc if k < now)
         if not ks or st.get("last") == ks[-1]: return None
         st["last"] = ks[-1]; t0 = str(p.get("t0") or "")
@@ -3540,6 +3547,32 @@ class Trader:
         except Exception: pass
         return p["sl"]
 
+    def mc_fill(self, code):
+        """從中繼本機 1 分 K(bars_yuanta/<今天>.csv)補 self._mc[code] 沒有的分鐘收盤(只補今天、現在以前,留最後 60 分鐘)"""
+        try:
+            day = self.now().strftime("%Y-%m-%d"); now = self.hm()
+            f = self.bars_dir / f"{day}.csv"
+            if not f.exists(): return 0
+            mc = self._mc.setdefault(code, {}); n = 0
+            with open(f, encoding="utf-8") as fh:
+                for r in csv.DictReader(fh):
+                    if r.get("code") == code and r.get("date") == day and r.get("time", "")[:5] < now and r["time"][:5] not in mc:
+                        mc[r["time"][:5]] = float(r["close"]); n += 1
+            for k_ in sorted(mc)[:-60]: mc.pop(k_, None)
+            if n: self.log(f"[交易] {code} 改進版:從中繼 1 分 K 補回 {n} 分鐘收盤(重開後 Kb 不用再等 33 分鐘)")
+            return n
+        except Exception as e: self.log(f"[交易] {code} 補分 K 失敗 {e!r}"); return 0
+
+    def fix_sl_pct(self, p, m, c):
+        """2026-12-15 01:53 使用者「全修正」(停損漏洞 2):接回強制部位讀不到停損 %(狀態檔壞 / 沒存到)→ 先套 2%(改進版做空 3% / 停利 4%)並推高優先通知"""
+        try:
+            if p.get("sl_pct"): return
+            if m.get("imp") and p.get("dir", 1) < 0: p["tp_pct"], p["sl_pct"] = (p.get("tp_pct") or IMP_SHORT_TP), IMP_SHORT_SL
+            else: p["sl_pct"] = IMP_HARD_SL
+            self.log(f"[交易] !! 接回 {c}:狀態檔沒有停損 %,先套 {p['sl_pct']:g}%")
+            self.alert(f"⚠ 接回 {self.name_of(c)} {c} 沒有停損設定", f"狀態檔讀不到,先套停損 {p['sl_pct']:g}%,請在元大確認", "lv4")
+        except Exception: pass
+
     def oco_tp(self, p):
         """2026-12-15 00:00 使用者「解鎖改」(改進版也要掛條件單):條件單的停利價;改進版沒有固定停利 → 做多掛漲停價、做空掛跌停價(碰到才觸發,等於只守停損)"""
         if p.get("tp"): return p["tp"]
@@ -3687,6 +3720,10 @@ class Trader:
             if not p.get("forced") and p.get("judge") not in (MANUAL, FORCED):   # 2026-11-26 使用者「全改」(稽核 9):判別式部位進場中用和持倉中一樣的 ② 幅度(判七 / 四 / 五 j7_move、其他 max_move)
                 mm = self.j7_move if p.get("judge") in ("判七", "判四", "判五") and self.j7_move > 0 else self.max_move
             if not p.get("imp") and ref > 0 and mm > 0 and ((price <= ref * (1 - mm / 100)) if d > 0 else (price >= ref * (1 + mm / 100))): return f"超{mm:g}%"   # 2026-12-15 改進版不套 ±6.5%(同持倉中)
+            if p.get("imp") and avg > 0 and p.get("sl_pct"):   # 2026-12-15 01:53 使用者「全修正」(停損漏洞 1):改進版進場中已成交的張數也照改進版停損(做多 2% / 做空 3%,收到跌停 + 3 檔 / 漲停 − 3 檔)
+                sl_ = avg * (1 - d * float(p["sl_pct"]) / 100); g_ = lim_guard(ref, d)
+                if g_: sl_ = max(sl_, g_) if d > 0 else min(sl_, g_)
+                if (price <= sl_) if d > 0 else (price >= sl_): return "停損"
             if p.get("imp") and d < 0: return ""   # 2026-12-15 00:59 使用者「解鎖改」:改進版做空進場中也不套 ⑥ / ④
             if self.mtsl > 0 and p.get("sub") != "六4" and self.mt_px_hit(p, price, d, avg): return "移平"   # 2026-11-13 02:37 ⑥ 改用股價(六4 不套)
             if self.brx_l > 0 and avg > 0:

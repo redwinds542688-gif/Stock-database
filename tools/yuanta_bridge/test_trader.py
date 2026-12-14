@@ -2463,3 +2463,27 @@ def _i20(d):
 s20s, s20l = _i20(-1), _i20(1)
 ok(s20s == HOLDING and s20l == EXITING, s20s, s20l)
 print("改進版 I20 做空不套 ④ / ⑥ OK")
+# I21) 2026-12-15 01:53 使用者「全修正」(停損漏洞 1):改進版進場中只成交一部分 → 已成交的也照 2% 停損;30 秒沒成交完取消剩下的
+_IL21 = Trader.IRON_LOTS; Trader.IRON_LOTS = False
+t21, g21 = _imp_mk([50.0 + i * 0.01 for i in range(40)]); t21.on_tick("6269", 50.4)
+r21 = t21.force_enter("6269", 1, 2, None, None, mode="imp"); p21 = t21.positions["6269"]; t21.on_report(51, "A0001", 0, 1000, 50.4)
+ok(r21[0] and p21["state"] == ENTERING, r21, p21["state"])
+at(10, 1); t21.on_tick("6269", 49.3)   # 50.4 × 0.98 = 49.39
+ok(p21.get("forced_close") and p21.get("close_after_entry") and p21["order"].get("cancel_sent"), p21.get("forced_close"), p21["order"])
+t22, g22 = _imp_mk([50.0 + i * 0.01 for i in range(40)]); t22.on_tick("6269", 50.4)
+t22.force_enter("6269", 1, 2, None, None, mode="imp"); p22 = t22.positions["6269"]; t22.on_report(51, "A0001", 0, 1000, 50.4)
+at(10, 1); t22.on_tick("6269", 50.4); ok(not p22["order"].get("cancel_sent"))
+p22["order"]["at"] -= 31; t22.on_tick("6269", 50.4); ok(p22["order"].get("cancel_sent") and not p22.get("forced_close"), p22["order"])
+t22.on_report(50, "A0001", 2, 0, 0); ok(p22["state"] == HOLDING and p22["qty"] == 1 and p22.get("sl"), p22["state"], p22.get("qty"), p22.get("sl"))   # 取消成功 → 已成交 1 張轉持倉、有停損
+Trader.IRON_LOTS = _IL21
+print("改進版 I21 進場中部分成交停損 / 30 秒取消剩下 OK")
+# I22) 停損漏洞 2:接回讀不到停損 % → 先套 2%(改進版做空 3% / 停利 4%)+ 通知
+t23, _ = mk(); q23 = {"dir": -1}; t23.fix_sl_pct(q23, {"imp": True}, "6269"); q23b = {"dir": 1, "sl_pct": None}; t23.fix_sl_pct(q23b, {}, "6269")
+ok(q23.get("sl_pct") == 3.0 and q23.get("tp_pct") == 4.0 and q23b.get("sl_pct") == 2.0 and any("沒有停損" in str(a) for a in t23.alerts), q23, q23b, t23.alerts[-2:])
+print("改進版 I22 接回沒有停損 % 先套 OK")
+# I23) 停損漏洞 3:從中繼 1 分 K 補回分 K 收盤
+import tempfile as _tf
+t24, _ = mk(); t24.bars_dir = Path(_tf.mkdtemp()); at(10, 0); _d24 = t24.now().strftime("%Y-%m-%d")
+(t24.bars_dir / f"{_d24}.csv").write_text("code,date,time,open,high,low,close,volume\n" + "".join(f"6269,{_d24},09:{k:02d},1,1,1,{50 + k * 0.1:.1f},1\n" for k in range(50)) + f"9999,{_d24},09:00,1,1,1,1,1\n", encoding="utf-8")
+n24 = t24.mc_fill("6269"); ok(n24 == 50 and len(t24._mc["6269"]) == 50 and t24._mc["6269"]["09:49"] == 54.9, n24, len(t24._mc.get("6269", {})))
+print("改進版 I23 重開補分 K OK")
