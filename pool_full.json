@@ -31,7 +31,7 @@
 "code": "1303",
 "name": "南亞",
 "market": "twse",
-"lots": 84802
+"lots": 85602
 },
 {
 "code": "3481",
@@ -55,7 +55,7 @@
 "code": "2344",
 "name": "華邦電",
 "market": "twse",
-"lots": 59927
+"lots": 60577
 },
 {
 "code": "2468",
@@ -115,7 +115,7 @@
 "code": "4958",
 "name": "臻鼎-KY",
 "market": "twse",
-"lots": 29715
+"lots": 29915
 },
 {
 "code": "3704",
@@ -136,16 +136,16 @@
 "lots": 24359
 },
 {
+"code": "2327",
+"name": "國巨*",
+"market": "twse",
+"lots": 23548
+},
+{
 "code": "1301",
 "name": "台塑",
 "market": "twse",
 "lots": 23284
-},
-{
-"code": "2327",
-"name": "國巨*",
-"market": "twse",
-"lots": 22846
 },
 {
 "code": "6147",
@@ -163,7 +163,7 @@
 "code": "6285",
 "name": "啟碁",
 "market": "twse",
-"lots": 20033
+"lots": 20183
 },
 {
 "code": "2471",
@@ -496,16 +496,16 @@
 "lots": 6632
 },
 {
+"code": "6488",
+"name": "環球晶",
+"market": "tpex",
+"lots": 6552
+},
+{
 "code": "2221",
 "name": "大甲",
 "market": "tpex",
 "lots": 6426
-},
-{
-"code": "6488",
-"name": "環球晶",
-"market": "tpex",
-"lots": 6342
 },
 {
 "code": "6213",
@@ -701,13 +701,6 @@
 "from_prev": true
 },
 {
-"code": "8088",
-"name": "品安",
-"market": "tpex",
-"lots": 2940,
-"from_prev": true
-},
-{
 "code": "8021",
 "name": "尖點",
 "market": "twse",
@@ -719,20 +712,6 @@
 "name": "群電",
 "market": "twse",
 "lots": 586,
-"from_prev": true
-},
-{
-"code": "6209",
-"name": "今國光",
-"market": "twse",
-"lots": 3417,
-"from_prev": true
-},
-{
-"code": "1569",
-"name": "濱川",
-"market": "tpex",
-"lots": 4213,
 "from_prev": true
 },
 {
@@ -880,13 +859,6 @@
 "name": "神達",
 "market": "twse",
 "lots": 4480,
-"from_prev": true
-},
-{
-"code": "6425",
-"name": "易發",
-"market": "tpex",
-"lots": 3021,
 "from_prev": true
 },
 {
