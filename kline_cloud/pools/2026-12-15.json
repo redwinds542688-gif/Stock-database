@@ -195,6 +195,22 @@
 "date": ""
 },
 {
+"code": "2355",
+"name": "敬鵬",
+"market": "twse",
+"close": 58.4,
+"prev": 58.4,
+"date": ""
+},
+{
+"code": "2359",
+"name": "所羅門",
+"market": "twse",
+"close": 96.6,
+"prev": 96.6,
+"date": ""
+},
+{
 "code": "2367",
 "name": "燿華",
 "market": "twse",
@@ -288,6 +304,14 @@
 "market": "twse",
 "close": 155.5,
 "prev": 155.5,
+"date": ""
+},
+{
+"code": "2465",
+"name": "麗臺",
+"market": "twse",
+"close": 87.5,
+"prev": 87.5,
 "date": ""
 },
 {
@@ -400,6 +424,14 @@
 "market": "twse",
 "close": 169.5,
 "prev": 169.5,
+"date": ""
+},
+{
+"code": "3026",
+"name": "禾伸堂",
+"market": "twse",
+"close": 329.0,
+"prev": 329.0,
 "date": ""
 },
 {
@@ -571,6 +603,14 @@
 "date": ""
 },
 {
+"code": "3715",
+"name": "定穎投控",
+"market": "twse",
+"close": 148.5,
+"prev": 148.5,
+"date": ""
+},
+{
 "code": "4526",
 "name": "東台",
 "market": "twse",
@@ -619,6 +659,14 @@
 "date": ""
 },
 {
+"code": "4916",
+"name": "事欣科",
+"market": "twse",
+"close": 102.5,
+"prev": 102.5,
+"date": ""
+},
+{
 "code": "4919",
 "name": "新唐",
 "market": "twse",
@@ -632,6 +680,14 @@
 "market": "twse",
 "close": 34.15,
 "prev": 34.15,
+"date": ""
+},
+{
+"code": "4958",
+"name": "臻鼎-KY",
+"market": "twse",
+"close": 286.5,
+"prev": 286.5,
 "date": ""
 },
 {
@@ -771,6 +827,14 @@
 "date": ""
 },
 {
+"code": "6209",
+"name": "今國光",
+"market": "twse",
+"close": 45.6,
+"prev": 45.6,
+"date": ""
+},
+{
 "code": "6239",
 "name": "力成",
 "market": "twse",
@@ -867,6 +931,22 @@
 "date": ""
 },
 {
+"code": "6614",
+"name": "資拓宏宇",
+"market": "twse",
+"close": 61.4,
+"prev": 61.4,
+"date": ""
+},
+{
+"code": "6672",
+"name": "騰輝電子-KY",
+"market": "twse",
+"close": 327.5,
+"prev": 327.5,
+"date": ""
+},
+{
 "code": "6689",
 "name": "伊雲谷",
 "market": "twse",
@@ -896,6 +976,14 @@
 "market": "twse",
 "close": 78.9,
 "prev": 78.9,
+"date": ""
+},
+{
+"code": "7765",
+"name": "中華資安",
+"market": "twse",
+"close": 457.5,
+"prev": 457.5,
 "date": ""
 },
 {
