@@ -51,6 +51,14 @@
 "date": ""
 },
 {
+"code": "1605",
+"name": "1605",
+"market": "",
+"close": 27.55,
+"prev": 27.55,
+"date": ""
+},
+{
 "code": "1709",
 "name": "和益",
 "market": "twse",
@@ -99,11 +107,27 @@
 "date": ""
 },
 {
+"code": "2027",
+"name": "2027",
+"market": "",
+"close": 44.6,
+"prev": 44.6,
+"date": ""
+},
+{
 "code": "2049",
 "name": "上銀",
 "market": "twse",
 "close": 284.0,
 "prev": 284.0,
+"date": ""
+},
+{
+"code": "2221",
+"name": "2221",
+"market": "",
+"close": 136.0,
+"prev": 136.0,
 "date": ""
 },
 {
@@ -555,6 +579,14 @@
 "date": ""
 },
 {
+"code": "3564",
+"name": "3564",
+"market": "",
+"close": 66.1,
+"prev": 66.1,
+"date": ""
+},
+{
 "code": "3576",
 "name": "聯合再生",
 "market": "twse",
@@ -755,6 +787,14 @@
 "date": ""
 },
 {
+"code": "5475",
+"name": "5475",
+"market": "",
+"close": 154.0,
+"prev": 154.0,
+"date": ""
+},
+{
 "code": "6112",
 "name": "邁達特",
 "market": "twse",
@@ -784,6 +824,22 @@
 "market": "tpex",
 "close": 124.5,
 "prev": 124.5,
+"date": ""
+},
+{
+"code": "6148",
+"name": "6148",
+"market": "",
+"close": 46.2,
+"prev": 46.2,
+"date": ""
+},
+{
+"code": "6150",
+"name": "6150",
+"market": "",
+"close": 89.0,
+"prev": 89.0,
 "date": ""
 },
 {
@@ -832,6 +888,22 @@
 "market": "twse",
 "close": 45.6,
 "prev": 45.6,
+"date": ""
+},
+{
+"code": "6213",
+"name": "6213",
+"market": "",
+"close": 430.0,
+"prev": 430.0,
+"date": ""
+},
+{
+"code": "6221",
+"name": "6221",
+"market": "",
+"close": 45.55,
+"prev": 45.55,
 "date": ""
 },
 {
@@ -955,6 +1027,14 @@
 "date": ""
 },
 {
+"code": "6743",
+"name": "6743",
+"market": "",
+"close": 35.45,
+"prev": 35.45,
+"date": ""
+},
+{
 "code": "6770",
 "name": "力積電",
 "market": "twse",
@@ -984,6 +1064,14 @@
 "market": "twse",
 "close": 457.5,
 "prev": 457.5,
+"date": ""
+},
+{
+"code": "7767",
+"name": "7767",
+"market": "",
+"close": 75.4,
+"prev": 75.4,
 "date": ""
 },
 {
