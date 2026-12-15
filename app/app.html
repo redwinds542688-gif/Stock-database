@@ -5,6 +5,7 @@
   自己的 App 用 owner 鑰匙經 Worker 載入 judge.js;看盤版(viewer.html)沒有。交接先讀 交接說明.md。
   ★ 2026-11-03 20:01 使用者「現在所有圖完善 鎖定 不可修改」:K 線圖 / 指標二 / 乖離圖 / 壓力圖 / 漲跌圖 / 轉折圖(含價格刻度、十字線、資訊列、縮放、切換箭頭、線色)全部鎖定,使用者明確說「解鎖」或「改」才可以動;改別的功能也不可以影響到圖(交接說明.md 規矩 8)。
   變更紀錄(2026-10-29 搬家以後,只寫畫面 / 功能,規則細節寫在 Stock-logic):
+  · 2026-12-15 13:41 收盤後清單成交價不對(使用者「國巨已經收盤 價格不一樣」):① 收盤後重畫清單一律蓋上即時價(原本寫成名單那天的收盤)② 13:31~14:30 每分鐘把還停在 13:30 以前的報價補抓一次收盤價(收盤集合競價)
   · 2026-12-15 13:11 報價延遲(使用者「股價延遲很嚴重」):清單裡只要有一檔元大沒訂閱,整批改問證交所(慢 40~70 秒)→ 雲端改成元大有的照用元大,只有缺的問證交所
   · 2026-12-15 12:51 個股逐筆頁「做空 1 張 @價 輸贏」改成扣手續費 / 當沖證交稅後的淨輸贏(和當沖帳面一樣;使用者「-1500 沒有扣掉稅金」)
   · 2026-12-15 12:08 大盤圖十字線 / 拖動過的圖 10 秒沒碰自動回到最新一分鐘(放大倍數不變)
@@ -928,7 +929,7 @@ try{ if (localStorage.getItem('mysh.rw') !== '20261130v'){ ['mysh.backfill', 'my
   }catch(_){}
 }catch(e){} })();
 </script>
-  <meta name="app-build" content="202612151311">   <!-- 網頁版本戳(年月日時分);App 用它判斷下載的網頁是不是比內建的舊 -->
+  <meta name="app-build" content="202612151341">   <!-- 網頁版本戳(年月日時分);App 用它判斷下載的網頁是不是比內建的舊 -->
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="theme-color" content="#12151C">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -3315,6 +3316,7 @@ function render(list){
   fitBands();
   try{ holdHintPaint(); }catch(e){}   // 2026-11-24 持倉提示照列上的做多中 / 做空中再對一次
   try{ const rr = el('result'); if (keepY && Math.abs(rr.scrollTop - keepY) > 2) rr.scrollTop = keepY; }catch(e){}
+  try{ if (!inSession() && LIVE.size) applyLiveToList(); }catch(e){}   /* 2026-12-15 13:37 使用者「國巨已經收盤 價格不一樣」(收盤後重畫的清單成交價寫的是名單那天的收盤、漲跌卻是即時的):收盤後每次重畫清單都把手上的即時價蓋上去 */
 }
 /* 2026-10-27 09:30 使用者:「股票 成交價 成交張數 一以下區域 分成八列稱之股票監控區 不要切到第八列的股票資訊」:
    清單區(#result)扣掉釘住的標題列後平均分 8 列,每列固定這個高;名稱 + 部位兩行裝不下就按比例縮(--rk);捲動用 scroll-snap 一列一列停 */
@@ -5715,12 +5717,17 @@ function liveStatus(){
 /* 非交易時段:開程式或清單變動時,向 Worker 要一次最新價(收盤後就是今天的收盤價與成交量),
    讓清單和圖表都是「今天」的數字;不然清單會停在雲端前一天的收盤,和圖表對不上(2026-10-15)。
    只抓清單裡還沒有即時價的代號;讀不到就維持雲端的價,不報錯。 */
+setInterval(() => { try{ const n = new Date(Date.now() + 8 * 3600000), hm = n.getUTCHours() * 60 + n.getUTCMinutes(), wd = n.getUTCDay(); if (wd >= 1 && wd <= 5 && hm > 13 * 60 + 30 && hm <= 14 * 60 + 30 && document.visibilityState !== 'hidden') liveSnapshot(); }catch(e){} }, 60000);   /* 2026-12-15 收盤後 13:31~14:30 每分鐘補一次(只抓還停在 13:30 以前的) */
 async function liveSnapshot(){
   if (!liveOn() || inSession()) return;
-  const codes = [...new Set([...LIST_CODES, ...POSITIONS.keys(), ...posCodesX()])].filter(c => !LIVE.has(c) || !(+(LIVE.get(c) || {}).z > 0));   /* 2026-11-19 08:39 使用者(電腦版截圖)「寶成 成交價 怪怪的」(顯示 —):有報價紀錄但沒有成交價(元大中繼開盤前 / 沒成交回 "-")的也重抓,不再一直卡 — */
+  const tw_ = new Date(Date.now() + 8 * 3600000), d8_ = tw_.toISOString().slice(0, 10).replace(/-/g, ''), wd_ = tw_.getUTCDay(), hm_ = tw_.getUTCHours() * 60 + tw_.getUTCMinutes(), postC_ = wd_ >= 1 && wd_ <= 5 && hm_ > 13 * 60 + 30;
+  /* 2026-12-15 13:40 使用者「國巨已經收盤 價格不一樣」「另外一支手機 價格也不同」(清單 328.50、元大收盤 330.00):13:30 收盤集合競價的成交價在 13:30 之後才出來,手機 13:30 之後就不再問 →
+     收盤後:今天的報價還停在 13:30 以前(或不是今天的)也重抓一次收盤價 */
+  const stale_ = c => { const r = LIVE.get(c); return postC_ && r && String(r.d || '') <= d8_ && (String(r.d || '') < d8_ || String(r.t || '') < '13:30:00'); };
+  const codes = [...new Set([...LIST_CODES, ...POSITIONS.keys(), ...posCodesX()])].filter(c => !LIVE.has(c) || !(+(LIVE.get(c) || {}).z > 0) || stale_(c));   /* 2026-11-19 08:39 使用者(電腦版截圖)「寶成 成交價 怪怪的」(顯示 —):有報價紀錄但沒有成交價(元大中繼開盤前 / 沒成交回 "-")的也重抓,不再一直卡 — */
   if (!codes.length) return;
   try{
-    const noZ = codes.filter(c => LIVE.has(c)), fresh = codes.filter(c => !LIVE.has(c));
+    const noZ = codes.filter(c => LIVE.has(c) && !stale_(c)), fresh = codes.filter(c => !LIVE.has(c) || stale_(c));
     if (fresh.length) await liveFetch(fresh);
     if (noZ.length) await liveFetch(noZ, true);   // 有紀錄沒成交價的直接問證交所(問元大中繼會再回「-」)
     applyLiveToList();
