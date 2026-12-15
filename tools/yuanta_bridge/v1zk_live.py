@@ -329,7 +329,8 @@ def imp_sigs(pb, tb):
                 tk_ = tick(ka[i]); kr = round(round(ka[i] / tk_) * tk_, 2)
                 if (l_[i] <= kr < c[i] or min(ka[i], kb[i]) < c[i] < max(ka[i], kb[i])) and solid and ka[i] > sig[1] and kb[i] > sig[2] and inwin: hit = True
             if hit: out.append((sd, t, c[i], tb[sig[0] - d0][0] if sig[0] >= d0 else "")); sig = None; continue
-            ok = t >= "09:05" and (gap < 1 or okd) and (-7 <= p <= 7 or (sd > 0 and IMP_LLOW <= p < -7))   # 2026-12-13 15:01「改」:做多訊號可到昨收 −9.5%(進場要爆量紅 K)   # 2026-12-13 12:27 使用者「改」:做空恢復 ±7%(「爆量例外」原本是講台玻 10:57 做多;跌停邊緣不空)   # 2026-12-12 23:11 使用者「超過+-7%的多空點都不算」:訊號也要在昨收 ±7% 內(台玻 12/11 10:08 −9% 的空訊號放到 12:07 才進場)
+            okg = okd or (sd > 0 and o_[d0] > y)   # 2026-12-15 17:35 使用者「先改」:開高做多不用等補位(16 天只有 12/01 有差 +20,641,證據少,先改再觀察)
+            ok = t >= "09:05" and (gap < 1 or okg) and (-7 <= p <= 7 or (sd > 0 and IMP_LLOW <= p < -7))   # 2026-12-13 15:01「改」:做多訊號可到昨收 −9.5%(進場要爆量紅 K)   # 2026-12-13 12:27 使用者「改」:做空恢復 ±7%(「爆量例外」原本是講台玻 10:57 做多;跌停邊緣不空)   # 2026-12-12 23:11 使用者「超過+-7%的多空點都不算」:訊號也要在昨收 ±7% 內(台玻 12/11 10:08 −9% 的空訊號放到 12:07 才進場)
             if sd < 0 and new and (gap < 1 or okd) and -7 <= p <= 7: first = c[i] if first is None else max(first, c[i])   # 2026-12-13 00:04 使用者「多個做空點 以最高的為基準」「這樣可以」:基準價 = 之前空訊號的最高收盤(台玻 12/11 12:07 61.0 / 12:23 61.2 / 12:39 61.7 → 12:41 61.3 進場)
             if new and ok: sig = (i, ka[i], kb[i])
     return out
