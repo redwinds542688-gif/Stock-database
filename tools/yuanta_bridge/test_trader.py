@@ -43,6 +43,7 @@ ENT = sig("10:00:6269|台郡做空進場|判二", "short", "台郡 6269 做空�
 def ENTX(code, px, k=None, judge="判一", kind="long"):
     return sig(k or f"10:0x:{code}", kind, f"股{code} {code} {'做多' if kind == 'long' else '做空'}進場 {px}", f"10:00 多✓ · 停利 {px * 1.025:.2f} 停損 {px * 0.985:.2f} · {judge}")
 n_case = 0
+Trader.SL_KILL_PH = False   # 2026-12-15「改1」停損不讓位給預掛:舊的讓位測試照舊跑,新行為在 PI 另外測
 Trader.Y3_IMPX = False   # 2026-12-15 舊的判三(元三 / 強三 3% / 4.5%)測試照舊跑;改進版接管另外測(I24)
 def ok(cond, *msg):
     assert cond, msg
@@ -618,7 +619,14 @@ for _why in ("超6.5%", "總停損", "移動停損利", "總平", "移平", "手
     ti_.prehang = {"6269": ["M79"]}; ni_ = len(gi_.sent); ti_.exit_pos(pi_, _why, 92.0, force_limit=True)
     ok(pi_["state"] == EXITING and ("cancel", "M79", "6269", "B") in gi_.sent[ni_:] and any(x[:3] == ("6269", "B", 1) for x in gi_.sent[ni_:]) and any("鐵律平倉" in a for a in ti_.alerts), (_why, gi_.sent[ni_:]))
 ti_, gi_ = mk(); ti_.on_tick("6269", 86.2); ti_.step([ENT]); ti_.on_report(51, "A0001", 0, 1000, 86.1); pi_ = ti_.positions["6269"]
-ti_.prehang = {"6269": ["M80"]}; ni_ = len(gi_.sent); ti_.exit_pos(pi_, "停損", 88.8); ok(pi_["state"] == HOLDING and len(gi_.sent) == ni_ and ti_.prehang, gi_.sent[ni_:])   # 一般停損:照舊讓位給預掛
+Trader.SL_KILL_PH = True; ti_.prehang = {"6269": ["M80"]}; ni_ = len(gi_.sent); ti_.exit_pos(pi_, "停損", 88.8)   # 2026-12-15 使用者「改1」:停損不讓位給預掛 → 先取消預掛再平
+ok(pi_["state"] == EXITING and ("cancel", "M80", "6269", "B") in gi_.sent[ni_:] and any(x[:3] == ("6269", "B", 1) for x in gi_.sent[ni_:]) and not ti_.prehang and any("⛔" in str(a) and "停損" in str(a) for a in ti_.alerts), gi_.sent[ni_:])
+at(10, 0); Trader.SL_KILL_PH = True; qk, gk = mk(TRADE_CAP="520000"); qk.on_tick("6269", 86.2); qk.step([ENT]); qk.on_report(51, "A0001", 0, 6000, 86.1); pk_ = qk.positions["6269"]   # 6 張、預掛 2 張:碰停損 → 取消預掛、6 張全平
+qk.on_report(50, "P6", 0, 2000, 85.0, "", "6269", "B", "9"); nk = len(gk.sent); qk.on_tick("6269", 88.8)
+ok(pk_["state"] == EXITING and ("cancel", "P6", "6269", "B") in gk.sent[nk:] and gk.sent[-1][:3] == ("6269", "B", 6) and not qk.prehang and not pk_.get("ph_part"), gk.sent[nk:])
+Trader.SL_KILL_PH = False
+ti_, gi_ = mk(); ti_.on_tick("6269", 86.2); ti_.step([ENT]); ti_.on_report(51, "A0001", 0, 1000, 86.1); pi_ = ti_.positions["6269"]
+ti_.prehang = {"6269": ["M81"]}; ni_ = len(gi_.sent); ti_.exit_pos(pi_, "停利", 84.0); ok(pi_["state"] == HOLDING and ti_.prehang, gi_.sent[ni_:])   # 停利:照舊讓位給預掛
 # 2026-11-08 01:08 預設 13:20 全部取消預掛:13:21 有預掛也不讓位,直接平
 tp2, gp2 = mk(); tp2.on_tick("6269", 86.2); tp2.step([ENT]); tp2.on_report(51, "A0001", 0, 1000, 86.1); NOW[0] = NOW0.replace(hour=13, minute=21, second=5)
 tp2.prehang = {"6269": ["M78"]}; n2 = len(gp2.sent); tp2.step(); ok(tp2.positions["6269"]["state"] == HOLDING and tp2.prehang_deadline == "13:25" and len(gp2.sent) == n2, gp2.sent[n2:])   # 2026-11-17 13:21 有預掛 → 不平、不取消
@@ -650,12 +658,12 @@ OLD = dict(ENT); OLD["_k"] = "old-l6"; OLD["t"] = "09:50"; tl6, gl6 = mk(); tl6.
 at(11, 0); tm_, gm_ = mk(); tm_.on_tick("6269", 86.2); tm_.step([ENT]); tm_.on_report(51, "A0001", 0, 1000, 86.2)
 tm_.on_report(50, "i00Pb", 0, 1000, 85.0, "", "6269", "B", "9"); ok(tm_.prehang.get("6269") == ["i00Pb"] and any("看到你的預掛" in a for a in tm_.alerts), tm_.alerts)
 n0 = len(gm_.sent); tm_.on_tick("6269", 84.0); ok(tm_.positions["6269"]["state"] == HOLDING and len(gm_.sent) == n0)   # 停利到了也讓位
-tm_.on_tick("6269", 89.0); ok(tm_.positions["6269"]["state"] == HOLDING and len(gm_.sent) == n0)                       # 停損也讓位
+tm_.on_tick("6269", 89.0); ok(tm_.positions["6269"]["state"] == HOLDING and len(gm_.sent) == n0)                       # 停損也讓位(SL_KILL_PH 關掉時的舊行為)
 # 2026-12-04 台塑化:掛 85.7、再掛 85.8、取消 85.7 → 還有 85.8,不發「預掛已取消」、不跳「預掛單沒了」,程式照舊讓位
 tm_.on_report(50, "i00Pc", 0, 1000, 85.1, "", "6269", "B", "9"); ok(tm_.prehang.get("6269") == ["i00Pb", "i00Pc"], tm_.prehang)
 na_, np_ = len(tm_.alerts), len(tm_.posts); tm_.on_report(50, "i00Pb", 2, 1000, 85.0, "", "6269", "B", "9")
 ok(tm_.prehang.get("6269") == ["i00Pc"] and len(tm_.alerts) == na_ and not any("預掛已取消" in x[0] for x in tm_.posts[np_:]) and any("預掛買回 85.1" in x[0] for x in tm_.posts[np_:]), (tm_.prehang, tm_.alerts[na_:], tm_.posts[np_:]))   # 預掛卡換成還掛著的 85.1
-tm_.on_tick("6269", 89.0); ok(tm_.positions["6269"]["state"] == HOLDING)                                               # 還有預掛 → 停損照舊讓位
+tm_.on_tick("6269", 89.0); ok(tm_.positions["6269"]["state"] == HOLDING)                                               # 還有預掛 → 停損照舊讓位(舊行為)
 tm_.on_report(50, "i00Pc", 2, 1000, 85.1, "", "6269", "B", "9"); ok(not tm_.prehang and any("預掛單沒了" in a for a in tm_.alerts))
 # 對帳(回報漏了)也一樣:兩筆預掛、元大掛單只剩一筆 → 拿掉不在的那筆,不跳「預掛單已不在元大」、預掛卡換成剩下那筆
 tm_.on_report(50, "i00Pd", 0, 1000, 85.2, "", "6269", "B", "9"); tm_.on_report(50, "i00Pe", 0, 1000, 85.3, "", "6269", "B", "9")

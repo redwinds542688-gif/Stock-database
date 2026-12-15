@@ -212,6 +212,7 @@ AUTO_OFF_ALL = True   # 2026-12-08 使用者「不是只有明天 以後都一�
 
 
 class Trader:
+    SL_KILL_PH = True   # 2026-12-15 17:53 使用者「改1」:停損不讓位給手動預掛(取消預掛再平;測試舊讓位行為時關掉)
     Y3_IMPX = True   # 2026-12-15 15:59 元三 / 強三改照改進版停損停利出場(測試舊判三行為時關掉)
     IRON_LOTS = True   # 鐵律 ⑤(測試舊案例用固定張數時才由 test_trader.py 關掉;bridge.env 沒有開關)
     def __init__(self, cfg, gateway, log, now):
@@ -4025,12 +4026,14 @@ class Trader:
             if not p.get("_ph_exp_log"): p["_ph_exp_log"] = True; self.log(f"[交易] {p['code']} 預掛到期限 {self.prehang_deadline} → 等 bridge 取消預掛確認後平倉({self.prehang_hard} 還在就程式自己取消再平)")
             return
         if iron and str(why).startswith(f"{self.force_exit} 強制平倉") and not kill_ph and self.prehang_wait(p["code"]): iron = False   # 2026-11-17 13:50 使用者「修改 13:20 預掛規則」:13:20 平倉不取消預掛,等到期限(13:25)
-        if self.prehang.get(p["code"]) and (str(why).startswith("強平") or kill_ph or iron):   # 2026-11-08 00:55 緊急 / 虧損全平也先取消預掛(條件單下面刪)   # 手機強平:先取消預掛再平,不讓位
+        stopx = Trader.SL_KILL_PH and str(why).startswith("停損")   # 2026-12-15 17:53 使用者「改1」(國巨 12/15 手動預掛 → 停損讓位給預掛,沒停):碰到停損不讓位給手動預掛 → 先取消預掛再平
+        if self.prehang.get(p["code"]) and (str(why).startswith("強平") or kill_ph or iron or stopx):   # 2026-11-08 00:55 緊急 / 虧損全平也先取消預掛(條件單下面刪)   # 手機強平:先取消預掛再平,不讓位
             nos = self.prehang.pop(p["code"], [])
             for no in nos:
                 m = self.man_meta.pop(no, {}); self.gw.cancel(no, p["code"], m.get("bs") or close_side(p["dir"]), m.get("typ") or p["typ"]); self.ph_cancel[no] = time.time()
                 self.log(f"[交易] {p['code']} {why}:先取消手動預掛 {no}")
             if iron and nos: self.alert(f"⛔ {self.name_of(p['code'])} {p['code']} 鐵律平倉:{why}", f"已取消你的預掛 {len(nos)} 筆,程式立即平倉 {p['qty']} 張")
+            elif stopx and nos: self.alert(f"⛔ {self.name_of(p['code'])} {p['code']} 停損:{why}", f"停損不讓位給預掛:已取消你的預掛 {len(nos)} 筆,程式立即平倉 {p['qty']} 張")
         if str(why).startswith("停利") and p.get("tp") and self.prehang.get(p["code"]):   # 2026-12-07 13:35 使用者「假設如果預掛4.5%超過停利 4% 那就以停利4%就好 取消預掛的4.5%」
             far = [no for no in self.prehang[p["code"]] if float((self.man_meta.get(no) or {}).get("px") or 0) > 0 and (float(self.man_meta[no]["px"]) - p["tp"]) * p["dir"] > 1e-9]
             for no in far:
