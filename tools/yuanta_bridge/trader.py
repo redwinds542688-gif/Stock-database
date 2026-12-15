@@ -212,6 +212,7 @@ AUTO_OFF_ALL = True   # 2026-12-08 使用者「不是只有明天 以後都一�
 
 
 class Trader:
+    Y3_IMPX = True   # 2026-12-15 15:59 元三 / 強三改照改進版停損停利出場(測試舊判三行為時關掉)
     IRON_LOTS = True   # 鐵律 ⑤(測試舊案例用固定張數時才由 test_trader.py 關掉;bridge.env 沒有開關)
     def __init__(self, cfg, gateway, log, now):
         """gateway:send(code, mkt, side 'B'/'S', qty 張, price, order_type, tif, tag, price_flag ' '限價 / H 漲停 / L 跌停) -> 委託書號或 None;cancel(order_no, code)
@@ -1534,7 +1535,7 @@ class Trader:
             #   13:17 使用者「那就改 該股票+-8.5% 為停損」:元三 / 強三改用離昨收 ±8.5%(做多跌到 −8.5%、做空漲到 +8.5%)強制平倉,不是完全不管
             if hit_sl:   # 2026-11-27 使用者「解鎖 改 4%」:停損加量能 —— 碰到停損價時台指期量不夠 = 無量反彈先不停、續抱;虧到硬停價(元大條件單也掛在那)才出
                 _v = self.slvol()
-                if _v and not (p.get("imp") and d < 0) and (str(p.get("judge") or "").startswith("判") or p.get("judge") in (MANUAL, FORCED)) and not self.sl_vol_ok(self.hm(), _v[0], _v[1]):   # 2026-12-07 13:16 使用者「判三有套移平 移平有套量能 所以就要照做 不管強制或手動」:元三 / 強三也套
+                if _v and not ((p.get("imp") or p.get("impx")) and d < 0) and (str(p.get("judge") or "").startswith("判") or p.get("judge") in (MANUAL, FORCED)) and not self.sl_vol_ok(self.hm(), _v[0], _v[1]):   # 2026-12-07 13:16 使用者「判三有套移平 移平有套量能 所以就要照做 不管強制或手動」:元三 / 強三也套
                     _h = self.oco_sl(p); hit_sl = (price <= _h) if d > 0 else (price >= _h)
                     if not hit_sl and p.get("_slv_noted") != self.hm():
                         if not p.get("_slv_noted"): self.log(f"[交易] {code} 碰到停損 {p['sl']}(現價 {price})但台指期近 {_v[1]} 分量不到前 10 天平均 {_v[0]:g} 倍 → 無量反彈先不停,硬停 {_h}")
@@ -1542,10 +1543,11 @@ class Trader:
             man = p.get("judge") in (MANUAL, FORCED) and self.man_move > 0
             mm = self.man_move if man else self.j7_move if p.get("judge") in ("判七", "判四", "判五") and self.j7_move > 0 else self.max_move   # 2026-11-09 15:43 判七第一次修改(使用者「解鎖改」):判七空單漲到昨收 +8% 才強平(其他判別式照舊 ±6.5%)
             hit_mv = (man or not p.get("no_max_move")) and ref > 0 and mm > 0 and ((price <= ref * (1 - mm / 100)) if d > 0 else (price >= ref * (1 + mm / 100)))
-            if hit_mv and p.get("imp"):   # 2026-12-13 18:52 使用者「解鎖改」(找漏洞 3):改進版一律不套 ±6.5% 強平(原本只限進場價已在線外),停損只看改進版硬停損 2%(同回測)
+            if hit_mv and (p.get("imp") or p.get("impx")):   # 2026-12-15 16:00 使用者「需要 解鎖改 就改」:元三 / 強三改進版接管 → 也不套 ±8.5% / ±6.5%
+            # (2026-12-13 18:52 使用者「解鎖改」(找漏洞 3):改進版一律不套 ±6.5% 強平,停損只看改進版硬停損)
                 hit_mv = False   # 2026-12-13 15:27 使用者「解鎖 改」:改進版進場價本來就在 ±6.5% 外(做多 −9.5%~−7% 爆量紅 K,台玻 12/11 10:57 −8.0%)→ 不套 ±6.5% 強平,照改進版出場 + 硬停損 2%
             hit_br = False; hit_mt = False
-            if self.mtsl > 0 and p.get("sub") != "六4" and not (p.get("imp") and d < 0) and not (hit_tp or hit_sl or hit_mv):   # 2026-12-15 00:59 使用者「解鎖改」:改進版做空不套 ⑥ 移平   # 2026-11-25 六4 不套 ⑥(使用者「六4 解鎖 改」:抱到 13:20)   # 2026-11-11 19:50 鐵律 ⑥ 移動停損利;20:25 使用者「123478改」② 所有部位都由中繼即時盯一份(判別式部位引擎也會推平倉通知,誰先到誰平)
+            if self.mtsl > 0 and p.get("sub") != "六4" and not ((p.get("imp") or p.get("impx")) and d < 0) and not (hit_tp or hit_sl or hit_mv):   # 2026-12-15 00:59 使用者「解鎖改」:改進版做空不套 ⑥ 移平   # 2026-11-25 六4 不套 ⑥(使用者「六4 解鎖 改」:抱到 13:20)   # 2026-11-11 19:50 鐵律 ⑥ 移動停損利;20:25 使用者「123478改」② 所有部位都由中繼即時盯一份(判別式部位引擎也會推平倉通知,誰先到誰平)
                 hit_mt = self.mt_px_hit(p, price, d, p.get("entry"))   # 2026-11-13 02:37 鐵律 ⑥ 改用股價(使用者「解鎖 改」)
                 if hit_mt and (str(p.get("judge") or "").startswith("判") or p.get("judge") in (MANUAL, FORCED)):   # 2026-12-07 13:12 使用者「所以要修正」(12/07 啟碁 6285 元三 11:05 量 1.27 倍照移平):元三 / 強三也套   # 2026-11-27 #20 使用者「解鎖 改」:⑥ 碰到時台指期量不夠 → 不移平,之後再碰再看
                     _m6 = self.mt6vol()
@@ -1554,7 +1556,7 @@ class Trader:
                         if p.get("_mt6_noted") != self.hm():
                             if not p.get("_mt6_noted"): self.log(f"[交易] {code} 碰到 ⑥ 移平(現價 {price})但台指期近 {_m6[1]} 分量不到前 10 天平均 {_m6[0]:g} 倍 → 先不移平")
                             p["_mt6_noted"] = self.hm()
-            if self.brx_l > 0 and not (p.get("imp") and d < 0) and not (hit_tp or hit_sl or hit_mv) and p.get("entry"):   # 2026-12-15 00:59 使用者「解鎖改」:改進版做空不套 ④ 總停損(只看停損 3% / 停利 4% / 13:20)   # 2026-11-11 19:16 總停損;20:25 ② 所有部位都由中繼即時盯一份
+            if self.brx_l > 0 and not ((p.get("imp") or p.get("impx")) and d < 0) and not (hit_tp or hit_sl or hit_mv) and p.get("entry"):   # 2026-12-15 00:59 使用者「解鎖改」:改進版做空不套 ④ 總停損(只看停損 3% / 停利 4% / 13:20)   # 2026-11-11 19:16 總停損;20:25 ② 所有部位都由中繼即時盯一份
                 if p.get("br0") is None:
                     p["br0"] = self.prot_get(p, "br0")   # ③ 重開接回:用存檔的進場寬度
                     if p["br0"] is None: p["br0"] = self.br_now()
@@ -1566,7 +1568,7 @@ class Trader:
             if p.get("sub") in ("七2", "六4") and p.get("judge") not in (MANUAL, FORCED) and p.get("entry") and not (hit_tp or hit_sl or hit_mv or hit_mt):
                 hit_fp = self.fp_hit(p, price, d, float(p["entry"]))   # 2026-11-30 13:30 使用者「解鎖 改」:七2 / 六4 浮平 1:100
             hit_imp = None
-            if p.get("imp") and not (hit_tp or hit_sl or hit_mv or hit_br or hit_mt or hit_fp):
+            if (p.get("imp") or p.get("impx")) and not (hit_tp or hit_sl or hit_mv or hit_br or hit_mt or hit_fp):   # 2026-12-15 元三 / 強三也照改進版出場
                 try: hit_imp = self.imp_hit(p, code, price)   # 2026-12-12 改進版出場(Kb 轉向 / 10 分 Kb 沒轉 / 30 分未啟動 / 收盤離 Ka / 走 4% 回 1%)
                 except Exception as e_: self.log(f"[交易] {code} 改進版出場判斷出錯(照其他出場)", repr(e_))
             if not (hit_tp or hit_sl or hit_mv or hit_br or hit_mt or hit_fp or hit_imp):
@@ -2677,11 +2679,13 @@ class Trader:
 
     # ── 手機的強制指令 ──
     def set_forced_tpsl(self, p, avg):
+        if Trader.Y3_IMPX and p.get("judge") in (MANUAL, FORCED) and not p.get("imp") and not p.get("carry"):   # 2026-12-15 15:59 使用者「手動進場 強制進場 都改讓 改進版接管」:元三 / 強三停損停利改照改進版(做多:停損 2% + 改進版出場;做空:停損 3% / 停利 4% / 抱到 13:20);鐵律 ±8.5% / ④ / ⑥ 照舊。手動空單 64 筆回測:判三 3% / 4.5% +58,304 → +84,565
+            p["impx"] = True; p["tp_pct"], p["sl_pct"] = (None, IMP_HARD_SL) if p["dir"] > 0 else (IMP_SHORT_TP, IMP_SHORT_SL)
         d = p["dir"]; tpp, slp = p.get("tp_pct"), p.get("sl_pct")
         p["tp"] = px_tick(avg * (1 + float(tpp) / 100 * d), avg) if tpp else 0.0   # 2026-11-22 取到升降單位(做多停利往上、停損往下;做空相反)
         p["sl"] = px_tick(avg * (1 - float(slp) / 100 * d), avg) if slp else 0.0
         if p["sl"]: p["sl"] = self.cap_sl(p["code"], d, p.get("judge"), p["sl"])   # 2026-11-11 15:36 元三 / 強三停損也收到 ±6.5% 線
-        if p["sl"] and p.get("imp"):   # 2026-12-15 00:52 改進版停損(程式盯的)也不超過「跌停 + 3 檔 / 漲停 − 3 檔」(同條件單)
+        if p["sl"] and (p.get("imp") or p.get("impx")):   # 2026-12-15 00:52 改進版停損(程式盯的)也不超過「跌停 + 3 檔 / 漲停 − 3 檔」(同條件單)
             g = lim_guard(self.ref_of(p["code"]) or p.get("ref") or 0, d)
             if g: p["sl"] = max(p["sl"], g) if d > 0 else min(p["sl"], g)
 
@@ -3538,7 +3542,7 @@ class Trader:
 
     def _oco_sl0(self, p):
         """元大條件單的停損價:停損加量能開著、判別式部位 → 掛硬停價(進場均價 ∓ 硬停%,再收到 ±6.5% 線);一般停損改由程式盯(量夠才停)+ 引擎平倉通知"""
-        if p.get("imp") and p.get("dir", 1) < 0: return p["sl"]   # 2026-12-15 00:52 改進版做空停損 3% 不套無量暫緩 → 條件單就掛 3%(再收到漲停 − 3 檔)
+        if (p.get("imp") or p.get("impx")) and p.get("dir", 1) < 0: return p["sl"]   # 2026-12-15 00:52 改進版做空停損 3% 不套無量暫緩 → 條件單就掛 3%(再收到漲停 − 3 檔)
         try:
             v = self.slvol(); e = float(p.get("entry") or 0)
             if v and e > 0 and (str(p.get("judge") or "").startswith("判") or p.get("judge") in (MANUAL, FORCED)) and p.get("sl"):   # 2026-12-07 元三 / 強三停損也加量能 → 條件單一樣掛硬停價
@@ -3576,7 +3580,7 @@ class Trader:
     def oco_tp(self, p):
         """2026-12-15 00:00 使用者「解鎖改」(改進版也要掛條件單):條件單的停利價;改進版沒有固定停利 → 做多掛漲停價、做空掛跌停價(碰到才觸發,等於只守停損)"""
         if p.get("tp"): return p["tp"]
-        if p.get("imp"):
+        if p.get("imp") or p.get("impx"):
             ref = self.ref_of(p["code"]) or p.get("ref") or 0
             return (limit_up(ref) if p["dir"] > 0 else limit_down(ref)) or 0.0
         return p.get("tp")
@@ -3585,7 +3589,7 @@ class Trader:
         """2026-12-15 00:00 使用者「解鎖改」(防跌停鎖死):改進版的元大條件單停損價不低於跌停 + 3 檔(做空不高於漲停 − 3 檔)"""
         h = self._oco_sl0(p)
         try:
-            if p.get("imp") and h:
+            if (p.get("imp") or p.get("impx")) and h:
                 g = lim_guard(self.ref_of(p["code"]) or p.get("ref") or 0, p["dir"])
                 if g: h = max(h, g) if p["dir"] > 0 else min(h, g)
         except Exception: pass
@@ -3719,12 +3723,12 @@ class Trader:
             d = p["dir"]; ref = self.ref_of(code) or p.get("ref") or 0; mm = self.man_move if self.man_move > 0 else self.max_move
             if not p.get("forced") and p.get("judge") not in (MANUAL, FORCED):   # 2026-11-26 使用者「全改」(稽核 9):判別式部位進場中用和持倉中一樣的 ② 幅度(判七 / 四 / 五 j7_move、其他 max_move)
                 mm = self.j7_move if p.get("judge") in ("判七", "判四", "判五") and self.j7_move > 0 else self.max_move
-            if not p.get("imp") and ref > 0 and mm > 0 and ((price <= ref * (1 - mm / 100)) if d > 0 else (price >= ref * (1 + mm / 100))): return f"超{mm:g}%"   # 2026-12-15 改進版不套 ±6.5%(同持倉中)
-            if p.get("imp") and avg > 0 and p.get("sl_pct"):   # 2026-12-15 01:53 使用者「全修正」(停損漏洞 1):改進版進場中已成交的張數也照改進版停損(做多 2% / 做空 3%,收到跌停 + 3 檔 / 漲停 − 3 檔)
+            if not (p.get("imp") or p.get("impx")) and ref > 0 and mm > 0 and ((price <= ref * (1 - mm / 100)) if d > 0 else (price >= ref * (1 + mm / 100))): return f"超{mm:g}%"   # 2026-12-15 改進版不套 ±6.5%(同持倉中)
+            if (p.get("imp") or p.get("impx")) and avg > 0 and p.get("sl_pct"):   # 2026-12-15 01:53 使用者「全修正」(停損漏洞 1):改進版進場中已成交的張數也照改進版停損(做多 2% / 做空 3%,收到跌停 + 3 檔 / 漲停 − 3 檔)
                 sl_ = avg * (1 - d * float(p["sl_pct"]) / 100); g_ = lim_guard(ref, d)
                 if g_: sl_ = max(sl_, g_) if d > 0 else min(sl_, g_)
                 if (price <= sl_) if d > 0 else (price >= sl_): return "停損"
-            if p.get("imp") and d < 0: return ""   # 2026-12-15 00:59 使用者「解鎖改」:改進版做空進場中也不套 ⑥ / ④
+            if (p.get("imp") or p.get("impx")) and d < 0: return ""   # 2026-12-15 00:59 使用者「解鎖改」:改進版做空進場中也不套 ⑥ / ④
             if self.mtsl > 0 and p.get("sub") != "六4" and self.mt_px_hit(p, price, d, avg): return "移平"   # 2026-11-13 02:37 ⑥ 改用股價(六4 不套)
             if self.brx_l > 0 and avg > 0:
                 if p.get("br0") is None: p["br0"] = self.br_now()

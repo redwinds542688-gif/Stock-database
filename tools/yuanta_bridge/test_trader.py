@@ -43,6 +43,7 @@ ENT = sig("10:00:6269|台郡做空進場|判二", "short", "台郡 6269 做空�
 def ENTX(code, px, k=None, judge="判一", kind="long"):
     return sig(k or f"10:0x:{code}", kind, f"股{code} {code} {'做多' if kind == 'long' else '做空'}進場 {px}", f"10:00 多✓ · 停利 {px * 1.025:.2f} 停損 {px * 0.985:.2f} · {judge}")
 n_case = 0
+Trader.Y3_IMPX = False   # 2026-12-15 舊的判三(元三 / 強三 3% / 4.5%)測試照舊跑;改進版接管另外測(I24)
 def ok(cond, *msg):
     assert cond, msg
 
@@ -2487,3 +2488,19 @@ t24, _ = mk(); t24.bars_dir = Path(_tf.mkdtemp()); at(10, 0); _d24 = t24.now().s
 (t24.bars_dir / f"{_d24}.csv").write_text("code,date,time,open,high,low,close,volume\n" + "".join(f"6269,{_d24},09:{k:02d},1,1,1,{50 + k * 0.1:.1f},1\n" for k in range(50)) + f"9999,{_d24},09:00,1,1,1,1,1\n", encoding="utf-8")
 n24 = t24.mc_fill("6269"); ok(n24 == 50 and len(t24._mc["6269"]) == 50 and t24._mc["6269"]["09:49"] == 54.9, n24, len(t24._mc.get("6269", {})))
 print("改進版 I23 重開補分 K OK")
+# I24) 2026-12-15 15:59 使用者「手動進場 強制進場 都改讓 改進版接管」:元三 / 強三停損停利照改進版(做空 3% / 4%、做多 2% + 改進版出場),鐵律 ±8.5% / ④ / ⑥ 照舊
+Trader.Y3_IMPX = True
+t24, g24 = mk(); t24.ref_of = lambda c: 100.0; t24.on_tick("6269", 100.0)
+r24 = t24.force_enter("6269", -1, 1); t24.on_report(51, "A0001", 0, 1000, 100.0); p24 = t24.positions["6269"]
+ok(r24[0] and p24.get("impx") and p24["tp"] == 96.0 and p24["sl"] == 103.0, p24)
+t24b, _ = mk(); t24b.ref_of = lambda c: 100.0; t24b.on_tick("6269", 100.0)
+t24b.force_enter("6269", 1, 1); t24b.on_report(51, "A0001", 0, 1000, 100.0); p24b = t24b.positions["6269"]
+ok(p24b.get("impx") and not p24b["tp"] and p24b["sl"] == 98.0 and t24b.oco_tp(p24b) == 110.0, p24b, t24b.oco_tp(p24b))
+t24c, _ = mk(); t24c.ref_of = lambda c: 100.0; t24c.on_tick("2330", 100.0); t24c.on_report(51, "M88", 0, 1000, 100.0, basket="", code="2330", bs="S"); p24c = t24c.positions.get("2330")
+ok(p24c and p24c["judge"] == "元三" and p24c.get("impx") and p24c["sl"] == 103.0 and p24c["tp"] == 96.0, p24c)
+t24d, _ = mk(); t24d.ref_of = lambda c: 100.0; t24d.br_now = lambda: 0.5; t24d.on_tick("6269", 100.0)
+t24d.force_enter("6269", -1, 1); t24d.on_report(51, "A0001", 0, 1000, 100.0); p24d = t24d.positions["6269"]; t24d.on_tick("6269", 100.0)
+t24d.br_now = lambda: 0.9; at(10, 1); t24d.on_tick("6269", 101.7)   # 虧 1.7%、寬度大反向 → 強三做空也不套 ④(2026-12-15 16:00「需要 解鎖改 就改」)
+ok(p24d["state"] == HOLDING, p24d["state"])
+Trader.Y3_IMPX = False
+print("改進版 I24 元三 / 強三改進版接管 OK")
