@@ -2512,3 +2512,15 @@ t24d.br_now = lambda: 0.9; at(10, 1); t24d.on_tick("6269", 101.7)   # 虧 1.7%�
 ok(p24d["state"] == HOLDING, p24d["state"])
 Trader.Y3_IMPX = False
 print("改進版 I24 元三 / 強三改進版接管 OK")
+# I25) 2026-12-16 改進版新進場多(nl):停損 3% / 停利 4% / 13:20,不跑改進版做多出場、不套無量暫緩
+cl25 = [90 - i * 0.1 for i in range(40)]   # Kb 往下(做多不利),一般改進版多 10 分 Kb 沒轉就出
+tn, gn = _imp_mk(cl25); r25 = tn.force_enter("6269", 1, 1, None, None, mode="imp", nl=1); pn = tn.positions["6269"]
+ok(r25[0] and pn.get("imp") and pn.get("impn") and pn["sl_pct"] == 3.0 and pn["tp_pct"] == 4.0 and tn.imp_fixed(pn), r25, pn.get("sl_pct"), pn.get("tp_pct"))
+tn.on_report(51, "A0001", 0, 1000, 86.0); ok(pn["state"] == HOLDING and pn["tp"] == 89.5 and pn["sl"] == 83.4, pn["tp"], pn["sl"])
+for k in range(1, 20):
+    at(10, k); tn.on_tick("6269", 85.0)   # 虧 1.2%、過 10 分 Kb 沒轉 → 新進場多不出
+ok(pn["state"] == HOLDING, pn["state"])
+tn.on_tick("6269", 83.4); ok(pn["state"] == EXITING, pn["state"])
+tm2, _ = _imp_mk([80 + i * 0.05 for i in range(40)]); tm2.force_enter("6269", 1, 1, None, None, mode="imp"); pm2 = tm2.positions["6269"]
+ok(not pm2.get("impn") and pm2["sl_pct"] == 2.0 and not tm2.imp_fixed(pm2), pm2.get("sl_pct"))   # 沒帶 nl:照原本改進版多
+print("改進版 I25 新進場多 停損 3% / 停利 4% OK")

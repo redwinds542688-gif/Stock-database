@@ -329,7 +329,9 @@ def imp_sigs(pb, tb):
                 tk_ = tick(ka[i]); kr = round(round(ka[i] / tk_) * tk_, 2)
                 if (l_[i] <= kr < c[i] or min(ka[i], kb[i]) < c[i] < max(ka[i], kb[i])) and solid and ka[i] > sig[1] and kb[i] > sig[2] and inwin: hit = True
             if sd < 0 and not hit and (not sig or sig[0] < i) and O28[i] is not None and ka[i] < ka[i - 1] and solid and h_[i] >= ka[i] and c[i] < ka[i] and c[i] < kb[i] \
-                    and O[i] < O10[i] and O[i] < O28[i] and "09:15" <= t <= "12:45" and -7 <= p <= 7: hit = "N"   # 2026-12-15 22:42 使用者「改」(新規:ka轉下 實心綠k碰觸ka 且在ka,kb之下 oa小於ob,oc 即可進場):做空第二種進場,不用先有訊號、不用爆量(訊號欄前面加 N,imp_day 拿掉)
+                    and O[i] < O10[i] and O[i] < O28[i] and "09:15" <= t <= "12:45" and -7 <= p <= 7: hit = "N"
+            if sd > 0 and not hit and (not sig or sig[0] < i) and O28[i] is not None and ka[i] > ka[i - 1] and solid and l_[i] <= ka[i] and c[i] > ka[i] and c[i] > kb[i] \
+                    and O[i] > O10[i] and O[i] > O28[i] and "09:15" <= t <= "12:45" and -7 <= p <= 7: hit = "N"   # 2026-12-16 00:51 使用者「改」:做多新進場(鏡像:Ka 轉上、實心紅 K 最低碰 Ka、收 Ka/Kb 上、Oa > Ob 且 Oa > Oc),只在寬度 ≥ IMP_BRL 時用   # 2026-12-15 22:42 使用者「改」(新規:ka轉下 實心綠k碰觸ka 且在ka,kb之下 oa小於ob,oc 即可進場):做空第二種進場,不用先有訊號、不用爆量(訊號欄前面加 N,imp_day 拿掉)
             if hit: out.append((sd, t, c[i], ("N" if hit == "N" else "") + ((tb[sig[0] - d0][0] if sig[0] >= d0 else "") if sig else t))); sig = None; continue
             okg = okd or (sd > 0 and o_[d0] > y)   # 2026-12-15 17:35 使用者「先改」:開高做多不用等補位(16 天只有 12/01 有差 +20,641,證據少,先改再觀察)
             ok = t >= "09:05" and (gap < 1 or okg) and (-7 <= p <= 7 or (sd > 0 and IMP_LLOW <= p < -7))   # 2026-12-13 15:01「改」:做多訊號可到昨收 −9.5%(進場要爆量紅 K)   # 2026-12-13 12:27 使用者「改」:做空恢復 ±7%(「爆量例外」原本是講台玻 10:57 做多;跌停邊緣不空)   # 2026-12-12 23:11 使用者「超過+-7%的多空點都不算」:訊號也要在昨收 ±7% 內(台玻 12/11 10:08 −9% 的空訊號放到 12:07 才進場)
@@ -483,6 +485,23 @@ def imp_sacc_ok(tb, t):
     except Exception: return True
 
 
+IMP_BRL, IMP_BRHI, IMP_BRP = 0.85, 0.93, 3.0   # 2026-12-16 00:51 使用者「改」:寬度 ≥ 85% 新進場改做多(不做新進場空)、< 85% 做新進場空;寬度 ≥ 93% 做多要個股對昨收 ±3% 內(不追高)
+
+
+def imp_brd(tb_all, pc):
+    """寬度(自算):{HH:MM: 名單上漲家數比例};名單 = 今天 1 分 K 有的代碼、對前一天最後一根收盤(和回測 brd.py 同一套)"""
+    cs = [c for c in tb_all if pc.get(c, 0) > 0 and tb_all[c]]
+    ts = sorted({r[0] for c in cs for r in tb_all[c]}); last = {}; ix = {c: 0 for c in cs}; out = {}
+    for t in ts:
+        for c in cs:
+            L = tb_all[c]; i = ix[c]
+            while i < len(L) and L[i][0] <= t: last[c] = L[i][4]; i += 1
+            ix[c] = i
+        n = [c for c in cs if c in last]
+        if n: out[t] = sum(1 for c in n if last[c] > pc[c]) / len(n)
+    return out
+
+
 def imp_day(day, cfg, upto="13:31", codes=None):
     """改進版進場點(全監控區,只用 < upto 的 K):[{code, sd, t, e}]"""
     pday = prev_day(day, cfg)
@@ -492,10 +511,20 @@ def imp_day(day, cfg, upto="13:31", codes=None):
         try: codes = json.load(open(HERE / "engine_data" / f"codes_{day}.json", encoding="utf-8"))["codes"]
         except Exception: codes = sorted(tb_all)
     pb_all = prev_bars(pday, codes); S = []; ix = imp_ix(day)
+    try: _pba = prev_bars(pday, list(tb_all)); BR = imp_brd(tb_all, {c: (_pba.get(c) or [[0] * 5])[-1][4] for c in tb_all})   # 2026-12-16 寬度
+    except Exception: BR = {}
+    brd = lambda t: (lambda ks: BR[max(ks)] if ks else None)([k for k in BR if k <= t])
     for code in codes:
         tb = tb_all.get(code) or []; pb = pb_all.get(code) or []; sblk = lblk = False
         for sd, t, e, st in imp_sigs(pb, tb):
             nw = str(st).startswith("N"); st = st[1:] if nw else st   # 2026-12-15 22:42 做空新進場(Ka 轉下黑 K 碰 Ka、Oa < Ob / Oc):不看量加速;其他過濾不過只跳過這次、不封這檔當天之後的空
+            if nw:   # 2026-12-16 00:51 使用者「改」:寬度切換新進場方向
+                _b = brd(t); _up = _b is not None and _b >= IMP_BRL
+                if sd < 0 and _up: continue   # 寬度 ≥ 85%:不做新進場空
+                if sd > 0:   # 新進場多只在寬度 ≥ 85%(不套做多其他過濾);≥ 93% 個股對昨收要 ±3% 內
+                    _pc = (e / pb[-1][4] - 1) * 100 if pb and pb[-1][4] else 99
+                    if _up and (_b < IMP_BRHI or abs(_pc) <= IMP_BRP): S.append(dict(code=code, sd=sd, t=t, e=e, sig=st, nw=True, mul=1, br=round(_b, 3)))
+                    continue
             if sd > 0 and t > IMP_LONG_END: continue   # 2026-12-13 19:15 使用者「改」(贏單邊際):做多只在 11:17 前
             if sd < 0 and not (0 < imp_ska(pb, tb, t, e) <= IMP_SKA): continue   # 2026-12-13 19:15 同上:做空收盤要在 Ka 下方、離 Ka 不超過 1.7%(贏單範圍 0.02~1.68%;實際排掉的是收盤還在 Ka 上方的空:2409 12/11 11:29、2408 12/09 11:35)
             if sd < 0 and (sblk or (not nw and not imp_sacc_ok(tb, t))): sblk = sblk or not nw; continue   # 2026-12-14 16:53 使用者「改」(無量下跌到真跌要抓到參數變化):做空進場那根近 5 分平均量 < 前 10 分平均量 × 1.3 = 無量下跌 → 這次放棄,這檔今天之後的空也不發(14 天 +45,600 → +74,610,9 天好 4 天差)
@@ -562,6 +591,18 @@ def tx_vol_ok(day, hm, ratio=IMP_SNOV[0], win=IMP_SNOV[1]):
         return avg <= 0 or sw(T) >= avg * ratio - 1e-9
     except Exception: return True
 
+def imp_sim_fix(tb, i, d, e):
+    """2026-12-16 新進場多(和做空同一套):停損 IMP_SSL% / 停利 IMP_STP% / 13:20"""
+    T = [r[0] for r in tb]; h_ = [r[2] for r in tb]; l_ = [r[3] for r in tb]; c_ = [r[4] for r in tb]
+    ptx = lambda p, up: round((math.ceil(p / tick(p) - 1e-9) if up else math.floor(p / tick(p) + 1e-9)) * tick(p), 2)
+    slx = ptx(e * (1 - d * IMP_SSL / 100), d < 0); tpx = ptx(e * (1 + d * IMP_STP / 100), d > 0)
+    for q in range(i + 1, len(T)):
+        if T[q] >= "13:20": return T[q], c_[q], "13:20"
+        if (l_[q] <= slx) if d > 0 else (h_[q] >= slx): return T[q], slx, f"停損{IMP_SSL:g}%"
+        if (h_[q] >= tpx) if d > 0 else (l_[q] <= tpx): return T[q], tpx, f"停利{IMP_STP:g}%"
+    return T[-1], c_[-1], "收盤"
+
+
 def imp_sim(tb, i, d, e, day=None, y=None):
     """改進版出場(和 trader.imp_hit 同一套,用 1 分 K 模擬):回傳 (出場分鐘, 價, 原因)。Kb 只用今天的收盤(trader 的 _mc 也只有今天)"""
     T = [r[0] for r in tb]
@@ -620,7 +661,7 @@ def imp_review(day, cfg=None):
     for nt in notes:
         code, d, e = nt["code"], int(nt["sd"]), float(nt["e"]); tb = TB.get(code) or []
         T = [r[0] for r in tb]; sim = None
-        if nt["t"] in T: xt, x, why = imp_sim(tb, T.index(nt["t"]), d, e, day, (PC.get(code) or [[0] * 5])[-1][4] if PC else None); n = (NEW(e) or 1) * max(1, int(nt.get("mul", 1) or 1)); sim = dict(xt=xt, x=x, why=why, lots=n, net=vnet(d, e, x, n))
+        if nt["t"] in T: xt, x, why = imp_sim_fix(tb, T.index(nt["t"]), d, e) if (nt.get("nw") and d > 0) else imp_sim(tb, T.index(nt["t"]), d, e, day, (PC.get(code) or [[0] * 5])[-1][4] if PC else None); n = (NEW(e) or 1) * max(1, int(nt.get("mul", 1) or 1)); sim = dict(xt=xt, x=x, why=why, lots=n, net=vnet(d, e, x, n))
         en = next((j for j, x in enumerate(tr) if j not in used and x.get("ev") == "enter" and x.get("code") == code and int(x.get("dir") or 0) == d and str(x.get("at", "")) >= nt["sent"]), None)
         real = None
         if en is not None:
@@ -854,10 +895,10 @@ class ZKLive:
                 if not ok8: S[k] = {"iron8": 1}; self.log(f"[{label}] {r['code']} {r['t']} 鐵律 ⑧ 沒過,不推"); continue
             sd = r["sd"]; nm = names.get(r["code"], r["code"]); side = "做多" if sd > 0 else "做空"
             it = {"d": day, "t": now_hm, "title": f"{nm} {r['code']} {label}{word} {side} {r['e']:.2f}", "kind": "sig", "key": k + "|" + word,
-                  "body": f"{r['t']} {'多' if sd > 0 else '空'}{word} · " + (f"訊號 {r['sig']} · " if r.get("sig") else "") + f"成交量第 {rk} · {label}{word}" + (f" · 加碼×{int(r['mul'])}" if int(r.get("mul", 1) or 1) > 1 else "") + ((f" · {r['grade']}級 爆量{r.get('gvr', 0)}倍{'✓' if r.get('gsurge') else '✗'} 大跌止跌{'✓' if r.get('gdn') else '✗'}" if sd > 0 else f" · {r['grade']}級 Kb剛轉{'✓' if r.get('gkb') else '✗'} OBV有力{'✓' if r.get('gobv') else '✗'}") if r.get("grade") else "")}   # 2026-12-13 15:07 做多兩級(爆量 / 大跌止跌)   # 2026-12-12 改進版帶訊號時間(手機彈出視窗畫訊號虛線)
+                  "body": f"{r['t']} {'多' if sd > 0 else '空'}{word} · " + (f"訊號 {r['sig']} · " if r.get("sig") else "") + f"成交量第 {rk} · {label}{word}" + (f" · 加碼×{int(r['mul'])}" if int(r.get("mul", 1) or 1) > 1 else "") + (" · 新多 停損3% 停利4%" if r.get("nw") and sd > 0 else "") + ((f" · {r['grade']}級 爆量{r.get('gvr', 0)}倍{'✓' if r.get('gsurge') else '✗'} 大跌止跌{'✓' if r.get('gdn') else '✗'}" if sd > 0 else f" · {r['grade']}級 Kb剛轉{'✓' if r.get('gkb') else '✗'} OBV有力{'✓' if r.get('gobv') else '✗'}") if r.get("grade") else "")}   # 2026-12-13 15:07 做多兩級(爆量 / 大跌止跌)   # 2026-12-12 改進版帶訊號時間(手機彈出視窗畫訊號虛線)
             if self._send(it):
                 S[k] = {"rk": rk, "e": r["e"], "sd": r["sd"]}; self.log(f"[{label}] {word} {nm} {r['code']} {side} {r['t']} {r['e']} 量第{rk}")
-                if label == "改進版": imp_note(day, {"t": r["t"], "sig": r.get("sig", ""), "code": r["code"], "name": nm, "sd": sd, "e": r["e"], "rk": rk, "sent": now_hm, "mul": int(r.get("mul", 1) or 1), "pkb": r.get("pkb")})
+                if label == "改進版": imp_note(day, {"t": r["t"], "sig": r.get("sig", ""), "code": r["code"], "name": nm, "sd": sd, "e": r["e"], "rk": rk, "sent": now_hm, "mul": int(r.get("mul", 1) or 1), "pkb": r.get("pkb"), "nw": bool(r.get("nw"))})
         self._save()
 
     def round(self, day, now_hm):
