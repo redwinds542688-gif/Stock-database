@@ -412,6 +412,27 @@ def imp_obvdn(pb, tb, t, n=None):
     except Exception: return False
 
 
+def imp_sunf(pb, tb, t, st=None, ix=None):
+    """2026-12-15 20:39 使用者「改」(檢討方法:不利參數兩三個同時成立才排除):做空進場那根的不利組合,中一組 → 回組名(不空),都沒中 → ""。
+    A Ka 轉上 + 碰 Kb;B Oc 往上(5 根)+ 追到當天低點附近(區間位置 ≤ 0.1)+ 加權 60 根上漲;C Oc 往上 + 碰 Kb + 訊號那根量縮(< 前一根一半);
+    D Oc 往上 + 碰 Kb + 追到低點附近;E Ob 往上(5 根)+ 訊號量縮。算不出來 → ""(不擋)"""
+    try:
+        pb = list(pb); tb = list(tb); R = pb + tb; d0 = len(pb); T = [r[0] for r in tb]; i = d0 + T.index(t)
+        if i < 40: return ""
+        s = d0 + T.index(st) if st in T else i
+        h = [r[2] for r in R]; l = [r[3] for r in R]; c = [r[4] for r in R]; v = [r[5] for r in R]; O = [0.0]
+        for k in range(1, len(c)): O.append(O[-1] + (v[k] if c[k] > c[k - 1] else -v[k] if c[k] < c[k - 1] else 0))
+        ma = lambda a, j, n: sum(a[j - n + 1:j + 1]) / n
+        kaup = ma(c, i, 10) > ma(c, i - 1, 10); kb = h[i] >= ma(c, i, 28); ocup = ma(O, i, 28) > ma(O, i - 5, 28); obup = ma(O, i, 10) > ma(O, i - 5, 10)
+        dh = max(h[d0:i + 1]); dl = min(l[d0:i + 1]); low = dh > dl and (c[i] - dl) / (dh - dl) <= 0.1
+        vs = v[s - 1] > 0 and v[s] < 0.5 * v[s - 1]; ixu = ix is not None and imp_ix_ch(ix, t, 60) > 0
+        for nm, hit in (("Ka轉上+碰Kb", kaup and kb), ("Oc上+追低+加權漲", ocup and low and ixu), ("Oc上+碰Kb+訊號量縮", ocup and kb and vs),
+                        ("Oc上+碰Kb+追低", ocup and kb and low), ("Ob上+訊號量縮", obup and vs)):
+            if hit: return nm
+        return ""
+    except Exception: return ""
+
+
 def imp_mv(pb, tb, t, n):
     """近 n 根漲跌 %(接前一天);算不出來 → 0"""
     try:
@@ -480,6 +501,7 @@ def imp_day(day, cfg, upto="13:31", codes=None):
             if sd < 0 and imp_ix_ch(ix, t) >= IMP_SI60: sblk = True; continue   # 2026-12-14 22:04 同上 ② 做空時加權近 60 根漲 ≥ 0.55% 不空,這檔今天之後的空也不發(93 筆空單:16 筆 81% 輸 −21,175)
             if sd < 0 and imp_mv(pb, tb, t, 30) <= -IMP_S30: sblk = True; continue   # 2026-12-14 22:33 使用者「改」:做空時近 30 根已跌 ≥ 2.1% = 追空 → 不空,這檔今天之後的空也不發(前 30 名 14 天 8 筆 88% 輸 −11,560;門檻 1.5~3% 都正;+165,429 → +176,989,4 天好 0 天差)
             if sd < 0 and imp_obv15(pb, tb, t) < IMP_SOBV: sblk = True; continue   # 2026-12-15 01:24 使用者「改」(贏單邊界):做空時 OBV 近 15 根往下力道 < 1(÷ 前 30 根平均量)= 賣量不夠 → 不空,這檔今天之後的空也不發(14 天 104 筆空單:擋 4 筆全輸 −8,468、4 天;門檻 0.5~1.14 都只擋輸單)
+            if sd < 0 and (sblk or imp_sunf(pb, tb, t, st, ix)): sblk = True; continue   # 2026-12-15 20:39 使用者「改」:做空不利參數兩三個同時成立(imp_sunf 五組)→ 不空,這檔今天之後的空也不發(16 天 151 筆空:擋 6 筆輸單 −11,766、0 誤擋;不封的話南亞 11/30 會在 10:44 補進輸 8,046)
             smul = IMP_SMUL if (sd < 0 and imp_kakb_wide(pb, tb, t) >= IMP_SKW) else 1   # 2026-12-15 01:06 使用者「全部做 ka下拉開乘以2 改」:做空不再只做 Ka 拉開的(出場改抱到 13:20 後沒拉開的也賺),Ka 往下拉開(近 5 根擴大 ≥ 0.2 個百分點)的張數 ×2、其他 1 倍(14 天做空 24 筆 +142,676 → 104 筆 +259,893)
             if imp_amt5(tb, t) < IMP_AMT5 or imp_lim_gap(pb, e, sd) < IMP_LGAP:   # 2026-12-15 00:00 使用者「解鎖改」:近 5 分成交金額 < 1,000 萬不進(14 天擋 9 筆 8 輸 −3,883);停損價(2%)離跌停(做空:漲停)< 3 檔不進(防鎖死出不來;14 天擋 2 筆 +4,667,當保險)
                 if sd > 0: lblk = True

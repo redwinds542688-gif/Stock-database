@@ -96,3 +96,12 @@ assert Z.IMP_LOCK == 5 and not Z.imp_obvdn([], up, "09:39")
 dn = [("09:%02d" % k if k < 60 else "10:%02d" % (k - 60), 100, 100, 100, 100.0 - 0.1 * k, 1000) for k in range(45)]  # 一路跌:Oa < Ob < Oc、Oc 往下 → 擋
 assert Z.imp_obvdn([], dn, "09:44") and not Z.imp_obvdn([], dn[:20], "09:19")                                        # 資料不夠 → 不擋
 print("改進版 做多量能轉弱 OK")
+
+# 2026-12-15 20:39 做空不利組合(imp_sunf)
+flat = [("09:%02d" % k if k < 60 else "10:%02d" % (k - 60), 100, 100.2, 99.8, 100.0, 1000) for k in range(50)]
+assert Z.imp_sunf([], flat[:20], "09:19") == ""                                                    # 資料不夠 → 不擋
+up = [("09:%02d" % k, 100 + 0.1 * k, 100.1 + 0.1 * k, 99.9 + 0.1 * k, 100.05 + 0.1 * k, 1000) for k in range(50)]   # 一路漲:Ka 轉上、碰 Kb → A
+assert Z.imp_sunf([], up, "09:49") == "Ka轉上+碰Kb"
+dn = [("09:%02d" % k, 100 - 0.1 * k, 100.05 - 0.1 * k, 99.9 - 0.1 * k, 99.95 - 0.1 * k, 1000) for k in range(50)]   # 一路跌:做空順勢 → 不擋
+assert Z.imp_sunf([], dn, "09:49") == ""
+print("改進版 做空不利組合 OK")
