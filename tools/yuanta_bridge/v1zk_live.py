@@ -415,7 +415,8 @@ def imp_obvdn(pb, tb, t, n=None):
 def imp_sunf(pb, tb, t, st=None, ix=None):
     """2026-12-15 20:39 使用者「改」(檢討方法:不利參數兩三個同時成立才排除):做空進場那根的不利組合,中一組 → 回組名(不空),都沒中 → ""。
     A Ka 轉上 + 碰 Kb;(B Oc 往上 + 追到低點 + 加權漲:12/15 20:55 使用者「把B拿掉 南亞就可以進場」已拿掉);C Oc 往上 + 碰 Kb + 訊號那根量縮(< 前一根一半);
-    D Oc 往上 + 碰 Kb + 追到低點附近;E Ob 往上(5 根)+ 訊號量縮。算不出來 → ""(不擋)"""
+    D Oc 往上 + 碰 Kb + 追到低點附近;E Ob 往上(5 根)+ 訊號量縮;
+    F(12/15 21:18 使用者「改這個」)Ka 變緩 + Kb 變緩 + 對昨收已跌 ≥ 4%(變緩 = 15 根前的 5 根斜率往下、現在 5 根斜率不到它的一半;長榮航 12/15 09:50)。算不出來 → ""(不擋)"""
     try:
         pb = list(pb); tb = list(tb); R = pb + tb; d0 = len(pb); T = [r[0] for r in tb]; i = d0 + T.index(t)
         if i < 40: return ""
@@ -426,8 +427,11 @@ def imp_sunf(pb, tb, t, st=None, ix=None):
         kaup = ma(c, i, 10) > ma(c, i - 1, 10); kb = h[i] >= ma(c, i, 28); ocup = ma(O, i, 28) > ma(O, i - 5, 28); obup = ma(O, i, 10) > ma(O, i - 5, 10)
         dh = max(h[d0:i + 1]); dl = min(l[d0:i + 1]); low = dh > dl and (c[i] - dl) / (dh - dl) <= 0.1
         vs = v[s - 1] > 0 and v[s] < 0.5 * v[s - 1]; ixu = ix is not None and imp_ix_ch(ix, t, 60) > 0
+        sl = lambda n, j: (ma(c, j, n) / ma(c, j - 5, n) - 1) * 100
+        slow = lambda n: sl(n, i - 15) < 0 and sl(n, i) > 0.5 * sl(n, i - 15)
+        drop4 = d0 > 0 and pb[-1][4] > 0 and (c[i] / pb[-1][4] - 1) * 100 <= -4
         for nm, hit in (("Ka轉上+碰Kb", kaup and kb), ("Oc上+碰Kb+訊號量縮", ocup and kb and vs),
-                        ("Oc上+碰Kb+追低", ocup and kb and low), ("Ob上+訊號量縮", obup and vs)):
+                        ("Oc上+碰Kb+追低", ocup and kb and low), ("Ob上+訊號量縮", obup and vs), ("Ka/Kb變緩+已跌4%", i >= 48 and slow(10) and slow(28) and drop4)):
             if hit: return nm
         return ""
     except Exception: return ""
