@@ -304,7 +304,7 @@ def imp_sigs(pb, tb):
     ka, kb = _ma(c, 10), _ma(c, 28)
     O = [0.0]
     for i in range(1, len(c)): O.append(O[-1] + (v[i] if c[i] > c[i - 1] else -v[i] if c[i] < c[i - 1] else 0))
-    O10 = _ma(O, 10); d0 = len(pb); y = c[d0 - 1]; gap = abs(o_[d0] / y - 1) * 100; out = []
+    O10 = _ma(O, 10); O28 = _ma(O, 28); d0 = len(pb); y = c[d0 - 1]; gap = abs(o_[d0] / y - 1) * 100; out = []
     for sd in (-1, 1):
         x = lambda a, b: sd * (a - b); prev = fprev = False; okd = False; sig = None; first = None
         for i in range(d0, len(R)):
@@ -328,7 +328,9 @@ def imp_sigs(pb, tb):
             elif sig:
                 tk_ = tick(ka[i]); kr = round(round(ka[i] / tk_) * tk_, 2)
                 if (l_[i] <= kr < c[i] or min(ka[i], kb[i]) < c[i] < max(ka[i], kb[i])) and solid and ka[i] > sig[1] and kb[i] > sig[2] and inwin: hit = True
-            if hit: out.append((sd, t, c[i], tb[sig[0] - d0][0] if sig[0] >= d0 else "")); sig = None; continue
+            if sd < 0 and not hit and (not sig or sig[0] < i) and O28[i] is not None and ka[i] < ka[i - 1] and solid and h_[i] >= ka[i] and c[i] < ka[i] and c[i] < kb[i] \
+                    and O[i] < O10[i] and O[i] < O28[i] and "09:15" <= t <= "12:45" and -7 <= p <= 7: hit = "N"   # 2026-12-15 22:42 使用者「改」(新規:ka轉下 實心綠k碰觸ka 且在ka,kb之下 oa小於ob,oc 即可進場):做空第二種進場,不用先有訊號、不用爆量(訊號欄前面加 N,imp_day 拿掉)
+            if hit: out.append((sd, t, c[i], ("N" if hit == "N" else "") + ((tb[sig[0] - d0][0] if sig[0] >= d0 else "") if sig else t))); sig = None; continue
             okg = okd or (sd > 0 and o_[d0] > y)   # 2026-12-15 17:35 使用者「先改」:開高做多不用等補位(16 天只有 12/01 有差 +20,641,證據少,先改再觀察)
             ok = t >= "09:05" and (gap < 1 or okg) and (-7 <= p <= 7 or (sd > 0 and IMP_LLOW <= p < -7))   # 2026-12-13 15:01「改」:做多訊號可到昨收 −9.5%(進場要爆量紅 K)   # 2026-12-13 12:27 使用者「改」:做空恢復 ±7%(「爆量例外」原本是講台玻 10:57 做多;跌停邊緣不空)   # 2026-12-12 23:11 使用者「超過+-7%的多空點都不算」:訊號也要在昨收 ±7% 內(台玻 12/11 10:08 −9% 的空訊號放到 12:07 才進場)
             if sd < 0 and new and (gap < 1 or okd) and -7 <= p <= 7: first = c[i] if first is None else max(first, c[i])   # 2026-12-13 00:04 使用者「多個做空點 以最高的為基準」「這樣可以」:基準價 = 之前空訊號的最高收盤(台玻 12/11 12:07 61.0 / 12:23 61.2 / 12:39 61.7 → 12:41 61.3 進場)
@@ -493,29 +495,30 @@ def imp_day(day, cfg, upto="13:31", codes=None):
     for code in codes:
         tb = tb_all.get(code) or []; pb = pb_all.get(code) or []; sblk = lblk = False
         for sd, t, e, st in imp_sigs(pb, tb):
+            nw = str(st).startswith("N"); st = st[1:] if nw else st   # 2026-12-15 22:42 做空新進場(Ka 轉下黑 K 碰 Ka、Oa < Ob / Oc):不看量加速;其他過濾不過只跳過這次、不封這檔當天之後的空
             if sd > 0 and t > IMP_LONG_END: continue   # 2026-12-13 19:15 使用者「改」(贏單邊際):做多只在 11:17 前
             if sd < 0 and not (0 < imp_ska(pb, tb, t, e) <= IMP_SKA): continue   # 2026-12-13 19:15 同上:做空收盤要在 Ka 下方、離 Ka 不超過 1.7%(贏單範圍 0.02~1.68%;實際排掉的是收盤還在 Ka 上方的空:2409 12/11 11:29、2408 12/09 11:35)
-            if sd < 0 and (sblk or not imp_sacc_ok(tb, t)): sblk = True; continue   # 2026-12-14 16:53 使用者「改」(無量下跌到真跌要抓到參數變化):做空進場那根近 5 分平均量 < 前 10 分平均量 × 1.3 = 無量下跌 → 這次放棄,這檔今天之後的空也不發(14 天 +45,600 → +74,610,9 天好 4 天差)
+            if sd < 0 and (sblk or (not nw and not imp_sacc_ok(tb, t))): sblk = sblk or not nw; continue   # 2026-12-14 16:53 使用者「改」(無量下跌到真跌要抓到參數變化):做空進場那根近 5 分平均量 < 前 10 分平均量 × 1.3 = 無量下跌 → 這次放棄,這檔今天之後的空也不發(14 天 +45,600 → +74,610,9 天好 4 天差)
             if sd > 0 and not imp_long_ok(ix, pb, t, e, tb)[0]: continue   # 2026-12-13 14:39 使用者「照結論」:做多要加權近 60 分漲 > 0.2% 且個股強過加權 ≥ 1%
             if sd > 0 and (lblk or imp_fromlo(tb, t, e) >= IMP_LFL): lblk = True; continue   # 2026-12-14 17:54 使用者「改」:做多進場價離今天最低點 ≥ 4% = 追高 → 這次放棄,這檔今天之後的多也不發(14 天 77 筆多單:≥ 4% 26 筆 81% 輸 −36,957;門檻 3.5~5% 都大虧;回測 14 天 +75,008 → +111,965)
             if sd > 0 and pb and pb[-1][4] > 0 and (e / pb[-1][4] - 1) * 100 >= IMP_LHI: continue   # 2026-12-14 23:41 使用者「解鎖改 我們現在只有針對改進版」:改進版做多上限昨收 +7% → +5%(14 天 15 筆 4 贏 −20,339;前 30 名回測 +230,271 → +250,610,前後兩段都變好)
             if sd > 0 and imp_ka_slope(pb, tb, t) <= IMP_LKA: lblk = True; continue   # 2026-12-14 22:04 使用者「改12」① 做多 Ka 5 分鐘斜率 ≤ 0.04%(Ka 走平)不進,這檔今天之後的多也不發(前 20 名 14 天 62 筆多單:10 筆 80% 輸 −16,276;門檻 0~0.08% 都虧)
             if sd > 0 and imp_mv(pb, tb, t, 10) > IMP_LPOP and imp_mv(pb, tb, t, 60) - imp_ix_ch(ix, t, 60) < IMP_LRS60: lblk = True; continue   # 2026-12-15 01:45 使用者「改」:做多近 10 根已漲 > 0.5% 但近 60 根強過加權 < 0.5% = 短線彈、整段沒比大盤強 → 不進,這檔今天之後的多也不發(14 天 57 筆多單:擋 12 筆 10 輸 −9,301;門檻 0.4~0.8% × 0~1% 都虧)
             if sd > 0 and imp_obvdn(pb, tb, t): continue   # 2026-12-15 20:23 使用者「好 改」:做多進場那根 Oa < Ob、Oa < Oc、Oc 比 5 根前低(量能轉弱)→ 這次不進(華邦電 12/15 09:17;16 天 53 筆多只擋這筆、0 誤擋,+1,808;不封這檔之後的多)
-            if sd < 0 and imp_ix_ch(ix, t) >= IMP_SI60: sblk = True; continue   # 2026-12-14 22:04 同上 ② 做空時加權近 60 根漲 ≥ 0.55% 不空,這檔今天之後的空也不發(93 筆空單:16 筆 81% 輸 −21,175)
-            if sd < 0 and imp_mv(pb, tb, t, 30) <= -IMP_S30: sblk = True; continue   # 2026-12-14 22:33 使用者「改」:做空時近 30 根已跌 ≥ 2.1% = 追空 → 不空,這檔今天之後的空也不發(前 30 名 14 天 8 筆 88% 輸 −11,560;門檻 1.5~3% 都正;+165,429 → +176,989,4 天好 0 天差)
-            if sd < 0 and imp_obv15(pb, tb, t) < IMP_SOBV: sblk = True; continue   # 2026-12-15 01:24 使用者「改」(贏單邊界):做空時 OBV 近 15 根往下力道 < 1(÷ 前 30 根平均量)= 賣量不夠 → 不空,這檔今天之後的空也不發(14 天 104 筆空單:擋 4 筆全輸 −8,468、4 天;門檻 0.5~1.14 都只擋輸單)
-            if sd < 0 and (sblk or imp_sunf(pb, tb, t, st, ix)): sblk = True; continue   # 2026-12-15 20:39 使用者「改」:做空不利參數兩三個同時成立(imp_sunf 五組)→ 不空,這檔今天之後的空也不發(16 天 151 筆空:擋 6 筆輸單 −11,766、0 誤擋;不封的話南亞 11/30 會在 10:44 補進輸 8,046)
+            if sd < 0 and imp_ix_ch(ix, t) >= IMP_SI60: sblk = sblk or not nw; continue   # 2026-12-14 22:04 同上 ② 做空時加權近 60 根漲 ≥ 0.55% 不空,這檔今天之後的空也不發(93 筆空單:16 筆 81% 輸 −21,175)
+            if sd < 0 and imp_mv(pb, tb, t, 30) <= -IMP_S30: sblk = sblk or not nw; continue   # 2026-12-14 22:33 使用者「改」:做空時近 30 根已跌 ≥ 2.1% = 追空 → 不空,這檔今天之後的空也不發(前 30 名 14 天 8 筆 88% 輸 −11,560;門檻 1.5~3% 都正;+165,429 → +176,989,4 天好 0 天差)
+            if sd < 0 and imp_obv15(pb, tb, t) < IMP_SOBV: sblk = sblk or not nw; continue   # 2026-12-15 01:24 使用者「改」(贏單邊界):做空時 OBV 近 15 根往下力道 < 1(÷ 前 30 根平均量)= 賣量不夠 → 不空,這檔今天之後的空也不發(14 天 104 筆空單:擋 4 筆全輸 −8,468、4 天;門檻 0.5~1.14 都只擋輸單)
+            if sd < 0 and (sblk or imp_sunf(pb, tb, t, st, ix)): sblk = sblk or not nw; continue   # 2026-12-15 20:39 使用者「改」:做空不利參數兩三個同時成立(imp_sunf 五組)→ 不空,這檔今天之後的空也不發(16 天 151 筆空:擋 6 筆輸單 −11,766、0 誤擋;不封的話南亞 11/30 會在 10:44 補進輸 8,046)
             smul = IMP_SMUL if (sd < 0 and imp_kakb_wide(pb, tb, t) >= IMP_SKW) else 1   # 2026-12-15 01:06 使用者「全部做 ka下拉開乘以2 改」:做空不再只做 Ka 拉開的(出場改抱到 13:20 後沒拉開的也賺),Ka 往下拉開(近 5 根擴大 ≥ 0.2 個百分點)的張數 ×2、其他 1 倍(14 天做空 24 筆 +142,676 → 104 筆 +259,893)
             if imp_amt5(tb, t) < IMP_AMT5 or imp_lim_gap(pb, e, sd) < IMP_LGAP:   # 2026-12-15 00:00 使用者「解鎖改」:近 5 分成交金額 < 1,000 萬不進(14 天擋 9 筆 8 輸 −3,883);停損價(2%)離跌停(做空:漲停)< 3 檔不進(防鎖死出不來;14 天擋 2 筆 +4,667,當保險)
                 if sd > 0: lblk = True
-                else: sblk = True
+                else: sblk = True   # 成交金額不夠 / 離漲停太近:新進場也封(回測版本照這樣)
                 continue
             dn = sd > 0 and imp_dn(ix, pb, t, e, tb)   # 2026-12-13 18:48 找漏洞 7:大跌止跌獨立判(A 先過也照標)
             g = imp_grade(pb, tb, t, sd, dn)
             pkb = imp_pkb(pb, tb, t) if sd > 0 else None   # 2026-12-14 22:53 使用者「好」:做多前一根 K 實體 %(黑 K ≤ −0.45% 的先記錄觀察,之後再決定要不要加倍)
             if g and sd > 0: S.append(dict(code=code, sd=sd, t=t, e=e, sig=st, grade=g[0], gsurge=g[1], gdn=g[2], gvr=g[3], pkb=pkb)); continue
-            S.append(dict(code=code, sd=sd, t=t, e=e, sig=st, mul=smul if sd < 0 else 1, pkb=pkb, **({"grade": g[0], "gkb": g[1], "gobv": g[2]} if g else {})))   # 2026-12-14 22:43 做空 ×2
+            S.append(dict(code=code, sd=sd, t=t, e=e, sig=st, mul=smul if sd < 0 else 1, pkb=pkb, nw=nw, **({"grade": g[0], "gkb": g[1], "gobv": g[2]} if g else {})))   # 2026-12-14 22:43 做空 ×2
     return S
 
 
