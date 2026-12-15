@@ -89,3 +89,10 @@ assert (Z.IMP_LPOP, Z.IMP_LRS60) == (0.5, 0.5)
 tbF = [("09:%02d" % k if k < 60 else "10:%02d" % (k - 60), 100, 100, 100, 100.0 + (0.06 * (k - 59) if k >= 60 else 0), 1) for k in range(71)]
 assert abs(Z.imp_mv([], tbF, "10:10", 10) - 0.6) < 0.01 and Z.imp_mv([], tbF, "10:10", 60) < 0.7
 print("改進版 做多短線彈 OK")
+
+# 2026-12-15 20:23 做多量能轉弱(Oa < Ob、Oa < Oc、Oc 往下)不進
+up = [("09:%02d" % k, 100, 100, 100, 100.0 + 0.1 * k, 1000) for k in range(40)]                                   # 一路漲:OBV 往上 → 不擋
+assert Z.IMP_LOCK == 5 and not Z.imp_obvdn([], up, "09:39")
+dn = [("09:%02d" % k if k < 60 else "10:%02d" % (k - 60), 100, 100, 100, 100.0 - 0.1 * k, 1000) for k in range(45)]  # 一路跌:Oa < Ob < Oc、Oc 往下 → 擋
+assert Z.imp_obvdn([], dn, "09:44") and not Z.imp_obvdn([], dn[:20], "09:19")                                        # 資料不夠 → 不擋
+print("改進版 做多量能轉弱 OK")

@@ -399,6 +399,19 @@ def imp_kakb_wide(pb, tb, t, n=5):
     except Exception: return 99.0
 IMP_LPOP, IMP_LRS60 = 0.5, 0.5   # 2026-12-15 01:45 做多:近 10 根漲幅上限 % / 近 60 根強過加權下限 %(兩個都中才擋)
 IMP_S30 = 2.1   # 2026-12-14 22:33 做空近 30 根跌幅上限 %
+IMP_LOCK = 5   # 2026-12-15 20:23 使用者「好 改」:做多 Oc 往下看幾根
+def imp_obvdn(pb, tb, t, n=None):
+    """做多量能轉弱:進場那根 Oa(OBV)< Ob(OBV 10 均)且 Oa < Oc(OBV 28 均)且 Oc 比 n 根前低 → True(不做多);算不出來 → False(不擋)"""
+    try:
+        n = n or IMP_LOCK; R = list(pb) + list(tb); c = [r[4] for r in R]; v = [r[5] for r in R]; O = [0.0]
+        for k in range(1, len(c)): O.append(O[-1] + (v[k] if c[k] > c[k - 1] else -v[k] if c[k] < c[k - 1] else 0))
+        i = len(pb) + [r[0] for r in tb].index(t)
+        if i < 28 + n: return False
+        ob = sum(O[i - 9:i + 1]) / 10; oc = sum(O[i - 27:i + 1]) / 28; oc0 = sum(O[i - n - 27:i - n + 1]) / 28
+        return O[i] < ob and O[i] < oc and oc < oc0
+    except Exception: return False
+
+
 def imp_mv(pb, tb, t, n):
     """近 n 根漲跌 %(接前一天);算不出來 → 0"""
     try:
@@ -463,6 +476,7 @@ def imp_day(day, cfg, upto="13:31", codes=None):
             if sd > 0 and pb and pb[-1][4] > 0 and (e / pb[-1][4] - 1) * 100 >= IMP_LHI: continue   # 2026-12-14 23:41 使用者「解鎖改 我們現在只有針對改進版」:改進版做多上限昨收 +7% → +5%(14 天 15 筆 4 贏 −20,339;前 30 名回測 +230,271 → +250,610,前後兩段都變好)
             if sd > 0 and imp_ka_slope(pb, tb, t) <= IMP_LKA: lblk = True; continue   # 2026-12-14 22:04 使用者「改12」① 做多 Ka 5 分鐘斜率 ≤ 0.04%(Ka 走平)不進,這檔今天之後的多也不發(前 20 名 14 天 62 筆多單:10 筆 80% 輸 −16,276;門檻 0~0.08% 都虧)
             if sd > 0 and imp_mv(pb, tb, t, 10) > IMP_LPOP and imp_mv(pb, tb, t, 60) - imp_ix_ch(ix, t, 60) < IMP_LRS60: lblk = True; continue   # 2026-12-15 01:45 使用者「改」:做多近 10 根已漲 > 0.5% 但近 60 根強過加權 < 0.5% = 短線彈、整段沒比大盤強 → 不進,這檔今天之後的多也不發(14 天 57 筆多單:擋 12 筆 10 輸 −9,301;門檻 0.4~0.8% × 0~1% 都虧)
+            if sd > 0 and imp_obvdn(pb, tb, t): continue   # 2026-12-15 20:23 使用者「好 改」:做多進場那根 Oa < Ob、Oa < Oc、Oc 比 5 根前低(量能轉弱)→ 這次不進(華邦電 12/15 09:17;16 天 53 筆多只擋這筆、0 誤擋,+1,808;不封這檔之後的多)
             if sd < 0 and imp_ix_ch(ix, t) >= IMP_SI60: sblk = True; continue   # 2026-12-14 22:04 同上 ② 做空時加權近 60 根漲 ≥ 0.55% 不空,這檔今天之後的空也不發(93 筆空單:16 筆 81% 輸 −21,175)
             if sd < 0 and imp_mv(pb, tb, t, 30) <= -IMP_S30: sblk = True; continue   # 2026-12-14 22:33 使用者「改」:做空時近 30 根已跌 ≥ 2.1% = 追空 → 不空,這檔今天之後的空也不發(前 30 名 14 天 8 筆 88% 輸 −11,560;門檻 1.5~3% 都正;+165,429 → +176,989,4 天好 0 天差)
             if sd < 0 and imp_obv15(pb, tb, t) < IMP_SOBV: sblk = True; continue   # 2026-12-15 01:24 使用者「改」(贏單邊界):做空時 OBV 近 15 根往下力道 < 1(÷ 前 30 根平均量)= 賣量不夠 → 不空,這檔今天之後的空也不發(14 天 104 筆空單:擋 4 筆全輸 −8,468、4 天;門檻 0.5~1.14 都只擋輸單)
