@@ -934,8 +934,8 @@ for _cap, _px, _in in ((300000, 280.0, False), (300000, 240.0, True), (200000, 2
     tj_, gj_ = mk(TRADE_MAX_MOVE_PCT="99"); tj_.cap = _cap; tj_.ref_of = lambda c, _p=_px: _p; tj_.on_tick("2345", _px)
     tj_.step([sig(f"pj{_cap}{_px}", "long", f"股 2345 做多進場 {_px:.2f}", f"10:30 多 · 停利 {_px * 1.03:.2f} 停損 {_px * 0.96:.2f} · 1張 · 判四")])
     ok(("2345" in tj_.positions) == _in, (_cap, _px, tj_.positions.get("2345")))
-tj_, gj_ = mk(); tj_.cap = 400000; tj_.ref_of = lambda c: 300.0; tj_.on_tick("2346", 300.0); ok(not tj_.force_enter("2346", 1, 1)[0])   # 主導機 40 萬:最多 25 萬,一張 30 萬不給進
-tj_, gj_ = mk(); tj_.cap = 250000; tj_.ref_of = lambda c: 300.0; tj_.on_tick("2346", 300.0); ok(not tj_.force_enter("2346", 1, 1)[0])   # 主導機 25 萬:一張 30 萬不給進
+tj_, gj_ = mk(); tj_.cap = 400000; tj_.ref_of = lambda c: 300.0; tj_.on_tick("2346", 300.0); ok(tj_.force_enter("2346", 1, 1)[0] and gj_.sent[-1][2] == 1)   # 2026-12-15 15:16「解鎖改」:強制進場超額也給下 1 張
+tj_, gj_ = mk(); tj_.cap = 250000; tj_.ref_of = lambda c: 300.0; tj_.on_tick("2346", 300.0); ok(tj_.force_enter("2346", 1, 3)[0] and gj_.sent[-1][2] == 1)   # 2026-12-15 超額:手機送 3 張也只下 1 張
 at(10, 0); tv, gv = mk(TRADE_QTY="5"); tv.on_tick("6269", 86.2); tv.step([ENT]); ok(gv.sent[-1][2] == 2, gv.sent)   # 86.2 元最多 2 張
 tw5, _ = mk(TRADE_CAP="900000", TRADE_LOT_TIER="0", TRADE_MAX_AMOUNT="9000000"); ok(tw5.cap == 250000 and tw5.cap_lim() == 250000 and tw5.lot_tier and tw5.max_amount == 5000000, (tw5.cap, tw5.lot_tier, tw5.max_amount))
 ok([tw5.lots_for(x) for x in (20.0, 60.0, 100.0, 200.0)] == [12, 4, 2, 1])   # 2026-11-14 不分級
@@ -953,7 +953,7 @@ at(10, 4); tm9.on_tick("2331", 100.8); ok(p9["state"] == EXITING and p9["exit_wh
 tm7, _ = mk(TRADE_MTSL_PCT="0"); ok(tm7.mtsl == 3.0); tm7b, _ = mk(TRADE_MTSL_PCT="3.5"); ok(tm7b.mtsl == 3.0); tm8, _ = mk(TRADE_MTSL_PCT="2"); ok(tm8.mtsl == 2.0); at(10, 0)
 # 2026-11-11 19:59 鐵律 ⑤ 強制進場也照張數分級 / 超額 / 500 萬額度
 at(10, 0); tf5, gf5 = mk(TRADE_CAP="250000"); tf5.ref_of = lambda c: 50.0; tf5.on_tick("2330", 50.0); r5 = tf5.force_enter("2330", 1, 10); ok(r5[0] and gf5.sent[-1][2] == 4 and "4 張" in r5[1], (r5, gf5.sent))   # 手機送 10 張 → 委託價 50.2:25 萬 ÷ 5.02 萬 = 4 張(2026-11-14 不分級;原分級 3 張)
-tf6, gf6 = mk(TRADE_CAP="250000"); tf6.ref_of = lambda c: 300.0; tf6.on_tick("3008", 300.0); r6 = tf6.force_enter("3008", 1, 1); ok(not r6[0] and "超額" in r6[1], r6)
+tf6, gf6 = mk(TRADE_CAP="250000"); tf6.ref_of = lambda c: 300.0; tf6.on_tick("3008", 300.0); r6 = tf6.force_enter("3008", 1, 1); ok(r6[0] and gf6.sent[-1][2] == 1, r6)   # 2026-12-15 超額給 1 張
 tf7, gf7 = mk(TRADE_CAP="250000", TRADE_MAX_AMOUNT="300000"); tf7.ref_of = lambda c: 50.0; tf7.on_tick("2330", 50.0); r7 = tf7.force_enter("2330", 1, 3); ok(r7[0] and gf7.sent[-1][2] == 2, (r7, gf7.sent))   # 額度 30 萬:每張預留 50 + 漲停 55 → 2 張
 tf8, gf8 = mk(TRADE_CAP="250000", TRADE_MAX_AMOUNT="100000"); tf8.ref_of = lambda c: 50.0; tf8.on_tick("2330", 50.0); r8 = tf8.force_enter("2330", 1, 3); ok(not r8[0] and "額度" in r8[1] and not gf8.sent, r8)
 # 2026-11-11 20:25 ② 判別式部位中繼也盯總停損(備援)③ 起點存檔、重開接回
@@ -2387,7 +2387,7 @@ cl11 = [380.0 - i * 0.5 for i in range(40)]
 t11a, _ = _imp_mk(cl11); r11a = t11a.force_enter("6269", -1, 3, None, None, mode="imp")
 t11b, _ = _imp_mk(cl11); r11b = t11b.force_enter("6269", -1, 1, None, None)
 Trader.IRON_LOTS = _IL11
-ok(r11a[0] and _lt(r11a) == 1 and not r11b[0] and "超額" in r11b[1], r11a, r11b, t11a.cap_lim())
+ok(r11a[0] and _lt(r11a) == 1 and r11b[0] and _lt(r11b) == 1, r11a, r11b, t11a.cap_lim())   # 2026-12-15 一般強制進場超額也給 1 張
 print("改進版 I11 超額下 1 張 OK")
 # I12) 2026-12-13 18:48 使用者「改」(找漏洞 1):改進版拖曳下單不追價(現價比訊號價不利 > 0.5% 擋;沒帶訊號價不擋)
 t12, _ = _imp_mk(cl); t12.on_tick("6269", 100.6)

@@ -2773,7 +2773,7 @@ class Trader:
         pr = self._force_px(code, d, px)
         if not Trader.IRON_LOTS: return ""
         if pr <= 0: return "還沒有這檔的元大即時價,算不出鐵律張數,不給強制進場"
-        if self.cap_lim() > 0 and pr * 1000 > self.cap_lim() and int(mul) < 2: return f"一張 {pr * 1000:,.0f} 超過 {self.cap_lim():,.0f}(超額),鐵律不給進"   # 2026-12-13 17:32「解鎖改 1」:改進版(mul=2)超額照下 1 張
+        # 2026-12-15 15:16 🔓→🔒 使用者「解鎖改」(國巨 12:15 強制做空被超額擋):一般強制進場一張超過上限(超額)也給下 1 張(同 12/13 改進版拖曳),今天 500 萬剩餘額度照樣檢查(下面 force_lots)
         if self.force_lots(code, d, lots, px, mul) < 1: return f"今天 500 萬額度剩下的不夠 1 張(鐵律 ⑤)"
         return ""
 
