@@ -414,7 +414,7 @@ def imp_obvdn(pb, tb, t, n=None):
 
 def imp_sunf(pb, tb, t, st=None, ix=None):
     """2026-12-15 20:39 使用者「改」(檢討方法:不利參數兩三個同時成立才排除):做空進場那根的不利組合,中一組 → 回組名(不空),都沒中 → ""。
-    A Ka 轉上 + 碰 Kb;B Oc 往上(5 根)+ 追到當天低點附近(區間位置 ≤ 0.1)+ 加權 60 根上漲;C Oc 往上 + 碰 Kb + 訊號那根量縮(< 前一根一半);
+    A Ka 轉上 + 碰 Kb;(B Oc 往上 + 追到低點 + 加權漲:12/15 20:55 使用者「把B拿掉 南亞就可以進場」已拿掉);C Oc 往上 + 碰 Kb + 訊號那根量縮(< 前一根一半);
     D Oc 往上 + 碰 Kb + 追到低點附近;E Ob 往上(5 根)+ 訊號量縮。算不出來 → ""(不擋)"""
     try:
         pb = list(pb); tb = list(tb); R = pb + tb; d0 = len(pb); T = [r[0] for r in tb]; i = d0 + T.index(t)
@@ -426,7 +426,7 @@ def imp_sunf(pb, tb, t, st=None, ix=None):
         kaup = ma(c, i, 10) > ma(c, i - 1, 10); kb = h[i] >= ma(c, i, 28); ocup = ma(O, i, 28) > ma(O, i - 5, 28); obup = ma(O, i, 10) > ma(O, i - 5, 10)
         dh = max(h[d0:i + 1]); dl = min(l[d0:i + 1]); low = dh > dl and (c[i] - dl) / (dh - dl) <= 0.1
         vs = v[s - 1] > 0 and v[s] < 0.5 * v[s - 1]; ixu = ix is not None and imp_ix_ch(ix, t, 60) > 0
-        for nm, hit in (("Ka轉上+碰Kb", kaup and kb), ("Oc上+追低+加權漲", ocup and low and ixu), ("Oc上+碰Kb+訊號量縮", ocup and kb and vs),
+        for nm, hit in (("Ka轉上+碰Kb", kaup and kb), ("Oc上+碰Kb+訊號量縮", ocup and kb and vs),
                         ("Oc上+碰Kb+追低", ocup and kb and low), ("Ob上+訊號量縮", obup and vs)):
             if hit: return nm
         return ""
