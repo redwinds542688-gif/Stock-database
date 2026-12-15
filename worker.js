@@ -2745,6 +2745,17 @@ const HANDLER = {
             const live = hm >= "09:00" && hm <= "13:31";
             if (y && Array.isArray(y.msgArray) && !(y.missing || []).length && (!live || (y.age != null && y.age < 60)))
               return qOut(JSON.stringify(y));
+            // 2026-12-15 13:10 使用者「我覺得股價延遲很嚴重」:原本只要有一檔元大沒訂閱(名單外、剛加的),整批都改問證交所(證交所即時行情本身慢 40~70 秒,還常常是「-」沒成交價)
+            //   → 元大有的照用元大,只有缺的那幾檔問證交所,再合在一起
+            const miss = new Set((y && y.missing) || []);
+            if (y && Array.isArray(y.msgArray) && miss.size && miss.size < codes.length && (!live || (y.age != null && y.age < 60))) {
+              const exm = codes.map((c, i) => [c, mkts[i]]).filter(([c]) => miss.has(c)).flatMap(([c, m]) => m === "any" ? [`tse_${c}.tw`, `otc_${c}.tw`] : [`${(m || "tse") === "otc" ? "otc" : "tse"}_${c}.tw`]).join("|");
+              let add = [];
+              try { const jm = await misFresh(exm); add = (jm && jm.msgArray) || []; } catch (e) {}
+              const have = new Set(y.msgArray.map(x => String(x.c)));
+              y.msgArray = [...y.msgArray, ...add.filter(x => !have.has(String(x.c)))]; y.mis = [...miss];
+              return qOut(JSON.stringify(y));
+            }
           }
         }
       } catch (e) { /* 元大通道不通 → 證交所 */ }
