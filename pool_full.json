@@ -25,7 +25,7 @@
 "code": "1303",
 "name": "南亞",
 "market": "twse",
-"lots": 81974
+"lots": 82824
 },
 {
 "code": "2468",
@@ -61,7 +61,7 @@
 "code": "2344",
 "name": "華邦電",
 "market": "twse",
-"lots": 46653
+"lots": 47303
 },
 {
 "code": "5314",
@@ -115,7 +115,7 @@
 "code": "2327",
 "name": "國巨*",
 "market": "twse",
-"lots": 33272
+"lots": 33772
 },
 {
 "code": "3715",
@@ -196,16 +196,16 @@
 "lots": 22186
 },
 {
+"code": "6505",
+"name": "台塑化",
+"market": "twse",
+"lots": 20992
+},
+{
 "code": "8046",
 "name": "南電",
 "market": "twse",
 "lots": 20769
-},
-{
-"code": "6505",
-"name": "台塑化",
-"market": "twse",
-"lots": 19992
 },
 {
 "code": "6140",
@@ -840,7 +840,7 @@
 "code": "6269",
 "name": "台郡",
 "market": "twse",
-"lots": 3788,
+"lots": 4766,
 "from_prev": true
 },
 {
