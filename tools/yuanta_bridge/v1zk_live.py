@@ -380,6 +380,7 @@ def imp_opbrk(ix, t):
     """加權到 t 為止:最新 ≥ 開盤 + IMP_OPN_TOL 且 當天最低 ≤ 開盤 − IMP_OPN_DIP → True;缺資料 → False"""
     try:
         ts, m = ix; v = [m[x] for x in ts if x <= t]
+        if not ts or ts[0] > "09:01": return False   # 2026-12-16 21:01 防呆:加權第一筆不是 09:00 / 09:01 → 開盤抓不準,不判
         return bool(v) and v[-1] >= v[0] + IMP_OPN_TOL and min(v) <= v[0] - IMP_OPN_DIP
     except Exception: return False
 IMP_TXD, IMP_TXBNL = 0.3, 0.03   # 2026-12-16 20:50 使用者「改」:台指期強過加權 ≥ 0.3 個百分點(都對昨收;台指期昨收 = 前一天日盤最後一根)且 寬度不在當天新低(09:05 起最低 + 3 點內)→ 不做新進場空;23 天主導$ 7 檔 +457,853 → +485,156、輸天 2 → 1(12/03 −8,010 → +13,135、11/23 +6,057 → +16,185、12/14 −3,970),20 檔 +1,609,783 → +1,639,632
@@ -571,7 +572,8 @@ def imp_day(day, cfg, upto="13:31", codes=None):
                 _b = brd(t); _up = _b is not None and _b >= IMP_BRL and not (EQOFF and t >= "09:15")   # 2026-12-16 14:01 開高沒再往上:09:15 起當寬度 < 85% 看
                 if sd < 0 and _up: continue   # 寬度 ≥ 85%:不做新進場空
                 if sd < 0 and imp_txstrong(TX, ix, BR, t): continue   # 2026-12-16 20:50 台指期強過加權 ≥ 0.3、寬度不在今低 → 不做新進場空
-                if sd < 0 and imp_vup(ix, t): continue   # 2026-12-16 14:26 V 翻轉:加權離今低 ≥ 2.5 不做新進場空
+                if sd < 0 and imp_vup(ix, t): continue
+                if sd < 0 and imp_opbrk(ix, t): continue   # 2026-12-16 21:01 使用者「改」:突破開盤(已開放新多)後不做新進場空(23 天主導$ +485,156 → +498,011)   # 2026-12-16 14:26 V 翻轉:加權離今低 ≥ 2.5 不做新進場空
                 if sd > 0 and not _up and t >= "09:15" and imp_opbrk(ix, t):   # 2026-12-16 16:08 突破開盤:寬度沒到 85% 也開放新進場多(不套 ±4%)
                     S.append(dict(code=code, sd=sd, t=t, e=e, sig=st, nw=True, mul=1, br=round(_b or 0, 3), ob=True)); continue
                 if sd > 0:   # 新進場多只在寬度 ≥ 85%(不套做多其他過濾);≥ 93% 個股對昨收要 ±3% 內
