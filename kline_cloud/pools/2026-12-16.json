@@ -83,6 +83,22 @@
 "date": ""
 },
 {
+"code": "1795",
+"name": "美時",
+"market": "twse",
+"close": 140.0,
+"prev": 140.0,
+"date": ""
+},
+{
+"code": "1802",
+"name": "台玻",
+"market": "twse",
+"close": 54.1,
+"prev": 54.1,
+"date": ""
+},
+{
 "code": "1815",
 "name": "富喬",
 "market": "tpex",
@@ -192,6 +208,14 @@
 "market": "twse",
 "close": 38.7,
 "prev": 38.7,
+"date": ""
+},
+{
+"code": "2359",
+"name": "所羅門",
+"market": "twse",
+"close": 98.7,
+"prev": 98.7,
 "date": ""
 },
 {
@@ -308,10 +332,18 @@
 },
 {
 "code": "2468",
-"name": "2468",
-"market": "",
+"name": "華經",
+"market": "twse",
 "close": 73.0,
 "prev": 73.0,
+"date": ""
+},
+{
+"code": "2471",
+"name": "資通",
+"market": "twse",
+"close": 91.9,
+"prev": 91.9,
 "date": ""
 },
 {
@@ -523,6 +555,14 @@
 "date": ""
 },
 {
+"code": "3605",
+"name": "宏致",
+"market": "twse",
+"close": 97.8,
+"prev": 97.8,
+"date": ""
+},
+{
 "code": "3701",
 "name": "大眾控",
 "market": "twse",
@@ -563,6 +603,14 @@
 "date": ""
 },
 {
+"code": "3715",
+"name": "定穎投控",
+"market": "twse",
+"close": 148.0,
+"prev": 148.0,
+"date": ""
+},
+{
 "code": "4526",
 "name": "東台",
 "market": "twse",
@@ -595,11 +643,27 @@
 "date": ""
 },
 {
+"code": "4576",
+"name": "大銀微系統",
+"market": "twse",
+"close": 217.0,
+"prev": 217.0,
+"date": ""
+},
+{
 "code": "4763",
 "name": "材料*-KY",
 "market": "twse",
 "close": 28.5,
 "prev": 28.5,
+"date": ""
+},
+{
+"code": "4916",
+"name": "事欣科",
+"market": "twse",
+"close": 107.0,
+"prev": 107.0,
 "date": ""
 },
 {
@@ -616,6 +680,14 @@
 "market": "twse",
 "close": 31.95,
 "prev": 31.95,
+"date": ""
+},
+{
+"code": "4958",
+"name": "臻鼎-KY",
+"market": "twse",
+"close": 269.5,
+"prev": 269.5,
 "date": ""
 },
 {
@@ -872,6 +944,14 @@
 "market": "twse",
 "close": 70.9,
 "prev": 70.9,
+"date": ""
+},
+{
+"code": "6614",
+"name": "資拓宏宇",
+"market": "twse",
+"close": 67.5,
+"prev": 67.5,
 "date": ""
 },
 {
