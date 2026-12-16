@@ -419,6 +419,7 @@ def imp_rso(tb, pb, ix, t):
         so = (f[4] / pb[-1][4] - 1) * 100; io = m[k0[-1]] if k0 else m[ts[0]]
         return so - io >= IMP_RSO and m[kt[-1]] <= -IMP_RSD
     except Exception: return False
+IMP_END = "11:30"   # 2026-12-17 04:46 使用者「改」(找輸單相似處):11:30 以後不做改進版新進場(多空、新進場 / 原本都算);11/27 起 14 天主導$ 12 檔 +471,174 → +483,681、輸天 0(11:30~11:59 進場 11 筆勝率 36%、12:00 後 8 筆 37%);11:15 +10,566、11:45 +11,748、12:00 +4,900、11:00 −5,295。另測時間停損(30/60/90 分未達 0.5/1%)都變差、不採用
 def imp_ix_ch(ix, t, n=60):
     """加權近 n 根(到 t 為止)漲跌 %;缺資料 → −99(不擋)"""
     try:
@@ -584,6 +585,7 @@ def imp_day(day, cfg, upto="13:31", codes=None):
         tb = tb_all.get(code) or []; pb = pb_all.get(code) or []; sblk = lblk = False
         for sd, t, e, st in imp_sigs(pb, tb):
             nw = str(st).startswith("N"); st = st[1:] if nw else st   # 2026-12-15 22:42 做空新進場(Ka 轉下黑 K 碰 Ka、Oa < Ob / Oc):不看量加速;其他過濾不過只跳過這次、不封這檔當天之後的空
+            if t >= IMP_END: continue   # 2026-12-17 04:46 11:30 以後不做新進場
             if sd < 0 and imp_rso(tb, pb, ix, t): continue   # 2026-12-16 23:42 逆勢強股不做空(原空 / 新空,只跳過這筆)
             if nw:   # 2026-12-16 00:51 使用者「改」:寬度切換新進場方向
                 _b = brd(t); _up = _b is not None and _b >= IMP_BRL and not (EQOFF and t >= "09:15")   # 2026-12-16 14:01 開高沒再往上:09:15 起當寬度 < 85% 看
