@@ -382,6 +382,26 @@ def imp_opbrk(ix, t):
         ts, m = ix; v = [m[x] for x in ts if x <= t]
         return bool(v) and v[-1] >= v[0] + IMP_OPN_TOL and min(v) <= v[0] - IMP_OPN_DIP
     except Exception: return False
+IMP_TXD, IMP_TXBNL = 0.3, 0.03   # 2026-12-16 20:50 使用者「改」:台指期強過加權 ≥ 0.3 個百分點(都對昨收;台指期昨收 = 前一天日盤最後一根)且 寬度不在當天新低(09:05 起最低 + 3 點內)→ 不做新進場空;23 天主導$ 7 檔 +457,853 → +485,156、輸天 2 → 1(12/03 −8,010 → +13,135、11/23 +6,057 → +16,185、12/14 −3,970),20 檔 +1,609,783 → +1,639,632
+def imp_txf(day):
+    """台指期:(前一天日盤收, {HH:MM: 收});讀不到 → None(每次重讀,盤中檔案會長)"""
+    try:
+        D = HERE / "kline_futures" / "TXF"; fs = sorted(f.stem for f in D.glob("20??-??-??.csv") if f.stem < day)
+        if not fs: return None
+        prev = [r for r in csv.DictReader(open(D / f"{fs[-1]}.csv", encoding="utf-8")) if r["date"] == fs[-1] and "08:45" <= r["time"][:5] <= "13:45"]
+        cur = {r["time"][:5]: float(r["close"]) for r in csv.DictReader(open(D / f"{day}.csv", encoding="utf-8")) if r["date"] == day}
+        return (float(prev[-1]["close"]), cur) if prev and cur else None
+    except Exception: return None
+def imp_txstrong(tx, ix, BR, t):
+    """台指期% − 加權% ≥ IMP_TXD 且 寬度不在今低 IMP_TXBNL 內 → True(不做新進場空);缺資料 → False"""
+    try:
+        if not tx or not ix: return False
+        y, cur = tx; ks = [k for k in cur if k <= t]; ts, m = ix; kk = [k for k in ts if k <= t]
+        if not ks or not kk: return False
+        if (cur[max(ks)] / y - 1) * 100 - m[kk[-1]] < IMP_TXD: return False
+        v = [BR[k] for k in sorted(BR) if "09:05" <= k <= t]
+        return not (v and v[-1] <= min(v) + IMP_TXBNL)
+    except Exception: return False
 def imp_ix_ch(ix, t, n=60):
     """加權近 n 根(到 t 為止)漲跌 %;缺資料 → −99(不擋)"""
     try:
@@ -539,6 +559,7 @@ def imp_day(day, cfg, upto="13:31", codes=None):
     pb_all = prev_bars(pday, codes); S = []; ix = imp_ix(day)
     try: _pba = prev_bars(pday, list(tb_all)); BR = imp_brd(tb_all, {c: (_pba.get(c) or [[0] * 5])[-1][4] for c in tb_all})   # 2026-12-16 寬度
     except Exception: BR = {}
+    TX = imp_txf(day)   # 2026-12-16 20:50 台指期強過加權不做新空
     try: EQOFF = imp_eqoff(tb_all, {c: (_pba.get(c) or [[0] * 5])[-1][4] for c in tb_all})   # 2026-12-16 14:01 開高沒再往上 → 09:15 起不套寬度切換
     except Exception: EQOFF = False
     brd = lambda t: (lambda ks: BR[max(ks)] if ks else None)([k for k in BR if k <= t])
@@ -549,6 +570,7 @@ def imp_day(day, cfg, upto="13:31", codes=None):
             if nw:   # 2026-12-16 00:51 使用者「改」:寬度切換新進場方向
                 _b = brd(t); _up = _b is not None and _b >= IMP_BRL and not (EQOFF and t >= "09:15")   # 2026-12-16 14:01 開高沒再往上:09:15 起當寬度 < 85% 看
                 if sd < 0 and _up: continue   # 寬度 ≥ 85%:不做新進場空
+                if sd < 0 and imp_txstrong(TX, ix, BR, t): continue   # 2026-12-16 20:50 台指期強過加權 ≥ 0.3、寬度不在今低 → 不做新進場空
                 if sd < 0 and imp_vup(ix, t): continue   # 2026-12-16 14:26 V 翻轉:加權離今低 ≥ 2.5 不做新進場空
                 if sd > 0 and not _up and t >= "09:15" and imp_opbrk(ix, t):   # 2026-12-16 16:08 突破開盤:寬度沒到 85% 也開放新進場多(不套 ±4%)
                     S.append(dict(code=code, sd=sd, t=t, e=e, sig=st, nw=True, mul=1, br=round(_b or 0, 3), ob=True)); continue

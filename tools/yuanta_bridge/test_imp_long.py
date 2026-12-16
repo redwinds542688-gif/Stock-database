@@ -135,3 +135,13 @@ _I = ix([-1.2, -3.47, -1.3, -1.1])
 assert not Z.imp_opbrk(_I, "09:02") and Z.imp_opbrk(_I, "09:03") and not Z.imp_opbrk(None, "09:03")
 assert not Z.imp_opbrk(ix([0.0, -0.2, 0.3]), "09:02")         # 沒跌到開盤下 0.3:不算
 print("突破開盤 imp_opbrk OK")
+
+# 2026-12-16 20:50 台指期強過加權(IMP_TXD 0.3 / IMP_TXBNL 0.03)
+assert (Z.IMP_TXD, Z.IMP_TXBNL) == (0.3, 0.03)
+_I = ix([-1.0, -1.2, -1.1]); _tx = (100.0, {"09:00": 99.2, "09:01": 99.1, "09:02": 99.3})
+_BR = {"09:05": 0.20, "09:06": 0.30}
+assert Z.imp_txstrong(_tx, _I, _BR, "09:06")                          # 期 −0.7 − 加權 −1.1 = 0.4、寬度離低 10 點
+assert not Z.imp_txstrong(_tx, _I, {"09:05": 0.30, "09:06": 0.31}, "09:06")   # 寬度貼今低
+assert not Z.imp_txstrong((100.0, {"09:00": 98.9}), _I, _BR, "09:06")  # 期 −1.1:沒強過
+assert not Z.imp_txstrong(None, _I, _BR, "09:06")
+print("台指期強過加權 imp_txstrong OK")
