@@ -268,8 +268,8 @@
 },
 {
 "code": "2382",
-"name": "2382",
-"market": "",
+"name": "廣達",
+"market": "twse",
 "close": 258.5,
 "prev": 258.5,
 "date": ""
@@ -420,8 +420,8 @@
 },
 {
 "code": "2603",
-"name": "2603",
-"market": "",
+"name": "長榮",
+"market": "twse",
 "close": 247.0,
 "prev": 247.0,
 "date": ""
@@ -436,8 +436,8 @@
 },
 {
 "code": "2615",
-"name": "2615",
-"market": "",
+"name": "萬海",
+"market": "twse",
 "close": 97.9,
 "prev": 97.9,
 "date": ""
@@ -628,8 +628,8 @@
 },
 {
 "code": "3702",
-"name": "3702",
-"market": "",
+"name": "大聯大",
+"market": "twse",
 "close": 78.7,
 "prev": 78.7,
 "date": ""
