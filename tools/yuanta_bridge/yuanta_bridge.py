@@ -1089,6 +1089,8 @@ class Bridge:
             hm = f"{t.bytHour:02d}:{t.bytMin:02d}"
             if not ("09:00" <= hm <= "13:30"): return
             self._yix_m[hm] = px; self._yix_n += 1
+            if hm == "09:00" and getattr(self, "_yix_o", (None, ""))[1][:10] != day:   # 2026-12-17 04:30 使用者「改」:官方開盤 = 當天 09:00 第一筆(只記錄,規則照舊用 09:00 那分鐘收)
+                self._yix_o = (px, day + " " + f"{t.bytHour:02d}:{t.bytMin:02d}:{t.bytSec:02d}")
             _ob = self.__dict__.setdefault("_yix_b", {}); _b = _ob.get(hm)   # 2026-11-28 #28 ②:元大加權每分鐘開高低收(推 Worker ?ixbars=push)
             if _b is None: _ob[hm] = [px, px, px, px]
             else: _b[1] = max(_b[1], px); _b[2] = min(_b[2], px); _b[3] = px
@@ -1136,6 +1138,15 @@ class Bridge:
                 if getattr(self, "_yix_v", None): _ex["yv"] = dict(sorted(self._yix_v.items()))
                 if getattr(self, "_yix_vs", None): _ex["yvs"] = dict(sorted(self._yix_vs.items()))
             if getattr(self, "_ix_day", None) == day and getattr(self, "_ix_v", None): _ex["mv"] = dict(sorted(self._ix_v.items()))
+            try:   # 2026-12-17 04:30 使用者「改」:官方開盤另外記(o:元大當天 09:00 第一筆、證交所 o 欄),只記錄不改規則
+                _yo = getattr(self, "_yix_o", None); _mo = getattr(self, "_ix_o", None); _o = {}
+                if _yo and str(_yo[1]).startswith(day): _o["元大"] = [_yo[0], str(_yo[1])[11:]]
+                if _mo and _mo[0] == day: _o["證交所"] = _mo[1]
+                if _o: _ex["o"] = _o
+                if _o and "09:00" in m and max(m) >= "09:01" and getattr(self, "_ixo_log", None) != day:
+                    self._ixo_log = day; _ov = _o.get("元大", [_o.get("證交所")])[0]
+                    log(f"[加權] 開盤對照:元大第一筆 {_o.get('元大', ['—', ''])[0]}({_o.get('元大', ['', '—'])[1]})/ 證交所開盤 {_o.get('證交所', '—')};程式用的 09:00 那分鐘收 {m['09:00']}" + (f",差 {m['09:00'] - _ov:+.2f}" if _ov else ""))
+            except Exception: pass
             tmp.write_text(json.dumps({"y": y, "m": dict(sorted(m.items())), "src": {"元大": len(ym), "證交所補": len(m) - len(ym)}, **_ex}, ensure_ascii=False), encoding="utf-8"); replace_retry(tmp, f / f"{day}.json")
             try: self.ix_push(day)
             except Exception as e: log("[加權·元大] 推雲端失敗", repr(e)[:100])
@@ -1177,6 +1188,10 @@ class Bridge:
                         self._mvc[_lb] = max(_mc, self._mvc.get(_lb, 0))
                 except Exception: pass
                 try: self._ix_y = float(y) or self._ix_y
+                except Exception: pass
+                try:   # 2026-12-17 04:30 證交所 tse_t00 的 o = 加權開盤(官方),當元大第一筆的對照 / 備援
+                    _o = float(str(q.get("o") or "").replace(",", "") or 0)
+                    if _o > 0: self._ix_o = (day, _o)
                 except Exception: pass
                 if not getattr(self, "_ix_ok", False): self._ix_ok = True; log(f"[加權·證交所] 收得到:{hm} {px}(昨收 {self._ix_y})")
             except Exception as e:
