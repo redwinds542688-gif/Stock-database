@@ -5739,12 +5739,15 @@ async function livePoll(){
    (Worker 先問元大中繼 → 逐筆價;中繼不通才問證交所),其他清單股票 livePoll 15 秒一次。監控中 = App 部位、元大部位、改進版今天通知過的、
    改進版視窗正開著的那檔、K 圖開著的那檔;最多 20 檔。背景監控服務那份 / 畫面看不到時不抓(同 livePoll) */
 function fastCodes(){
-  const s = new Set();
-  try{ for (const c of POSITIONS.keys()) s.add(String(c)); }catch(e){}
-  try{ for (const c of posCodesX()) s.add(String(c)); }catch(e){}
-  try{ if (typeof IMP !== 'undefined' && IMP){ if (IMP.cur && IMP.cur.code) s.add(String(IMP.cur.code)); if (IMP.seen) for (const k of IMP.seen) s.add(String(k).split('|')[0]); } }catch(e){}
-  try{ if (BARS_CODE && el('sheet').classList.contains('open')) s.add(String(BARS_CODE)); }catch(e){}
-  return [...s].filter(c => /^[0-9A-Za-z]{4,6}$/.test(c)).slice(-20);
+  /* 2026-12-17 02:10 找漏洞:超過 20 檔時先砍「今天通知過、比較早的」,持倉 / 元大部位 / 視窗 / K 圖一定留(原本 slice(-20) 會先砍掉持倉) */
+  const hi = new Set(), lo = [];
+  try{ for (const c of POSITIONS.keys()) hi.add(String(c)); }catch(e){}
+  try{ for (const c of posCodesX()) hi.add(String(c)); }catch(e){}
+  try{ if (typeof IMP !== 'undefined' && IMP && IMP.cur && IMP.cur.code) hi.add(String(IMP.cur.code)); }catch(e){}
+  try{ if (BARS_CODE && el('sheet').classList.contains('open')) hi.add(String(BARS_CODE)); }catch(e){}
+  try{ if (typeof IMP !== 'undefined' && IMP && IMP.seen) for (const k of IMP.seen){ const c = String(k).split('|')[0]; if (!hi.has(c) && !lo.includes(c)) lo.push(c); } }catch(e){}
+  const ok = c => /^[0-9A-Za-z]{4,6}$/.test(c), H = [...hi].filter(ok), room = Math.max(0, 20 - H.length);
+  return [...H.slice(0, 20), ...(room ? lo.filter(ok).slice(-room) : [])];
 }
 let FAST_BUSY = false;
 async function fastPoll(){
