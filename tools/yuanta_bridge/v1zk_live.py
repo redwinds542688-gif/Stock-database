@@ -368,6 +368,13 @@ def imp_ka_slope(pb, tb, t):
         if j < 14: return 99.0
         return (sum(c[j - 9:j + 1]) / sum(c[j - 14:j - 4]) - 1) * 100
     except Exception: return 99.0
+IMP_VUP = 2.5   # 2026-12-16 14:26 使用者「改 照建議 先上」:V 翻轉 —— 加權離當天低點已漲 ≥ 2.5 個百分點 → 不做新進場空(只跳過這次);23 天主導$ +357,558 → +365,527,只 12/16 觸發(−3.47% → +1.5% 後 12:07~12:38 的 6 筆新空),20 檔 +1,402,468 → +1,422,850
+def imp_vup(ix, t, th=None):
+    """加權到 t 為止:最新 − 當天最低 ≥ th(預設 IMP_VUP)→ True;缺資料 → False(不擋)"""
+    try:
+        ts, m = ix; v = [m[x] for x in ts if x <= t]
+        return bool(v) and v[-1] - min(v) >= (IMP_VUP if th is None else th)
+    except Exception: return False
 def imp_ix_ch(ix, t, n=60):
     """加權近 n 根(到 t 為止)漲跌 %;缺資料 → −99(不擋)"""
     try:
@@ -535,6 +542,7 @@ def imp_day(day, cfg, upto="13:31", codes=None):
             if nw:   # 2026-12-16 00:51 使用者「改」:寬度切換新進場方向
                 _b = brd(t); _up = _b is not None and _b >= IMP_BRL and not (EQOFF and t >= "09:15")   # 2026-12-16 14:01 開高沒再往上:09:15 起當寬度 < 85% 看
                 if sd < 0 and _up: continue   # 寬度 ≥ 85%:不做新進場空
+                if sd < 0 and imp_vup(ix, t): continue   # 2026-12-16 14:26 V 翻轉:加權離今低 ≥ 2.5 不做新進場空
                 if sd > 0:   # 新進場多只在寬度 ≥ 85%(不套做多其他過濾);≥ 93% 個股對昨收要 ±3% 內
                     _pc = (e / pb[-1][4] - 1) * 100 if pb and pb[-1][4] else 99
                     if _up and (_b < IMP_BRHI or abs(_pc) <= IMP_BRP): S.append(dict(code=code, sd=sd, t=t, e=e, sig=st, nw=True, mul=1, br=round(_b, 3)))

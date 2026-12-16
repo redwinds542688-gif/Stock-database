@@ -122,3 +122,9 @@ assert Z.imp_eqoff(_tb(102.92, 103.43), {"A": 100.0})          # 11/13 型:只�
 assert not Z.imp_eqoff(_tb(103.74, 104.69), {"A": 100.0})      # 11/30 型:再漲 0.95
 assert not Z.imp_eqoff(_tb(98.95, 95.74), {"A": 100.0})        # 開低:不管
 print("開高沒再往上 imp_eqoff OK")
+
+# 2026-12-16 14:26 V 翻轉(IMP_VUP 2.5):加權離今低 ≥ 2.5 → 不做新進場空
+_I = ix([-1.2, -3.47, -2.0, -0.97])
+assert Z.IMP_VUP == 2.5
+assert not Z.imp_vup(_I, "09:02") and Z.imp_vup(_I, "09:03") and not Z.imp_vup(None, "09:03")
+print("V 翻轉 imp_vup OK")
