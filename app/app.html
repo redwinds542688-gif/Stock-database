@@ -2003,7 +2003,8 @@ window.MONITOR_BASE = {
 
   /* ── 盤中即時模式(2026-10-15)── */
   liveUrl    : 'https://twse-proxy.redwinds542688.workers.dev',     // Cloudflare Worker 網址,例 'https://twse-proxy.xxxx.workers.dev';空字串 = 關閉
-  livePollSec: 5,      // 幾秒問一次(證交所接口每 5 秒更新,不要低於 5)
+  livePollSec: 15,     // 幾秒問一次(2026-12-17 00:57 使用者「改」:沒監控的股票變慢沒關係 5 → 15 秒;監控中的另外 fastPoll 每 1 秒)
+  fastPollMs: 1000,    // 2026-12-17 00:57 使用者「只要屬於監控中股票才需要快」:持倉 / 元大部位 / 改進版今天通知過的 / 視窗或圖開著那檔,每 1 秒問一次(Worker 先問元大中繼逐筆價)
 };
 
 </script>
@@ -5734,6 +5735,29 @@ async function livePoll(){
   }
 }
 
+/* 2026-12-17 00:57 使用者「只要屬於監控中股票才需要快」「沒有監控的股票 可以變慢沒關係」:監控中的股票每 1 秒單獨問一次即時價
+   (Worker 先問元大中繼 → 逐筆價;中繼不通才問證交所),其他清單股票 livePoll 15 秒一次。監控中 = App 部位、元大部位、改進版今天通知過的、
+   改進版視窗正開著的那檔、K 圖開著的那檔;最多 20 檔。背景監控服務那份 / 畫面看不到時不抓(同 livePoll) */
+function fastCodes(){
+  const s = new Set();
+  try{ for (const c of POSITIONS.keys()) s.add(String(c)); }catch(e){}
+  try{ for (const c of posCodesX()) s.add(String(c)); }catch(e){}
+  try{ if (typeof IMP !== 'undefined' && IMP){ if (IMP.cur && IMP.cur.code) s.add(String(IMP.cur.code)); if (IMP.seen) for (const k of IMP.seen) s.add(String(k).split('|')[0]); } }catch(e){}
+  try{ if (BARS_CODE && el('sheet').classList.contains('open')) s.add(String(BARS_CODE)); }catch(e){}
+  return [...s].filter(c => /^[0-9A-Za-z]{4,6}$/.test(c)).slice(-20);
+}
+let FAST_BUSY = false;
+async function fastPoll(){
+  if (FAST_BUSY || !liveOn() || !inSession()) return;
+  try{ if (window.Android && Android.isService && Android.isService()) return; }catch(e){}
+  if (document.visibilityState === 'hidden') return;
+  const cs = fastCodes(); if (!cs.length) return;
+  FAST_BUSY = true;
+  try{ await liveFetch(cs); applyLiveToList(); if (BARS_CODE && el('sheet').classList.contains('open') && cs.includes(String(BARS_CODE))) redrawLive(); }catch(e){}
+  FAST_BUSY = false;
+}
+window.fastPoll = fastPoll;
+
 function liveStatus(){
   const s = el('status');
   if (!liveOn() || !inSession()) return;
@@ -6001,6 +6025,7 @@ function liveStart(){
   if (LIVE_TIMER) clearInterval(LIVE_TIMER);
   if (!liveOn()) return;
   LIVE_TIMER = setInterval(livePoll, Math.max(5, BASE.livePollSec || 5) * 1000);
+  if (window.__FAST_TIMER) clearInterval(window.__FAST_TIMER); window.__FAST_TIMER = setInterval(fastPoll, Math.max(1000, BASE.fastPollMs || 1000));
   livePoll();
   liveSnapshot();
   idxPoll(true);   // 2026-10-27 11:00 大盤箭頭:開 App 先問一次
