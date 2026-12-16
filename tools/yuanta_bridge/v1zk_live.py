@@ -410,6 +410,15 @@ def imp_shi(tb, t, e, th=None):
         hh = max(r[2] for r in tb if r[0] <= t)
         return hh > 0 and (1 - e / hh) * 100 >= (IMP_SHI if th is None else th)
     except Exception: return False
+IMP_RSO, IMP_RSD = 2.0, 2.0   # 2026-12-16 23:42 使用者「好 改」(「大盤下跌 他卻不是下跌開出 大盤止跌 他立馬往上衝」先阻止做空):逆勢強股 —— 這檔第一根 1 分 K 收盤對昨收 % − 同時間加權 % ≥ 2,且訊號時加權對昨收 ≤ −2% → 不做空(原空、新空都擋,只跳過這筆);11/27 起 14 天主導$ 7 檔 +342,331 → +355,207、輸天 1 → 0(12/11 +4,942、12/16 +6,461、12/07 +1,473)
+def imp_rso(tb, pb, ix, t):
+    """逆勢強股(大跌日開盤強過加權 IMP_RSO 以上、訊號時加權 ≤ −IMP_RSD)→ True(不做空);缺資料 → False"""
+    try:
+        f = tb[0]; ts, m = ix; k0 = [x for x in ts if x <= f[0]]; kt = [x for x in ts if x <= t]
+        if not kt or not pb or not pb[-1][4]: return False
+        so = (f[4] / pb[-1][4] - 1) * 100; io = m[k0[-1]] if k0 else m[ts[0]]
+        return so - io >= IMP_RSO and m[kt[-1]] <= -IMP_RSD
+    except Exception: return False
 def imp_ix_ch(ix, t, n=60):
     """加權近 n 根(到 t 為止)漲跌 %;缺資料 → −99(不擋)"""
     try:
@@ -575,6 +584,7 @@ def imp_day(day, cfg, upto="13:31", codes=None):
         tb = tb_all.get(code) or []; pb = pb_all.get(code) or []; sblk = lblk = False
         for sd, t, e, st in imp_sigs(pb, tb):
             nw = str(st).startswith("N"); st = st[1:] if nw else st   # 2026-12-15 22:42 做空新進場(Ka 轉下黑 K 碰 Ka、Oa < Ob / Oc):不看量加速;其他過濾不過只跳過這次、不封這檔當天之後的空
+            if sd < 0 and imp_rso(tb, pb, ix, t): continue   # 2026-12-16 23:42 逆勢強股不做空(原空 / 新空,只跳過這筆)
             if nw:   # 2026-12-16 00:51 使用者「改」:寬度切換新進場方向
                 _b = brd(t); _up = _b is not None and _b >= IMP_BRL and not (EQOFF and t >= "09:15")   # 2026-12-16 14:01 開高沒再往上:09:15 起當寬度 < 85% 看
                 if sd < 0 and _up: continue   # 寬度 ≥ 85%:不做新進場空
