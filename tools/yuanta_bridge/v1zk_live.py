@@ -403,6 +403,13 @@ def imp_txstrong(tx, ix, BR, t):
         v = [BR[k] for k in sorted(BR) if "09:05" <= k <= t]
         return not (v and v[-1] <= min(v) + IMP_TXBNL)
     except Exception: return False
+IMP_SHI = 5.0   # 2026-12-16 22:52 使用者「看總額:跌 ≥5% 多 2.4 萬,最好。改」:個股從當天最高(到訊號那根為止)已跌 ≥ 5% → 不做新進場空(空在低點);23 天主導$ 7 檔 +498,011 → +522,166,輸天 1 → 3(11/17 −3,149、11/24 −2,343、12/11 −1,035);12/16 +20,763、11/18 +16,222、11/25 +6,435、11/24 −6,979、11/17 −5,672
+def imp_shi(tb, t, e, th=None):
+    """個股離今高跌幅 % ≥ th(預設 IMP_SHI)→ True;缺資料 → False"""
+    try:
+        hh = max(r[2] for r in tb if r[0] <= t)
+        return hh > 0 and (1 - e / hh) * 100 >= (IMP_SHI if th is None else th)
+    except Exception: return False
 def imp_ix_ch(ix, t, n=60):
     """加權近 n 根(到 t 為止)漲跌 %;缺資料 → −99(不擋)"""
     try:
@@ -573,6 +580,7 @@ def imp_day(day, cfg, upto="13:31", codes=None):
                 if sd < 0 and _up: continue   # 寬度 ≥ 85%:不做新進場空
                 if sd < 0 and imp_txstrong(TX, ix, BR, t): continue   # 2026-12-16 20:50 台指期強過加權 ≥ 0.3、寬度不在今低 → 不做新進場空
                 if sd < 0 and imp_vup(ix, t): continue
+                if sd < 0 and imp_shi(tb, t, e): continue   # 2026-12-16 22:52 個股離今高跌 ≥ 5% 不做新進場空
                 if sd < 0 and imp_opbrk(ix, t): continue   # 2026-12-16 21:01 使用者「改」:突破開盤(已開放新多)後不做新進場空(23 天主導$ +485,156 → +498,011)   # 2026-12-16 14:26 V 翻轉:加權離今低 ≥ 2.5 不做新進場空
                 if sd > 0 and not _up and t >= "09:15" and imp_opbrk(ix, t):   # 2026-12-16 16:08 突破開盤:寬度沒到 85% 也開放新進場多(不套 ±4%)
                     S.append(dict(code=code, sd=sd, t=t, e=e, sig=st, nw=True, mul=1, br=round(_b or 0, 3), ob=True)); continue
