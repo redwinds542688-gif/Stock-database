@@ -1,5 +1,5 @@
 {
- "at": "2026-12-17 01:00",
+ "at": "2026-12-17 07:23",
  "month": "2026-12",
  "period": [
   "2026-12-01",
@@ -11,17 +11,17 @@
  "rule": "只記錄不動作(使用者 12/04「程式全部正常使用」;超過額度自動計費)。參考等級:推估 ≥90% 或已用 ≥60% → 1;已用 ≥85% → 2;≥97% → 3",
  "usage": {
   "worker": {
-   "used": 779891,
+   "used": 780794,
    "proj": 1536944,
    "quota": 10000000,
    "used_pct": 7.8,
    "proj_pct": 15.4
   },
   "do": {
-   "used": 537136,
+   "used": 537551,
    "proj": 1062057,
    "quota": 1000000,
-   "used_pct": 53.7,
+   "used_pct": 53.8,
    "proj_pct": 106.2
   }
  },
@@ -30,14 +30,122 @@
  "action": "",
  "top": {
   "2026-12-17": {
-   "tot": 37,
+   "tot": 1021,
    "top": [
     [
      "pc|gh:",
-     13
+     123
+    ],
+    [
+     "do|codes=t00",
+     64
+    ],
+    [
+     "key|log=get",
+     50
+    ],
+    [
+     "do|gh:",
+     34
+    ],
+    [
+     "key|trade=fills",
+     33
+    ],
+    [
+     "do|gh:app/app.html",
+     31
+    ],
+    [
+     "do|codes",
+     30
+    ],
+    [
+     "do|log=get",
+     28
+    ],
+    [
+     "do|trade=pos",
+     20
+    ],
+    [
+     "key|trade=pos",
+     19
+    ],
+    [
+     "key|cap=get",
+     16
     ],
     [
      "pc|gh:tools/yuanta_bridge",
+     14
+    ],
+    [
+     "do|yquote=register",
+     12
+    ],
+    [
+     "key|codes",
+     12
+    ],
+    [
+     "do|ybars",
+     11
+    ],
+    [
+     "none|ixbars",
+     11
+    ],
+    [
+     "none|ybars",
+     9
+    ],
+    [
+     "do|ixbars",
+     9
+    ],
+    [
+     "do|cap=get",
+     9
+    ],
+    [
+     "do|extra=get",
+     9
+    ],
+    [
+     "pc|yquote=register",
+     7
+    ],
+    [
+     "pc|gh:交接紀錄.md",
+     7
+    ],
+    [
+     "pc|gh:判別式任務.md",
+     7
+    ],
+    [
+     "key|gh:app/app.html",
+     7
+    ],
+    [
+     "key|extra=get",
+     7
+    ],
+    [
+     "pc|gh:android/app",
+     6
+    ],
+    [
+     "do|breadth",
+     6
+    ],
+    [
+     "do|bars",
+     5
+    ],
+    [
+     "do|review=get",
      5
     ],
     [
@@ -45,28 +153,124 @@
      4
     ],
     [
-     "do|gh:",
+     "do|yref",
      4
     ],
     [
-     "do|yquote=register",
+     "key|yref",
+     4
+    ],
+    [
+     "key|usmkt=get",
+     4
+    ],
+    [
+     "key|review=get",
+     4
+    ],
+    [
+     "pc|gh:bt_jobs/running.txt",
+     4
+    ],
+    [
+     "pc|gh:bt_jobs/done",
+     4
+    ],
+    [
+     "pc|gh:app/app.html",
      3
     ],
     [
-     "pc|yquote=register",
-     2
+     "pc|gh:app/viewer.html",
+     3
     ],
     [
-     "pc|gh:交接紀錄.md",
-     2
+     "pc|gh:kline/1301",
+     3
     ],
     [
-     "do|gh:判別式任務.md",
-     2
+     "pc|gh:kline/1303",
+     3
     ],
     [
-     "pc|gh:判別式任務.md",
-     2
+     "pc|gh:kline/1326",
+     3
+    ],
+    [
+     "pc|gh:kline/1409",
+     3
+    ],
+    [
+     "pc|gh:kline/1605",
+     3
+    ],
+    [
+     "pc|gh:kline/1709",
+     3
+    ],
+    [
+     "pc|gh:kline/1714",
+     3
+    ],
+    [
+     "pc|gh:kline/1785",
+     3
+    ],
+    [
+     "pc|gh:kline/1802",
+     3
+    ],
+    [
+     "pc|gh:kline/1815",
+     3
+    ],
+    [
+     "pc|gh:kline/2027",
+     3
+    ],
+    [
+     "pc|gh:kline/2301",
+     3
+    ],
+    [
+     "pc|gh:kline/2303",
+     3
+    ],
+    [
+     "pc|gh:kline/2312",
+     3
+    ],
+    [
+     "pc|gh:kline/2313",
+     3
+    ],
+    [
+     "pc|gh:kline/2317",
+     3
+    ],
+    [
+     "pc|gh:kline/2323",
+     3
+    ],
+    [
+     "pc|gh:kline/2327",
+     3
+    ],
+    [
+     "pc|gh:kline/2328",
+     3
+    ],
+    [
+     "pc|gh:kline/2332",
+     3
+    ],
+    [
+     "pc|gh:kline/2337",
+     3
+    ],
+    [
+     "pc|gh:kline/2344",
+     3
     ]
    ]
   },
@@ -317,7 +521,7 @@
   }
  },
  "github": {
-  "repo_mb": 281.8,
+  "repo_mb": 283.7,
   "private": false,
   "warn": ""
  }
