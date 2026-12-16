@@ -5,6 +5,7 @@
   自己的 App 用 owner 鑰匙經 Worker 載入 judge.js;看盤版(viewer.html)沒有。交接先讀 交接說明.md。
   ★ 2026-11-03 20:01 使用者「現在所有圖完善 鎖定 不可修改」:K 線圖 / 指標二 / 乖離圖 / 壓力圖 / 漲跌圖 / 轉折圖(含價格刻度、十字線、資訊列、縮放、切換箭頭、線色)全部鎖定,使用者明確說「解鎖」或「改」才可以動;改別的功能也不可以影響到圖(交接說明.md 規矩 8)。
   變更紀錄(2026-10-29 搬家以後,只寫畫面 / 功能,規則細節寫在 Stock-logic):
+  · 2026-12-16 11:33 K 圖今天整段不見、接成前一天(使用者「這不是台玻」):開圖 / ◀▶ 換股票時今天的 1 分 K 缺就單獨補問這檔;元大落後雲端那輪,雲端沒有的股票照用元大
   · 2026-12-16 10:24 「加 / 預」只在預掛還沒成交時顯示:問到的元大掛單一變(成交 / 取消)就馬上重畫,不再等下一則通知(使用者「交易完成 不用」)
   · 2026-12-15 13:41 收盤後清單成交價不對(使用者「國巨已經收盤 價格不一樣」):① 收盤後重畫清單一律蓋上即時價(原本寫成名單那天的收盤)② 13:31~14:30 每分鐘把還停在 13:30 以前的報價補抓一次收盤價(收盤集合競價)
   · 2026-12-15 13:11 報價延遲(使用者「股價延遲很嚴重」):清單裡只要有一檔元大沒訂閱,整批改問證交所(慢 40~70 秒)→ 雲端改成元大有的照用元大,只有缺的問證交所
@@ -930,7 +931,7 @@ try{ if (localStorage.getItem('mysh.rw') !== '20261130v'){ ['mysh.backfill', 'my
   }catch(_){}
 }catch(e){} })();
 </script>
-  <meta name="app-build" content="202612161024">   <!-- 網頁版本戳(年月日時分);App 用它判斷下載的網頁是不是比內建的舊 -->
+  <meta name="app-build" content="202612161133">   <!-- 網頁版本戳(年月日時分);App 用它判斷下載的網頁是不是比內建的舊 -->
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="theme-color" content="#12151C">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -5024,7 +5025,10 @@ async function loadYuantaBars(d, base){
     try{ bugAdd('fn', ['ybars', j.n || 0, j.last || '']); }catch(e){} 
     YBARS.n += j.n || 0; YBARS.err = ''; YBARS.okAt = Date.now();
     const hm = x => x ? (+x.slice(0, 2)) * 60 + (+x.slice(3, 5)) : -1;
-    if (!YBARS.n || hm(YBARS.last) < hm(CLOUD_BARS.last) - 1) { YBARS.used = 0; return; }   // 元大落後雲端 → 這輪照用雲端
+    if (!YBARS.n || hm(YBARS.last) < hm(CLOUD_BARS.last) - 1) { YBARS.used = 0;
+      // 2026-12-16 11:29 使用者「這不是台玻」:元大落後雲端那輪整批不用 → 雲端 K 沒有的股票(雲端 K 只算名單)今天整段變空、圖接成前一天 → 雲端沒有的照用元大的
+      try{ for (const [code, bars] of YBARS.bars){ if (!bars.length) continue; const cur = TODAY_BARS.get(code); if (!cur || !cur.bars || !cur.bars.length) TODAY_BARS.set(code, {at: Date.now(), bars: bars.slice(), err: '', cloud: true, src: 'yuanta', yahooAt: 0, pre: 0}); } }catch(e){}
+      return; }   // 元大落後雲端 → 這輪照用雲端
     let used = 0;
     for (const [code, bars] of YBARS.bars){ if (!bars.length) continue; const cur = TODAY_BARS.get(code);
       TODAY_BARS.set(code, {at: Date.now(), bars: bars.slice(), err: '', cloud: true, src: 'yuanta', yahooAt: cur && cur.yahooAt || 0, pre: cur && cur.pre || 0}); used++; }
@@ -5032,6 +5036,22 @@ async function loadYuantaBars(d, base){
   }catch(e){ YBARS.err = e.message; }
 }
 window.YBARS = YBARS;
+/* 2026-12-16 11:29 使用者「這不是台玻」「這很像前一檔的 華經」(台玻 K 圖畫的是 12/15 下午 + 今天 11:27 一根,今天 09:00~11:26 整段沒有;雲端其實有今天 150 根):
+   手機手上這檔今天的元大 1 分 K 不見(沒問到 / 被退回雲端 K 那輪蓋掉)→ 開圖 / ◀ ▶ 換到這檔時,今天開盤後才看的話單獨補問這一檔一次,拿到就重畫 */
+async function ensureTodayK(code){
+  try{ const n = new Date(Date.now() + 8 * 3600000), hm = n.getUTCHours() * 60 + n.getUTCMinutes(), wd = n.getUTCDay(), d = n.toISOString().slice(0, 10);
+    if (!(wd >= 1 && wd <= 5) || hm < 9 * 60 + 1 || (window.TW_HOL && TW_HOL.has(d))) return;
+    const base = Math.floor(Date.parse(d + 'T00:00:00+08:00') / 1000), cur = (TODAY_BARS.get(code) || {}).bars || [];
+    const first = cur.length ? cur[0].time : 0, last = cur.length ? cur[cur.length - 1].time : 0, nowT = base + Math.min(hm, 13 * 60 + 30) * 60;
+    if (cur.length && first <= base + 9 * 3600 + 60 && nowT - last <= 180) return;   // 今天從開盤就有、最後一根也跟得上 → 不用問
+    window.__etk = window.__etk || {}; if (Date.now() - (window.__etk[code] || 0) < 30000) return; window.__etk[code] = Date.now();
+    const r = await fetch(`${BASE.liveUrl.replace(/\/$/, '')}/?ybars=${d}&codes=${code}&_=${Date.now()}`, {cache: 'no-store'}); const j = r.ok ? await r.json() : null;
+    const A = j && j.bars && j.bars[code]; if (!A || !A.length) return;
+    const bars = A.map(b => ({time: base + (+b[0].slice(0, 2)) * 3600 + (+b[0].slice(3, 5)) * 60, open: +b[1], high: +b[2], low: +b[3], close: +b[4], volume: +b[5]}));
+    if (bars.length <= cur.length && bars[0].time >= first) return;
+    YBARS.bars.set(code, bars); TODAY_BARS.set(code, {at: Date.now(), bars: bars.slice(), err: '', cloud: true, src: 'yuanta', yahooAt: 0, pre: 0});
+    try{ bugAdd('fn', ['ensureTodayK', code, cur.length, bars.length]); }catch(e){}
+    if (BARS_CODE === code && el('sheet').classList.contains('open')){ window.__rlSig = ''; redrawLive(); } }catch(e){} }
 /* 2026-10-28 18:17 使用者(「盤中電腦一定要開著 就沒問題了嗎」→「改」)電腦失聯警報:
    電腦整台不見(關機、停電、斷網、程式停了)時,電腦自己發不出通知 → 由手機背景判斷:盤中 09:04~13:24 元大 1 分 K 最後一分鐘落後現在 ≥ 4 分鐘(= 3 分鐘沒進來)
    → 推一則「⚠⚠ 電腦失聯」(一次),之後落後 ≤ 2 分鐘再推「✅ 電腦恢復」。手機自己 2 分鐘內沒問到 Worker(手機斷網)不判斷。只看已經在抓的 ?ybars,不加請求。 */
@@ -8072,7 +8092,8 @@ async function openChart(code, name, view = 0){
       el('shChgPct').textContent = pc ? `(${Math.abs(chg / pc * 100).toFixed(2)}%)` : ''; el('shChgPct').className = hc; }
     else{ el('shPx').textContent = '—'; el('shPx').className = 'yh-px'; el('shChg').textContent = '—'; el('shChgPct').textContent = ''; } }
   el('shSub').textContent = '';
-  ['iTime', 'iV', 'iH', 'iL'].forEach(k => { const x = el(k); if (x) x.textContent = '—'; });   // 2026-10-22 19:50 上一檔的時間 / 量 / 高低也先清掉
+  ['iTime', 'iV', 'iH', 'iL'].forEach(k => { const x = el(k); if (x) x.textContent = '—'; });
+  try{ ensureTodayK(code); }catch(e){}   // 2026-10-22 19:50 上一檔的時間 / 量 / 高低也先清掉
   CUR = null;
   BARS_CODE = code;
 
