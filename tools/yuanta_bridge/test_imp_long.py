@@ -113,3 +113,12 @@ assert (Z.IMP_BRL, Z.IMP_BRHI, Z.IMP_BRP) == (0.85, 0.93, 4.0)
 tbx = [("09:%02d" % k, 100, 100.5, 99.5, 100, 1) for k in range(10)] + [("09:10", 100, 104.5, 100, 104, 1)]
 assert Z.imp_sim_fix(tbx, 0, 1, 100.0)[2] == "停利4%" and Z.imp_sim_fix(tbx, 0, -1, 100.0)[2] == "停損3%"
 print("改進版 寬度 / 新進場多出場 OK")
+
+# 2026-12-16 14:01 開高沒再往上(IMP_EQTH 0.6):09:00 等權 > 0 且 09:15 − 09:00 < 0.6 → 不套寬度切換
+_tb = lambda a, b: {"A": [("09:00", 0, 0, 0, a, 1), ("09:15", 0, 0, 0, b, 1)]}
+assert Z.IMP_EQTH == 0.6
+assert Z.imp_eqoff(_tb(103.84, 103.38), {"A": 100.0})          # 12/10 型:開高後回落
+assert Z.imp_eqoff(_tb(102.92, 103.43), {"A": 100.0})          # 11/13 型:只再漲 0.51
+assert not Z.imp_eqoff(_tb(103.74, 104.69), {"A": 100.0})      # 11/30 型:再漲 0.95
+assert not Z.imp_eqoff(_tb(98.95, 95.74), {"A": 100.0})        # 開低:不管
+print("開高沒再往上 imp_eqoff OK")

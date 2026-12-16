@@ -486,6 +486,7 @@ def imp_sacc_ok(tb, t):
 
 
 IMP_BRL, IMP_BRHI, IMP_BRP = 0.85, 0.93, 4.0   # 2026-12-16 02:21 使用者「改」:±3% → ±4%(2~6% 測過 4% 最好 +156,456)   # 2026-12-16 00:51 使用者「改」:寬度 ≥ 85% 新進場改做多(不做新進場空)、< 85% 做新進場空;寬度 ≥ 93% 做多要個股對昨收 ±3% 內(不追高)
+IMP_EQTH = 0.6   # 2026-12-16 14:01 使用者「改」:開盤名單等權平均是漲的、09:00→09:15 再漲 < 0.6%(開高沒再往上)→ 當天 09:15 起不套寬度切換(照舊做新空、不做新多);23 天主導$ 7 檔 +292,861 → +357,558(11/13 −32,756 → +311、12/10 +1,676 → +27,530、11/24 −1,140 → +4,636,其他天不變);0.9 會誤擋 12/03
 
 
 def imp_brd(tb_all, pc):
@@ -502,6 +503,17 @@ def imp_brd(tb_all, pc):
     return out
 
 
+def imp_eqoff(tb_all, pc, th=None):
+    """2026-12-16 開高沒再往上:名單等權平均(對昨收)09:00 > 0 且 09:15 − 09:00 < th → True(當天 09:15 起不套寬度切換)"""
+    th = IMP_EQTH if th is None else th
+    cs = [c for c in tb_all if pc.get(c, 0) > 0 and tb_all[c]]
+    def eq(t):
+        v = [L[-1][4] / pc[c] - 1 for c in cs for L in [[r for r in tb_all[c] if r[0] <= t]] if L]
+        return sum(v) / len(v) * 100 if v else None
+    e0, e1 = eq("09:00"), eq("09:15")
+    return e0 is not None and e1 is not None and e0 > 0 and e1 - e0 < th
+
+
 def imp_day(day, cfg, upto="13:31", codes=None):
     """改進版進場點(全監控區,只用 < upto 的 K):[{code, sd, t, e}]"""
     pday = prev_day(day, cfg)
@@ -513,13 +525,15 @@ def imp_day(day, cfg, upto="13:31", codes=None):
     pb_all = prev_bars(pday, codes); S = []; ix = imp_ix(day)
     try: _pba = prev_bars(pday, list(tb_all)); BR = imp_brd(tb_all, {c: (_pba.get(c) or [[0] * 5])[-1][4] for c in tb_all})   # 2026-12-16 寬度
     except Exception: BR = {}
+    try: EQOFF = imp_eqoff(tb_all, {c: (_pba.get(c) or [[0] * 5])[-1][4] for c in tb_all})   # 2026-12-16 14:01 開高沒再往上 → 09:15 起不套寬度切換
+    except Exception: EQOFF = False
     brd = lambda t: (lambda ks: BR[max(ks)] if ks else None)([k for k in BR if k <= t])
     for code in codes:
         tb = tb_all.get(code) or []; pb = pb_all.get(code) or []; sblk = lblk = False
         for sd, t, e, st in imp_sigs(pb, tb):
             nw = str(st).startswith("N"); st = st[1:] if nw else st   # 2026-12-15 22:42 做空新進場(Ka 轉下黑 K 碰 Ka、Oa < Ob / Oc):不看量加速;其他過濾不過只跳過這次、不封這檔當天之後的空
             if nw:   # 2026-12-16 00:51 使用者「改」:寬度切換新進場方向
-                _b = brd(t); _up = _b is not None and _b >= IMP_BRL
+                _b = brd(t); _up = _b is not None and _b >= IMP_BRL and not (EQOFF and t >= "09:15")   # 2026-12-16 14:01 開高沒再往上:09:15 起當寬度 < 85% 看
                 if sd < 0 and _up: continue   # 寬度 ≥ 85%:不做新進場空
                 if sd > 0:   # 新進場多只在寬度 ≥ 85%(不套做多其他過濾);≥ 93% 個股對昨收要 ±3% 內
                     _pc = (e / pb[-1][4] - 1) * 100 if pb and pb[-1][4] else 99
