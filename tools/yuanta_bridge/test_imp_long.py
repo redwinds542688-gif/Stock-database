@@ -128,3 +128,10 @@ _I = ix([-1.2, -3.47, -2.0, -0.97])
 assert Z.IMP_VUP == 2.5
 assert not Z.imp_vup(_I, "09:02") and Z.imp_vup(_I, "09:03") and not Z.imp_vup(None, "09:03")
 print("V 翻轉 imp_vup OK")
+
+# 2026-12-16 16:08 突破開盤(IMP_OPN_TOL 0.05 / IMP_OPN_DIP 0.3)
+assert (Z.IMP_OPN_TOL, Z.IMP_OPN_DIP) == (0.05, 0.3)
+_I = ix([-1.2, -3.47, -1.3, -1.1])
+assert not Z.imp_opbrk(_I, "09:02") and Z.imp_opbrk(_I, "09:03") and not Z.imp_opbrk(None, "09:03")
+assert not Z.imp_opbrk(ix([0.0, -0.2, 0.3]), "09:02")         # 沒跌到開盤下 0.3:不算
+print("突破開盤 imp_opbrk OK")
