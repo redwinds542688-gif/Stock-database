@@ -1,0 +1,10 @@
+{
+  "name": "fake_brlive",
+  "cwd": "backtest/tools",
+  "cmds": [
+    "cd ~/bt/Stock-database && git log --oneline -1 && FAKE_SL=$HOME/bt/stock-logic python3 tools/wsl/fake_replay.py 2026-12-15 2026-12-16 2>&1 | grep -v '^⚠' | grep -E '^==|共發|引擎進場|總表有|出場時間|!!|引擎有' "
+  ],
+  "outputs": [],
+  "timeout_min": 90,
+  "note": "使用者 12/17「改」:假盤寬度改用盤中雲端存檔(和總表同一份)後重跑 12/15、12/16,預期出場 0 差異"
+}

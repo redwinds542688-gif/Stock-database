@@ -59,10 +59,16 @@ def run_day(day, only=None):
     for _d, rows in _by.items():
         with open(tx / f"{_d}.csv", "w", newline="", encoding="utf-8") as f:
             wr = csv.DictWriter(f, fieldnames=list(rows[0].keys())); wr.writeheader(); wr.writerows(rows)
-    # 寬度 / 名單平均:用總表同一份(Stock-logic breadth_src 元大版 = 實盤中繼用完整資料算、推雲端的那份)。
+    # 寬度 / 名單平均:用總表同一份(盤中雲端存檔;沒有才用 Stock-logic breadth_src 元大版)。
     #   假盤手上只有監控名單的 K,引擎自己算的寬度會不一樣(11/27 09:00 0.681 vs 0.773)→ 判一2 等看寬度的訊號時間會錯開,不是判別式的問題
     _B = json.load(open(SL / "backtest" / "tools" / "breadth_src" / "breadth_yuanta.json")).get(day) or {}
     _A = json.load(open(SL / "backtest" / "tools" / "breadth_src" / "mktavg_yuanta.json")).get(day) or {}
+    # 2026-12-17 使用者「改」(假盤 12/16 七3 英業達 引擎 10:20 / 總表 10:42):總表 12/05 起用盤中寬度(bt29._br_live:worker_archive/breadth/<日>.json,
+    #   盤中引擎算好推雲端、引擎 / 手機實際用的那份);假盤也改用同一份,沒存檔(或不到 200 分鐘)才用收盤後重算的元大版
+    try:
+        _wj = json.load(open(SD / "worker_archive" / "breadth" / f"{day}.json"))
+        if len(_wj.get("br") or {}) >= 200: _B = _wj["br"]; _A = _wj.get("av") or _A
+    except Exception: pass
     E.CFG["ENGINE_BR_SRC"] = "cloud"; E.breadth_fetch = lambda d: {"br": _B, "av": _A}
     # 2026-11-29 加權指數 1 分 K:總表用本機 kline_index/TAIEX(證交所官方);引擎盤中用 Worker ixbars(即時,每分鐘差幾十點)→ 判三2 相似度等看加權的結果會不同。
     #   假盤測的是判別式邏輯 → 改用總表同一份(今天 + 前一個交易日都寫進 engine_data/ix)
