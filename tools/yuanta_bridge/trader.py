@@ -2906,6 +2906,12 @@ class Trader:
     def live_orders(self):
         """2026-11-19 13:42 使用者「改」(友達 12:10 預掛掛了又取消,手機一直顯示預掛中):元大現在還掛著的手動預掛委託,給手機直接對
         kind = new(新進場 / 加碼預掛)/ close(平倉預掛);成交完 / 取消 / 失效的不列"""
+        # 2026-12-18 01:31 使用者「所以手機最後還是要再問一次電腦」(力積電收盤後還亮「預」):元大 ROD 單收盤就失效、不會再回報,電腦這邊一直當它還掛著
+        #   → 13:31 之後(到隔天 07:59)一律回「沒有掛單」
+        try:
+            _n = self.now(); _hm = _n.hour * 60 + _n.minute
+            if _hm > 13 * 60 + 30 or _hm < 8 * 60: return []
+        except Exception: pass
         out = []
         with self.lock:
             for no, mc in list(self.man_cards.items()):
