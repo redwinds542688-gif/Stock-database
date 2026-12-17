@@ -185,7 +185,7 @@ IRON_PCT, IRON_MOVE, IRON_FROM, IRON_TO, IRON_TO_SIG, IRON_BRX_L, IRON_BRX_E = 5
 GH_FROM, GH_TO_SIG, GH_TO_RECV = "09:01", "09:29", "09:31"   # 2026-12-05 🔒 鐵律 ③ 例外只給十2「開高走低」(使用者 12/05 00:14「解鎖 改」;判別式任務 #49):訊號那根 09:01~09:29、收到最晚 09:31(09:29 那根 09:30 收完才推,留 1 分鐘);其他判別式照 09:30~12:30
 OVER_END_M = int(IRON_TO[:2]) * 60 + int(IRON_TO[3:]) + 10   # 2026-11-26 使用者「全改」(稽核 7)「超額補進有10分鐘 所以應該12.39分.59秒止」:超額 / 太晚補進場最晚 = 訊號 12:30 + 10 分鐘(12:40:00 起不補)
 IRON_CAP_MAX = 250000   # 2026-11-11 22:46 使用者「最多上限改25萬」:多空上限(設定檔 / 主導機)最多 25 萬   # 原 500000 # 2026-11-11 22:35 使用者「改 1 2 3 4 5」 4:設定檔的多空上限最多 50 萬(和主導機能設的範圍一樣)
-IRON_EXIT, JUDGES_ALL = "13:20", ("判一", "判二", "判三", "判四", "判五", "判六", "判七", "判八", "判九", "判十")   # 2026-11-18 23:35 加判十   # 2026-11-14 15:14 加判八;17:58 加判九   # 2026-11-11 22:25 使用者「改13」:設定檔的開關不能關掉鐵律保護
+IRON_EXIT, JUDGES_ALL = "13:24", ("判一", "判二", "判三", "判四", "判五", "判六", "判七", "判八", "判九", "判十")   # 2026-11-18 23:35 加判十   # 2026-11-14 15:14 加判八;17:58 加判九   # 2026-11-11 22:25 使用者「改13」:設定檔的開關不能關掉鐵律保護   # 2026-12-17 13:38 🔓→🔒 使用者「解鎖改」:鐵律收盤平倉 13:20 → 13:24(13:25 起收盤集合競價;改進版 11/27 起 14 天主導$ 12 檔 +483,681 → +489,832)
 RE_IRON_EXIT = re.compile(r"超過?\s*[\d.]+\s*%|總停損|移動停損利|總平|移平|反轉平|鐵律|強制平倉")   # 2026-11-23 加 ⑨ 反轉平
 #    # 2026-11-11 22:47 使用者「總停損 =總平 移動停損利=移平」:加短名 總平 / 移平   # 2026-11-11 21:34 鐵律平倉(含引擎平倉通知標題):有權取消手動預掛、立即平
 IRON_MTSL_EX = {"判五": 4.0}   # 2026-11-15 01:07 🔓→🔒 鐵律 ⑥ 例外(使用者「解鎖 改」):判五移平 4%(私人庫 rs_env IRON_MTSL_EX 同一套)
@@ -320,7 +320,7 @@ class Trader:
         self.oco_grace = float(cfg.get("TRADE_OCO_GRACE", "15") or 0)   # 2026-11-08 01:26 使用者「改」:價格碰到停利 / 停損 N 秒部位還在(條件單沒觸發)→ 程式刪條件單自己平;0 = 關
         self.y3_tp = float(cfg.get("TRADE_Y3_TP_PCT", "3"))   # 2026-11-06 15:29 使用者「改一樣」:2.5 → 3(判三 TAKE=3)
         self.y3_sl = float(cfg.get("TRADE_Y3_SL_PCT", "4.5"))
-        self.force_exit = cfg.get("TRADE_FORCE_EXIT", "13:20")
+        self.force_exit = cfg.get("TRADE_FORCE_EXIT", "13:24")
         self.ignore = set(x.strip() for x in cfg.get("TRADE_IGNORE_CODES", "YY0070").split(",") if x.strip())   # 2026-10-28 庫存裡下市、不能賣的股票:元三不接、13:22 複查不平
         try:   # 2026-11-11 20:44 使用者「和益 已經借券交割 但還在庫存裡面」:隔日留倉 / 借券的股票寫在 ignore_codes.txt(一行一檔,# 後是說明)→ 程式不接成元三、不平、不自動進場
             _ig = Path(cfg.get("TRADE_IGNORE_FILE", str(Path(__file__).with_name("ignore_codes.txt"))))
@@ -350,7 +350,7 @@ class Trader:
         self.brx_l = _lo(self.brx_l, IRON_BRX_L); self.brx_e = _lo(self.brx_e, IRON_BRX_E); self.mtsl = _lo(self.mtsl, IRON_MTSL)   # ⑥ 移動停損利
         # ⑤ 張數分級 + 500 萬額度(2026-11-11 19:29 使用者「這套 也加入 鐵律」):lot_tier_qty(≤ 80 元 最多 3 張且 ≤ 16 萬、80~250 元 最多 2 張且 ≤ 25 萬;一張超過 25 萬 = 超額不做);一天成交總額度 500 萬(買 + 賣、持倉漲停預留)
         self.lot_tier = True if Trader.IRON_LOTS else self.lot_tier; self.cap = min(max(self.cap, 0), IRON_CAP_MAX); self.master_cap = 0; self.max_amount = _lo(self.max_amount, IRON_AMOUNT)   # ④ 總停損(2026-11-11 19:21 使用者「把這套 叫做 總停損 寫進鐵律 監控所有判別式」)
-        self.recheck_times = [x.strip() for x in cfg.get("TRADE_RECHECK", "13:22,13:23,13:24").split(",") if x.strip()]
+        self.recheck_times = [x.strip() for x in cfg.get("TRADE_RECHECK", "13:24:30,13:26,13:28").split(",") if x.strip()]   # 2026-12-17 13:38 平倉改 13:24(備援 13:25)→ 複查 13:24:30(使用者 13:39「13.24.30秒再檢查一次」,還在盤中可成交)/ 13:26 / 13:28(收盤集合競價中,掛單 13:30 撮合)
         self.recheck_at = self.recheck_times[0] if self.recheck_times else "13:23"
         self.recheck_close = cfg.get("TRADE_RECHECK_CLOSE", "all")
         # 2026-11-05 13:29 使用者「程式要檢查 我是否預掛」→「改」:13:20 時手動預掛的平倉單(方向對、張數剛好等於未沖銷張數)保留,程式不另外平;
@@ -2104,7 +2104,7 @@ class Trader:
         c = p["code"]
         self.positions.pop(c, None)
         self.prot_clear(c)   # 2026-11-21 使用者「全改」(檢查 T3):部位結束 → 這筆的移平最有利價 / 進場寬度存檔清掉(下一筆同一檔不會接到)
-        for no in self.prehang.pop(c, []) if self.hm() < "13:20" else []:
+        for no in self.prehang.pop(c, []) if self.hm() < self.force_exit else []:   # 2026-12-17 原寫死 "13:20" → 跟鐵律平倉時間
             # 2026-11-08 00:55 部位已經結束(條件單 / 程式平掉)還掛著的手動預掛 → 取消;取消前成交的照「強平取消的預掛」再強平,不接成元三
             m = self.man_meta.pop(no, {}) or {}
             if no not in self.__dict__.setdefault("_ph_filled", set()):

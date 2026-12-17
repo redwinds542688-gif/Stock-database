@@ -30,7 +30,7 @@ Trader.IRON_LOTS = False   # 舊案例用固定張數(TRADE_QTY);鐵律 ⑤ 的�
 
 def mk(gw=GW, prime=True, **kw):
     NMK[0] += 1   # 2026-10-29 每個測試自己的狀態檔(今天進場過的訊號會存檔,不要互相影響)
-    cfg = {"TRADE_SKIP_RS": "七2", "TRADE_OV1": "0", "TRADE_LOT_TIER": "0", "TRADE_BROKER_STOP": "0", "TRADE_CAP": "0", "TRADE_ENABLE": "1", "TRADE_AUTO": "1", "TRADE_STOP_FILE": str(stop), "TRADE_STATE_FILE": str(tmp / f"st{NMK[0]}.json"), "TRADE_REALENT_FILE": str(tmp / f"re{NMK[0]}.json"), "TRADE_Y3_POST_DELAY": "0", "TRADE_Y3_TP_PCT": "2.5"}; cfg.update(kw)
+    cfg = {"TRADE_FORCE_EXIT": "13:20", "TRADE_RECHECK": "13:22,13:23,13:24", "TRADE_SKIP_RS": "七2", "TRADE_OV1": "0", "TRADE_LOT_TIER": "0", "TRADE_BROKER_STOP": "0", "TRADE_CAP": "0", "TRADE_ENABLE": "1", "TRADE_AUTO": "1", "TRADE_STOP_FILE": str(stop), "TRADE_STATE_FILE": str(tmp / f"st{NMK[0]}.json"), "TRADE_REALENT_FILE": str(tmp / f"re{NMK[0]}.json"), "TRADE_Y3_POST_DELAY": "0", "TRADE_Y3_TP_PCT": "2.5"}; cfg.update(kw)
     g = gw(); t = Trader(cfg, g, logs.append, lambda: NOW[0]); g.t = t; t.posts = []; t.alerts = []
     t.post = lambda a, b, k, t_=None, **kw: (t.posts.append((a, b, k)), t.__dict__.setdefault("pkeys", []).append(kw.get("pos"))); t.akinds = []; t.alert = lambda a, b="", k="pc": (t.alerts.append(a), t.akinds.append(k))
     t.tx_last = lambda kind: ("10:00", NOW[0].timestamp() + 999)   # 2026-11-26 情境回放:持倉台指期 / 加權新鮮度 → 測試預設新鮮(要測斷線的自己設)
@@ -1051,7 +1051,7 @@ at(12, 29); tz_, gz_ = mk(); tz_.on_tick("6269", 87.0); tz_.step([LTX("lz1")]); 
 at(12, 35); tz_.on_tick("6269", 86.3); tz_.step([]); ok("6269" in tz_.positions, (tz_.positions, tz_.late_wait))
 at(12, 29); tz2, gz2 = mk(); tz2.on_tick("6269", 87.0); tz2.step([LTX("lz2")]); at(12, 39); tz2.step([]); ok("6269" not in tz2.late_wait and "6269" not in tz2.positions); at(10, 0)
 # 2026-11-11 改13:設定檔開關不能關掉鐵律保護
-at(10, 0); tk_, gk_ = mk(TRADE_Y3="0", TRADE_FORCE_EXIT="13:28", TRADE_JUDGES="", TRADE_CAP="250000"); ok(tk_.y3 and tk_.force_exit == "13:20" and "判七" in tk_.judges, (tk_.y3, tk_.force_exit, tk_.judges))
+at(10, 0); tk_, gk_ = mk(TRADE_Y3="0", TRADE_FORCE_EXIT="13:28", TRADE_JUDGES="", TRADE_CAP="250000"); ok(tk_.y3 and tk_.force_exit == "13:24" and "判七" in tk_.judges, (tk_.y3, tk_.force_exit, tk_.judges))
 tk_.ref_of = lambda c: 50.0; tk_.on_tick("2330", 50.0); tk_.on_report(51, "M1", 0, 1000, 50.0, basket="", code="2330", bs="B"); ok(tk_.positions["2330"]["judge"] == "元三")   # TRADE_Y3=0 也接手
 tk2, gk2 = mk(TRADE_CAP="250000"); tk2.ref_of = lambda c: 50.0; tk2.on_tick("2331", 50.0); tk2.step([sig("kk2", "long", "股 2331 做多進場 50.00", "10:00 多 · 停利 51.50 停損 49.00 · 判甲")]); ok("2331" not in tk2.positions)   # 2026-11-19 判十 11/18 已上線(使用者「判十 已經是正式判別式」)→ 找不到的判別式改用「判甲」
 tk10, gk10 = mk(TRADE_CAP="250000"); tk10.ref_of = lambda c: 50.0; tk10.on_tick("2333", 50.0); tk10.step([sig("kk10", "long", "股 2333 做多進場 50.00", "10:00 多 · 停利 51.50 停損 49.00 · 判十")]); ok("2333" in tk10.positions)   # 判十正式下單   # 找不到判一~九不進(2026-11-14 判八 / 判九上線,改用判十當不存在的例子)
@@ -1639,7 +1639,7 @@ print("停利 / 停損取到升降單位 OK")
 # ── 2026-11-22 使用者「全部做」(U3 / U5)──
 def _u_mk(**kw):
     NMK[0] += 1
-    cfg = {"TRADE_SKIP_RS": "七2", "TRADE_OV1": "0", "TRADE_LOT_TIER": "0", "TRADE_BROKER_STOP": "0", "TRADE_CAP": "0", "TRADE_ENABLE": "1", "TRADE_AUTO": "1", "TRADE_STOP_FILE": str(tmp / "STOP_u"),
+    cfg = {"TRADE_FORCE_EXIT": "13:20", "TRADE_RECHECK": "13:22,13:23,13:24", "TRADE_SKIP_RS": "七2", "TRADE_OV1": "0", "TRADE_LOT_TIER": "0", "TRADE_BROKER_STOP": "0", "TRADE_CAP": "0", "TRADE_ENABLE": "1", "TRADE_AUTO": "1", "TRADE_STOP_FILE": str(tmp / "STOP_u"),
            "TRADE_STATE_FILE": str(tmp / f"u_st{NMK[0]}.json"), "TRADE_Y3_POST_DELAY": "0"}; cfg.update(kw)
     g = GW(); t_ = Trader(cfg, g, logs.append, lambda: NOW[0]); g.t = t_; t_.post = lambda *a, **k: None; t_.alerts = []; t_.alert = lambda a, b="", k="pc": t_.alerts.append(a)
     t_.br_now = lambda: 0.5   # 2026-11-26 缺資料改擋:判二沒寬度不進 → 預設寬度 50%
@@ -2524,3 +2524,11 @@ tn.on_tick("6269", 83.4); ok(pn["state"] == EXITING, pn["state"])
 tm2, _ = _imp_mk([80 + i * 0.05 for i in range(40)]); tm2.force_enter("6269", 1, 1, None, None, mode="imp"); pm2 = tm2.positions["6269"]
 ok(not pm2.get("impn") and pm2["sl_pct"] == 2.0 and not tm2.imp_fixed(pm2), pm2.get("sl_pct"))   # 沒帶 nl:照原本改進版多
 print("改進版 I25 新進場多 停損 3% / 停利 4% OK")
+
+# 2026-12-17 13:38 使用者「解鎖改」:鐵律平倉 13:20 → 13:24(預設);設定寫更晚拉回 13:24;複查 13:26 / 13:27 / 13:28;預掛期限 13:25 不變
+from trader import IRON_EXIT as _IE
+at(10, 0); _d1, _ = mk(TRADE_FORCE_EXIT=""); ok(_IE == "13:24" and _d1.force_exit == "13:24", (_IE, _d1.force_exit))
+import trader as _TRm; _src = open(_TRm.__file__, encoding="utf-8").read(); ok('"TRADE_RECHECK", "13:24:30,13:26,13:28"' in _src)
+_d2, _ = mk(TRADE_FORCE_EXIT="13:29"); ok(_d2.force_exit == "13:24")
+_d3, _ = mk(TRADE_FORCE_EXIT="13:15"); ok(_d3.force_exit == "13:15")
+print("鐵律平倉 13:24 OK")

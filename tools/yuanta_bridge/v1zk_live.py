@@ -9,6 +9,7 @@
 進場 / 出場不推(ENGINE_ZK_TRADE_NOTIFY=1 才推回)。
 """
 import csv, json, math, os, re, threading, time, datetime
+IMP_EXIT_HM = "13:24"   # 2026-12-17 13:38 使用者「解鎖改」:收盤平倉 13:20 → 13:24(和 trader IRON_EXIT 一致;回測 / 檢討的出場時間)
 from pathlib import Path
 
 HERE = Path(os.environ.get("ZK_HERE") or Path(__file__).resolve().parent)
@@ -143,7 +144,7 @@ def short_trades(pb, tb, day):
                 if (hq / e - 1) * 100 >= 1: xp = round(e * 1.01, 2); xt = tq; break
                 if q - i >= 2 and vq >= 3 * av and lq >= ext: xp = cq; xt = tq; break
                 if O[q] - O28[q] > 0: xp = cq; xt = tq; break
-                if tq >= "13:20": xp = cq; xt = tq; break
+                if tq >= IMP_EXIT_HM: xp = cq; xt = tq; break
                 ext = min(ext, lq)
             out.append(dict(i=i, t=t, sig=sig[0], sigp=sig[1], fz=fz, e=e, xt0=xt))
             st = 0; busy = xt or "99:99"
@@ -161,7 +162,7 @@ def trail_exit(A, i, TRP=0.4, BUFP=0.1):
         tq = K[q][1]; o, h, l, cq = R[q][1], R[q][2], R[q][3], R[q][4]; vq = R[q][5]; stop = ceil_tick(low * (1 + TRP / 100))
         if act and h >= stop: return tq, stop, "移動停利"
         if (h / e - 1) * 100 >= 1: return tq, round(e * 1.01, 2), "停損"
-        if tq >= "13:20": return tq, cq, "13:20"
+        if tq >= IMP_EXIT_HM: return tq, cq, IMP_EXIT_HM
         ext = min(ext, l); low = min(low, l)
         if not act and low * (1 + (TRP + BUFP) / 100) <= be: act = True
         stop = ceil_tick(low * (1 + TRP / 100))
@@ -672,7 +673,7 @@ def imp_sim_fix(tb, i, d, e):
     ptx = lambda p, up: round((math.ceil(p / tick(p) - 1e-9) if up else math.floor(p / tick(p) + 1e-9)) * tick(p), 2)
     slx = ptx(e * (1 - d * IMP_SSL / 100), d < 0); tpx = ptx(e * (1 + d * IMP_STP / 100), d > 0)
     for q in range(i + 1, len(T)):
-        if T[q] >= "13:20": return T[q], c_[q], "13:20"
+        if T[q] >= IMP_EXIT_HM: return T[q], c_[q], IMP_EXIT_HM
         if (l_[q] <= slx) if d > 0 else (h_[q] >= slx): return T[q], slx, f"停損{IMP_SSL:g}%"
         if (h_[q] >= tpx) if d > 0 else (l_[q] <= tpx): return T[q], tpx, f"停利{IMP_STP:g}%"
     return T[-1], c_[-1], "收盤"
@@ -686,7 +687,7 @@ def imp_sim(tb, i, d, e, day=None, y=None):
         ptx = lambda p, up: round((math.ceil(p / tick(p) - 1e-9) if up else math.floor(p / tick(p) + 1e-9)) * tick(p), 2)
         slx = ptx(e * (1 + IMP_SSL / 100), True); tpx = ptx(e * (1 - IMP_STP / 100), False)
         for q in range(i + 1, len(T)):
-            if T[q] >= "13:20": return T[q], c_[q], "13:20"
+            if T[q] >= IMP_EXIT_HM: return T[q], c_[q], IMP_EXIT_HM
             if h_[q] >= slx: return T[q], slx, f"停損{IMP_SSL:g}%"
             if l_[q] <= tpx: return T[q], tpx, f"停利{IMP_STP:g}%"
         return T[-1], c_[-1], "收盤"
@@ -701,7 +702,7 @@ def imp_sim(tb, i, d, e, day=None, y=None):
     nov = lambda tq: bool(day) and not tx_vol_ok(day, tq)   # 無量先不出(13:20 除外)
     for q in range(i + 1, len(T)):
         tq = T[q]
-        if tq >= "13:20": return tq, c[q], "13:20"
+        if tq >= IMP_EXIT_HM: return tq, c[q], IMP_EXIT_HM
         if ((d < 0 and h[q] >= sl) or (d > 0 and l[q] <= sl)) and not nov(tq): return tq, sl, "硬停損2%"
         if day and ((d < 0 and h[q] >= sl4) or (d > 0 and l[q] <= sl4)): return tq, sl4, f"硬停{IMP_SNOV[2]:g}%"
         best = min(best, l[q]) if d < 0 else max(best, h[q])
@@ -873,7 +874,7 @@ def v1_day(day, cfg, upto="13:31", OF=None, codes=None, SL=1.0, sigs_out=None, d
         x = None; xt = None; why = ""; pend = None
         for i in range(i0 + 1, len(R)):
             tq = K[i][1]; h, l, c = R[i][2], R[i][3], R[i][4]
-            if tq >= "13:20": x = c; xt = tq; why = "13:20"; break
+            if tq >= IMP_EXIT_HM: x = c; xt = tq; why = IMP_EXIT_HM; break
             if pend:
                 kind, ref = pend; pend = None
                 if (kind == "sl" and sd * (c / e - 1) * 100 <= -SL) or (kind == "ka" and sd * (ka[i] - kb[i]) < 0) or (kind == "vp" and (c <= ref if sd > 0 else c >= ref)):

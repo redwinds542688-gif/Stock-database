@@ -3413,7 +3413,7 @@ class Bridge:
                             closed_all = True; self.phone_alert(f"⚠ {self.trader.force_exit} 平倉流程一直出錯", f"{e!r}"[:150] + ";13:21 / 13:22 備援照常,請在投資先生確認")
                 ca_ok = closed_all or not (self.trader.enabled and self.trader.cancel_all)   # 2026-11-21「改 A」(A1):13:20 流程做完才做 13:22 起的複查(和原本 close_all 做完才複查的順序一樣)
                 for at in self.trader.recheck_times:                     # 13:22 / 13:23 / 13:24 各一次
-                    if at not in rechecked and hm_now >= at and ca_ok:
+                    if at not in rechecked and (now_tw().strftime("%H:%M:%S") if len(at) > 5 else hm_now) >= at and ca_ok:   # 2026-12-17 13:39 複查時間可寫到秒(13:24:30)
                         if time.time() < rck_next.get(at, 0.0): break
                         rr_ = self.recheck_positions(at)
                         # 2026-11-22 使用者「全部做」(U4):查詢失敗("fail")原本也標成做完 → 這分鐘的複查不見了。
