@@ -2532,3 +2532,23 @@ import trader as _TRm; _src = open(_TRm.__file__, encoding="utf-8").read(); ok('
 _d2, _ = mk(TRADE_FORCE_EXIT="13:29"); ok(_d2.force_exit == "13:24")
 _d3, _ = mk(TRADE_FORCE_EXIT="13:15"); ok(_d3.force_exit == "13:15")
 print("鐵律平倉 13:24 OK")
+
+# 2026-12-17 13:53 改進版自動進場整合測試:中繼 imp_auto_tick → 真的 Trader.force_enter(mode=imp)
+import json as _j, types as _ty, pathlib as _pl, tempfile as _tf
+import yuanta_bridge as _YB
+_cls = [v for v in vars(_YB).values() if isinstance(v, type) and hasattr(v, "imp_auto_tick")][0]
+_h = _pl.Path(_tf.mkdtemp()); (_h / "engine_data" / "imp_log").mkdir(parents=True); _YB.HERE = _h; _YB.FAMILY = False
+at(10, 5); _YB.now_tw = lambda: NOW[0].replace(second=30)
+_ta, _ga = mk(TRADE_CAP="200000", TRADE_FORCE_EXIT="13:24"); _ta.max_pos = 12; _ta.max_loss = 28000
+for _c, _p in (("2313", 180.0), ("4958", 300.0), ("1605", 28.8)): _ta.on_tick(_c, _p)
+(_h / "engine_data" / "imp_log" / "2026-10-22_notes.jsonl").write_text("\n".join(_j.dumps(n) for n in [
+    dict(t="10:04", sent="10:05", code="2313", sd=1, e=180.0, nw=True), dict(t="10:04", sent="10:05", code="4958", sd=1, e=300.0, nw=True),
+    dict(t="10:04", sent="10:05", code="1605", sd=-1, e=28.8, nw=True)]))
+_B = _ty.SimpleNamespace(trader=_ta, codes=[("2313", "TWSE"), ("4958", "TWSE"), ("1605", "TWSE")], pending_sub=[], mkt_of_code=lambda c: "TWSE", imp_auto_lots=_cls.imp_auto_lots)
+_cls.imp_auto_tick(_B, "2026-10-22")
+_sent = [x for x in _ga.sent if x[0] in ("2313", "4958", "1605")]
+ok([x[:3] for x in _sent] == [("2313", "B", 1), ("4958", "B", 1), ("1605", "S", 3)], _sent)
+_p1 = _ta.positions["2313"]; ok(_p1.get("imp") and _p1.get("impn") and _p1["tp_pct"] == 4.0 and _p1["sl_pct"] == 3.0 and _p1.get("imp_auto"))
+_p3 = _ta.positions["1605"]; ok(_p3.get("imp") and not _p3.get("impn") and _p3["tp_pct"] == 4.0 and _p3["sl_pct"] == 3.0)
+ok(_ta.positions["4958"].get("imp_ov"))
+print("改進版自動進場 → Trader.force_enter 整合 OK")

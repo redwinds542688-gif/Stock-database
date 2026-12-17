@@ -2848,17 +2848,21 @@ class Bridge:
                 if late > IMP_AUTO_LATE: why = f"太晚才讀到({sent} 推出)"
                 elif not code or sd not in (1, -1) or e <= 0: why = "通知內容不完整"
                 elif t.killed: why = "今天已全部平倉過(全平線)"
-                elif (t.pnl + t.unreal_pnl()) <= -t.max_loss: why = f"已虧到停進線 {t.max_loss:,.0f}"
+                elif t.max_loss > 0 and (t.pnl + t.unreal_pnl()) <= -t.max_loss: why = f"已虧到停進線 {t.max_loss:,.0f}"   # 2026-12-17 漏洞:max_loss 0 = 不限,原寫法會一律擋
                 elif code in t.positions: why = "這檔已有部位"
+                elif code in (getattr(t, 'brk_block', None) or {}): why = f"元大今天拒絕過這檔({t.brk_block[code]})"
+                elif any(str(m.get('code')) == code and not m.get('end') for m in (getattr(t, 'man_cards', None) or {}).values()): why = "這檔有手動委託 / 預掛還沒結束"   # 2026-12-17 漏洞:手動掛單在等,不要自動再進同一檔
                 else:
-                    ps = list(t.positions.values()); ov_open = any(p.get("imp_ov") for p in ps)
+                    ps = list(t.positions.values())
+                    _px = lambda p: float(p.get("entry") or p.get("px_sig") or t.last_px.get(p.get("code")) or 0)
+                    ov_open = any(p.get("imp_ov") or _px(p) * 1000 > 200000 for p in ps)   # 2026-12-17 漏洞:中繼重開後 imp_ov 標記不見 → 也用價格判斷超額
                     lim = (t.max_pos or 12) - (1 if ov_open else 0)
                     lots = self.imp_auto_lots(e); ov = False
                     if not lots:
                         if e * 1000 <= 400000 and len(ps) < 4 and not ov_open: lots, ov = 1, True
                         else: why = "超額不做(一張 > 20 萬且不符超額條件)"
                     if not why and len(ps) >= lim: why = f"名額滿({len(ps)} / {lim})"
-                    used = sum(float(p.get("entry") or p.get("px_sig") or 0) * 1000 * int(p.get("qty") or 0) for p in ps)
+                    used = sum(_px(p) * 1000 * int(p.get("qty") or 0) for p in ps)   # 2026-12-17 漏洞:還沒成交的(entry 空)用現價算
                     if not why and used + e * 1000 * lots > IMP_AUTO_BUDGET: why = f"超過總額 {IMP_AUTO_BUDGET:,.0f}"
                     if not why:
                         mkt = self.mkt_of_code(code)

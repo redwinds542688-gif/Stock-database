@@ -9,7 +9,7 @@ YB.now_tw = lambda: NOW[0]
 logs = []; YB.log = lambda *a: logs.append(' '.join(map(str,a)))
 class T:
     enabled=True; killed=False; pnl=0; max_loss=28000; max_pos=12
-    def __init__(s): s.positions={}; s.calls=[]
+    def __init__(s): s.positions={}; s.calls=[]; s.last_px={}
     def unreal_pnl(s): return 0
     def force_enter(s, code, d, lots, tp, sl, mkt, cid, ref, px, mode=None, sig=None, nl=None):
         s.calls.append((code,d,lots,mode,sig,nl)); s.positions[code]={"entry":sig,"qty":lots}; return True,"ok"
@@ -28,3 +28,17 @@ B._ia_at=0; NOW[0]=dt.datetime(2026,12,17,10,0,40); n0=len(B.trader.calls); cls.
 assert B.trader.calls[0]==('2313',1,1,'imp',180.0,1) and B.trader.calls[1][:3]==('4958',1,1) and len(B.trader.calls)==3 and B.trader.calls[2][:3]==('1605',-1,3) and B.trader.calls[2][5] is None
 assert B.trader.positions['4958'].get('imp_ov') and not B.trader.positions['2313'].get('imp_ov')
 print('OK')
+
+# 漏洞修正:max_loss 0 不擋;手動委託在等不進;重開後超額用價格判斷(imp_ov 標記不見也算)
+NOW[0]=dt.datetime(2026,12,17,10,5,30); logs.clear()
+B2 = types.SimpleNamespace(trader=T(), codes=[], pending_sub=[], mkt_of_code=lambda c:'TWSE', imp_auto_lots=cls.imp_auto_lots)
+B2.trader.max_loss = 0; B2.trader.pnl = -99999
+B2.trader.man_cards = {"M1": {"code": "2618", "end": False}}
+B2.trader.positions = {"3008": {"code": "3008", "entry": 330.0, "qty": 1}}   # 重開接回的超額單(沒有 imp_ov)
+(tmp/'engine_data'/'imp_log'/'2026-12-18_notes.jsonl').write_text('\n'.join(json.dumps(n) for n in [
+  dict(t='10:04',sent='10:05',code='2603',sd=1,e=250.0,nw=True), dict(t='10:04',sent='10:05',code='2618',sd=1,e=44.0,nw=True), dict(t='10:04',sent='10:05',code='1301',sd=1,e=56.0,nw=False)]))
+cls.imp_auto_tick(B2, '2026-12-18')
+c2 = [c[0] for c in B2.trader.calls]
+assert c2 == ['1301'], (c2, logs)   # 2603 第二筆超額不做、2618 有手動委託在等、1301 照進(max_loss 0 不擋)
+assert B2.trader.calls[0][5] is None   # 原多不帶 nl
+print('漏洞修正 OK')
