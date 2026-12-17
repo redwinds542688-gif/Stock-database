@@ -957,11 +957,13 @@ class ZKLive:
     def notify_sigs(self, day, now_hm, sigs, label, rank_fn, word="訊號", cap=0):
         """2026-12-11 00:57 使用者「v1跟扎空 訊號一出 就通知 掙扎跟進場不用」「監控區裡 當下交易量最高的前15檔股票有訊號再通知」「其他不用」:
         訊號那根收完就推;只推那時當日累計成交量前 TOPN 檔(監控區 = codes_<日>.json)。kind = sig(App 不當成部位卡、看盤版 / 夥伴版不推)"""
+        pend = []   # 2026-12-17 ② 改進版:這一輪先把本機通知檔全部寫好,最後才一則一則推雲端
+        if getattr(self, "_imp_noted_d", None) != day: self._imp_noted_d = day; self._imp_noted = {}   # 2026-12-17 ② 今天已寫進本機通知檔的改進版(推雲端失敗下一輪重推時不重寫)
         names = getattr(self.eng, "names", {}) or {}; S = self.st.setdefault("sig", {})
         for r in sorted(sigs, key=lambda r: r["t"]):
             k = f"{label}|{r['code']}|{r['t']}"
             if k in S: continue
-            if cap and sum(1 for kk, vv in S.items() if kk.startswith(f"{label}|{r['code']}|") and "rk" in vv and vv.get("sd") == r["sd"]) >= cap:   # 2026-12-12 12:56 使用者「一檔最多二次」「同方向只一通」:同一檔同方向只推 cap 次(預設 1 → 一檔最多一多一空)
+            if cap and sum(1 for kk, vv in S.items() if kk.startswith(f"{label}|{r['code']}|") and "rk" in vv and vv.get("sd") == r["sd"]) + (sum(1 for kk, sd_ in self._imp_noted.items() if label == "改進版" and kk != k and kk not in S and kk.startswith(f"{label}|{r['code']}|") and sd_ == r["sd"])) >= cap:   # 2026-12-17 ② 已寫本機、還沒推上雲端的也算   # 2026-12-12 12:56 使用者「一檔最多二次」「同方向只一通」:同一檔同方向只推 cap 次(預設 1 → 一檔最多一多一空)
                 S[k] = {"cap": 1}; continue
             if label != "改進版" and not (IRON_FROM <= r["t"] <= IRON_TO): S[k] = {"iron3": 1}; continue   # 2026-12-11 11:37 使用者「套」:鐵律 ③ 進場時間 09:30~12:30,範圍外的訊號不推;2026-12-12 改進版照自己的 09:15~12:45(16:33「改進版 進場時間 改為9.15到12.45」、16:38 強制進場不受 ③)
             if mn(now_hm) - mn(r["t"]) > 3: S[k] = {"late": 1}; continue
@@ -983,9 +985,15 @@ class ZKLive:
             sd = r["sd"]; nm = names.get(r["code"], r["code"]); side = "做多" if sd > 0 else "做空"
             it = {"d": day, "t": now_hm, "title": f"{nm} {r['code']} {label}{word} {side} {r['e']:.2f}", "kind": "sig", "key": k + "|" + word,
                   "body": f"{r['t']} {'多' if sd > 0 else '空'}{word} {r['e']:.2f} · " + (f"訊號 {r['sig']} · " if r.get("sig") else "") + f"成交量第 {rk} · {label}{word}" + (f" · 加碼×{int(r['mul'])}" if int(r.get("mul", 1) or 1) > 1 else "") + (" · 新多 停損3% 停利4%" if r.get("nw") and sd > 0 else "") + ((f" · {r['grade']}級 爆量{r.get('gvr', 0)}倍{'✓' if r.get('gsurge') else '✗'} 大跌止跌{'✓' if r.get('gdn') else '✗'}" if sd > 0 else f" · {r['grade']}級 Kb剛轉{'✓' if r.get('gkb') else '✗'} OBV有力{'✓' if r.get('gobv') else '✗'}") if r.get("grade") else "")}   # 2026-12-13 15:07 做多兩級(爆量 / 大跌止跌)   # 2026-12-12 改進版帶訊號時間(手機彈出視窗畫訊號虛線)
+            if label == "改進版" and k in self._imp_noted: pend.append((k, it, r, rk, nm, side)); continue   # 已寫過本機(上一輪推雲端失敗)→ 只重推
+            if label == "改進版":   # 2026-12-17 19:xx 使用者「1,2 改這二項」②:先寫本機通知檔(中繼馬上自動進場),再推手機;原本要等推雲端成功(網路來回,失敗重試每次等 2 秒)才寫
+                self._imp_noted[k] = r["sd"]; pend.append((k, it, r, rk, nm, side)); imp_note(day, {"t": r["t"], "sig": r.get("sig", ""), "code": r["code"], "name": nm, "sd": sd, "e": r["e"], "rk": rk, "sent": now_hm, "mul": int(r.get("mul", 1) or 1), "pkb": r.get("pkb"), "nw": bool(r.get("nw"))})
+                continue
             if self._send(it):
                 S[k] = {"rk": rk, "e": r["e"], "sd": r["sd"]}; self.log(f"[{label}] {word} {nm} {r['code']} {side} {r['t']} {r['e']} 量第{rk}")
-                if label == "改進版": imp_note(day, {"t": r["t"], "sig": r.get("sig", ""), "code": r["code"], "name": nm, "sd": sd, "e": r["e"], "rk": rk, "sent": now_hm, "mul": int(r.get("mul", 1) or 1), "pkb": r.get("pkb"), "nw": bool(r.get("nw"))})
+        for k, it, r, rk, nm, side in pend:   # 改進版:本機通知檔都寫好了,才推雲端(手機)
+            if self._send(it):
+                S[k] = {"rk": rk, "e": r["e"], "sd": r["sd"]}; self.log(f"[{label}] {word} {nm} {r['code']} {side} {r['t']} {r['e']} 量第{rk}")
         self._save()
 
     def round(self, day, now_hm):
@@ -1055,10 +1063,10 @@ def timing_note(day, rec):
 
 
 def run(eng, cfg, log, now_fn=None):
-    """引擎背景執行緒:09:01~13:31 每分鐘第 2 秒起 K 到齊就算(最晚第 8 秒;2026-12-17 前固定第 8 秒)(等中繼寫好上一分鐘的 K / 加權 / 台指期)"""
+    """引擎背景執行緒:09:01~13:31 每分鐘第 1 秒起 K 到齊就算(最晚第 8 秒;2026-12-17 前固定第 8 秒)(等中繼寫好上一分鐘的 K / 加權 / 台指期)"""
     if all(str(cfg.get(k, "0" if k != "ENGINE_IMP" else "1")) != "1" for k in ("ENGINE_ZK", "ENGINE_V1", "ENGINE_IMP")): log("[扎空/v1/改進版] 全部關掉,不跑"); return
     z = ZKLive(eng, cfg, log); now_fn = now_fn or datetime.datetime.now; done = ""
-    st_sec = int(cfg.get("ENGINE_IMP_START_SEC", 2) or 2); mx_sec = int(cfg.get("ENGINE_IMP_MAX_SEC", 8) or 8)   # 2026-12-17 ①:第 st_sec 秒起、中繼寫好上一分鐘的 K 就開算;最晚第 mx_sec 秒(= 原本固定第 8 秒)
+    st_sec = int(cfg.get("ENGINE_IMP_START_SEC", 1) or 1); mx_sec = int(cfg.get("ENGINE_IMP_MAX_SEC", 8) or 8)   # 2026-12-17 ①:第 st_sec 秒起、中繼寫好上一分鐘的 K 就開算;最晚第 mx_sec 秒(= 原本固定第 8 秒)
     log("[扎空/v1] 盤中通知開始(只通知、不下單)")
     while True:
         try:

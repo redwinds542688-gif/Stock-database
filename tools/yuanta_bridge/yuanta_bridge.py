@@ -3206,6 +3206,25 @@ class Bridge:
                     for v in vs: f.write(json.dumps(v, ensure_ascii=False) + "\n")
         except Exception as e: log("寫進場結果檔失敗", e)
 
+    def flush_due(self, n=None):
+        """2026-12-17 19:xx 使用者「1,2 改這二項」①:換分鐘後 FLUSH_MS 毫秒(預設 500,原本第 1 秒之後的主迴圈)就把剛走完的那根寫本機 / 推雲端;
+           只寫本機(flush_local),推雲端照舊第 1 秒後主迴圈做 → 推雲端次數不變"""
+        n = n or now_tw()
+        try: ms = int(CFG.get("FLUSH_MS", "500") or 500)
+        except Exception: ms = 500
+        return getattr(self, "_lflush_hm", "") != n.strftime("%H:%M") and n.second * 1000 + n.microsecond // 1000 >= ms
+
+    def flush_local(self, day):
+        """2026-12-17 ①:只把剛走完、還沒送出的分鐘先寫本機 CSV(給電腦引擎 / 改進版提早開算),不標已送出、不推雲端;
+           第 1 秒後主迴圈的 flush 照舊(那時再寫一次本機 + 推雲端,0.5~1 秒間晚到的成交也會進去),推雲端次數不變"""
+        cur = now_tw().strftime("%H:%M"); n = 0
+        for m in self.book.minutes():
+            if m in self.sent or m >= cur: continue
+            with self.book.lock: bars = {c: list(v) for c, v in (self.book.bars.get(m) or {}).items()}
+            if bars: self.local_put(day, m, bars); n += 1
+        if n: self.local_write(day)
+        return n
+
     def nap(self, day, total=1.0):
         """2026-11-20 使用者「改1,4」:主迴圈每圈睡 1 秒 → 引擎的進場通知平均晚 0.5 秒才被讀到。
            改成睡的時候每 0.2 秒看 live_<日期>.jsonl 大小,變大了就馬上讀、交給 trader(主執行緒,和主迴圈同一條路);主迴圈其他每 N 秒的工作節奏不變"""
@@ -3215,6 +3234,10 @@ class Bridge:
             left = t_end - time.time()
             if left <= 0: return
             time.sleep(min(step, left))
+            try:   # 2026-12-17 ① 換分鐘 0.5 秒就寫上一分鐘的 K(原本要等主迴圈這一圈睡完,第 1~2 秒才寫)→ 改進版第 2 秒前就能開算
+                _n = now_tw()
+                if "09:00" <= _n.strftime("%H:%M") <= "13:31" and self.flush_due(_n): self._lflush_hm = _n.strftime("%H:%M"); self.flush_local(day)
+            except Exception as e: log("本機 K 提早寫出錯(主迴圈照常寫)", repr(e)[:120])
             try: self.imp_auto_tick(day)   # 2026-12-17 19:xx 使用者「改 加快改進版進場速度 1~3」③ 改進版自動進場每 0.2 秒看一次通知(原主迴圈約每 1.5 秒)
             except Exception: pass
             try:

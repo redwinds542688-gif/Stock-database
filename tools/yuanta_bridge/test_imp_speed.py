@@ -1,29 +1,84 @@
-"""2026-12-17 使用者「改 加快改進版進場速度 1~3」①:K 到齊就開算(第 2 秒起,最晚第 8 秒)。python3 test_imp_speed.py"""
-import sys, os, tempfile, datetime, json, threading
-sys.path.insert(0, os.getcwd())
+"""2026-12-17 使用者「改 加快改進版進場速度」測試:python3 test_imp_speed.py
+   ① K 到齊就開算(第 1 秒起,最晚第 8 秒)
+   ② 改進版本機通知檔在推雲端之前寫好(中繼馬上自動進場);推雲端失敗下一輪只重推、不重寫
+   ③ 中繼 flush_due:換分鐘 0.5 秒後才寫上一分鐘 K、一分鐘只一次"""
+import sys, os, tempfile, datetime, json
+from pathlib import Path
+HERE_ = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, HERE_)
+os.environ["ZK_HERE"] = tempfile.mkdtemp()
 import v1zk_live as Z
+ZKLive0, sleep0, note0 = Z.ZKLive, Z.time.sleep, Z.imp_note
+
+# ① bars_ready
 d = tempfile.mkdtemp(); cfg = {"BARS_DIR": d}; day = "2026-12-18"
 f = os.path.join(d, f"{day}.csv")
-assert not Z.bars_ready(day, cfg, "10:11")                       # 沒檔
+assert not Z.bars_ready(day, cfg, "10:11")
 open(f, "w").write("code,date,time,open,high,low,close,volume\n2330,%s,10:09,1,1,1,1,1\n" % day)
-assert not Z.bars_ready(day, cfg, "10:11")                       # 只到 10:09
+assert not Z.bars_ready(day, cfg, "10:11")
 open(f, "a").write("2330,%s,10:10,1,1,1,1,1\n2303,%s,10:10,1,1,1,1,1\n" % (day, day))
-assert Z.bars_ready(day, cfg, "10:11")                           # 10:10 到了
-print("bars_ready OK")
-# run 迴圈:假時鐘,K 到齊 → 第 2 秒開算;K 沒到 → 第 8 秒開算
-calls = []
-class FakeZ:
-    def __init__(s, *a): pass
-    def round(s, day_, hm): calls.append((hm, clock[0].second))
-Z.ZKLive = FakeZ; Z.timing_note = lambda *a: None
-clock = [datetime.datetime(2026, 12, 18, 10, 11, 0)]
-def now(): return clock[0]
-real_sleep = Z.time.sleep
-def fake_sleep(s):
-    clock[0] += datetime.timedelta(seconds=0.2)
-    if clock[0] >= datetime.datetime(2026, 12, 18, 10, 12, 30): clock[0] = datetime.datetime(2026, 12, 18, 13, 32)
-    if clock[0].strftime("%H:%M:%S") == "10:12:05": open(f, "a").write("2330,%s,10:11,1,1,1,1,1\n" % day)
-Z.time.sleep = fake_sleep
-Z.run(None, cfg, lambda *a: None, now)
-print(calls); assert calls == [("10:11", 2), ("10:12", 5)], calls
-print("run 迴圈 OK(10:11 K 已到 → 第 2 秒;10:12 K 第 5 秒才到 → 第 5 秒)")
+assert Z.bars_ready(day, cfg, "10:11")
+print("① bars_ready OK")
+
+def run_loop(append_at):
+    calls = []; clock = [datetime.datetime(2026, 12, 18, 10, 11, 0)]
+    class FakeZ:
+        def __init__(s, *a): pass
+        def round(s, day_, hm): calls.append((hm, clock[0].second))
+    def fake_sleep(s):
+        clock[0] += datetime.timedelta(seconds=0.2)
+        if clock[0] >= datetime.datetime(2026, 12, 18, 10, 12, 30): clock[0] = datetime.datetime(2026, 12, 18, 13, 32)
+        if append_at and clock[0].strftime("%H:%M:%S") == append_at: open(f, "a").write("2330,%s,10:11,1,1,1,1,1\n" % day)
+    Z.ZKLive = FakeZ; Z.time.sleep = fake_sleep; Z.timing_note = lambda *a: None
+    try: Z.run(None, cfg, lambda *a: None, lambda: clock[0])
+    finally: Z.ZKLive = ZKLive0; Z.time.sleep = sleep0
+    return calls
+
+open(f, "w").write("code,date,time,open,high,low,close,volume\n2330,%s,10:10,1,1,1,1,1\n" % day)
+c = run_loop("10:12:05"); assert c == [("10:11", 1), ("10:12", 5)], c
+open(f, "w").write("code,date,time,open,high,low,close,volume\n2330,%s,10:10,1,1,1,1,1\n" % day)
+c = run_loop(None); assert c == [("10:11", 1), ("10:12", 8)], c
+print("① run 迴圈 OK(K 已到 → 第 1 秒;第 5 秒才到 → 第 5 秒;沒到 → 最晚第 8 秒)")
+
+# ② 先寫本機、再推雲端
+order = []; fail = [True]
+class Eng:
+    names = {"2330": "台積電", "2303": "聯電"}; prev = {"2330": 100.0, "2303": 50.0}
+    def _cloud_send(s, it, kk): order.append(("推", it["key"].split("|")[1])); return not fail[0]
+def note(day_, rec): order.append(("寫", rec["code"])); note0(day_, rec)
+Z.imp_note = note
+zk = ZKLive0.__new__(ZKLive0); zk.eng = Eng(); zk.cfg = {}; zk.st = {}; zk.prevc = {}; zk.log = lambda *a: None; zk._save = lambda: None
+sig = [dict(code="2330", sd=1, t="10:10", e=101.0), dict(code="2303", sd=-1, t="10:10", e=49.0)]
+zk.notify_sigs(day, "10:11", sig, "改進版", lambda c, t: 5, word="進場", cap=1)
+assert order == [("寫", "2330"), ("寫", "2303"), ("推", "2330"), ("推", "2303")], order
+order.clear(); fail[0] = False
+zk.notify_sigs(day, "10:12", sig, "改進版", lambda c, t: 5, word="進場", cap=1)   # 上一輪推失敗 → 只重推
+assert order == [("推", "2330"), ("推", "2303")], order
+order.clear(); zk.notify_sigs(day, "10:13", sig, "改進版", lambda c, t: 5, word="進場", cap=1)   # 都推上了 → 不再動
+assert order == [], order
+order.clear(); zk.notify_sigs(day, "10:14", [dict(code="2330", sd=1, t="10:13", e=102.0)], "改進版", lambda c, t: 5, word="進場", cap=1)   # 同檔同方向一天一次
+assert order == [], order
+Z.imp_note = note0
+print("② 先寫本機通知檔再推雲端 / 失敗只重推 / 同檔同方向一次 OK")
+
+# ③ 中繼 flush_due
+import yuanta_bridge as YB
+b = YB.Bridge.__new__(YB.Bridge)
+t0 = datetime.datetime(2026, 12, 18, 10, 11, 0, 300000)
+assert not b.flush_due(t0)                                   # 0.3 秒:還不寫
+assert b.flush_due(t0.replace(microsecond=600000))           # 0.6 秒:寫
+b._lflush_hm = "10:11"; assert not b.flush_due(t0.replace(second=5))   # 這分鐘寫過了
+print("③ 中繼換分鐘 0.5 秒寫 K OK")
+
+# ③ flush_local:只寫本機、不標已送出、不推雲端
+import bars as _B
+b.book = _B.BarBook(); b.sent = {"10:09"}; got = []; pushed = []
+b.local_put = lambda d, m, bars: got.append((m, bars))
+b.local_write = lambda d: got.append("寫檔")
+b.push_async = lambda *a, **k: pushed.append(a)
+for mm in ("10:09", "10:10", "10:11"):
+    b.book.add_tick("2330", int(mm[:2]), int(mm[3:]), None, 100.0, 1)
+YB.now_tw = lambda: datetime.datetime(2026, 12, 18, 10, 11, 0, 600000)
+n = b.flush_local(day)
+assert n == 1 and got[0][0] == "10:10" and got[-1] == "寫檔", got      # 10:09 已送出、10:11 還沒走完
+assert b.sent == {"10:09"} and pushed == [], (b.sent, pushed)
+print("③ flush_local 只寫本機、不標已送出、不推雲端 OK")
