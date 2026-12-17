@@ -26,6 +26,7 @@ IMP_SHORT_SL, IMP_SHORT_TP = 3.0, 4.0   # 2026-12-15 00:52 使用者「改這個
 IMP_LONG_HIGH = 5.0   # 2026-12-14 23:41 使用者「解鎖改 我們現在只有針對改進版」:改進版做多上限 +7% → +5%(同 v1zk_live.IMP_LHI;14 天 +5%~+7% 做多 15 筆 4 贏 −20,339)
 IMP_LONG_LOW = -9.5   # 2026-12-13 15:27 改進版做多最低到昨收 −9.5%(同 v1zk_live.IMP_LLOW;±7% 外只認爆量紅 K,由通知端判)
 IMP_LOT_CAP = 200000   # 2026-12-13 19:08 使用者「解鎖改」:改進版張數固定分級縮 20 萬(≤ 66.6 元 3 張、≤ 100 元 2 張、≤ 200 元 1 張、> 200 元超額 1 張)
+IMP_FILL_WAIT = 60   # 2026-12-17 14:13 使用者「好 就60秒」「改」:改進版進場單(自動 / 拖曳)送出 60 秒還沒成交完 → 取消剩下的(已成交的照常接手);逐筆模擬 11/27~12/16 全部 347 筆 60 秒內成交,擋「掛著很久才突然成交」
 IMP_CHASE = 0.5   # 2026-12-13 18:48 使用者「改」(找漏洞 1):改進版拖曳下單現價比訊號價不利超過 0.5% 就不追
 IMP_PT, IMP_PP, IMP_ACT, IMP_KBN = 4.0, 1.0, 0.5, 10   # 走 4% 回 1%、啟動 +0.5%、Kb 沒轉 10 分鐘
 
@@ -2330,9 +2331,12 @@ class Trader:
                       if self.iron_manual(p, ip["px"], ip["lots"], ip["what"], fills=fills): continue
                   o = p.get("order")   # 2026-11-11 22:20 強制進場指定限價 ROD:過了 12:30 還沒成交完 → 取消剩下的(成交的照常接手);12/12 16:38 改到最後進場 13:10
                   if (p["state"] == ENTERING and p.get("forced") and o and o["purpose"] == "進場" and not o.get("dead") and o.get("no")
-                          and hm >= self.last_entry and (not o.get("exp_cut") or (o["exp_cut"] < 4 and time.time() - o.get("exp_at", 0) > 10))):   # 2026-11-11 22:44 使用者「全改」 12:取消 10 秒還沒結束 → 再送(最多 4 次)
+                          and (hm >= self.last_entry or (p.get("imp") and time.time() - o.get("at", time.time()) > IMP_FILL_WAIT)) and (not o.get("exp_cut") or (o["exp_cut"] < 4 and time.time() - o.get("exp_at", 0) > 10))):   # 2026-11-11 22:44 使用者「全改」 12:取消 10 秒還沒結束 → 再送(最多 4 次)
                       o["exp_cut"] = (o.get("exp_cut") or 0) + 1; o["exp_at"] = time.time(); self.gw.cancel(o["no"], p["code"], o["side"], o["typ"])
                       if o["exp_cut"] > 1: self.log(f"[交易] {p['code']} 強制進場單 {o['no']} 取消還沒結束 → 再取消一次(第 {o['exp_cut']} 次)"); continue
+                      if hm < self.last_entry:   # 改進版 60 秒沒成交完
+                          self.log(f"[交易] {p['code']} 改進版進場單 {o['no']} 送出 {IMP_FILL_WAIT} 秒還沒成交完(已成交 {o['filled'] // 1000}/{o['want'] // 1000} 張)→ 取消剩下的不追")
+                          self.alert(f"⏰ {self.name_of(p['code'])} {p['code']} 改進版進場 {IMP_FILL_WAIT} 秒沒成交完", f"已成交 {o['filled'] // 1000}/{o['want'] // 1000} 張,剩下的已取消"); continue
                       self.log(f"[交易] {p['code']} 強制進場單 {o['no']} 到了最後進場 {self.last_entry} 還沒成交完 → 取消")   # 2026-12-12 16:38 強制進場不受鐵律 ③ → 改到最後進場時間才取消(原 12:30)
                       self.alert(f"⏰ {self.name_of(p['code'])} {p['code']} 強制進場到了 {self.last_entry}", f"還沒成交的張數已取消(最後進場時間 {self.last_entry})")
                   w = p.get("oco_del")

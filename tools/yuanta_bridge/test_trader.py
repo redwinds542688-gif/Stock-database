@@ -2552,3 +2552,17 @@ _p1 = _ta.positions["2313"]; ok(_p1.get("imp") and _p1.get("impn") and _p1["tp_p
 _p3 = _ta.positions["1605"]; ok(_p3.get("imp") and not _p3.get("impn") and _p3["tp_pct"] == 4.0 and _p3["sl_pct"] == 3.0)
 ok(_ta.positions["4958"].get("imp_ov"))
 print("改進版自動進場 → Trader.force_enter 整合 OK")
+
+# 2026-12-17 14:13 使用者「好 就60秒」「改」:改進版進場單 60 秒沒成交完 → 取消剩下的;一般強制進場照舊到 13:10
+from trader import IMP_FILL_WAIT as _IFW
+ok(_IFW == 60)
+at(10, 30); _tw, _gw = mk(TRADE_CAP="250000"); _tw.ref_of = lambda c: 50.0; _tw.on_tick("2330", 50.0)
+ok(_tw.force_enter("2330", -1, 1, mode="imp")[0]); _ow = _tw.positions["2330"]["order"]; _ow["no"] = _ow["no"] or "A0001"
+_ow["at"] = time.time() - 30; _tw.step([]); ok(not any(x[0] == "cancel" for x in _gw.sent), _gw.sent)
+_ow["at"] = time.time() - 61; _tw.step([]); ok(("cancel", _ow["no"], "2330", "S") in _gw.sent, _gw.sent)
+ok(any("60 秒沒成交完" in str(a) for a in _tw.alerts) if hasattr(_tw, "alerts") else True)
+_tx, _gx = mk(TRADE_CAP="250000"); _tx.ref_of = lambda c: 50.0; _tx.on_tick("2330", 50.0)
+ok(_tx.force_enter("2330", 1, 1, px=49.5)[0]); _ox = _tx.positions["2330"]["order"]; _ox["no"] = _ox["no"] or "A0002"
+_ox["at"] = time.time() - 600; _tx.step([]); ok(not any(x[0] == "cancel" for x in _gx.sent), _gx.sent)   # 非改進版:不受 60 秒
+at(10, 0)
+print("改進版進場 60 秒沒成交取消 OK")
