@@ -400,6 +400,7 @@ class Trader:
         self.man_meta = {}  # 2026-11-06 手動預掛的書號 → {bs, typ}(強平時取消用)
         self.ph_cancel = {}  # 2026-11-07 23:34 強平時程式取消掉的手動委託書號 → 時間;取消前一兩秒它還是成交了 → 多出來的部位程式馬上再強平
         self.alert = lambda title, body="", kind="pc": None      # bridge 會換成「發提醒到手機」(kind:pc = 一般、lv1~lv5 = 虧損分級)
+        self.post_card = lambda it: None   # 2026-12-17 改進版自動進場:元大成交後推引擎做好的監控區卡(bridge 換成 card_post)
         self.post = lambda title, body, kind, t=None: None    # bridge 會換成「寫一則交易訊息到手機的訊息欄」(強三進出場、強平)
         self.ref_of = lambda code: None                # bridge 會換成「這檔的昨收」(±6.5% 用)
         self.name_of = lambda code: code               # bridge 會換成「這檔的名稱」
@@ -2703,7 +2704,7 @@ class Trader:
             g = lim_guard(self.ref_of(p["code"]) or p.get("ref") or 0, d)
             if g: p["sl"] = max(p["sl"], g) if d > 0 else min(p["sl"], g)
 
-    def force_enter(self, code, d, lots, tp_pct=None, sl_pct=None, mkt=None, cmd_id=None, ref=None, px=None, mode=None, sig=None, nl=None):
+    def force_enter(self, code, d, lots, tp_pct=None, sl_pct=None, mkt=None, cmd_id=None, ref=None, px=None, mode=None, sig=None, nl=None, card=None):
         """2026-10-28 強制進場:做多掛漲停買、做空掛跌停賣(ROD,一定成交);不佔 5 檔名額、不受虧損上限 / STOP 檔限制。回傳 (成功?, 訊息)"""
         with self.lock:
             if cmd_id and cmd_id in self.cmd_seen:
@@ -2740,6 +2741,7 @@ class Trader:
                 p["tp_pct"], p["sl_pct"] = tp_pct, sl_pct
                 if mode == "imp":   # 2026-12-12 15:44 / 15:47 使用者:改進版彈出視窗拖曳下單 → 沒有固定停利、硬停損 2%,其餘照改進版出場(imp_hit)
                     p["imp"] = True; p["tp_pct"], p["sl_pct"] = (IMP_LONG_TP, IMP_HARD_SL) if d > 0 else (IMP_SHORT_TP, IMP_SHORT_SL)   # 2026-12-15 00:52 做空:停利 4% / 停損 3%
+                    if card: p["imp_card"] = card   # 2026-12-17 使用者「要元大確定已經成交 再發通知 監控區」:成交後才推
                     if nl and d > 0: p["impn"] = True; p["tp_pct"], p["sl_pct"] = IMP_SHORT_TP, IMP_SHORT_SL   # 2026-12-16 00:51 使用者「改」:改進版新進場多(寬度 ≥ 85%)停利 4% / 停損 3% / 13:20
                     self.imp_log({"ev": "enter", "code": code, "dir": d, "lots": lots, "px": px, "last": self.last_px.get(code), "id": cmd_id})   # 2026-12-12 17:06 使用者「改」:做 / 沒做紀錄
                 try: p["ref"] = float(ref) if ref else None          # 手機帶來的昨收(電腦這檔沒有昨收時 ±6.5% 用)
@@ -2759,6 +2761,19 @@ class Trader:
                 r = (True, f"已送出強制{'做多' if d > 0 else '做空'} {lots} 張({how})")
             if cmd_id: self.cmd_seen[cmd_id] = r
             return r
+
+    def imp_card_fill(self, p, lots, avg):
+        """2026-12-17 20:5x 使用者「因為已經是自動交易 所以現在 先改 要元大確定已經成交 再發通知 監控區」:
+           改進版自動進場:引擎不先推,元大回報成交(lots > 0)才把引擎做好的監控區卡推上去(同一個鍵),標題改成交均價、內文加張數;一個部位只推一次"""
+        c = p.get("imp_card")
+        if not c or p.get("imp_card_sent") or not lots: return
+        p["imp_card_sent"] = True
+        try:
+            it = dict(c); side = "做多" if p["dir"] > 0 else "做空"
+            it["t"] = self.hm(); it["title"] = re.sub(r"\s[0-9.]+$", "", str(c.get("title", ""))) + f" {avg:.2f}"
+            it["body"] = f"元大成交 {lots} 張 均價 {avg:.2f} · " + str(c.get("body", ""))
+            self.post_card(it); self.log(f"[交易] {p['code']} 改進版進場成交 {side} {lots} 張 @ {avg:.2f} → 推監控區通知")
+        except Exception as e: self.log(f"[交易] {p['code']} 改進版成交通知出錯 {e!r}")
 
     def _force_px(self, code, d, px):
         try: lp = float(px) if px not in (None, "") else 0.0
@@ -4244,6 +4259,7 @@ class Trader:
             if p.pop("wait_confirm", None):
                 self.log(f"[交易] {p['code']} 等確認中收到晚到的進場成交 {lots} 張 @ {avg:.2f} → 轉持倉")
             p["qty"], p["entry"], p["state"], p["t0"] = lots, avg, HOLDING, self.hm()
+            self.imp_card_fill(p, lots, avg)
             if not p.get("mt_px"): self.prot_clear(p["code"])   # 2026-11-21 使用者「全改」(檢查 T3):新進場成交 → 這檔存的移平 / 進場寬度一定是上一筆的,清掉(強制進場中已成交那段自己記的 mt_px 不動)
             p["entry_tag"] = o["tag"]                           # 2026-10-29 稽核 #5:同一張進場單之後晚到的成交(on_report)認得、併進來
             p["entry_got"], p["entry_want"], p["entry_sigs"] = own, o["want"], list(o.get("sigs") or [])   # 2026-11-21 使用者「全改」(檢查 T10):晚到的成交超過下單張數 + 同一筆收過 = 重複回報,不再併

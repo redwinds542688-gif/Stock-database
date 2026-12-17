@@ -11,7 +11,7 @@ class T:
     enabled=True; killed=False; pnl=0; max_loss=28000; max_pos=12
     def __init__(s): s.positions={}; s.calls=[]; s.last_px={}
     def unreal_pnl(s): return 0
-    def force_enter(s, code, d, lots, tp, sl, mkt, cid, ref, px, mode=None, sig=None, nl=None):
+    def force_enter(s, code, d, lots, tp, sl, mkt, cid, ref, px, mode=None, sig=None, nl=None, card=None):
         s.calls.append((code,d,lots,mode,sig,nl)); s.positions[code]={"entry":sig,"qty":lots}; return True,"ok"
 B = types.SimpleNamespace(trader=T(), codes=[], pending_sub=[], mkt_of_code=lambda c:'TWSE')
 f = YB.Bridge.imp_auto_tick if hasattr(YB,'Bridge') else None

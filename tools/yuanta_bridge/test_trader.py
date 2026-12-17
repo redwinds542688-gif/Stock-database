@@ -2581,3 +2581,17 @@ _tl.on_tick("6269", 96.2); ok(_pl["state"] == EXITING, _pl["state"])
 _tn2, _ = mk(TRADE_CAP="250000"); _tn2.ref_of = lambda c: 100.0; _tn2.on_tick("6269", 92.0)
 _tn2.force_enter("6269", 1, 1, None, None, mode="imp", nl=1); ok(_tn2.positions["6269"]["tp_pct"] == 4.0)
 print("原多停利 4.5% OK")
+
+# 2026-12-17 20:5x 使用者「要元大確定已經成交 再發通知 監控區」:改進版自動進場 → 元大成交後才推監控區卡(只推一次、標題改成交均價)
+at(10, 0); _tc, _gc = mk(TRADE_CAP="250000"); _tc.ref_of = lambda c: 100.0; _tc.on_tick("6269", 92.0); _cards = []; _tc.post_card = _cards.append
+_card = {"d": "2026-10-22", "t": "10:00", "title": "台郡 6269 改進版進場 做多 92.00", "kind": "sig", "key": "改進版|6269|09:59|進場", "body": "09:59 多進場 92.00 · 成交量第 3 · 改進版進場"}
+ok(_tc.force_enter("6269", 1, 1, None, None, mode="imp", card=_card)[0]); ok(_cards == [], _cards)   # 送出還沒成交:不推
+_tc.on_report(51, "A0001", 0, 1000, 92.1)
+ok(len(_cards) == 1 and _cards[0]["key"] == _card["key"] and _cards[0]["kind"] == "sig" and _cards[0]["title"] == "台郡 6269 改進版進場 做多 92.10" and _cards[0]["body"].startswith("元大成交 1 張 均價 92.10"), _cards)
+_tc.imp_card_fill(_tc.positions["6269"], 1, 92.1); ok(len(_cards) == 1)   # 一個部位只推一次
+_td, _gd = mk(TRADE_CAP="250000"); _td.ref_of = lambda c: 100.0; _td.on_tick("6269", 92.0); _cd2 = []; _td.post_card = _cd2.append
+_td.force_enter("6269", 1, 1, None, None, mode="imp", card=_card); _od = _td.positions["6269"]["order"]; _od["no"] = _od["no"] or "A0001"
+_od["at"] = time.time() - 61; _td.step([]); ok(_cd2 == [], _cd2)   # 60 秒沒成交取消:不推
+_te, _ = mk(TRADE_CAP="250000"); _te.ref_of = lambda c: 100.0; _te.on_tick("6269", 92.0); _cd3 = []; _te.post_card = _cd3.append
+_te.force_enter("6269", 1, 1, None, None, mode="imp"); _te.on_report(51, "A0001", 0, 1000, 92.1); ok(_cd3 == [])   # 手機拖曳(沒帶卡):照舊不另推
+print("改進版元大成交後才推監控區通知 OK")

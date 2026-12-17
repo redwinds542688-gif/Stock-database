@@ -46,7 +46,7 @@ class Eng:
     def _cloud_send(s, it, kk): order.append(("推", it["key"].split("|")[1])); return not fail[0]
 def note(day_, rec): order.append(("寫", rec["code"])); note0(day_, rec)
 Z.imp_note = note
-zk = ZKLive0.__new__(ZKLive0); zk.eng = Eng(); zk.cfg = {}; zk.st = {}; zk.prevc = {}; zk.log = lambda *a: None; zk._save = lambda: None
+zk = ZKLive0.__new__(ZKLive0); zk.eng = Eng(); zk.cfg = {"IMP_NOTIFY_AFTER_FILL": "0"}; zk.st = {}; zk.prevc = {}; zk.log = lambda *a: None; zk._save = lambda: None
 sig = [dict(code="2330", sd=1, t="10:10", e=101.0), dict(code="2303", sd=-1, t="10:10", e=49.0)]
 zk.notify_sigs(day, "10:11", sig, "改進版", lambda c, t: 5, word="進場", cap=1)
 assert order == [("寫", "2330"), ("寫", "2303"), ("推", "2330"), ("推", "2303")], order
@@ -57,8 +57,17 @@ order.clear(); zk.notify_sigs(day, "10:13", sig, "改進版", lambda c, t: 5, wo
 assert order == [], order
 order.clear(); zk.notify_sigs(day, "10:14", [dict(code="2330", sd=1, t="10:13", e=102.0)], "改進版", lambda c, t: 5, word="進場", cap=1)   # 同檔同方向一天一次
 assert order == [], order
+print("② (關掉成交後才推時)先寫本機通知檔再推雲端 / 失敗只重推 / 同檔同方向一次 OK")
+# ②b 預設:改進版只寫本機通知檔(帶監控區卡),引擎不推 → 中繼元大成交後才推
+recs = []; Z.imp_note = lambda d_, rec: (order.append(("寫", rec["code"])), recs.append(rec))
+zk2 = ZKLive0.__new__(ZKLive0); zk2.eng = Eng(); zk2.cfg = {}; zk2.st = {}; zk2.prevc = {}; zk2.log = lambda *a: None; zk2._save = lambda: None
+order.clear(); fail[0] = False
+zk2.notify_sigs(day, "10:11", sig, "改進版", lambda c, t: 5, word="進場", cap=1)
+assert order == [("寫", "2330"), ("寫", "2303")], order
+assert all(r.get("card", {}).get("kind") == "sig" and r["card"]["key"].startswith("改進版|") for r in recs), recs
+order.clear(); zk2.notify_sigs(day, "10:12", sig, "改進版", lambda c, t: 5, word="進場", cap=1); assert order == [], order
 Z.imp_note = note0
-print("② 先寫本機通知檔再推雲端 / 失敗只重推 / 同檔同方向一次 OK")
+print("②b 改進版引擎不推、通知檔帶監控區卡 OK")
 
 # ③ 中繼 flush_due
 import yuanta_bridge as YB

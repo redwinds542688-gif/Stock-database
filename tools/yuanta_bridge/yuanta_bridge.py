@@ -2885,7 +2885,7 @@ class Bridge:
                     if not why:
                         mkt = self.mkt_of_code(code)
                         if code not in [c for c, _ in self.codes]: self.codes.append((code, mkt)); self.pending_sub.append((code, mkt))
-                        ok, msg = t.force_enter(code, sd, lots, None, None, str(mkt), f"impauto-{k}", None, None, mode="imp", sig=e, nl=1 if (sd > 0 and n.get("nw")) else None)
+                        ok, msg = t.force_enter(code, sd, lots, None, None, str(mkt), f"impauto-{k}", None, None, mode="imp", sig=e, nl=1 if (sd > 0 and n.get("nw")) else None, card=n.get("card"))
                         res.update(ok=ok, lots=lots, ov=ov, msg=msg)
                         if ok:
                             p = t.positions.get(code)
@@ -2901,6 +2901,22 @@ class Bridge:
                 d.mkdir(parents=True, exist_ok=True)
                 with open(fa, "a", encoding="utf-8") as fh: fh.write(json.dumps(res, ensure_ascii=False) + "\n")
             except Exception: pass
+
+    def card_post(self, it):
+        """2026-12-17 改進版自動進場元大成交 → 推引擎做好的監控區卡(kind sig、鍵同引擎);背景送,不卡回報執行緒,失敗再試 3 次"""
+        if FAMILY: return
+        def run(it=dict(it)):
+            try:
+                y = (self.quotes.meta.get(str(it.get("key", "|").split("|")[1])) or {}).get("y")
+                if y and "prev" not in it: it["prev"] = y
+            except Exception: pass
+            for k in range(3):
+                try:
+                    req = urllib.request.Request(CFG["WORKER_URL"].rstrip("/") + "/?log=add", data=json.dumps(it).encode(), method="POST", headers={"Content-Type": "application/json", "X-Push-Key": CFG.get("PUSH_KEY", "")})
+                    urllib.request.urlopen(req, timeout=10); return
+                except Exception as e:
+                    log(f"改進版成交通知推手機失敗 第 {k + 1} 次", e); time.sleep(2)
+        threading.Thread(target=run, daemon=True, name="card_post").start()
 
     def phone_alert(self, title, body="", kind="pc"):
         """發一則提醒到手機的「今日監控紀錄」(Worker ?log=add)
@@ -3006,7 +3022,7 @@ class Bridge:
         cfg.setdefault("TRADE_STATE_FILE", str(HERE / "trade_state.json"))
         gw = type("GW", (), {"send": lambda _s, *a: self.send_order(*a), "cancel": lambda _s, no, code="", bs=None, typ=None: self.cancel_order(no, code, bs, typ),
                              "place_oco": lambda _s, *a: self.place_oco(*a), "delete_oco": lambda _s, no: self.delete_oco(no)})()
-        t = Trader(cfg, gw, log, now_tw); t.alert = self.phone_alert; t.post = self.trade_post
+        t = Trader(cfg, gw, log, now_tw); t.alert = self.phone_alert; t.post = self.trade_post; t.post_card = self.card_post
         t.ref_of = lambda c: (self.quotes.meta.get(c) or {}).get("y")
         t.ref_need = self.ref_need_bg   # 2026-11-26 trader 判 ① 時沒有昨收 → 查證交所 mis;2026-11-26 使用者「全改」(稽核 8):原本在交易鎖裡同步查(最多 4~8 秒卡住全部下單)→ 改背景查、馬上回
         t.name_of = self.stock_name   # 2026-11-12 09:16 使用者「股票名稱怎麼變成1709」:名單外股票(留倉接回 / 手動)沒有名稱 → 查本機舊名單、證交所
