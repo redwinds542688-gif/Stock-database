@@ -190,3 +190,10 @@ assert _V.imp_obr(0.97, False, "10:10") and _V.imp_obr(0.90, False, "10:10")
 assert not _V.imp_obr(0.88, False, "10:10") and not _V.imp_obr(None, False, "10:10")
 assert not _V.imp_obr(0.97, True, "09:20") and _V.imp_obr(0.97, True, "09:10")
 print("原空寬度 90% OK")
+
+# 2026-12-17 19:08 新空延到 12:00(其他照 11:30)
+assert _V.IMP_END == "11:30" and _V.IMP_END_NS == "12:00"
+import inspect
+_src = inspect.getsource(_V.imp_day)
+assert 'IMP_END_NS if (sd < 0 and nw) else IMP_END' in _src
+print("新空到 12:00 OK")
