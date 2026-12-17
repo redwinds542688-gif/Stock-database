@@ -60,8 +60,8 @@
 },
 {
 "code": "1416",
-"name": "1416",
-"market": "",
+"name": "廣豐",
+"market": "twse",
 "close": 14.25,
 "prev": 14.25,
 "date": ""
@@ -380,8 +380,8 @@
 },
 {
 "code": "2465",
-"name": "2465",
-"market": "",
+"name": "麗臺",
+"market": "twse",
 "close": 93.5,
 "prev": 93.5,
 "date": ""
@@ -436,8 +436,8 @@
 },
 {
 "code": "2501",
-"name": "2501",
-"market": "",
+"name": "國建",
+"market": "twse",
 "close": 21.35,
 "prev": 21.35,
 "date": ""
@@ -468,8 +468,8 @@
 },
 {
 "code": "2609",
-"name": "2609",
-"market": "",
+"name": "陽明",
+"market": "twse",
 "close": 55.7,
 "prev": 55.7,
 "date": ""
@@ -732,8 +732,8 @@
 },
 {
 "code": "4576",
-"name": "4576",
-"market": "",
+"name": "大銀微系統",
+"market": "twse",
 "close": 238.5,
 "prev": 238.5,
 "date": ""
@@ -1028,16 +1028,16 @@
 },
 {
 "code": "6614",
-"name": "6614",
-"market": "",
+"name": "資拓宏宇",
+"market": "twse",
 "close": 74.2,
 "prev": 74.2,
 "date": ""
 },
 {
 "code": "6672",
-"name": "6672",
-"market": "",
+"name": "騰輝電子-KY",
+"market": "twse",
 "close": 343.0,
 "prev": 343.0,
 "date": ""
