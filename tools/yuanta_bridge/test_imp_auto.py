@@ -42,3 +42,15 @@ c2 = [c[0] for c in B2.trader.calls]
 assert c2 == ['1301'], (c2, logs)   # 2603 第二筆超額不做、2618 有手動委託在等、1301 照進(max_loss 0 不擋)
 assert B2.trader.calls[0][5] is None   # 原多不帶 nl
 print('漏洞修正 OK')
+
+# 2026-12-17 17:40 找漏洞:壞行不擋整天、同一檔同方向一天只自動一次
+NOW[0]=dt.datetime(2026,12,17,10,10,30)
+B3 = types.SimpleNamespace(trader=T(), codes=[], pending_sub=[], mkt_of_code=lambda c:'TWSE', imp_auto_lots=cls.imp_auto_lots)
+ls = [json.dumps(dict(t='10:09',sent='10:10',code='2303',sd=-1,e=86.8,nw=False)), '{壞掉的行', json.dumps(dict(t='10:09',sent='10:10',code='6770',sd=-1,e=48.4,nw=False)),
+      json.dumps(dict(t='10:09',sent='10:10',code='2303',sd=-1,e=86.5,nw=False) | {'t': '10:09b'}), '{"t": "10:1']   # 最後一行還在寫
+(tmp/'engine_data'/'imp_log'/'2026-12-19_notes.jsonl').write_text('\n'.join(ls))
+cls.imp_auto_tick(B3, '2026-12-19')
+c3 = [c[0] for c in B3.trader.calls]
+assert c3 == ['2303', '6770'], (c3, logs)
+B3.trader.positions.pop('2303'); B3._ia_at = 0; cls.imp_auto_tick(B3, '2026-12-19'); assert [c[0] for c in B3.trader.calls] == ['2303', '6770']   # 2303 出場後同方向第二則也不再進
+print('壞行 / 同檔同方向一次 OK')

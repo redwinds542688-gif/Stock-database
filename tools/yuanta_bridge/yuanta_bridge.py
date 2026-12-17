@@ -2827,18 +2827,32 @@ class Bridge:
         d = HERE / "engine_data" / "imp_log"; fn = d / f"{day}_notes.jsonl"; fa = d / f"{day}_auto.jsonl"
         if not fn.exists(): return
         if getattr(self, "_ia_day", None) != day:
-            self._ia_day = day; self._ia_done = set()
+            self._ia_day = day; self._ia_done = set(); self._ia_cd = set()
             try:
                 for l in fa.read_text(encoding="utf-8").splitlines():
-                    try: self._ia_done.add(json.loads(l)["k"])
+                    try: _j = json.loads(l); self._ia_done.add(_j["k"]); self._ia_cd.add(f"{_j.get('code')}|{_j.get('sd')}")
                     except Exception: pass
             except Exception: pass
-        try: rows = [json.loads(l) for l in fn.read_text(encoding="utf-8").splitlines() if l.strip()]
+        try: _ls = [l for l in fn.read_text(encoding="utf-8").splitlines() if l.strip()]
         except Exception: return
+        rows = []
+        for _i, l in enumerate(_ls):   # 2026-12-17 17:40 找漏洞:一行壞掉不擋整天(原本整檔 json 失敗就 return,壞行會讓之後的通知全部不進);最後一行可能還在寫 → 下一輪再讀
+            try: rows.append(json.loads(l))
+            except Exception:
+                if _i == len(_ls) - 1: break
+                if l not in getattr(self, "_ia_bad", set()): self._ia_bad = getattr(self, "_ia_bad", set()) | {l}; log(f"[改進版自動] 通知檔有一行讀不懂,跳過:{l[:80]}")
         for n in rows:
             k = f"{n.get('code')}|{n.get('sd')}|{n.get('t')}"
             if k in self._ia_done: continue
             self._ia_done.add(k)
+            _cd = f"{n.get('code')}|{n.get('sd')}"
+            if _cd in self._ia_cd:   # 2026-12-17 17:40 找漏洞:同一檔同方向一天只自動一次(回測一檔一方向只算第一則;引擎重開狀態沒接上可能再推一次)
+                log(f"[改進版自動] {n.get('code')} {'做多' if int(n.get('sd') or 0) > 0 else '做空'}:這檔這個方向今天已處理過 → 不再自動")
+                try:
+                    with open(fa, "a", encoding="utf-8") as fh: fh.write(json.dumps({"k": k, "code": n.get("code"), "sd": n.get("sd"), "e": n.get("e"), "at": now_tw().strftime("%H:%M:%S"), "ok": False, "why": "這檔這個方向今天已處理過"}, ensure_ascii=False) + "\n")
+                except Exception: pass
+                continue
+            self._ia_cd.add(_cd)
             code, sd, e = str(n.get("code") or ""), int(n.get("sd") or 0), float(n.get("e") or 0)
             res = {"k": k, "code": code, "sd": sd, "e": e, "at": now_tw().strftime("%H:%M:%S")}
             why = ""

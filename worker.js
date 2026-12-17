@@ -819,8 +819,8 @@ async function pcWatch(env, snap) {
     if (!st.down || now - (st.sent || 0) >= (late ? 3 : 10) * 60e3){
       const lastTxt = last ? new Date(last + 8 * 3600e3).toISOString().slice(11, 16) : "今天還沒有";
       const posTxt = pos.length ? `最後知道的持倉 ${pos.length} 檔:` + pos.slice(0, 8).map(p => `${p.name || p.code}${p.code && p.name ? " " + p.code : ""} ${p.dir > 0 ? "多" : "空"}${p.qty}張`).join("、") : "最後知道的持倉:沒有(或還沒問到)";
-      if (late) await add(`🚨 電腦斷線 ${hhmm} 還有 ${pos.length} 檔沒平`, `13:20 程式無法自動平倉(元大條件單沒有時間平倉),當沖沒沖銷要交割。${posTxt}。請現在用投資先生全部手動平倉`, "lv5");
-      else await add(`⚠⚠ 電腦斷線${st.down ? "(還沒恢復)" : ""}`, `電腦最後回報 ${lastTxt};程式現在沒有在盯停利 / 停損、13:20 也不會自動平倉。${posTxt}。請用投資先生手動處理`, pos.length ? "lv4" : "pc");
+      if (late) await add(`🚨 電腦斷線 ${hhmm} 還有 ${pos.length} 檔沒平`, `13:24 程式無法自動平倉(元大條件單沒有時間平倉),當沖沒沖銷要交割。${posTxt}。請現在用投資先生全部手動平倉`, "lv5");
+      else await add(`⚠⚠ 電腦斷線${st.down ? "(還沒恢復)" : ""}`, `電腦最後回報 ${lastTxt};程式現在沒有在盯停利 / 停損、13:24 也不會自動平倉。${posTxt}。請用投資先生手動處理`, pos.length ? "lv4" : "pc");
       try { await mailAlert(env, `⚠⚠ 電腦斷線 ${hhmm}`, `電腦最後回報 ${lastTxt};程式沒有在盯停利 / 停損。${posTxt}。請用投資先生手動處理`); } catch (e) {}
       st.down = true; st.sent = now; st.n = (st.n || 0) + 1; await hub.kvPut("pcdown", st);
     }
