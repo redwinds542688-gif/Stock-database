@@ -1016,13 +1016,13 @@ class ZKLive:
             rank_imp = lambda code, t: rank_fn(code, t, imp_n)
         except Exception as e: self.log("[扎空/v1] 成交量排名出錯", repr(e)); return
         zk_done = set()   # 2026-12-11 14:04 使用者「改」:一檔一天最多一多一空 —— 扎空做過空的股票,v1 不再做空
-        if str(self.cfg.get("ENGINE_ZK", "1")) == "1":
+        if str(self.cfg.get("ENGINE_ZK", "0")) == "1":   # 2026-12-17 18:2x 使用者「先關閉 扎空 v1 通知 避免干擾」:預設關(bridge.env 寫 =1 才開)
             try:
                 sg = []; T = zk_day(day, self.cfg, upto=now_hm, sigs_out=sg); self.notify_sigs(day, now_hm, sg, LABEL, rank_fn, cap=cap)
                 zk_done = {(r["code"], -1) for r in T}
                 if trade: self.notify(day, now_hm, [dict(r, sd=-1) for r in T], LABEL)
             except Exception as e: self.log("[扎空] 這輪出錯", repr(e))
-        if str(self.cfg.get("ENGINE_V1", "1")) == "1":
+        if str(self.cfg.get("ENGINE_V1", "0")) == "1":   # 2026-12-17 18:2x 使用者「先關閉 扎空 v1 通知 避免干擾」:預設關(bridge.env 寫 =1 才開)
             try:
                 sg = []; T = v1_day(day, self.cfg, upto=now_hm, OF=self.ofr.update(day), sigs_out=sg, done=zk_done); self.notify_sigs(day, now_hm, sg, "v1", rank_fn, cap=cap)
                 if trade: self.notify(day, now_hm, T, "v1")
@@ -1034,7 +1034,7 @@ class ZKLive:
 
 def run(eng, cfg, log, now_fn=None):
     """引擎背景執行緒:09:01~13:31 每分鐘第 8 秒算一次(等中繼寫好上一分鐘的 K / 加權 / 台指期)"""
-    if all(str(cfg.get(k, "1")) != "1" for k in ("ENGINE_ZK", "ENGINE_V1", "ENGINE_IMP")): log("[扎空/v1/改進版] 全部關掉,不跑"); return
+    if all(str(cfg.get(k, "0" if k != "ENGINE_IMP" else "1")) != "1" for k in ("ENGINE_ZK", "ENGINE_V1", "ENGINE_IMP")): log("[扎空/v1/改進版] 全部關掉,不跑"); return
     z = ZKLive(eng, cfg, log); now_fn = now_fn or datetime.datetime.now; done = ""
     log("[扎空/v1] 盤中通知開始(只通知、不下單)")
     while True:
