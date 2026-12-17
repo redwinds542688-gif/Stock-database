@@ -1,5 +1,5 @@
 {
- "at": "2026-12-18 02:18",
+ "at": "2026-12-18 06:44",
  "month": "2026-12",
  "period": [
   "2026-12-01",
@@ -11,17 +11,17 @@
  "rule": "只記錄不動作(使用者 12/04「程式全部正常使用」;超過額度自動計費)。參考等級:推估 ≥90% 或已用 ≥60% → 1;已用 ≥85% → 2;≥97% → 3",
  "usage": {
   "worker": {
-   "used": 837635,
+   "used": 842154,
    "proj": 1528311,
    "quota": 10000000,
    "used_pct": 8.4,
    "proj_pct": 15.3
   },
   "do": {
-   "used": 573251,
-   "proj": 1052707,
+   "used": 576327,
+   "proj": 1052646,
    "quota": 1000000,
-   "used_pct": 57.3,
+   "used_pct": 57.6,
    "proj_pct": 105.3
   }
  },
@@ -30,114 +30,118 @@
  "action": "",
  "top": {
   "2026-12-18": {
-   "tot": 3621,
+   "tot": 10719,
    "top": [
     [
      "do|log=get",
-     1101
+     3286
     ],
     [
      "key|log=get",
-     1046
+     3111
     ],
     [
      "key|trade=pos",
-     412
+     1234
     ],
     [
      "key|trade=fills",
-     234
+     692
     ],
     [
      "key|cap=get",
-     124
+     373
     ],
     [
      "do|engine=get",
-     114
+     344
     ],
     [
      "key|engine=get",
-     100
+     302
     ],
     [
      "do|extra=get",
-     64
+     195
     ],
     [
      "key|extra=get",
-     61
-    ],
-    [
-     "do|cap=get",
-     40
-    ],
-    [
-     "pc|gh:",
-     38
+     187
     ],
     [
      "do|trade=pos",
-     36
+     112
     ],
     [
-     "do|review=get",
-     27
+     "do|cap=get",
+     108
     ],
     [
-     "do|trade=fills",
-     26
-    ],
-    [
-     "key|yref",
-     25
+     "pc|gh:",
+     107
     ],
     [
      "do|yref",
-     25
-    ],
-    [
-     "key|usmkt=get",
-     25
+     76
     ],
     [
      "do|usmkt=get",
-     25
+     76
+    ],
+    [
+     "do|review=get",
+     76
+    ],
+    [
+     "key|yref",
+     74
+    ],
+    [
+     "key|usmkt=get",
+     74
     ],
     [
      "key|review=get",
-     25
+     74
+    ],
+    [
+     "do|trade=fills",
+     60
     ],
     [
      "key|log=days",
-     11
+     37
     ],
     [
      "do|log=days",
-     11
+     37
     ],
     [
      "key|keys=me",
+     22
+    ],
+    [
+     "key|gh:judge.js",
+     13
+    ],
+    [
+     "do|gh:judge.js",
      7
+    ],
+    [
+     "pc|gh:交接紀錄.md",
+     6
+    ],
+    [
+     "pc|gh:判別式任務.md",
+     6
     ],
     [
      "do|gh:",
      5
     ],
     [
-     "key|gh:judge.js",
-     5
-    ],
-    [
-     "pc|gh:交接紀錄.md",
-     5
-    ],
-    [
-     "pc|gh:判別式任務.md",
-     5
-    ],
-    [
-     "do|gh:judge.js",
+     "do|keys=me",
      4
     ],
     [
@@ -169,10 +173,6 @@
      2
     ],
     [
-     "do|keys=me",
-     2
-    ],
-    [
      "do|gh:android/app",
      1
     ],
@@ -186,6 +186,18 @@
     ],
     [
      "pc|yquote=register",
+     1
+    ],
+    [
+     "pc|gh:Cloudflare用量.md",
+     1
+    ],
+    [
+     "pc|gh:app/cf_usage.json",
+     1
+    ],
+    [
+     "pc|gh:cf_guard.json",
      1
     ]
    ]
@@ -437,7 +449,7 @@
   }
  },
  "github": {
-  "repo_mb": 291.6,
+  "repo_mb": 292.3,
   "private": false,
   "warn": ""
  }
