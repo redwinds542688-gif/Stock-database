@@ -2822,10 +2822,14 @@ class Bridge:
         t = self.trader
         if FAMILY or not IMP_AUTO or not t or not t.enabled: return
         hm = now_tw().strftime("%H:%M")
-        if not ("09:00" <= hm < "13:00") or time.time() - getattr(self, "_ia_at", 0) < 1.5: return
+        if not ("09:00" <= hm < "13:00") or time.time() - getattr(self, "_ia_at", 0) < 0.2: return   # 2026-12-17 ③ 1.5 → 0.2 秒(nap 每 0.2 秒也叫)
         self._ia_at = time.time()
         d = HERE / "engine_data" / "imp_log"; fn = d / f"{day}_notes.jsonl"; fa = d / f"{day}_auto.jsonl"
         if not fn.exists(): return
+        try: sz = fn.stat().st_size
+        except OSError: return
+        if getattr(self, "_ia_day", None) == day and getattr(self, "_ia_sz", None) == sz: return   # 2026-12-17 ③ 通知檔沒變大 → 不重讀
+        self._ia_sz = sz
         if getattr(self, "_ia_day", None) != day:
             self._ia_day = day; self._ia_done = set(); self._ia_cd = set()
             try:
@@ -3211,6 +3215,8 @@ class Bridge:
             left = t_end - time.time()
             if left <= 0: return
             time.sleep(min(step, left))
+            try: self.imp_auto_tick(day)   # 2026-12-17 19:xx 使用者「改 加快改進版進場速度 1~3」③ 改進版自動進場每 0.2 秒看一次通知(原主迴圈約每 1.5 秒)
+            except Exception: pass
             try:
                 t_ = self.trader
                 if t_ is None or not (t_.enabled and getattr(t_, "primed", False)): continue

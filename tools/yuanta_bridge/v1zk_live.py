@@ -1015,6 +1015,10 @@ class ZKLive:
             imp_n = int(self.cfg.get("ENGINE_IMP_TOPN", 30) or 30)   # 2026-12-14 21:40 使用者「改成前30」(20:56「前15 改 前20」):改進版通知改成當下累計成交量前 30 檔(扎空 / v1 照 ENGINE_SIG_TOPN)
             rank_imp = lambda code, t: rank_fn(code, t, imp_n)
         except Exception as e: self.log("[扎空/v1] 成交量排名出錯", repr(e)); return
+        # 2026-12-17 19:xx 使用者「改 加快改進版進場速度 1~3」② 改進版排第一個算(會自動下單),扎空 / v1(只通知)排後面
+        if str(self.cfg.get("ENGINE_IMP", "1")) == "1":   # 2026-12-12 12:53 使用者「一樣前15名 一檔只最多通知二次 改以進場為通知」:改進版進場點通知(前 TOPN 檔 + 鐵律 ①③⑧ + 晚 3 分不推,一檔一天最多推 2 次)
+            try: self.notify_sigs(day, now_hm, imp_day(day, self.cfg, upto=now_hm, codes=sorted(codes) if codes else None), "改進版", rank_imp, word="進場", cap=cap)
+            except Exception as e: self.log("[改進版] 這輪出錯", repr(e))
         zk_done = set()   # 2026-12-11 14:04 使用者「改」:一檔一天最多一多一空 —— 扎空做過空的股票,v1 不再做空
         if str(self.cfg.get("ENGINE_ZK", "0")) == "1":   # 2026-12-17 18:2x 使用者「先關閉 扎空 v1 通知 避免干擾」:預設關(bridge.env 寫 =1 才開)
             try:
@@ -1027,26 +1031,45 @@ class ZKLive:
                 sg = []; T = v1_day(day, self.cfg, upto=now_hm, OF=self.ofr.update(day), sigs_out=sg, done=zk_done); self.notify_sigs(day, now_hm, sg, "v1", rank_fn, cap=cap)
                 if trade: self.notify(day, now_hm, T, "v1")
             except Exception as e: self.log("[v1] 這輪出錯", repr(e))
-        if str(self.cfg.get("ENGINE_IMP", "1")) == "1":   # 2026-12-12 12:53 使用者「一樣前15名 一檔只最多通知二次 改以進場為通知」:改進版進場點通知(前 TOPN 檔 + 鐵律 ①③⑧ + 晚 3 分不推,一檔一天最多推 2 次)
-            try: self.notify_sigs(day, now_hm, imp_day(day, self.cfg, upto=now_hm, codes=sorted(codes) if codes else None), "改進版", rank_imp, word="進場", cap=cap)
-            except Exception as e: self.log("[改進版] 這輪出錯", repr(e))
+
+
+def bars_ready(day, cfg, hm):
+    """2026-12-17 19:xx 使用者「改 加快改進版進場速度 1~3」①:中繼已寫好上一分鐘(hm−1)的 1 分 K → True。
+       中繼換分鐘時整檔重寫 bars_yuanta/<日>.csv(依分鐘排序),只讀檔尾看最後一行的時間;讀不到 → False(照舊等到最晚秒數)"""
+    try:
+        m = mn(hm) - 1; want = f"{m // 60:02d}:{m % 60:02d}"
+        with open(_bars_dir(cfg) / f"{day}.csv", "rb") as fh:
+            fh.seek(0, 2); n = fh.tell(); fh.seek(max(0, n - 4096)); tail = fh.read().decode("utf-8", "ignore")
+        ln = [l for l in tail.splitlines() if l.count(",") >= 7]
+        return bool(ln) and ln[-1].split(",")[2][:5] >= want
+    except Exception: return False
+
+
+def timing_note(day, rec):
+    """2026-12-17 ① 每輪第幾秒開算、算幾秒 → engine_data/imp_log/<日>_timing.jsonl(看加速效果)"""
+    try:
+        d = HERE / "engine_data" / "imp_log"; d.mkdir(parents=True, exist_ok=True)
+        with open(d / f"{day}_timing.jsonl", "a", encoding="utf-8") as f: f.write(json.dumps(rec) + "\n")
+    except Exception: pass
 
 
 def run(eng, cfg, log, now_fn=None):
-    """引擎背景執行緒:09:01~13:31 每分鐘第 8 秒算一次(等中繼寫好上一分鐘的 K / 加權 / 台指期)"""
+    """引擎背景執行緒:09:01~13:31 每分鐘第 2 秒起 K 到齊就算(最晚第 8 秒;2026-12-17 前固定第 8 秒)(等中繼寫好上一分鐘的 K / 加權 / 台指期)"""
     if all(str(cfg.get(k, "0" if k != "ENGINE_IMP" else "1")) != "1" for k in ("ENGINE_ZK", "ENGINE_V1", "ENGINE_IMP")): log("[扎空/v1/改進版] 全部關掉,不跑"); return
     z = ZKLive(eng, cfg, log); now_fn = now_fn or datetime.datetime.now; done = ""
+    st_sec = int(cfg.get("ENGINE_IMP_START_SEC", 2) or 2); mx_sec = int(cfg.get("ENGINE_IMP_MAX_SEC", 8) or 8)   # 2026-12-17 ①:第 st_sec 秒起、中繼寫好上一分鐘的 K 就開算;最晚第 mx_sec 秒(= 原本固定第 8 秒)
     log("[扎空/v1] 盤中通知開始(只通知、不下單)")
     while True:
         try:
             n = now_fn(); hm = n.strftime("%H:%M"); day = n.strftime("%Y-%m-%d")
             if hm > "13:31": log("[扎空] 收工"); return
-            if "09:01" <= hm and hm != done and n.second >= 8:
-                done = hm; t0 = time.time(); z.round(day, hm)
+            if "09:01" <= hm and hm != done and n.second >= st_sec and (n.second >= mx_sec or bars_ready(day, cfg, hm)):   # 2026-12-17 ① K 到齊就開算(最晚照舊第 8 秒)
+                done = hm; t0 = time.time(); s0 = n.second + n.microsecond / 1e6; z.round(day, hm)
                 if time.time() - t0 > 20: log(f"[扎空] 這輪算了 {time.time() - t0:.1f} 秒")
+                timing_note(day, {"hm": hm, "start": round(s0, 2), "sec": round(time.time() - t0, 2)})
         except Exception as e:
             log("[扎空] 這輪出錯(下一分鐘再試)", repr(e))
-        time.sleep(1)
+        time.sleep(0.2)   # 2026-12-17 ① 1 → 0.2 秒(K 一到齊就能開算)
 
 
 if __name__ == "__main__":   # 回放:python v1zk_live.py 2026-12-10 [到幾點] [zk|v1|imp]
