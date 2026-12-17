@@ -5,6 +5,7 @@
   自己的 App 用 owner 鑰匙經 Worker 載入 judge.js;看盤版(viewer.html)沒有。交接先讀 交接說明.md。
   ★ 2026-11-03 20:01 使用者「現在所有圖完善 鎖定 不可修改」:K 線圖 / 指標二 / 乖離圖 / 壓力圖 / 漲跌圖 / 轉折圖(含價格刻度、十字線、資訊列、縮放、切換箭頭、線色)全部鎖定,使用者明確說「解鎖」或「改」才可以動;改別的功能也不可以影響到圖(交接說明.md 規矩 8)。
   變更紀錄(2026-10-29 搬家以後,只寫畫面 / 功能,規則細節寫在 Stock-logic):
+  · 2026-12-17 22:28 收盤後「預 / 加」不再留著:交易日 08:00~13:30 以外一律不標(元大掛單收盤就失效;使用者「為何還有 預掛」)
   · 2026-12-17 20:48 大盤圖只畫到 13:25(使用者「為什麼只到13.25」):收盤後第一次抓時雲端最後 5 分鐘還沒寫進來,手機就當完整存起來不再抓 → 要有 13:29 以後的資料才算完整,不完整的會重抓(手機裡存的也一樣)
   · 2026-12-17 12:00 盤中大盤分頁看過去的日子(例如滑鼠滾輪不小心滾到 12/15),30 秒沒再換日期自動回今天;盤外照舊留在選的那天(使用者「電腦版 大盤圖也不對 今天12/17 盤中」)
   · 2026-12-17 11:54 手機強制進場送出、還掛著沒成交(電腦「進場中」)也標:沒部位 → 預、已有同方向部位 → 加(使用者「新唐有預掛」)
@@ -945,7 +946,7 @@ try{ if (localStorage.getItem('mysh.rw') !== '20261130v'){ ['mysh.backfill', 'my
   }catch(_){}
 }catch(e){} })();
 </script>
-  <meta name="app-build" content="202612172048">   <!-- 網頁版本戳(年月日時分);App 用它判斷下載的網頁是不是比內建的舊 -->
+  <meta name="app-build" content="202612172228">   <!-- 網頁版本戳(年月日時分);App 用它判斷下載的網頁是不是比內建的舊 -->
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="theme-color" content="#12151C">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -10031,6 +10032,9 @@ window.bgTick = bgTick; window.BG = BG;
         if (o.phNew && o.phDone !== 'all'){ if (o.phAdd || (() => { try{ return window.__openSide && window.__openSide.get(o.code) === o.side; }catch(e){ return false; } })()) phA[o.code] = 1; else phY[o.code] = 1; } });
       /* 2026-12-17 11:53 使用者「新唐有預掛」(11:52 手機強制進場空 1 張限價 104.0 還沒成交 = 電腦那邊「進場中」):程式送出還掛著沒成交的進場單也標 —— 手上沒同方向部位 → 預,已經有 → 加 */
       try{ const T_ = window.__tpos; if (T_ && T_.ok && Array.isArray(T_.pos) && Date.now() - (T_.at || 0) < 120000) for (const p_ of T_.pos){ if (p_.state !== '進場中') continue; const c_ = String(p_.code); if (window.__openSide && __openSide.has(c_)) phA[c_] = 1; else phY[c_] = 1; if (!stmap[c_]) stmap[c_] = '預掛中'; } }catch(e){}
+      /* 2026-12-17 22:27 使用者「為何還有 預掛」:收盤後元大的掛單(ROD)都失效了,但收盤後不再問電腦掛單 → 「預 / 加」一直留著 → 交易日 08:00~13:30 以外一律不標 */
+      try{ const n_ = new Date(Date.now() + 8 * 3600000), hm_ = n_.getUTCHours() * 60 + n_.getUTCMinutes(), wd_ = n_.getUTCDay(), td_ = n_.toISOString().slice(0, 10);
+        if (!(wd_ >= 1 && wd_ <= 5 && hm_ >= 8 * 60 && hm_ <= 13 * 60 + 30 && !(window.TW_HOL && TW_HOL.has(td_)))){ for (const k_ of Object.keys(phA)) delete phA[k_]; for (const k_ of Object.keys(phY)) delete phY[k_]; for (const k_ of Object.keys(stmap)) if (stmap[k_] === '預掛中') delete stmap[k_]; } }catch(e){}
       const phk = {}; for (const c of new Set([...Object.keys(phA), ...Object.keys(phY)])) phk[c] = (phY[c] ? '預' : '') + (phA[c] ? '加' : '');
       window.NL_PHK = phk;   // 2026-11-10 11:26 使用者「改 但如果有預掛 就顯示預掛」:有預掛(平倉預掛 / 預掛新進場)→「預掛」優先
       const sig2 = Object.entries(stmap).map(([c, v]) => c + v + (window.NL_PHK[c] || '')).sort().join(',');
