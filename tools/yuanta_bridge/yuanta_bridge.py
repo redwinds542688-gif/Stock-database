@@ -2809,6 +2809,77 @@ class Bridge:
             n = getattr(self, "_bk_fail", 0) + 1; self._bk_fail = n
             if n == 1 or n % 30 == 0: log(f"雲端備份失敗(第 {n} 次)", e)
 
+    @staticmethod
+    def imp_auto_lots(px):
+        """主導$ 張數:一張 ≤6.6 萬 3 張、≤10 萬 2 張、≤20 萬 1 張;> 20 萬回 0(超額另判)"""
+        a = float(px) * 1000
+        return 0 if a > 200000 else 3 if a * 3 <= 200000 else 2 if a * 2 <= 200000 else 1
+
+    def imp_auto_tick(self, day):
+        """2026-12-17 13:49 使用者「照主導 $. 解鎖 改」:引擎推出的改進版通知(engine_data/imp_log/<日>_notes.jsonl)→ 中繼照主導$ 自動進場。
+           每則只處理一次(結果記 <日>_auto.jsonl,重開不重做);送出超過 IMP_AUTO_LATE 秒才讀到的不追;走 trader.force_enter(mode=imp),出場和手動拖單同一套"""
+        from trader import IMP_AUTO, IMP_AUTO_BUDGET, IMP_AUTO_LATE
+        t = self.trader
+        if FAMILY or not IMP_AUTO or not t or not t.enabled: return
+        hm = now_tw().strftime("%H:%M")
+        if not ("09:00" <= hm < "13:00") or time.time() - getattr(self, "_ia_at", 0) < 1.5: return
+        self._ia_at = time.time()
+        d = HERE / "engine_data" / "imp_log"; fn = d / f"{day}_notes.jsonl"; fa = d / f"{day}_auto.jsonl"
+        if not fn.exists(): return
+        if getattr(self, "_ia_day", None) != day:
+            self._ia_day = day; self._ia_done = set()
+            try:
+                for l in fa.read_text(encoding="utf-8").splitlines():
+                    try: self._ia_done.add(json.loads(l)["k"])
+                    except Exception: pass
+            except Exception: pass
+        try: rows = [json.loads(l) for l in fn.read_text(encoding="utf-8").splitlines() if l.strip()]
+        except Exception: return
+        for n in rows:
+            k = f"{n.get('code')}|{n.get('sd')}|{n.get('t')}"
+            if k in self._ia_done: continue
+            self._ia_done.add(k)
+            code, sd, e = str(n.get("code") or ""), int(n.get("sd") or 0), float(n.get("e") or 0)
+            res = {"k": k, "code": code, "sd": sd, "e": e, "at": now_tw().strftime("%H:%M:%S")}
+            why = ""
+            try:
+                sent = str(n.get("sent") or n.get("t") or "")
+                late = (now_tw() - now_tw().replace(hour=int(sent[:2]), minute=int(sent[3:5]), second=0, microsecond=0)).total_seconds() - 60 if len(sent) >= 5 else 0
+                if late > IMP_AUTO_LATE: why = f"太晚才讀到({sent} 推出)"
+                elif not code or sd not in (1, -1) or e <= 0: why = "通知內容不完整"
+                elif t.killed: why = "今天已全部平倉過(全平線)"
+                elif (t.pnl + t.unreal_pnl()) <= -t.max_loss: why = f"已虧到停進線 {t.max_loss:,.0f}"
+                elif code in t.positions: why = "這檔已有部位"
+                else:
+                    ps = list(t.positions.values()); ov_open = any(p.get("imp_ov") for p in ps)
+                    lim = (t.max_pos or 12) - (1 if ov_open else 0)
+                    lots = self.imp_auto_lots(e); ov = False
+                    if not lots:
+                        if e * 1000 <= 400000 and len(ps) < 4 and not ov_open: lots, ov = 1, True
+                        else: why = "超額不做(一張 > 20 萬且不符超額條件)"
+                    if not why and len(ps) >= lim: why = f"名額滿({len(ps)} / {lim})"
+                    used = sum(float(p.get("entry") or p.get("px_sig") or 0) * 1000 * int(p.get("qty") or 0) for p in ps)
+                    if not why and used + e * 1000 * lots > IMP_AUTO_BUDGET: why = f"超過總額 {IMP_AUTO_BUDGET:,.0f}"
+                    if not why:
+                        mkt = self.mkt_of_code(code)
+                        if code not in [c for c, _ in self.codes]: self.codes.append((code, mkt)); self.pending_sub.append((code, mkt))
+                        ok, msg = t.force_enter(code, sd, lots, None, None, str(mkt), f"impauto-{k}", None, None, mode="imp", sig=e, nl=1 if (sd > 0 and n.get("nw")) else None)
+                        res.update(ok=ok, lots=lots, ov=ov, msg=msg)
+                        if ok:
+                            p = t.positions.get(code)
+                            if p is not None: p["imp_auto"] = True; p["imp_ov"] = ov
+                            log(f"[改進版自動] {code} {'做多' if sd > 0 else '做空'} {lots} 張{'(超額)' if ov else ''}:{msg}")
+                        else:
+                            why = msg
+            except Exception as ex:
+                why = f"出錯 {ex!r}"[:120]
+            if why:
+                res.update(ok=False, why=why); log(f"[改進版自動] {code} 不進:{why}")
+            try:
+                d.mkdir(parents=True, exist_ok=True)
+                with open(fa, "a", encoding="utf-8") as fh: fh.write(json.dumps(res, ensure_ascii=False) + "\n")
+            except Exception: pass
+
     def phone_alert(self, title, body="", kind="pc"):
         """發一則提醒到手機的「今日監控紀錄」(Worker ?log=add)
            2026-10-31 kind 原本是 warn:手機只把 warn 當股票的「注意 / 反彈」狀態、不跳通知 → 電腦的提醒手機都沒跳出來。改成 pc(一般提醒,會跳通知);
@@ -3354,6 +3425,8 @@ class Bridge:
                 except Exception: pass
                 try: self.tf_push()   # 2026-12-03 個股看盤:每分鐘逐筆彙總推雲端
                 except Exception: pass
+                try: self.imp_auto_tick(day)   # 2026-12-17 13:49 使用者「照主導 $. 解鎖 改」:改進版自動進場
+                except Exception as e: log('[改進版自動] 出錯(不影響其他交易)', repr(e)[:150])
                 try: self.imp_review_tick(day)   # 2026-12-12 17:06 使用者「改」:13:36 後改進版做 / 沒做對照推手機(一天一次)
                 except Exception: pass
                 try: self.five_sync(day)   # 2026-12-12 使用者「五檔也改成15檔」:監控區成交量前 15 名訂五檔(每 30 秒對一次名單,只增減差的)
