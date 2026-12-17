@@ -2503,7 +2503,11 @@ r24 = t24.force_enter("6269", -1, 1); t24.on_report(51, "A0001", 0, 1000, 100.0)
 ok(r24[0] and p24.get("impx") and p24["tp"] == 96.0 and p24["sl"] == 103.0, p24)
 t24b, _ = mk(); t24b.ref_of = lambda c: 100.0; t24b.on_tick("6269", 100.0)
 t24b.force_enter("6269", 1, 1); t24b.on_report(51, "A0001", 0, 1000, 100.0); p24b = t24b.positions["6269"]
-ok(p24b.get("impx") and p24b["tp"] == 104.5 and p24b["sl"] == 98.0 and t24b.oco_tp(p24b) == 104.5, p24b, t24b.oco_tp(p24b))
+ok(p24b.get("impx") and p24b.get("impn") and p24b["tp"] == 104.0 and p24b["sl"] == 97.0 and t24b.oco_tp(p24b) == 104.0, p24b, t24b.oco_tp(p24b))   # 2026-12-17 20:33 手動做多比照新多 3% / 4%
+ok(t24b.imp_hit(p24b, "6269", 100.0) is None)   # 不套原多 Kb 轉向等出場
+_m24 = Trader.Y3_IMPX
+t24e, g24e = mk(); t24e.ref_of = lambda c: 100.0; t24e.on_tick("2330", 100.0); t24e.on_report(51, "M89", 0, 1000, 100.0, basket="", code="2330", bs="B"); p24e = t24e.positions.get("2330")
+ok(p24e and p24e["judge"] == "元三" and p24e.get("impx") and p24e.get("impn") and p24e["tp"] == 104.0 and p24e["sl"] == 97.0, p24e)
 t24c, _ = mk(); t24c.ref_of = lambda c: 100.0; t24c.on_tick("2330", 100.0); t24c.on_report(51, "M88", 0, 1000, 100.0, basket="", code="2330", bs="S"); p24c = t24c.positions.get("2330")
 ok(p24c and p24c["judge"] == "元三" and p24c.get("impx") and p24c["sl"] == 103.0 and p24c["tp"] == 96.0, p24c)
 t24d, _ = mk(); t24d.ref_of = lambda c: 100.0; t24d.br_now = lambda: 0.5; t24d.on_tick("6269", 100.0)

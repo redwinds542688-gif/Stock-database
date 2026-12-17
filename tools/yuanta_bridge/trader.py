@@ -2693,7 +2693,8 @@ class Trader:
     # ── 手機的強制指令 ──
     def set_forced_tpsl(self, p, avg):
         if Trader.Y3_IMPX and p.get("judge") in (MANUAL, FORCED) and not p.get("imp") and not p.get("carry"):   # 2026-12-15 15:59 使用者「手動進場 強制進場 都改讓 改進版接管」:元三 / 強三停損停利改照改進版(做多:停損 2% + 改進版出場;做空:停損 3% / 停利 4% / 抱到 13:20);鐵律 ±8.5% / ④ / ⑥ 照舊。手動空單 64 筆回測:判三 3% / 4.5% +58,304 → +84,565
-            p["impx"] = True; p["tp_pct"], p["sl_pct"] = (IMP_LONG_TP, IMP_HARD_SL) if p["dir"] > 0 else (IMP_SHORT_TP, IMP_SHORT_SL)
+            p["impx"] = True; p["tp_pct"], p["sl_pct"] = IMP_SHORT_TP, IMP_SHORT_SL   # 2026-12-17 20:33 使用者「手動 多空 都比照 新多」:元三 / 強三 做多也改停損 3% / 停利 4% / 13:24(不套 Kb 轉向等原多出場、不套無量暫緩)
+            if p["dir"] > 0: p["impn"] = True
         d = p["dir"]; tpp, slp = p.get("tp_pct"), p.get("sl_pct")
         p["tp"] = px_tick(avg * (1 + float(tpp) / 100 * d), avg) if tpp else 0.0   # 2026-11-22 取到升降單位(做多停利往上、停損往下;做空相反)
         p["sl"] = px_tick(avg * (1 - float(slp) / 100 * d), avg) if slp else 0.0
