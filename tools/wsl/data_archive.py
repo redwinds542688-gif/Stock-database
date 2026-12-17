@@ -174,10 +174,11 @@ def main(force_weekly=False):
             sys.path.insert(0, os.path.dirname(os.path.abspath(__file__))); import orderflow
             orderflow.main()
         except Exception as e: log("買賣盤彙整失敗", repr(e)[:120])
-        try:   # 2026-12-08 唯一判別式 v1 影子試跑(只記錄、不下單):reports/唯一_影子_<日>.json
-            import unique_shadow
-            unique_shadow.main()
-        except Exception as e: log("唯一影子失敗", repr(e)[:120])
+        # 2026-12-17 18:4x 使用者「(唯一判別式 v1 影子)這個不用了」:停跑;舊的 reports/唯一_影子_<日>.json 保留,unique_shadow.py 留著不刪
+        # try:   # 2026-12-08 唯一判別式 v1 影子試跑(只記錄、不下單):reports/唯一_影子_<日>.json
+        #     import unique_shadow
+        #     unique_shadow.main()
+        # except Exception as e: log("唯一影子失敗", repr(e)[:120])
     weekly_backup(force_weekly)
 
 
