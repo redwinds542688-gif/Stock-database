@@ -539,6 +539,7 @@ def imp_sacc_ok(tb, t):
     except Exception: return True
 
 
+IMP_BRS = 0.90   # 2026-12-17 15:43 使用者「改」:原空(非新進場空)寬度 ≥ 90% 不做(新空是 ≥ 85%;原空用 85% 會擋 12/01 2413 +14,176)
 IMP_BRL, IMP_BRHI, IMP_BRP = 0.85, 0.93, 4.0   # 2026-12-16 02:21 使用者「改」:±3% → ±4%(2~6% 測過 4% 最好 +156,456)   # 2026-12-16 00:51 使用者「改」:寬度 ≥ 85% 新進場改做多(不做新進場空)、< 85% 做新進場空;寬度 ≥ 93% 做多要個股對昨收 ±3% 內(不追高)
 IMP_EQTH = 0.6   # 2026-12-16 14:01 使用者「改」:開盤名單等權平均是漲的、09:00→09:15 再漲 < 0.6%(開高沒再往上)→ 當天 09:15 起不套寬度切換(照舊做新空、不做新多);23 天主導$ 7 檔 +292,861 → +357,558(11/13 −32,756 → +311、12/10 +1,676 → +27,530、11/24 −1,140 → +4,636,其他天不變);0.9 會誤擋 12/03
 
@@ -555,6 +556,12 @@ def imp_brd(tb_all, pc):
         n = [c for c in cs if c in last]
         if n: out[t] = sum(1 for c in n if last[c] > pc[c]) / len(n)
     return out
+
+
+def imp_obr(b, eqoff, t, th=None):
+    """2026-12-17 原空寬度擋:寬度 ≥ IMP_BRS 且不是「開高沒再往上 09:15 起」→ True(不做原空)"""
+    th = IMP_BRS if th is None else th
+    return b is not None and b >= th and not (eqoff and t >= "09:15")
 
 
 def imp_eqoff(tb_all, pc, th=None):
@@ -620,6 +627,7 @@ def imp_day(day, cfg, upto="13:31", codes=None):
                 if sd > 0: lblk = True
                 else: sblk = True   # 成交金額不夠 / 離漲停太近:新進場也封(回測版本照這樣)
                 continue
+            if sd < 0 and not nw and imp_obr(brd(t), EQOFF, t): sblk = True; continue   # 2026-12-17 15:43 使用者「改」:原空寬度 ≥ 90% 不做(開高沒再往上 09:15 起照關),這檔今天之後的空也不發;14 天 0 變化、12/17 +5,491(3 筆寬度 97%)
             dn = sd > 0 and imp_dn(ix, pb, t, e, tb)   # 2026-12-13 18:48 找漏洞 7:大跌止跌獨立判(A 先過也照標)
             g = imp_grade(pb, tb, t, sd, dn)
             pkb = imp_pkb(pb, tb, t) if sd > 0 else None   # 2026-12-14 22:53 使用者「好」:做多前一根 K 實體 %(黑 K ≤ −0.45% 的先記錄觀察,之後再決定要不要加倍)

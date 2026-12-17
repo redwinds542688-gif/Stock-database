@@ -183,3 +183,10 @@ _tb = [(f"10:{m:02d}", 100, 100.5, 99.8, 100.2, 1000) for m in range(0, 5)] + [(
 _r = _V.imp_sim(_tb, 0, 1, 100.0)
 assert _r[0] == "10:05" and _r[1] == 104.5 and _r[2] == "停利4.5%", _r
 print("原多停利 4.5% 回測 OK")
+
+# 2026-12-17 15:43 原空寬度 ≥ 90% 不做(開高沒再往上 09:15 起照關)
+assert _V.IMP_BRS == 0.90
+assert _V.imp_obr(0.97, False, "10:10") and _V.imp_obr(0.90, False, "10:10")
+assert not _V.imp_obr(0.88, False, "10:10") and not _V.imp_obr(None, False, "10:10")
+assert not _V.imp_obr(0.97, True, "09:20") and _V.imp_obr(0.97, True, "09:10")
+print("原空寬度 90% OK")
