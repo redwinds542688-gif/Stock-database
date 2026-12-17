@@ -500,6 +500,7 @@ def imp_mv(pb, tb, t, n):
         c = [r[4] for r in list(pb) + list(tb)]; j = len(pb) + [r[0] for r in tb].index(t)
         return (c[j] / c[j - n] - 1) * 100 if j >= n else 0.0
     except Exception: return 0.0
+IMP_LTP = 4.5   # 2026-12-17 15:16 使用者「解鎖 改」:原多固定停利 4.5%(trader.IMP_LONG_TP;碰到就出,不套無量暫緩)
 IMP_SSL, IMP_STP = 3.0, 4.0   # 2026-12-15 00:52 改進版做空停損 / 停利 %(trader.IMP_SHORT_SL / IMP_SHORT_TP)
 IMP_AMT5, IMP_LGAP = 10_000_000, 3   # 2026-12-15 00:00 近 5 分成交金額下限(元)/ 停損離漲跌停最少檔數
 def imp_amt5(tb, t):
@@ -705,6 +706,7 @@ def imp_sim(tb, i, d, e, day=None, y=None):
         if tq >= IMP_EXIT_HM: return tq, c[q], IMP_EXIT_HM
         if ((d < 0 and h[q] >= sl) or (d > 0 and l[q] <= sl)) and not nov(tq): return tq, sl, "硬停損2%"
         if day and ((d < 0 and h[q] >= sl4) or (d > 0 and l[q] <= sl4)): return tq, sl4, f"硬停{IMP_SNOV[2]:g}%"
+        if d > 0 and IMP_LTP > 0 and h[q] >= pt(e * (1 + IMP_LTP / 100), True): return tq, pt(e * (1 + IMP_LTP / 100), True), f"停利{IMP_LTP:g}%"   # 2026-12-17 原多固定停利
         best = min(best, l[q]) if d < 0 else max(best, h[q])
         if (best / e - 1) * 100 * d >= 4:
             stp = pt(best * (1 - 0.01 * d), d < 0)

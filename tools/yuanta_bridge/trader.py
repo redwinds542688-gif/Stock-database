@@ -21,6 +21,7 @@ from pathlib import Path
 
 
 IMP_HARD_SL = 2.0   # 2026-12-12 15:44 改進版硬停損 2%
+IMP_LONG_TP = 4.5   # 2026-12-17 15:16 使用者「解鎖 改」:原多(改進版做多、非新多;含元三 / 強三做多 impx)加固定停利 4.5%(程式盯 + 元大條件單停利,也是斷線保險);其他改進版出場照舊。11/27~12/16 主導$ 12 檔 +489,832 → +511,720、0 天變差
 IMP_PART_S = 30.0   # 2026-12-15 01:53 改進版進場單部分成交幾秒後取消剩下的
 IMP_SHORT_SL, IMP_SHORT_TP = 3.0, 4.0   # 2026-12-15 00:52 使用者「改這個」:改進版做空出場改成「停損 3%、固定停利 4%、其他抱到 13:20」(Kb 轉向 / 10 分 Kb / 30 分未啟動 / 收盤離 Ka / 走 4% 回 1% 全拿掉;停損不套無量暫緩)。120 筆空單 14 天 +48,884 → +182,972
 IMP_LONG_HIGH = 5.0   # 2026-12-14 23:41 使用者「解鎖改 我們現在只有針對改進版」:改進版做多上限 +7% → +5%(同 v1zk_live.IMP_LHI;14 天 +5%~+7% 做多 15 筆 4 贏 −20,339)
@@ -2692,7 +2693,7 @@ class Trader:
     # ── 手機的強制指令 ──
     def set_forced_tpsl(self, p, avg):
         if Trader.Y3_IMPX and p.get("judge") in (MANUAL, FORCED) and not p.get("imp") and not p.get("carry"):   # 2026-12-15 15:59 使用者「手動進場 強制進場 都改讓 改進版接管」:元三 / 強三停損停利改照改進版(做多:停損 2% + 改進版出場;做空:停損 3% / 停利 4% / 抱到 13:20);鐵律 ±8.5% / ④ / ⑥ 照舊。手動空單 64 筆回測:判三 3% / 4.5% +58,304 → +84,565
-            p["impx"] = True; p["tp_pct"], p["sl_pct"] = (None, IMP_HARD_SL) if p["dir"] > 0 else (IMP_SHORT_TP, IMP_SHORT_SL)
+            p["impx"] = True; p["tp_pct"], p["sl_pct"] = (IMP_LONG_TP, IMP_HARD_SL) if p["dir"] > 0 else (IMP_SHORT_TP, IMP_SHORT_SL)
         d = p["dir"]; tpp, slp = p.get("tp_pct"), p.get("sl_pct")
         p["tp"] = px_tick(avg * (1 + float(tpp) / 100 * d), avg) if tpp else 0.0   # 2026-11-22 取到升降單位(做多停利往上、停損往下;做空相反)
         p["sl"] = px_tick(avg * (1 - float(slp) / 100 * d), avg) if slp else 0.0
@@ -2737,7 +2738,7 @@ class Trader:
                 p = self.new_pos(code, d, FORCED, f"強制{'做多' if d > 0 else '做空'} {code}", forced=True)
                 p["tp_pct"], p["sl_pct"] = tp_pct, sl_pct
                 if mode == "imp":   # 2026-12-12 15:44 / 15:47 使用者:改進版彈出視窗拖曳下單 → 沒有固定停利、硬停損 2%,其餘照改進版出場(imp_hit)
-                    p["imp"] = True; p["tp_pct"], p["sl_pct"] = (None, IMP_HARD_SL) if d > 0 else (IMP_SHORT_TP, IMP_SHORT_SL)   # 2026-12-15 00:52 做空:停利 4% / 停損 3%
+                    p["imp"] = True; p["tp_pct"], p["sl_pct"] = (IMP_LONG_TP, IMP_HARD_SL) if d > 0 else (IMP_SHORT_TP, IMP_SHORT_SL)   # 2026-12-15 00:52 做空:停利 4% / 停損 3%
                     if nl and d > 0: p["impn"] = True; p["tp_pct"], p["sl_pct"] = IMP_SHORT_TP, IMP_SHORT_SL   # 2026-12-16 00:51 使用者「改」:改進版新進場多(寬度 ≥ 85%)停利 4% / 停損 3% / 13:20
                     self.imp_log({"ev": "enter", "code": code, "dir": d, "lots": lots, "px": px, "last": self.last_px.get(code), "id": cmd_id})   # 2026-12-12 17:06 使用者「改」:做 / 沒做紀錄
                 try: p["ref"] = float(ref) if ref else None          # 手機帶來的昨收(電腦這檔沒有昨收時 ±6.5% 用)
@@ -3589,7 +3590,9 @@ class Trader:
         try:
             if p.get("sl_pct"): return
             if m.get("imp") and (p.get("dir", 1) < 0 or m.get("impn")): p["tp_pct"], p["sl_pct"] = (p.get("tp_pct") or IMP_SHORT_TP), IMP_SHORT_SL
-            else: p["sl_pct"] = IMP_HARD_SL
+            else:
+                p["sl_pct"] = IMP_HARD_SL
+                if m.get("imp") and p.get("dir", 1) > 0 and not p.get("tp_pct"): p["tp_pct"] = IMP_LONG_TP   # 2026-12-17 原多停利 4.5%
             self.log(f"[交易] !! 接回 {c}:狀態檔沒有停損 %,先套 {p['sl_pct']:g}%")
             self.alert(f"⚠ 接回 {self.name_of(c)} {c} 沒有停損設定", f"狀態檔讀不到,先套停損 {p['sl_pct']:g}%,請在元大確認", "lv4")
         except Exception: pass

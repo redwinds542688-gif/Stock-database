@@ -2458,7 +2458,7 @@ t19, g19 = mk(TRADE_BROKER_STOP="1"); t19._mc["6269"] = {f"{(600 - 40 + i) // 60
 t19.ref_of = lambda c: 100.0; t19.on_tick("6269", 92.0)
 r19 = t19.force_enter("6269", 1, 1, None, None, mode="imp"); t19.on_report(51, "A0001", 0, 1000, 92.0)
 o19 = [s_ for s_ in g19.sent if s_[0] == "oco"]
-ok(r19[0] and o19 and o19[-1][5] == 110.0 and o19[-1][6] >= 90.3, r19, o19, t19.positions.get("6269", {}).get("sl"))
+ok(r19[0] and o19 and o19[-1][5] == 96.2 and o19[-1][6] >= 90.3, r19, o19, t19.positions.get("6269", {}).get("sl"))
 p19 = t19.positions["6269"]; t19.slvol = lambda: (1.0, 15, 4.0)   # 停損加量能開著(硬停 4% = 88.3,低於跌停)→ 條件單停損收到 90.3
 ok(t19.oco_sl(p19) == 90.3, t19.oco_sl(p19))
 print("改進版 I19 條件單停損不低於跌停 + 3 檔 OK")
@@ -2503,7 +2503,7 @@ r24 = t24.force_enter("6269", -1, 1); t24.on_report(51, "A0001", 0, 1000, 100.0)
 ok(r24[0] and p24.get("impx") and p24["tp"] == 96.0 and p24["sl"] == 103.0, p24)
 t24b, _ = mk(); t24b.ref_of = lambda c: 100.0; t24b.on_tick("6269", 100.0)
 t24b.force_enter("6269", 1, 1); t24b.on_report(51, "A0001", 0, 1000, 100.0); p24b = t24b.positions["6269"]
-ok(p24b.get("impx") and not p24b["tp"] and p24b["sl"] == 98.0 and t24b.oco_tp(p24b) == 110.0, p24b, t24b.oco_tp(p24b))
+ok(p24b.get("impx") and p24b["tp"] == 104.5 and p24b["sl"] == 98.0 and t24b.oco_tp(p24b) == 104.5, p24b, t24b.oco_tp(p24b))
 t24c, _ = mk(); t24c.ref_of = lambda c: 100.0; t24c.on_tick("2330", 100.0); t24c.on_report(51, "M88", 0, 1000, 100.0, basket="", code="2330", bs="S"); p24c = t24c.positions.get("2330")
 ok(p24c and p24c["judge"] == "元三" and p24c.get("impx") and p24c["sl"] == 103.0 and p24c["tp"] == 96.0, p24c)
 t24d, _ = mk(); t24d.ref_of = lambda c: 100.0; t24d.br_now = lambda: 0.5; t24d.on_tick("6269", 100.0)
@@ -2566,3 +2566,14 @@ ok(_tx.force_enter("2330", 1, 1, px=49.5)[0]); _ox = _tx.positions["2330"]["orde
 _ox["at"] = time.time() - 600; _tx.step([]); ok(not any(x[0] == "cancel" for x in _gx.sent), _gx.sent)   # 非改進版:不受 60 秒
 at(10, 0)
 print("改進版進場 60 秒沒成交取消 OK")
+
+# 2026-12-17 15:16 使用者「解鎖 改」:原多固定停利 4.5%(程式盯 + 元大條件單停利);新多 / 做空不變
+from trader import IMP_LONG_TP as _ILT
+ok(_ILT == 4.5)
+at(10, 0); _tl, _gl = mk(TRADE_CAP="250000"); _tl.ref_of = lambda c: 100.0; _tl.on_tick("6269", 92.0)
+ok(_tl.force_enter("6269", 1, 1, None, None, mode="imp")[0]); _tl.on_report(51, "A0001", 0, 1000, 92.0); _pl = _tl.positions["6269"]
+ok(_pl["state"] == HOLDING and _pl["tp"] == 96.2 and not _pl.get("impn"), _pl.get("tp"))
+_tl.on_tick("6269", 96.2); ok(_pl["state"] == EXITING, _pl["state"])
+_tn2, _ = mk(TRADE_CAP="250000"); _tn2.ref_of = lambda c: 100.0; _tn2.on_tick("6269", 92.0)
+_tn2.force_enter("6269", 1, 1, None, None, mode="imp", nl=1); ok(_tn2.positions["6269"]["tp_pct"] == 4.0)
+print("原多停利 4.5% OK")
