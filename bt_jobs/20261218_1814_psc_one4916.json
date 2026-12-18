@@ -1,0 +1,11 @@
+{
+ "name": "psc_one4916",
+ "branch": "main",
+ "cwd": "backtest/chk",
+ "cmds": [
+  "git log --oneline -1",
+  "python3 psc_one.py 2026-12-18 4916 十 --pub $HOME/bt/Stock-database 2>&1 | tail -120"
+ ],
+ "outputs": [],
+ "timeout_min": 20
+}
