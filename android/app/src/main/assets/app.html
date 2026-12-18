@@ -5,6 +5,7 @@
   自己的 App 用 owner 鑰匙經 Worker 載入 judge.js;看盤版(viewer.html)沒有。交接先讀 交接說明.md。
   ★ 2026-11-03 20:01 使用者「現在所有圖完善 鎖定 不可修改」:K 線圖 / 指標二 / 乖離圖 / 壓力圖 / 漲跌圖 / 轉折圖(含價格刻度、十字線、資訊列、縮放、切換箭頭、線色)全部鎖定,使用者明確說「解鎖」或「改」才可以動;改別的功能也不可以影響到圖(交接說明.md 規矩 8)。
   變更紀錄(2026-10-29 搬家以後,只寫畫面 / 功能,規則細節寫在 Stock-logic):
+  · 2026-12-18 10:27 當沖鍵的輸贏燈和監控區持倉那條燈同步:金額 = 監控區各檔淨輸贏加總、每 1000 一格、0~999 亮 1 格,監控區一動當沖鍵跟著動(使用者「當沖裡的輸贏燈號跟監控裡的沒有同步」)
   · 2026-12-18 09:41 監控區「監控中」只標改進版進場訊號的股票(判別式 / 元三 / 強三 / 轉折卡都不算;手上有部位的照舊排最上面;使用者「能標的 只有 改進版訊號」)
   · 2026-12-18 09:38 「未進場」的訊號(封存判別式 / 自動進場關閉 / 超額…)不算「有訊號」:監控區不標監控中、不排前面(使用者「我都沒有看到他們進場 為什麼 顯示監控中」)
   · 2026-12-18 09:31 當沖頁跟著價格更新:盤中停在當沖頁每 3 秒重畫(持倉現價 / 帳面 / 總輸贏);贏 x% 平倉清單每 2 秒重算(使用者「這裡不會隨時間更新嗎」)
@@ -950,7 +951,7 @@ try{ if (localStorage.getItem('mysh.rw') !== '20261130v'){ ['mysh.backfill', 'my
   }catch(_){}
 }catch(e){} })();
 </script>
-  <meta name="app-build" content="202612180941">   <!-- 網頁版本戳(年月日時分);App 用它判斷下載的網頁是不是比內建的舊 -->
+  <meta name="app-build" content="202612181027">   <!-- 網頁版本戳(年月日時分);App 用它判斷下載的網頁是不是比內建的舊 -->
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="theme-color" content="#12151C">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -2454,7 +2455,7 @@ window.vdoneGet = async dd => { try{
   if (ch){ try{ const keep = {}; Object.keys(VDONE).sort().slice(-30).forEach(k => { if (VDONE[k].list.length) keep[k] = VDONE[k]; }); localStorage.setItem('mysh.vdone', JSON.stringify(keep)); }catch(e){} if (window.nlRenderBg) nlRenderBg(); } }catch(e){} };
 const lampBtn = (id, txt, kind, a, b) => { try{ const e = document.getElementById(id); if (!e) return; let H = '';
     if (kind){ if (kind === 'cnt') H = lampSeg(Math.min(LAMP_N, a | 0), 0, 'y') + `<b>${txt}</b>` + lampSeg(Math.min(LAMP_N, b | 0), 0, 'b');
-      else { const [k, k2] = lampAmt(a), w = Math.round(a || 0) > 0, l = Math.round(a || 0) < 0; H = lampSeg(w ? k : 0, w ? k2 : 0, 'r') + `<b>${txt}</b>` + lampSeg(l ? k : 0, l ? k2 : 0, 'g'); } }
+      else { const [k, k2] = kind === 'amt1k' ? [Math.min(LAMP_N, Math.floor(Math.abs(a || 0) / 1000) + 1), 0] : lampAmt(a), w = kind === 'amt1k' ? (a || 0) >= 0 : Math.round(a || 0) > 0, l = kind === 'amt1k' ? (a || 0) < 0 : Math.round(a || 0) < 0;   /* 2026-12-18 10:26 當沖鍵和監控區那條燈同一種算法:每 1000 一格、0~999 亮 1 格(0 算贏那邊) */ H = lampSeg(w ? k : 0, w ? k2 : 0, 'r') + `<b>${txt}</b>` + lampSeg(l ? k : 0, l ? k2 : 0, 'g'); } }
     if (!H){ if (e.classList.contains('lmb')){ e.classList.remove('lmb'); e.textContent = txt; } return; }
     if (e.__lm !== H){ e.__lm = H; e.innerHTML = H; e.classList.add('lmb'); } }catch(err){} };
 // 2026-11-05 13:39 使用者「現在進場那邊 進場燈號照理說應該要等於0 為什麼還是顯示那麼多」:收盤後通知欄沒有新東西就不重畫,燈停在收盤前的樣子 →
@@ -5863,6 +5864,9 @@ function plMeter(row, nt){ try{
   const cs = m.children; for (let j = 0; j < 10; j++){ cs[j].className = up && (9 - j) < n ? 'w' : ''; cs[11 + j].className = !up && j < n ? 'l' : ''; }
 }catch(e){} }
 window.plMeter = plMeter;
+/* 2026-12-18 10:26 使用者「當沖裡的輸贏燈號跟監控裡的沒有同步 因為目前只有一檔股票而已」:當沖鍵的燈 = 監控區每檔持倉那條燈的金額加總(同一個淨輸贏、同一套每 1000 一格),監控區那條一動,當沖鍵跟著動 */
+function posLampSum(){ try{ const P = window.__openPos, N = window.__rowNet; if (!P || !P.size || !N) return null; let s = 0, n = 0; for (const c of P.keys()) if (N.has(c)){ s += N.get(c); n++; } return n ? s : null; }catch(e){ return null; } }
+function posLampSoon(){ if (posLampSoon.t) return; posLampSoon.t = setTimeout(() => { posLampSoon.t = 0; try{ if (!inSession()) return; const v = posLampSum(); if (v != null) lampBtn('btnState', usLabel(), 'amt1k', v); }catch(e){} }, 300); }
 function rowNeedle(row, r){
   const nd = row && row.querySelector('.rank svg'); if (!nd || !r) return;
   { const pk = window.NL_PHK && NL_PHK[row.dataset.code]; if (pk){ if (row.dataset.ph !== pk) row.dataset.ph = pk; } else if (row.dataset.ph) delete row.dataset.ph; }   // 2026-12-03 指針右下:預 / 加
@@ -5870,7 +5874,7 @@ function rowNeedle(row, r){
   if (op && op.entP > 0 && r.z > 0){
     // 2026-11-10 09:43(實際時間)使用者「既然是 -239 指針怎可以紅底」→「改」:指針改用扣手續費 / 證交稅後的淨輸贏 %(和當沖上面的輸贏同一條算法),底色跟淨額走
     const dr = op.side === 'long' ? 1 : -1, lt = op.lots || 1, amt = op.entP * lt * 1000; let pl;
-    try{ const C = cost(); const g = (r.z - op.entP) * dr * lt * 1000, nt = g - (dr > 0 ? costAmt(amt, r.z * lt * 1000, C) : costAmt(r.z * lt * 1000, amt, C)); pl = nt / amt * 100; plMeter(row, nt); }catch(e){ pl = (r.z - op.entP) / op.entP * 100 * dr; }
+    try{ const C = cost(); const g = (r.z - op.entP) * dr * lt * 1000, nt = g - (dr > 0 ? costAmt(amt, r.z * lt * 1000, C) : costAmt(r.z * lt * 1000, amt, C)); pl = nt / amt * 100; plMeter(row, nt); try{ (window.__rowNet || (window.__rowNet = new Map())).set(row.dataset.code, nt); posLampSoon(); }catch(e){} }catch(e){ pl = (r.z - op.entP) / op.entP * 100 * dr; }
     const k = 'P' + pl.toFixed(3) + op.side;
     if (nd.__p === k) return; nd.__p = k;
     // 2026-11-27 00:33 使用者「改」(選 B + 金黃色指針):做多中 / 做空中的輸贏指針改成半邊錶面 —— 上半紅、下半綠,只亮目前那一半(另一半變暗)、弧形外框賺紅賠綠;
@@ -10320,7 +10324,7 @@ window.bgTick = bgTick; window.BG = BG;
           let nE = en.length, nX = en.filter(o => o._alert === 'exit' || o.__phM).length;
           // 2026-11-05 01:56 使用者「我是永久會員 明天訊號燈接通元大」:永久版問得到元大成交明細 → 進場 = 今天元大有成交的檔數、平倉 = 已經沖銷完(沒有未平倉張數)的檔數
           try{ const F0 = window.__tfills, F = F0 && F0.ok && F0.d === today && Array.isArray(F0.rows) && Date.now() - (F0.at || 0) < 10 * 60000 ? F0 : (!inSession() && today >= '2026-11-05' ? yFillsOf(today) : null); if (!vwOnly() && today >= '2026-12-07' && F && Array.isArray(F.rows)){ const R = F.rows.filter(r => (+r.lots || 0) > 0 || (+r.open || 0) !== 0); if (R.length || !en.length){ nE = R.length; nX = R.filter(r => (+r.lots || 0) > 0 && !(+r.open || 0)).length; } } }catch(e){}
-          mkLamp();   /* 2026-11-05 13:03 使用者「進場如果已經平倉 進場這邊就要退一個燈號」:黃 = 還在場上的檔數(進場 − 已平倉),藍 = 已平倉 */ lampBtn('btnState', usLabel(), 'amt', pt); lampBtn('btnRules', '明細', 'amt', doneTot(lampDay));
+          mkLamp();   /* 2026-11-05 13:03 使用者「進場如果已經平倉 進場這邊就要退一個燈號」:黃 = 還在場上的檔數(進場 − 已平倉),藍 = 已平倉 */ { const s_ = posLampSum(); if (s_ != null) pt = s_; } lampBtn('btnState', usLabel(), (window.__openPos && __openPos.size) ? 'amt1k' : 'amt', pt); lampBtn('btnRules', '明細', 'amt', doneTot(lampDay));
         } }catch(e){}
       if (!inSession()){ mkLamp(); lampBtn('btnState', usLabel());
         try{ const tw_ = new Date(Date.now() + 8 * 3600000), hm_ = tw_.getUTCHours() * 60 + tw_.getUTCMinutes(); if (lampDay === today && hm_ >= 8 * 60 + 45 && hm_ < 9 * 60) lampBtn('btnRules', '明細'); }catch(e){} }
