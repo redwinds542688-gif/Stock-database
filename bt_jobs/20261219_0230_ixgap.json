@@ -1,0 +1,10 @@
+{
+  "name": "ixgap",
+  "cwd": "backtest/tools",
+  "cmds": [
+    "B=${BT_BRIDGE:-/mnt/c/Yuanta/bridge}; python3 - \"$B\" <<'PY'\nimport json, sys, os, csv\nB = sys.argv[1]\nmi = lambda t: int(t[:2]) * 60 + int(t[3:5])\nfor d in ['2026-12-11','2026-12-12','2026-12-15','2026-12-16','2026-12-17','2026-12-18']:\n    for nm, f, rd in [('加權', f'{B}/engine_data/ix_live/{d}.json', 'ix'), ('台指期', f'{B}/kline_futures/TXF/{d}.csv', 'tx')]:\n        try:\n            ts = sorted(json.load(open(f))['m']) if rd == 'ix' else sorted({r['time'][:5] for r in csv.DictReader(open(f, encoding='utf-8')) if r.get('date') == d})\n            ts = [t for t in ts if '09:00' <= t <= '13:30']\n            g = [(ts[i - 1], ts[i], mi(ts[i]) - mi(ts[i - 1])) for i in range(1, len(ts)) if mi(ts[i]) - mi(ts[i - 1]) > 1]\n            print(d, nm, len(ts), '分鐘', '最大斷', max([x[2] for x in g] or [1]), '分', '斷>3分:', [x for x in g if x[2] > 3][:6])\n        except Exception as e: print(d, nm, '讀不到', e)\nPY"
+  ],
+  "outputs": [],
+  "timeout_min": 10,
+  "note": "使用者 12/19「找看看漏洞 跟你覺得危險的地方」:加權 ix_live / 台指期 1 分 K 盤中有沒有斷(速空沒有加權斷線檢查)(只讀)"
+}
