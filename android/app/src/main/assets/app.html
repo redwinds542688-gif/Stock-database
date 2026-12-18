@@ -9219,7 +9219,7 @@ function notifLay(title, body, kind){
     const m = (title || '').match(/^(?:⚠⚠ |⚠ |✅ )?(\S+) (\d{4,6}[A-Z]*)\s*(.*)$/); if (!m) return null;
     const nm = m[1], code = m[2], rest = m[3], b = body || '', cn = `${code}. ${nm}`;
     const RED = '#ff5a5a', GRN = '#3ddc84', hm = (b.match(/^(\d\d:\d\d)/) || [])[1] || '';
-    const rs = ((b.match(/· (判[一二三四五六七八九十]|轉折)\s*$/) || [])[1]) || '';
+    const rs = ((b.match(/· (判[一二三四五六七八九十]|轉折|改進版)\s*$/) || [])[1]) || '';
     const num = re => ((rest.match(re) || [])[1]) || '';
     if (rs === '轉折'){
       if (/^加碼 /.test(rest)){ const sh = /空點/.test(b), px = num(/([\d.]+)\s*$/), now = ((b.match(/現價 ([\d.]+)/) || [])[1]) || px;   // 2026-10-26 21:40 修:下列「現價」原本誤用標題的轉折點價(台郡 現價 87.20 卻顯示 86.90)
@@ -9780,6 +9780,7 @@ window.bgTick = bgTick; window.BG = BG;
      → 進場、燈號跟明細對不起來。改成手機自己對:有額度版明細(bt_fill)的日子,進場只留明細那幾筆的進場 + 出場,張數照額度(以後不管紀錄怎麼重寫都一致) */
   const histLimC = new Map();
   function histLim(d){ const H = HIST_()[d]; let B = null; try{ B = BTF_() && BTF_()[d]; }catch(e){} if (!Array.isArray(B) || !B.length) return H;
+    if (B.some(x => /· 改進版\s*$/.test(x.body || ''))) return H;   /* 2026-12-18 虛擬改成改進版:改進版重寫的日子(11/27 起)進場 / 明細本來就一致,不用再照判別式對 */
     const k = H.length + '|' + B.length + '|' + (B[0] && B[0].body || ''); const c = histLimC.get(d); if (c && c.k === k) return c.v;
     const cr = r => (/\b(\d{4,6}[A-Z]?)\b/.exec(r.title || '') || [])[1] || '';
     const want = new Map(); for (const x of B){ const m = /^(\S+) 做(.) (\S+) 進 [\d.]+ → 現價 [\d.]+ · (\d+)張 · 判(.)/.exec(x.body || ''); if (m) want.set(cr(x) + '|' + m[3] + '|' + m[5], {lots: m[4], x}); }
@@ -9897,7 +9898,7 @@ window.bgTick = bgTick; window.BG = BG;
       const m = (x.title || '').match(/^(?:⚠⚠ |⚠ |✅ )?(\S+) (\d{4,6}[A-Z]*)\s*(.*)$/); if (!m) return null;
       if (!vwOnly() && !window.DONE_VIRT && /·\s*已強平\s*·/.test(x.body || '')) return null;   /* 2026-11-06 14:18 使用者「虛擬 看盤版 該怎麼寫就怎麼寫 跟我強平不強平沒有關係」:切到虛擬也照列 */   // 2026-11-04 使用者「我強平過的 當沖最後就不用顯示未平倉的訊息 看盤版就是照程式設定來」:強平後引擎照算的虛擬出場,永久版不列(看盤版 Worker 已拿掉「已強平」照常列)
       const b = x.body || '', rest = m[3];
-      const o = {x, name: m[1], code: m[2], t: x.t || '', kind: x.kind || '', prev: +x.prev || 0, rs: ((b.match(/· (判[一二三四五六七八九十]|強三|元三)\s*$/) || [])[1]) || '', yp: /· 元平 ·|元大預掛成交|元大條件單/.test(b) || /元大預掛成交/.test(x.title || ''), fc: /· (?:強平|元平) ·/.test(b), madd: /·\s*加碼\s*·/.test(b), over: /·\s*超額\s*·/.test(b)};   /* (判別式相關說明已移到私人庫) */   // (判別式相關說明已移到私人庫)
+      const o = {x, name: m[1], code: m[2], t: x.t || '', kind: x.kind || '', prev: +x.prev || 0, rs: ((b.match(/· (判[一二三四五六七八九十]|強三|元三|改進版)\s*$/) || [])[1]) || '', yp: /· 元平 ·|元大預掛成交|元大條件單/.test(b) || /元大預掛成交/.test(x.title || ''), fc: /· (?:強平|元平) ·/.test(b), madd: /·\s*加碼\s*·/.test(b), over: /·\s*超額\s*·/.test(b)};   /* (判別式相關說明已移到私人庫) */   // (判別式相關說明已移到私人庫)
       // 2026-10-23 12:00 轉折通知(內容結尾「· 轉折」):自己一類,一張卡只有 名稱 | 價 | 做多 / 做空 | 時間 | 轉折,不算部位、不配對平倉、不藏
       if (/· 轉折\s*$/.test(b)){ o.type = 'turn'; o.rs = '轉折'; o.add = /^加碼\b|加碼/.test(rest); o.warnT = /(多單|空單)注意/.test(rest);   /* 2026-10-26 21:45 急拉 / 急殺注意卡原本顯示「做空」(像空點),改顯示「注意」 */ o.side = (/做空|空單注意/.test(rest) || (o.add && /空點/.test(b))) ? 'short' : 'long'; o.price = +((rest.match(/([\d.]+)\s*$/) || [])[1]) || 0; o.entP = o.price; return o; }
       if (o.kind === 'long' || o.kind === 'short'){ o.type = 'entry'; o.side = o.kind; o.price = +((rest.match(/([\d.]+)\s*$/) || [])[1]) || 0; o.entT = o.t; o.entP = o.price;
@@ -10218,9 +10219,9 @@ window.bgTick = bgTick; window.BG = BG;
         // 2026-11-03 15:45 使用者「我要的是額度版的明細 且要進場裡面確實有進場的股票」:重算的虛擬交易 → ① 只留那天盤中真的有發進場訊息(同一檔、同方向)的 ② 照額度版重排:
         //   判一~四照進場時間排隊,一天 500 萬(已成交買 + 賣 + 持倉 × 1.1 漲停預留)、不限檔數(2026-11-04 22:20 使用者「不用固定這10檔 反正買到不能買為止就好」;原本同時最多 10 檔),每筆 25 萬(一張超過 25 萬不做),額度不夠就少買幾張、一張都買不起就不做(和 studies/all18_1103/sum18.py 同一套)
         const btfCap = dd => { const L = (BTF_() && BTF_()[dd]) || [], LS = liveSet(dd), R = [];
-          for (const x of L){ const m = String(x.body || '').match(/^(\d\d:\d\d) 做(多|空) (\d\d:\d\d) 進 ([\d.]+) → 現價 ([\d.]+) · (\d+)張 · 判(.)/), c = (String(x.title || '').match(/\b(\d{4,6}[A-Z]?)\b/) || [])[1];
-            if (!m || !c) continue; const side = m[2] === '多' ? 'long' : 'short'; if (LS.size && !(m[7] === '五' && dd <= '2026-11-05') && !LS.has(c + '|' + side + (LS.j3 ? '|判' + m[7] : ''))) continue;   /* 2026-11-06 01:22 使用者「改」:判五 11/05 17:00 才上線,那天以前盤中不可能有判五訊息 → 判五不對照、照算 */   /* 2026-11-03 16:50 使用者「只要 進場裡面有的 不管是不是限額的 一律統計」:超額的也在 bt_fill 裡(照 1 張算) */
-            R.push({x, xt: m[1], t: m[3], e: +m[4], xp: +m[5], rs: m[7], code: c}); }
+          for (const x of L){ const m = String(x.body || '').match(/^(\d\d:\d\d) 做(多|空) (\d\d:\d\d) 進 ([\d.]+) → 現價 ([\d.]+) · (\d+)張 · (?:判(.)|(改進版))/), c = (String(x.title || '').match(/\b(\d{4,6}[A-Z]?)\b/) || [])[1];
+            if (!m || !c) continue; const side = m[2] === '多' ? 'long' : 'short'; if (!m[8] && LS.size && !(m[7] === '五' && dd <= '2026-11-05') && !LS.has(c + '|' + side + (LS.j3 ? '|判' + m[7] : ''))) continue;   /* 2026-12-18 12:49 使用者「虛擬改成改進版」「解鎖 改」:改進版重寫的虛擬(11/27 起)不比對盤中判別式訊息,照單全收 */   /* 2026-11-06 01:22 使用者「改」:判五 11/05 17:00 才上線,那天以前盤中不可能有判五訊息 → 判五不對照、照算 */   /* 2026-11-03 16:50 使用者「只要 進場裡面有的 不管是不是限額的 一律統計」:超額的也在 bt_fill 裡(照 1 張算) */
+            R.push({x, xt: m[1], t: m[3], e: +m[4], xp: +m[5], rs: m[7] || m[8], code: c}); }
           const out = R.map(r => r.x);   /* 2026-11-04 18:54 使用者「在500萬內 有交易者 才計入筆數」:app/bt_fill.json 改存 500 萬額度內電腦會下單的(10 檔、超額、已成交 + 漲停預留,張數照額度),這裡照單全收 */   /* 2026-11-03 16:12 使用者「那虛擬改這個 永久版的也改這個」:不套額度(每個訊號都照 25 萬一筆做),只扣盤中沒發進場訊息的 */
           return out.sort((a, b) => a.t < b.t ? 1 : a.t > b.t ? -1 : 0); };
         // 2026-11-18 13:29 使用者「圖一是主程式的明細 修改與看盤 圖二一樣」:明細每筆改成夥伴看盤版的兩行排法 ——
