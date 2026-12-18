@@ -967,7 +967,7 @@ class ZKLive:
                 S[k] = {"cap": 1}; continue
             if label != "改進版" and not (IRON_FROM <= r["t"] <= IRON_TO): S[k] = {"iron3": 1}; continue   # 2026-12-11 11:37 使用者「套」:鐵律 ③ 進場時間 09:30~12:30,範圍外的訊號不推;2026-12-12 改進版照自己的 09:15~12:45(16:33「改進版 進場時間 改為9.15到12.45」、16:38 強制進場不受 ③)
             if mn(now_hm) - mn(r["t"]) > 3: S[k] = {"late": 1}; continue
-            rk = rank_fn(r["code"], r["t"])
+            rk = r.get("rk0") or rank_fn(r["code"], r["t"])   # 2026-12-18 加速空等確認:名次用訊號那根的(和回測一樣)
             if not rk: S[k] = {"top": 0}; continue
             # 2026-12-11 11:33 使用者「通知沒有套鐵律1 連快跌停也在通知」:鐵律 ① 進場範圍(對昨收)做多 −5%~+7%、做空 −7%~+5%,範圍外的訊號不推
             y = float((getattr(self.eng, "prev", {}) or {}).get(r["code"]) or 0) or self.prevc.get(r["code"], 0)
@@ -1051,6 +1051,7 @@ class ZKLive:
 IMP_FAST_TX = 0.1     # 2026-12-18 19:57 使用者「解鎖改」(加速版):加速多要台指期強過加權 > 0.1 個百分點(都對昨收)
 IMP_FAST_BR = 0.20    # 加速空要寬度 > 20%,且加權還沒突破 09:00~09:04 的高點(開高走低)
 IMP_FAST_LBR = 0.85   # 2026-12-18 20:37 使用者「改」:加速多只在寬度 < 85% 才做(≥85% 交給新多;11/26 開高震盪寬度 90~97% 加速多 9 筆贏 1;22 天 +40,380 → +55,714)
+IMP_FAST_SW = 30   # 2026-12-18 21:04 使用者「那就加」:加速空訊號出來先不進,等收 Kb 下、Ka < Kb、OBV < Ob 才空;30 分內沒成立就不做(22 天 +21,196、變差 2 天都小)
 IMP_FAST_CAP = 5      # 加速單同時最多 5 檔(12/07 名額被加速塞滿,原多啟碁 +8,550 進不去)
 
 
@@ -1058,7 +1059,7 @@ def imp_fast_day(day, cfg, upto="13:31", codes=None):
     """2026-12-18 19:57 使用者「解鎖改」:改進版「加速」進場(比原多 / 新空早,自己一組,同一檔同方向一天一次;出場後原多 / 新多 / 原空 / 新空還能再進一次)。
        加速多:前 30 名、09:15~11:17、Ka 轉上且收在 Ka 上、離今低 < 4%、對昨收 < 5%、原多大盤條件(imp_long_ok)、台指期強過加權 > IMP_FAST_TX、寬度 < IMP_FAST_LBR
        加速空:前 30 名、09:15~11:30 前、Ka 轉下且收在 Ka 下、離今高 < 5%、對昨收 > −5%、加權近 60 分跌 > 0.2% 且個股弱過加權 ≥ 1%、
-              加權還沒突破 09:00~09:04 高點、寬度 > IMP_FAST_BR
+              加權還沒突破 09:00~09:04 高點、寬度 > IMP_FAST_BR;再等收 Kb 下、Ka < Kb、OBV < Ob 才空(IMP_FAST_SW 分內)
        每檔每個方向只取第一根全部成立的 K。16 天(11/27~12/18)主導$ 12 檔、加速同時 ≤ 5 檔:+555,573 → +594,706,天天贏(門檻看完這 16 天才挑,觀察)
        回傳 [{code, sd, t, e, fast: True, nw: False, sig}](只用 < upto 的 K)"""
     pday = prev_day(day, cfg)
@@ -1095,7 +1096,10 @@ def imp_fast_day(day, cfg, upto="13:31", codes=None):
         if len(tb) < 2 or len(pb) < 30: continue
         y = pb[-1][4]
         if not y > 0: continue
-        R = pb + tb; c = [r[4] for r in R]; d0 = len(pb); KA = _ma(c, 10)
+        R = pb + tb; c = [r[4] for r in R]; d0 = len(pb); KA = _ma(c, 10); KB = _ma(c, 28)
+        O = [0.0]
+        for k_ in range(1, len(R)): O.append(O[-1] + (R[k_][5] if c[k_] > c[k_ - 1] else -R[k_][5] if c[k_] < c[k_ - 1] else 0))
+        OB = _ma(O, 28)
         lo, hi = 1e18, 0.0; got = set()
         for q in range(len(tb)):
             t = tb[q][0]; lo = min(lo, tb[q][3]); hi = max(hi, tb[q][2])
@@ -1117,7 +1121,11 @@ def imp_fast_day(day, cfg, upto="13:31", codes=None):
                     if ch < -0.2 and pc - now <= -1.0:
                         got.add(-1); bk = [x for x in BR if x <= t]
                         if h5 is not None and max(m[x] for x in k) <= h5 + 0.01 and bk and BR[max(bk)] > IMP_FAST_BR:
-                            out.append(dict(code=cd, sd=-1, t=t, e=e, fast=True, nw=False, sig=t))
+                            for q2 in range(q, len(tb)):   # 等確認:收在 Kb 下、Ka < Kb、OBV < Ob(這根就成立 = 馬上空)
+                                t2 = tb[q2][0]; j2 = d0 + q2
+                                if t2 >= IMP_END or mn(t2) - mn(t) > IMP_FAST_SW: break
+                                if KA[j2] and KB[j2] and OB[j2] is not None and c[j2] < KB[j2] and KA[j2] < KB[j2] and O[j2] < OB[j2]:
+                                    out.append(dict(code=cd, sd=-1, t=t2, e=c[j2], fast=True, nw=False, sig=t, rk0=RK[t][cd])); break
     return out
 
 
