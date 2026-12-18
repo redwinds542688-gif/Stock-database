@@ -2819,6 +2819,7 @@ class Bridge:
         """2026-12-17 13:49 使用者「照主導 $. 解鎖 改」:引擎推出的改進版通知(engine_data/imp_log/<日>_notes.jsonl)→ 中繼照主導$ 自動進場。
            每則只處理一次(結果記 <日>_auto.jsonl,重開不重做);送出超過 IMP_AUTO_LATE 秒才讀到的不追;走 trader.force_enter(mode=imp),出場和手動拖單同一套"""
         from trader import IMP_AUTO, IMP_AUTO_BUDGET, IMP_AUTO_LATE
+        IMP_GEN_FAST_ADD = True   # 2026-12-19 00:20 使用者「B 改」:一般單抱著、速單來了也加碼(v1zk_live.IMP_GEN_FAST_ADD)
         IMP_FAST_CAP = 5   # 2026-12-18 改進版加速同時最多 5 檔(和 v1zk_live.IMP_FAST_CAP 一樣)
         t = self.trader
         if FAMILY or not IMP_AUTO or not t or not t.enabled: return
@@ -2869,17 +2870,20 @@ class Bridge:
                 elif not code or sd not in (1, -1) or e <= 0: why = "通知內容不完整"
                 elif t.killed: why = "今天已全部平倉過(全平線)"
                 elif t.max_loss > 0 and (t.pnl + t.unreal_pnl()) <= -t.max_loss: why = f"已虧到停進線 {t.max_loss:,.0f}"   # 2026-12-17 漏洞:max_loss 0 = 不限,原寫法會一律擋
-                elif code in t.positions and not fast and (t.positions[code] or {}).get("imp_fast") and t.positions[code].get("dir") == sd and hasattr(t, "imp_add"):
+                elif code in t.positions and t.positions[code].get("dir") == sd and hasattr(t, "imp_add") and (
+                        (not fast and (t.positions[code] or {}).get("imp_fast")) or
+                        (IMP_GEN_FAST_ADD and fast and t.positions[code].get("imp") and not t.positions[code].get("imp_fast") and not t.positions[code].get("impx"))):
                     # 2026-12-18 21:35 使用者「原多直接加碼進場」「加碼不能算超過 12 單」「週一就實盤加碼」:速單還抱著 → 同一筆加碼(不佔名額,500 萬照算)
+                    # 2026-12-19 00:20 使用者「B 改」:反過來也加碼 —— 一般單(原多 / 新多 / 原空 / 新空)還抱著、同檔同方向速單訊號來了 → 同一筆加碼,出場改照速單規則(不佔名額、合併後算加速 5 檔)
                     ps = list(t.positions.values())
                     _px = lambda p: float(p.get("entry") or p.get("px_sig") or t.last_px.get(p.get("code")) or 0)
                     lots = self.imp_auto_lots(e) or 1
                     used = sum(_px(p) * 1000 * int(p.get("qty") or 0) for p in ps)
                     if used + e * 1000 * lots > IMP_AUTO_BUDGET: why = f"超過總額 {IMP_AUTO_BUDGET:,.0f}(加碼)"
                     else:
-                        ok, msg = t.imp_add(code, sd, lots, nl=1 if (sd > 0 and n.get("nw")) else None, sig=e, card=n.get("card"))
+                        ok, msg = t.imp_add(code, sd, lots, nl=1 if (sd > 0 and n.get("nw") and not fast) else None, sig=e, card=n.get("card"), fast=fast)
                         res.update(ok=ok, lots=lots, add=True, msg=msg)
-                        if ok: log(f"[改進版自動] {code} {'做多' if sd > 0 else '做空'} 速單加碼 {lots} 張:{msg}")
+                        if ok: log(f"[改進版自動] {code} {'做多' if sd > 0 else '做空'} {'一般單加碼速單' if fast else '速單加碼'} {lots} 張:{msg}")
                         else: why = msg
                 elif code in t.positions: why = "這檔已有部位"
                 elif code in (getattr(t, 'brk_block', None) or {}): why = f"元大今天拒絕過這檔({t.brk_block[code]})"
@@ -2894,7 +2898,7 @@ class Bridge:
                         if e * 1000 <= 400000 and len(ps) < 4 and not ov_open: lots, ov = 1, True
                         else: why = "超額不做(一張 > 20 萬且不符超額條件)"
                     if not why and len(ps) >= lim: why = f"名額滿({len(ps)} / {lim})"
-                    if not why and fast and sum(1 for p in ps if p.get("imp_fast")) >= IMP_FAST_CAP: why = f"加速已滿 {IMP_FAST_CAP} 檔"
+                    if not why and fast and sum(1 for p in ps if p.get("imp_fast") or p.get("add_fast")) >= IMP_FAST_CAP: why = f"加速已滿 {IMP_FAST_CAP} 檔"
                     used = sum(_px(p) * 1000 * int(p.get("qty") or 0) for p in ps)   # 2026-12-17 漏洞:還沒成交的(entry 空)用現價算
                     if not why and used + e * 1000 * lots > IMP_AUTO_BUDGET: why = f"超過總額 {IMP_AUTO_BUDGET:,.0f}"
                     if not why:

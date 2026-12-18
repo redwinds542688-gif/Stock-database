@@ -82,7 +82,7 @@ print('加速 OK')
 # 2026-12-18 21:35 速單合併加碼:速單還抱著、同檔同方向一般通知 → imp_add(名額滿也照加);速單是反方向 / 不是速單 → 照舊「這檔已有部位」
 class TA(T):
     def __init__(s): T.__init__(s); s.adds = []
-    def imp_add(s, code, d, lots, nl=None, sig=None, card=None): s.adds.append((code, d, lots, nl, sig)); return True, "ok"
+    def imp_add(s, code, d, lots, nl=None, sig=None, card=None, fast=False): s.adds.append((code, d, lots, nl, sig) + (("F",) if fast else ())); return True, "ok"
 NOW[0]=dt.datetime(2026,12,17,10,40,30)
 B6 = types.SimpleNamespace(trader=TA(), codes=[], pending_sub=[], mkt_of_code=lambda c:'TWSE', imp_auto_lots=cls.imp_auto_lots)
 B6.trader.max_pos = 2
@@ -94,3 +94,14 @@ assert B6.trader.adds == [('2001', 1, 3, 1, 31.0)], (B6.trader.adds, logs)   # 2
 au = [json.loads(l) for l in (tmp/'engine_data'/'imp_log'/'2026-12-21_auto.jsonl').read_text().splitlines()]
 assert au[0].get('add') and au[1]['why'] == '這檔已有部位' and '名額滿' in au[2]['why'], au
 print('速單加碼路由 OK')
+# 2026-12-19「B 改」:一般單抱著、同檔同方向速單訊號來了 → 加碼(fast=True、不帶 nl);元三 / 強三(impx)不加
+B7 = types.SimpleNamespace(trader=TA(), codes=[], pending_sub=[], mkt_of_code=lambda c:'TWSE', imp_auto_lots=cls.imp_auto_lots)
+B7.trader.max_pos = 2
+B7.trader.positions = {'3001': {'code': '3001', 'entry': 30.0, 'qty': 3, 'dir': 1, 'imp': True, 'impn': True}, '3002': {'code': '3002', 'entry': 30.0, 'qty': 3, 'dir': -1, 'imp': True, 'impx': True}}
+nl7 = [dict(t='10:39',sent='10:40',code='3001',sd=1,e=31.0,nw=False,fast=True), dict(t='10:39',sent='10:40',code='3002',sd=-1,e=31.0,nw=False,fast=True)]
+(tmp/'engine_data'/'imp_log'/'2026-12-22_notes.jsonl').write_text('\n'.join(json.dumps(n) for n in nl7))
+cls.imp_auto_tick(B7, '2026-12-22')
+assert B7.trader.adds == [('3001', 1, 3, None, 31.0, 'F')], (B7.trader.adds, logs)
+au = [json.loads(l) for l in (tmp/'engine_data'/'imp_log'/'2026-12-22_auto.jsonl').read_text().splitlines()]
+assert au[0].get('add') and au[1]['why'] == '這檔已有部位', au
+print('一般單加碼速單路由 OK')

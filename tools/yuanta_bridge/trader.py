@@ -527,7 +527,7 @@ class Trader:
         try:
             js = {"day": self.now().strftime("%Y-%m-%d"), "locked": sorted(self.locked),
                   "oco": {c: p["oco_no"] for c, p in self.positions.items() if p.get("oco_live") and p.get("oco_no")},   # 2026-11-10 15:16 使用者「改」:元大條件單查詢一直失敗(簽章不合)→ 掛著的條件單編號存檔,中繼重開接回時用它,不重複掛
-                  "forced": {c: {"tp_pct": p.get("tp_pct"), "sl_pct": p.get("sl_pct"), "imp": p.get("imp"), "impn": p.get("impn"), "imp_fast": p.get("imp_fast")} for c, p in self.positions.items() if p.get("forced")}}   # 2026-12-18 加速也存(重開接回時同時上限照算)
+                  "forced": {c: {"tp_pct": p.get("tp_pct"), "sl_pct": p.get("sl_pct"), "imp": p.get("imp"), "impn": p.get("impn"), "imp_fast": p.get("imp_fast"), "added": bool(p.get("add_tag")), "add_fast": p.get("add_fast")} for c, p in self.positions.items() if p.get("forced")}}   # 2026-12-18 加速也存(重開接回時同時上限照算)
             old = self.load_state()
             for c, v in (old.get("forced") or {}).items():
                 js["forced"].setdefault(c, v)                       # 已平倉的也留著(同一天程式重開接回時還找得到)
@@ -744,6 +744,7 @@ class Trader:
                     if m.get("imp"): p["imp"] = True   # 2026-12-12 改進版視窗下的單:接回也照改進版出場
                     if m.get("impn"): p["impn"] = True   # 2026-12-16 改進版新進場多:接回也照停損 3% / 停利 4% / 13:20
                     if m.get("imp_fast"): p["imp_fast"] = True   # 2026-12-18 改進版加速
+                    if m.get("added"): p["add_tag"], p["add_done"], p["add_fast"] = "(接回)", True, bool(m.get("add_fast"))   # 2026-12-19 已加碼過:接回後不再加碼、加速 5 檔照算
                     p["order"] = {"no": w["no"], "tag": tg, "purpose": "進場", "side": w["bs"], "want": w["lots"] * 1000, "filled": 0, "cost": 0.0,
                                   "at": time.time(), "price": 0, "typ": w.get("typ", p["typ"]), "flag": "H" if d > 0 else "L", "tif": "0"}
                     self.log(f"[交易] 接回:{c} 強制進場單 {w['no']} 還掛著 → 進場中")
@@ -783,6 +784,7 @@ class Trader:
                     if m.get("imp"): p["imp"] = True   # 2026-12-12 改進版視窗下的單:接回也照改進版出場
                     if m.get("impn"): p["impn"] = True   # 2026-12-16 改進版新進場多:接回也照停損 3% / 停利 4% / 13:20
                     if m.get("imp_fast"): p["imp_fast"] = True   # 2026-12-18 改進版加速
+                    if m.get("added"): p["add_tag"], p["add_done"], p["add_fast"] = "(接回)", True, bool(m.get("add_fast"))   # 2026-12-19 已加碼過:接回後不再加碼、加速 5 檔照算
                     self.set_forced_tpsl(p, avg)
                 else:
                     tp = sl = 0.0; title = ""; judge = "接回"; body = ""; exit_it = None
@@ -2789,15 +2791,18 @@ class Trader:
             if cmd_id: self.cmd_seen[cmd_id] = r
             return r
 
-    def imp_add(self, code, d, lots, nl=None, sig=None, card=None):
+    def imp_add(self, code, d, lots, nl=None, sig=None, card=None, fast=False):
         """2026-12-18 21:35 使用者「原多直接加碼進場」「加碼不能算超過 12 單」「要」「週一就實盤加碼」:速單(速多 / 速空)還抱著、同檔同方向一般改進版訊號來了
            → 同一筆部位加碼(不另開部位、不佔名額;500 萬額度照算):現價讓 2 檔限價 ROD,60 秒沒成交完取消剩下的;
            成交後均價、出場改照這筆一般單的規則(新多 → 停損 3% / 停利 4%;原多 / 原空 / 新空照原本),出場從加碼那一刻重新算,條件單照新張數重掛。回傳 (成功?, 訊息)"""
         with self.lock:
             p = self.positions.get(code); lots = int(lots or 0)
             if not self.enabled: return False, "電腦的自動交易沒有開"
-            if not p or not p.get("imp_fast") or p.get("dir") != d or p.get("state") != HOLDING or p.get("qty", 0) <= 0: return False, "沒有可以加碼的速單部位"
-            if p.get("add_tag"): return False, "這筆速單已經加碼過"
+            # 2026-12-19 00:20 使用者「B 改」:fast=True → 一般單(改進版自動、非速單、非元三 / 強三)抱著,速單訊號來了加碼,出場改照速單規則
+            ok_p = p and p.get("dir") == d and p.get("state") == HOLDING and p.get("qty", 0) > 0 and (
+                (not fast and p.get("imp_fast")) or (fast and p.get("imp") and not p.get("imp_fast") and not p.get("impx")))
+            if not ok_p: return False, "沒有可以加碼的部位"
+            if p.get("add_tag"): return False, "這筆已經加碼過"
             if p.get("order") and not p["order"].get("dead"): return False, "這檔有委託在處理"
             if self.hm() >= self.last_entry: return False, f"已過最後進場時間 {self.last_entry}"
             if lots < 1: return False, "張數不對"
@@ -2809,8 +2814,8 @@ class Trader:
             if why: return False, why
             lots = self.force_lots(code, d, lots, px, 2)
             self.seq = getattr(self, "seq", 0) + 1; tag = f"F{self.now().strftime('%H%M%S')}{self.seq:03d}"
-            p.update(add_tag=tag, add_want=lots * 1000, add_got=0, add_sigs=[], add_at=time.time(), add_nl=bool(nl and d > 0), add_card=card, add_done=False)
-            self.log(f"[交易] 速單加碼 {code} {'做多' if d > 0 else '做空'} {lots} 張 限價 {px:.2f}(現有 {p['qty']} 張 均價 {p['entry']:.2f})")
+            p.update(add_tag=tag, add_want=lots * 1000, add_got=0, add_sigs=[], add_at=time.time(), add_nl=bool(nl and d > 0), add_fast=bool(fast), add_card=card, add_done=False)
+            self.log(f"[交易] {'一般單加碼(速單訊號)' if fast else '速單加碼'} {code} {'做多' if d > 0 else '做空'} {lots} 張 限價 {px:.2f}(現有 {p['qty']} 張 均價 {p['entry']:.2f})")
             no = self.gw.send(code, p["mkt"], "B" if d > 0 else "S", lots, px, p["typ"], "0", tag, " ")
             if no: p["add_no"] = str(no).strip()
             self.imp_log({"ev": "add", "code": code, "dir": d, "lots": lots, "px": px, "last": self.last_px.get(code)})
@@ -2826,6 +2831,8 @@ class Trader:
         if first:
             p["imp_st"] = {}; p["t0"] = self.hm()   # 出場從加碼那一刻重新算(Kb 轉向 / 30 分未啟動 / 走 4% 回 1% 都從這裡起)
             if p.get("add_nl"): p["impn"] = True; p["tp_pct"], p["sl_pct"] = IMP_SHORT_TP, IMP_SHORT_SL   # 加的是新多 → 停損 3% / 停利 4% / 13:24
+            if p.get("add_fast") and p.get("dir", 1) > 0 and p.get("impn"):   # 2026-12-19「B 改」:新多抱著加速多 → 改照速多(= 原多)出場:停利 4.5%、原多出場
+                p["impn"] = False; p["tp_pct"], p["sl_pct"] = IMP_LONG_TP, IMP_HARD_SL
             try: self.prot_save(p)
             except Exception: pass
             c = p.get("add_card")
@@ -2836,7 +2843,7 @@ class Trader:
                 except Exception as e: self.log(f"[交易] {p['code']} 加碼成交通知出錯 {e!r}")
         if p.get("tp_pct") or p.get("sl_pct"): self.set_forced_tpsl(p, p["entry"])
         if p.get("add_got", 0) >= p.get("add_want", 0): p["add_done"] = True
-        self.log(f"[交易] {p['code']} 速單加碼成交 {lots} 張 @ {price} → 共 {tot} 張 均價 {p['entry']:.2f}" + ("(出場改照新多 3% / 4%)" if p.get("add_nl") and first else ""))
+        self.log(f"[交易] {p['code']} {'一般單加碼(速單訊號)' if p.get('add_fast') else '速單加碼'}成交 {lots} 張 @ {price} → 共 {tot} 張 均價 {p['entry']:.2f}" + ("(出場改照新多 3% / 4%)" if p.get("add_nl") and first else "(出場改照速多 = 原多)" if p.get("add_fast") and p.get("dir", 1) > 0 and first else ""))
         if p["state"] == HOLDING: self.oco_refresh(p, "速單加碼")
         elif p["state"] == EXITING: self.resize_exit(p, "平倉中收到速單加碼成交")
         self.save_state()

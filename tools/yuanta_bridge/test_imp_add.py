@@ -42,3 +42,18 @@ ok(p4.get("add_done") and ("cancel", "A0020", "6269", "S") in g4.sent, g4.sent[-
 t5, g5 = _imp_mk(cl, code="6269"); t5.force_enter("6269", -1, 1, mode="imp"); p5 = t5.positions["6269"]; t5.on_report(51, "A0001", 0, 1000, 86.0); p5["imp_fast"] = True
 t5.imp_add("6269", -1, 1, sig=86.0); t5.on_report(50, "A0030", 2, 0, 0, basket=p5["add_tag"], code="6269"); ok(p5.get("add_done") and p5["qty"] == 1, p5)
 print("A3 不是速單不加 / 被拒 / 60 秒取消 / 委託結束 OK")
+# A4) 2026-12-19「B 改」:一般單抱著、速單訊號來了加碼 —— 新多 + 速多 → 改速多(= 原多)規則:impn 拿掉、停利 4.5%;空單照做空 3% / 4%
+t6, g6 = _imp_mk(cl2, code="2330"); t6.force_enter("2330", 1, 2, mode="imp", nl=1); p6 = t6.positions["2330"]
+t6.on_report(51, "A0001", 0, 2000, 50.4); ok(p6.get("impn") and not p6.get("imp_fast"), p6)
+at(10, 3); t6.on_tick("2330", 50.6)
+ok(t6.imp_add("2330", 1, 3, sig=50.6)[0] is False)              # 不是速單訊號(fast=False)不能加在一般單上
+r = t6.imp_add("2330", 1, 3, sig=50.6, fast=True); ok(r[0], r)
+t6.on_report(51, "A0011", 0, 3000, 50.6, basket=p6["add_tag"], code="2330")
+ok(p6["qty"] == 5 and not p6.get("impn") and p6["tp_pct"] == 4.5 and p6.get("add_fast") and p6["t0"] == "10:03", p6)
+ok(t6.imp_add("2330", 1, 1, sig=50.6, fast=True)[0] is False)  # 只加一次
+t7, g7 = _imp_mk(cl, code="6269"); t7.force_enter("6269", -1, 1, mode="imp"); p7 = t7.positions["6269"]; t7.on_report(51, "A0001", 0, 1000, 86.0)
+p7["imp_fast"] = True; ok(t7.imp_add("6269", -1, 1, sig=86.0, fast=True)[0] is False)   # 速單 + 速單訊號不加
+p7["imp_fast"] = False; p7["impx"] = True; ok(t7.imp_add("6269", -1, 1, sig=86.0, fast=True)[0] is False)   # 元三 / 強三 不加
+p7["impx"] = False; r = t7.imp_add("6269", -1, 2, sig=86.0, fast=True); ok(r[0], r)
+t7.on_report(51, "A0012", 0, 2000, 85.9, basket=p7["add_tag"], code="6269"); ok(p7["qty"] == 3 and p7["tp_pct"] == 4.0 and p7["sl_pct"] == 3.0, p7)
+print("A4 一般單加碼速單訊號 OK")

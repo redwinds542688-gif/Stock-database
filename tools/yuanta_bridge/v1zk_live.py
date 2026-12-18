@@ -1053,6 +1053,7 @@ IMP_FAST_BR = 0.20    # 加速空要寬度 > 20%,且加權還沒突破 09:00~09:
 IMP_FAST_LBR = 0.85   # 2026-12-18 20:37 使用者「改」:加速多只在寬度 < 85% 才做(≥85% 交給新多;11/26 開高震盪寬度 90~97% 加速多 9 筆贏 1;22 天 +40,380 → +55,714)
 IMP_FAST_SW = 30   # 2026-12-18 21:04 使用者「那就加」:加速空訊號出來先不進,等收 Kb 下、Ka < Kb、OBV < Ob 才空;30 分內沒成立就不做(22 天 +21,196、變差 2 天都小)
 IMP_FAST_ADD = True   # 2026-12-18 21:35 使用者「要」:速單還抱著時同檔同方向一般訊號 → 合併加碼(不佔名額;出場照一般單規則、均價、從加碼那根起算)
+IMP_GEN_FAST_ADD = True   # 2026-12-19 00:20 使用者「B 改」:一般單(原多 / 新多 / 原空 / 新空)抱著、同檔同方向速單訊號來了 → 合併加碼,出場改照速單規則
 IMP_FAST_CAP = 5      # 加速單同時最多 5 檔(12/07 名額被加速塞滿,原多啟碁 +8,550 進不去)
 
 
@@ -1165,7 +1166,8 @@ def _imp_pick(day, cand, TB, names):
                 o = same[0]
                 # 2026-12-18 21:35 使用者「原多直接加碼進場」「加碼不能算超過 12 單」:速單還抱著、同檔同方向一般訊號來了 → 合併加碼(同一筆、均價、
                 #   出場改照這筆一般單的規則、從加碼那根起算;不另佔名額,500 萬照算);22 天 +73,512
-                if IMP_FAST_ADD and o.get("fast") and not o.get("added") and not x.get("fast") and o["sd"] == x["sd"] and not stop_new and not close_all:
+                gen = IMP_GEN_FAST_ADD and not o.get("fast") and not o.get("add") and x.get("fast")   # 2026-12-19 00:20 使用者「B 改」:一般單抱著、速單來了也加碼(出場改照速單、不佔名額);22 天 16 天 +29,758
+                if ((IMP_FAST_ADD and o.get("fast") and not x.get("fast")) or gen) and not o.get("added") and o["sd"] == x["sd"] and not stop_new and not close_all:
                     lots = NEW(x["e"]) or 1
                     if sum(q["e"] * q["lots"] * 1000 for q in op) + x["e"] * lots * 1000 <= 5e6:
                         avg = (o["e"] * o["lots"] + x["e"] * lots) / (o["lots"] + lots); r_ = _imp_exit(day, TB, dict(x, e=avg))
