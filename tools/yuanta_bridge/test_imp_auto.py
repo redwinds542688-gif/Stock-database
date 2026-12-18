@@ -11,7 +11,7 @@ class T:
     enabled=True; killed=False; pnl=0; max_loss=28000; max_pos=12
     def __init__(s): s.positions={}; s.calls=[]; s.last_px={}
     def unreal_pnl(s): return 0
-    def force_enter(s, code, d, lots, tp, sl, mkt, cid, ref, px, mode=None, sig=None, nl=None, card=None):
+    def force_enter(s, code, d, lots, tp, sl, mkt, cid, ref, px, mode=None, sig=None, nl=None, card=None, sig_t=None):
         s.calls.append((code,d,lots,mode,sig,nl)); s.positions[code]={"entry":sig,"qty":lots}; return True,"ok"
 B = types.SimpleNamespace(trader=T(), codes=[], pending_sub=[], mkt_of_code=lambda c:'TWSE')
 f = YB.Bridge.imp_auto_tick if hasattr(YB,'Bridge') else None
@@ -82,7 +82,7 @@ print('加速 OK')
 # 2026-12-18 21:35 速單合併加碼:速單還抱著、同檔同方向一般通知 → imp_add(名額滿也照加);速單是反方向 / 不是速單 → 照舊「這檔已有部位」
 class TA(T):
     def __init__(s): T.__init__(s); s.adds = []
-    def imp_add(s, code, d, lots, nl=None, sig=None, card=None, fast=False): s.adds.append((code, d, lots, nl, sig) + (("F",) if fast else ())); return True, "ok"
+    def imp_add(s, code, d, lots, nl=None, sig=None, card=None, fast=False, sig_t=None): s.adds.append((code, d, lots, nl, sig) + (("F",) if fast else ())); return True, "ok"
 NOW[0]=dt.datetime(2026,12,17,10,40,30)
 B6 = types.SimpleNamespace(trader=TA(), codes=[], pending_sub=[], mkt_of_code=lambda c:'TWSE', imp_auto_lots=cls.imp_auto_lots)
 B6.trader.max_pos = 2

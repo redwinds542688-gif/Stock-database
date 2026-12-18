@@ -2881,7 +2881,7 @@ class Bridge:
                     used = sum(_px(p) * 1000 * int(p.get("qty") or 0) for p in ps)
                     if used + e * 1000 * lots > IMP_AUTO_BUDGET: why = f"超過總額 {IMP_AUTO_BUDGET:,.0f}(加碼)"
                     else:
-                        ok, msg = t.imp_add(code, sd, lots, nl=1 if (sd > 0 and n.get("nw") and not fast) else None, sig=e, card=n.get("card"), fast=fast)
+                        ok, msg = t.imp_add(code, sd, lots, nl=1 if (sd > 0 and n.get("nw") and not fast) else None, sig=e, card=n.get("card"), fast=fast, sig_t=n.get("t"))
                         res.update(ok=ok, lots=lots, add=True, msg=msg)
                         if ok: log(f"[改進版自動] {code} {'做多' if sd > 0 else '做空'} {'一般單加碼速單' if fast else '速單加碼'} {lots} 張:{msg}")
                         else: why = msg
@@ -2904,7 +2904,7 @@ class Bridge:
                     if not why:
                         mkt = self.mkt_of_code(code)
                         if code not in [c for c, _ in self.codes]: self.codes.append((code, mkt)); self.pending_sub.append((code, mkt))
-                        ok, msg = t.force_enter(code, sd, lots, None, None, str(mkt), f"impauto-{k}", None, None, mode="imp", sig=e, nl=1 if (sd > 0 and n.get("nw")) else None, card=n.get("card"))
+                        ok, msg = t.force_enter(code, sd, lots, None, None, str(mkt), f"impauto-{k}", None, None, mode="imp", sig=e, nl=1 if (sd > 0 and n.get("nw")) else None, card=n.get("card"), sig_t=n.get("t"))
                         res.update(ok=ok, lots=lots, ov=ov, msg=msg)
                         if ok:
                             p = t.positions.get(code)

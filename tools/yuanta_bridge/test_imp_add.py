@@ -65,3 +65,11 @@ t9, g9 = _imp_mk(cl, code="6269"); t9.force_enter("6269", -1, 1, mode="imp"); p9
 r = t9.imp_add("6269", -1, 2, sig=86.0); p9.pop("add_no", None); g9.sent.clear(); p9["add_at"] -= 61; t9.step([]); ok(p9.get("add_done") and not any(x[0] == "cancel" for x in g9.sent), g9.sent[-3:])
 t9.on_order_reply("A0050", True, "", p9["add_tag"]); ok(("cancel", "A0050", "6269", "S") in g9.sent, g9.sent[-3:])
 print("A5 平倉先取消加碼單 / 書號晚到補取消 OK")
+# A6) 2026-12-19「改」:時間類出場從訊號那根算(force_enter / imp_add 帶 sig_t);接回沒有時間 → 從現在起算(不會整個不判)
+cl3 = [50 + (i % 3) * 0.01 for i in range(40)]
+ta, ga = _imp_mk(cl3, code="2330"); ta.force_enter("2330", 1, 2, mode="imp", sig_t="09:58"); pa = ta.positions["2330"]
+ta.on_report(51, "A0001", 0, 2000, 50.0); ok(pa.get("imp_t0") == "09:58" and pa["t0"] == "10:00", pa)
+at(10, 4); ta.on_tick("2330", 50.0); r = ta.imp_add("2330", 1, 1, sig=50.0, fast=True, sig_t="10:04"); ok(r[0], r)
+at(10, 5); ta.on_tick("2330", 50.0); ta.on_report(51, "A0060", 0, 1000, 50.0, basket=pa["add_tag"], code="2330"); ok(pa.get("imp_t0") == "10:04", pa.get("imp_t0"))
+pa["imp_t0"] = None; pa["t0"] = ""; at(10, 7); ta.on_tick("2330", 50.01); ta.imp_hit(pa, "2330", 50.01); ok(pa.get("imp_t0") == "10:05", pa.get("imp_t0"))   # 最後一根收完的分 K
+print("A6 訊號時間起算 / 接回沒時間補上 OK")
