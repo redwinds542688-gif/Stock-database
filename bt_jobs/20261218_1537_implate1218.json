@@ -1,0 +1,9 @@
+{
+ "name": "implate1218",
+ "cwd": ".",
+ "cmds": [
+  "B=${BT_BRIDGE:-/mnt/c/Yuanta/bridge}; cd $HOME/bt/Stock-database && git pull -q origin main; python3 $HOME/bt/Stock-database/tools/wsl/imp_late_chk.py $B 2026-12-18 2>&1 | tail -140"
+ ],
+ "outputs": [],
+ "timeout_min": 15
+}
