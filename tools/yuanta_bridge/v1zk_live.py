@@ -1050,12 +1050,13 @@ class ZKLive:
 
 IMP_FAST_TX = 0.1     # 2026-12-18 19:57 使用者「解鎖改」(加速版):加速多要台指期強過加權 > 0.1 個百分點(都對昨收)
 IMP_FAST_BR = 0.20    # 加速空要寬度 > 20%,且加權還沒突破 09:00~09:04 的高點(開高走低)
+IMP_FAST_LBR = 0.85   # 2026-12-18 20:37 使用者「改」:加速多只在寬度 < 85% 才做(≥85% 交給新多;11/26 開高震盪寬度 90~97% 加速多 9 筆贏 1;22 天 +40,380 → +55,714)
 IMP_FAST_CAP = 5      # 加速單同時最多 5 檔(12/07 名額被加速塞滿,原多啟碁 +8,550 進不去)
 
 
 def imp_fast_day(day, cfg, upto="13:31", codes=None):
     """2026-12-18 19:57 使用者「解鎖改」:改進版「加速」進場(比原多 / 新空早,自己一組,同一檔同方向一天一次;出場後原多 / 新多 / 原空 / 新空還能再進一次)。
-       加速多:前 30 名、09:15~11:17、Ka 轉上且收在 Ka 上、離今低 < 4%、對昨收 < 5%、原多大盤條件(imp_long_ok)、台指期強過加權 > IMP_FAST_TX
+       加速多:前 30 名、09:15~11:17、Ka 轉上且收在 Ka 上、離今低 < 4%、對昨收 < 5%、原多大盤條件(imp_long_ok)、台指期強過加權 > IMP_FAST_TX、寬度 < IMP_FAST_LBR
        加速空:前 30 名、09:15~11:30 前、Ka 轉下且收在 Ka 下、離今高 < 5%、對昨收 > −5%、加權近 60 分跌 > 0.2% 且個股弱過加權 ≥ 1%、
               加權還沒突破 09:00~09:04 高點、寬度 > IMP_FAST_BR
        每檔每個方向只取第一根全部成立的 K。16 天(11/27~12/18)主導$ 12 檔、加速同時 ≤ 5 檔:+555,573 → +594,706,天天贏(門檻看完這 16 天才挑,觀察)
@@ -1107,7 +1108,8 @@ def imp_fast_day(day, cfg, upto="13:31", codes=None):
             # 每檔每方向:第一根「基本條件」成立的 K 就是這檔的加速點;那一刻盤勢門檻(台指期 / 開高走低 + 寬度)沒過 → 這檔這方向今天就不加速(回測就是這樣算的)
             if 1 not in got and t <= IMP_LONG_END and ka > ka0 and e > ka and (e / lo - 1) * 100 < IMP_LFL and pc < IMP_LHI and imp_long_ok(ix, pb, t, e, tb)[0]:
                 got.add(1); sp = txsp(t)
-                if sp is not None and sp > IMP_FAST_TX: out.append(dict(code=cd, sd=1, t=t, e=e, fast=True, nw=False, sig=t))
+                bk_ = [x for x in BR if x <= t]; brn = BR[max(bk_)] if bk_ else None
+                if sp is not None and sp > IMP_FAST_TX and (brn is None or brn < IMP_FAST_LBR): out.append(dict(code=cd, sd=1, t=t, e=e, fast=True, nw=False, sig=t))
             if -1 not in got and ka < ka0 and e < ka and (1 - e / hi) * 100 < IMP_SHI and pc > -5:
                 k = ixat(t)
                 if len(k) >= 2:
