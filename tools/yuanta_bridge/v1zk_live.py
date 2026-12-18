@@ -1045,6 +1045,87 @@ class ZKLive:
             except Exception as e: self.log("[v1] 這輪出錯", repr(e))
 
 
+IMP_VIRT_STOP, IMP_VIRT_ALL = 28000, 40000   # 2026-12-18 12:54 使用者「虛擬照主導的規則走 2.8萬停進 4萬全平 全部都一樣」
+PUSH = None   # engine.py 啟動時設成 lambda q, data: http(worker_url(q), data, key=True)
+_VIMP = {"d": "", "sig": ""}
+
+
+def imp_virt(day, now_hm, cfg, upto=None):
+    """2026-12-18 使用者「以後盤中 虛擬都是改進版」:今天的改進版虛擬 —— 進場 = 改進版通知(<日>_notes.jsonl,同一檔同方向只算第一則),
+       照主導$ 選(12 檔、有超額扣 1、分級張數、超額 ≤40 萬且 <4 檔且同時 1 筆、同檔不重複、500 萬);出場照規則用到目前為止的 1 分 K 算
+       (做空 / 新多 3% / 4% / 13:24,原多原多規則);當天已平倉 + 帳面 ≤ −28,000 不再進場、≤ −40,000 全平。
+       回傳 {d, log, bt, stop_new, close_all}(卡片格式同 app/log_backfill.json / bt_fill.json;還沒出場的只有進場卡)"""
+    upto = upto or now_hm
+    notes = _jl(HERE / "engine_data" / "imp_log" / f"{day}_notes.jsonl")
+    try: names = json.load(open(HERE / "engine_data" / f"codes_{day}.json", encoding="utf-8")).get("names", {})
+    except Exception: names = {}
+    seen, cand = set(), []
+    for n in notes:
+        try: code, sd, t, e = str(n["code"]), int(n["sd"]), str(n["t"])[:5], float(n["e"])
+        except Exception: continue
+        if (code, sd) in seen or sd not in (1, -1) or e <= 0 or t >= upto: continue
+        seen.add((code, sd)); cand.append(dict(code=code, sd=sd, t=t, e=e, nw=bool(n.get("nw"))))
+    TB = read_bars(day, cfg, upto)
+    for x in cand:   # 出場:用到目前為止的 K(還沒碰到出場條件 = 還在場上)
+        tb = TB.get(x["code"]) or []; T = [r[0] for r in tb]; x["xt"] = None
+        if x["t"] not in T: continue
+        i = T.index(x["t"])
+        xt, xp, why = imp_sim_fix(tb, i, 1, x["e"]) if (x["sd"] > 0 and x["nw"]) else imp_sim(tb, i, x["sd"], x["e"], day)
+        if why != "收盤" or xt >= IMP_EXIT_HM: x.update(xt=xt, xp=xp, why=why)
+    cand.sort(key=lambda x: (x["t"], not NEW(x["e"]), x["code"]))
+    px = lambda c, m: ([r for r in (TB.get(c) or []) if r[0] <= m] or [[0, 0, 0, 0, 0]])[-1][4]
+    xt_ = lambda x: x["xt"] or "99:99"
+    sel, stop_new, close_all, ci = [], None, None, 0
+    mins = sorted({r[0] for rows in TB.values() for r in rows if "09:15" <= r[0] <= IMP_EXIT_HM} | {x["t"] for x in cand})
+    for m in mins:
+        while ci < len(cand) and cand[ci]["t"] <= m:
+            x = cand[ci]; ci += 1
+            if stop_new or close_all or x["code"] not in TB: continue
+            op = [o for o in sel if xt_(o) > x["t"]]
+            if any(o["code"] == x["code"] for o in op): continue
+            lots = NEW(x["e"]); ov = False
+            if not lots:
+                if x["e"] * 1000 <= 400000 and len(op) < 4 and not any(o["ov"] for o in op): lots, ov = 1, True
+                else: continue
+            if len(op) >= 12 - (1 if any(o["ov"] for o in op) else 0): continue
+            if sum(o["e"] * o["lots"] * 1000 for o in op) + x["e"] * lots * 1000 > 5e6: continue
+            sel.append(dict(x, lots=lots, ov=ov))
+        if close_all: break
+        s = sum(vnet(o["sd"], o["e"], o["xp"] if (o["xt"] and o["xt"] <= m) else px(o["code"], m), o["lots"]) for o in sel if o["t"] <= m)
+        if s <= -IMP_VIRT_ALL:
+            close_all = m
+            for o in sel:
+                if xt_(o) > m: o.update(xt=m, xp=px(o["code"], m), why="4萬全平")
+        elif s <= -IMP_VIRT_STOP and not stop_new: stop_new = m
+    ent, ex = [], []
+    for o in sel:
+        nm = str(names.get(o["code"], o["code"])).rstrip("*"); side = "做多" if o["sd"] > 0 else "做空"
+        typ = ("新" if o["nw"] else "原") + ("多" if o["sd"] > 0 else "空"); tag = f"{'超額單 · ' if o['ov'] else ''}{typ} · 改進版"
+        ent.append({"t": o["t"], "title": f"{nm} {o['code']} {side}進場 {o['e']:g}", "body": f"{o['t']} {'多' if o['sd'] > 0 else '空'} · {o['lots']}張 · {tag}", "kind": "long" if o["sd"] > 0 else "short", "bt": 1})
+        if not o["xt"]: continue
+        net = vnet(o["sd"], o["e"], o["xp"], o["lots"]); pct = (o["xp"] / o["e"] - 1) * 100 * o["sd"]; why = str(o["why"])
+        w = "停利" if why.startswith("停利") else "停損" if why.startswith("停損") else "出場"
+        ex.append({"t": o["xt"], "title": f"{'✅' if net >= 0 else '⚠⚠'} {nm} {o['code']} {w} {pct:+.1f}%" + ("" if net >= 0 else " 立即平倉"),
+                   "body": f"{o['xt']} {side} {o['t']} 進 {o['e']:g} → 現價 {o['xp']:g} · {o['lots']}張 · 改進版", "kind": "profit" if net >= 0 else "loss", "bt": 1, "vnet": net, "why": why, "typ": typ})
+    return {"d": day, "log": sorted(ent + ex, key=lambda r: (r["t"], r["kind"] in ("profit", "loss")), reverse=True),
+            "bt": sorted(ex, key=lambda r: r["t"], reverse=True), "stop_new": stop_new, "close_all": close_all}
+
+
+def imp_virt_push(day, now_hm, cfg, log):
+    """每分鐘算一次今天的改進版虛擬,內容有變才推雲端(?vimp=push);本機也存 engine_data/imp_log/<日>_virt.json"""
+    if str(cfg.get("ENGINE_IMP_VIRT", "1")) != "1": return
+    try:
+        v = imp_virt(day, now_hm, cfg); sig = json.dumps(v, ensure_ascii=False, sort_keys=True)
+        if _VIMP["d"] == day and _VIMP["sig"] == sig: return
+        try: (HERE / "engine_data" / "imp_log" / f"{day}_virt.json").write_text(sig, encoding="utf-8")
+        except Exception: pass
+        if PUSH:
+            r = PUSH("vimp=push", v)
+            if not (r or {}).get("ok"): log("[改進版虛擬] 推雲端被拒", r); return
+        _VIMP.update(d=day, sig=sig)
+    except Exception as e: log("[改進版虛擬] 這輪出錯", repr(e))
+
+
 def bars_ready(day, cfg, hm):
     """2026-12-17 19:xx 使用者「改 加快改進版進場速度 1~3」①:中繼已寫好上一分鐘(hm−1)的 1 分 K → True。
        中繼換分鐘時整檔重寫 bars_yuanta/<日>.csv(依分鐘排序),只讀檔尾看最後一行的時間;讀不到 → False(照舊等到最晚秒數)"""
@@ -1074,11 +1155,14 @@ def run(eng, cfg, log, now_fn=None):
     while True:
         try:
             n = now_fn(); hm = n.strftime("%H:%M"); day = n.strftime("%Y-%m-%d")
-            if hm > "13:31": log("[扎空] 收工"); return
+            if hm > "13:31":
+                imp_virt_push(day, "13:31", cfg, log)   # 2026-12-18 收工前補推最後一份(13:24 全部出場)
+                log("[扎空] 收工"); return
             if "09:01" <= hm and hm != done and n.second >= st_sec and (n.second >= mx_sec or bars_ready(day, cfg, hm)):   # 2026-12-17 ① K 到齊就開算(最晚照舊第 8 秒)
                 done = hm; t0 = time.time(); s0 = n.second + n.microsecond / 1e6; z.round(day, hm)
                 if time.time() - t0 > 20: log(f"[扎空] 這輪算了 {time.time() - t0:.1f} 秒")
                 timing_note(day, {"hm": hm, "start": round(s0, 2), "sec": round(time.time() - t0, 2)})
+                imp_virt_push(day, hm, cfg, log)   # 2026-12-18 盤中虛擬 = 改進版(進場下單之後才算,不拖慢自動進場)
         except Exception as e:
             log("[扎空] 這輪出錯(下一分鐘再試)", repr(e))
         time.sleep(0.2)   # 2026-12-17 ① 1 → 0.2 秒(K 一到齊就能開算)

@@ -2935,6 +2935,7 @@ def live():
     eng.sync_cloud()
     try:   # 2026-12-10 21:42 使用者「判一~判十封存 … 現在通知 該 v1+扎空」「只通知 不真實進場」:扎空盤中通知(背景執行緒,只推雲端、不寫本機通知檔 → 中繼不下單;ENGINE_ZK=0 關)
         import v1zk_live
+        v1zk_live.PUSH = lambda q, data: http(worker_url(q), data, key=True)   # 2026-12-18 改進版虛擬推雲端(?vimp)
         threading.Thread(target=v1zk_live.run, args=(eng, CFG, log, now_tw), daemon=True, name="zk").start()
     except Exception as e: log("[扎空] 背景執行緒開不起來", repr(e))
     log(f"公式在電腦:{len(eng.codes)} 檔 × 判一二三四,每分鐘重算;名單 {uni['stamp']},篩掉 {uni['why']};規則 {RULES['ver']};心跳 ?engine")

@@ -1951,6 +1951,24 @@ const HANDLER = {
       const tw = ymdOf(twNow());
       return J({ d: vdq, has: !!(v && Array.isArray(v.list) && v.list.length), list: (v && v.list) || [], fin: !!(v && v.fin) || vdq < tw });
     }
+    // 2026-12-18 使用者「以後盤中 虛擬都是改進版」:電腦引擎每分鐘算今天的改進版虛擬(主導$ 12 檔分級張數、照規則出場、2.8 萬停進 / 4 萬全平),有變才推
+    //   POST ?vimp=push {d, log, bt, stop_new, close_all}(中繼金鑰)/ GET ?vimp=日期(有鑰匙就給)→ App 虛擬模式今天讀這份(卡片格式同 app/log_backfill.json / bt_fill.json)
+    const vmq = url.searchParams.get("vimp");
+    if (vmq) {
+      if (!env || !env.HUB) return J({ error: "Worker 還沒綁定 Durable Object(HUB)" }, 503);
+      if (vmq === "push") {
+        if (!pushOk) return J({ error: "要金鑰" }, 403);
+        let b = {}; try { b = await request.json(); } catch (e) {}
+        const d = String(b.d || "").slice(0, 10); if (!/^\d{4}-\d\d-\d\d$/.test(d) || !Array.isArray(b.log) || !Array.isArray(b.bt)) return J({ error: "格式不對" }, 400);
+        const K = ["t", "title", "body", "kind", "bt", "vnet", "why", "typ"];
+        const cl = L => L.slice(0, 200).map(c => { const o = {}; for (const k of K) if (c && c[k] != null) o[k] = typeof c[k] === "string" ? c[k].slice(0, 200) : c[k]; return o; });
+        await hubOf(env).kvPut("vimp:" + d, { log: cl(b.log), bt: cl(b.bt), stop_new: b.stop_new || null, close_all: b.close_all || null, at: Date.now() }); return J({ ok: true });
+      }
+      if (!/^\d{4}-\d\d-\d\d$/.test(vmq)) return J({ error: "日期格式 YYYY-MM-DD" }, 400);
+      if (!pushOk && !KI) return J({ error: "要鑰匙", badKey: true }, 403);
+      const v = await hubOf(env).kvGet("vimp:" + vmq);
+      return J({ d: vmq, has: !!v, log: (v && v.log) || [], bt: (v && v.bt) || [], stop_new: (v && v.stop_new) || null, close_all: (v && v.close_all) || null, at: (v && v.at) || 0 });
+    }
     const rvq = url.searchParams.get("review");
     if (rvq) {
       if (!env || !env.HUB) return J({ error: "Worker 還沒綁定 Durable Object(HUB)" }, 503);
