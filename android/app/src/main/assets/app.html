@@ -2311,6 +2311,13 @@ const SNAPSHOT = (window.RAW_POOL && window.RAW_POOL.length)
   : SNAPSHOT_FALLBACK;
 
 const el = id => document.getElementById(id);
+/* 2026-12-18 12:57 使用者「在虛擬狀態下 所有程式長按股票手動強制平倉 長按當沖平倉 … 那些都不可以有」:虛擬模式(DONE_VIRT)一律擋送給電腦的交易指令(…/cmd POST);緊急停止 halt / resume 照常 */
+(function(){ try{ const f0 = window.fetch.bind(window);
+  window.fetch = function(u, o){ try{ const url = String(u && u.url || u || '');
+    if (window.DONE_VIRT && /cmd(\?|$)/.test(url) && o && String(o.method || '').toUpperCase() === 'POST'){
+      let act = ''; try{ act = (JSON.parse(o.body || '{}') || {}).act || ''; }catch(e){}
+      if (!/^(halt|resume)$/.test(act)){ try{ setStatus('虛擬模式不能手動下單 / 平倉,先切回主導$', true); }catch(e){} return Promise.resolve(new Response(JSON.stringify({ok: false, msg: '虛擬模式不能下單'}), {status: 200, headers: {'Content-Type': 'application/json'}})); } } }catch(e){}
+    return f0(u, o); }; }catch(e){} })();
 const setStatus = (m, err) => {
   const s = el('status');
   s.textContent = m; s.dataset.base = m;   // 2026-10-19 base 一起換,不然 liveStatus / liveSnapshot 會把舊的「雲端資料 ○○」接回來(poolWatch 換名單後狀態列沒變)
@@ -2868,6 +2875,7 @@ async function forceOpen(code, name, closeOnly){
 }
 window.forceOpen = forceOpen;
 function fmShow(o){
+  if (window.DONE_VIRT){ try{ setStatus('虛擬模式不能手動下單 / 平倉', true); }catch(e){} return; }   /* 2026-12-18 12:57 使用者「在虛擬狀態下 所有程式長按股票手動強制平倉 長按當沖平倉 … 那些都不可以有」 */
   let w = el('fmWin'); if (w) w.remove();
   w = document.createElement('div'); w.id = 'fmWin';
   const col = v => !(o.y > 0) || !(v > 0) ? '#E6EAF2' : v > o.y ? '#FF4D5E' : v < o.y ? '#2EE59D' : '#E6EAF2';
