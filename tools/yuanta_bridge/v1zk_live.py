@@ -1052,6 +1052,7 @@ IMP_FAST_TX = 0.1     # 2026-12-18 19:57 使用者「解鎖改」(加速版):加
 IMP_FAST_BR = 0.20    # 加速空要寬度 > 20%,且加權還沒突破 09:00~09:04 的高點(開高走低)
 IMP_FAST_LBR = 0.85   # 2026-12-18 20:37 使用者「改」:加速多只在寬度 < 85% 才做(≥85% 交給新多;11/26 開高震盪寬度 90~97% 加速多 9 筆贏 1;22 天 +40,380 → +55,714)
 IMP_FAST_SW = 30   # 2026-12-18 21:04 使用者「那就加」:加速空訊號出來先不進,等收 Kb 下、Ka < Kb、OBV < Ob 才空;30 分內沒成立就不做(22 天 +21,196、變差 2 天都小)
+IMP_FAST_ADD = True   # 2026-12-18 21:35 使用者「要」:速單還抱著時同檔同方向一般訊號 → 合併加碼(不佔名額;出場照一般單規則、均價、從加碼那根起算)
 IMP_FAST_CAP = 5      # 加速單同時最多 5 檔(12/07 名額被加速塞滿,原多啟碁 +8,550 進不去)
 
 
@@ -1159,13 +1160,24 @@ def _imp_pick(day, cand, TB, names):
             seen.add(k)
             if stop_new or close_all or x["code"] not in TB: continue
             op = [o for o in sel if xt_(o) > x["t"]]
-            if any(o["code"] == x["code"] for o in op): continue
+            same = [o for o in op if o["code"] == x["code"]]
+            if same:
+                o = same[0]
+                # 2026-12-18 21:35 使用者「原多直接加碼進場」「加碼不能算超過 12 單」:速單還抱著、同檔同方向一般訊號來了 → 合併加碼(同一筆、均價、
+                #   出場改照這筆一般單的規則、從加碼那根起算;不另佔名額,500 萬照算);22 天 +73,512
+                if IMP_FAST_ADD and o.get("fast") and not o.get("added") and not x.get("fast") and o["sd"] == x["sd"] and not stop_new and not close_all:
+                    lots = NEW(x["e"]) or 1
+                    if sum(q["e"] * q["lots"] * 1000 for q in op) + x["e"] * lots * 1000 <= 5e6:
+                        avg = (o["e"] * o["lots"] + x["e"] * lots) / (o["lots"] + lots); r_ = _imp_exit(day, TB, dict(x, e=avg))
+                        o.update(added=True, xt=r_[0] if r_ else None, xp=r_[1] if r_ else None, why=r_[2] if r_ else None)
+                        sel.append(dict(x, lots=lots, ov=False, add=True, fast_add=True, xt=o["xt"], xp=o["xp"], why=o["why"]))
+                continue
             if x.get("fast") and sum(1 for o in op if o.get("fast")) >= IMP_FAST_CAP: continue
             lots = NEW(x["e"]); ov = False
             if not lots:
-                if x["e"] * 1000 <= 400000 and len(op) < 4 and not any(o["ov"] for o in op): lots, ov = 1, True
+                if x["e"] * 1000 <= 400000 and len({q["code"] for q in op}) < 4 and not any(o["ov"] for o in op): lots, ov = 1, True
                 else: continue
-            if len(op) >= 12 - (1 if any(o["ov"] for o in op) else 0): continue
+            if len({q["code"] for q in op}) >= 12 - (1 if any(o["ov"] for o in op) else 0): continue   # 加碼同一檔不另佔名額(數檔數)
             if sum(o["e"] * o["lots"] * 1000 for o in op) + x["e"] * lots * 1000 > 5e6: continue
             r_ = _imp_exit(day, TB, x)
             sel.append(dict(x, lots=lots, ov=ov, xt=r_[0] if r_ else None, xp=r_[1] if r_ else None, why=r_[2] if r_ else None))
@@ -1179,7 +1191,8 @@ def _imp_pick(day, cand, TB, names):
     ent, ex = [], []
     for o in sel:
         nm = str(names.get(o["code"], o["code"])).rstrip("*"); side = "做多" if o["sd"] > 0 else "做空"
-        typ = ("速" if o.get("fast") else "新" if o.get("nw") else "原") + ("多" if o["sd"] > 0 else "空")   # 2026-12-18 21:11 使用者「以後改 速多 跟 速空」; tag = f"{'超額單 · ' if o['ov'] else ''}{typ} · 改進版"
+        typ = ("速" if o.get("fast") else "新" if o.get("nw") else "原") + ("多" if o["sd"] > 0 else "空")   # 2026-12-18 21:11 使用者「以後改 速多 跟 速空」
+        tag = f"{'超額單 · ' if o['ov'] else ''}{'加碼 · ' if o.get('add') else ''}{typ} · 改進版"
         ent.append({"t": o["t"], "title": f"{nm} {o['code']} {side}進場 {o['e']:g}", "body": f"{o['t']} {'多' if o['sd'] > 0 else '空'} · {o['lots']}張 · {tag}", "kind": "long" if o["sd"] > 0 else "short", "bt": 1})
         if not o["xt"]: continue
         net = vnet(o["sd"], o["e"], o["xp"], o["lots"]); pct = (o["xp"] / o["e"] - 1) * 100 * o["sd"]; why = str(o["why"])

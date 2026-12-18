@@ -1,0 +1,44 @@
+# 2026-12-18 21:35 速單合併加碼(trader.imp_add / imp_add_fill / 加碼單結束 / 60 秒取消)
+import sys, os; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+_src = open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "test_trader.py"), encoding="utf-8").read().split("\n")
+exec("\n".join(_src[:50]))
+def _imp_mk(closes, start=(10, 0), code="6269"):
+    t_, g_ = mk(); h0, m0 = start; mc = {}
+    for i, c in enumerate(closes):
+        m = h0 * 60 + m0 - len(closes) + i; mc[f"{m // 60:02d}:{m % 60:02d}"] = c
+    t_._mc[code] = mc; at(*start); t_.on_tick(code, closes[-1]); return t_, g_
+# A1) 速空 1 張 86.0 → 加碼 2 張(新空)→ 成交併進:3 張、均價、停利 4% / 停損 3% 照均價重算、出場從加碼那刻起算
+cl = [86.6] * 12 + [86.5 - i * 0.02 for i in range(28)]
+t, g = _imp_mk(cl); r = t.force_enter("6269", -1, 1, mode="imp"); p = t.positions["6269"]; p["imp_fast"] = True
+t.on_report(51, "A0001", 0, 1000, 86.0); ok(p["state"] == HOLDING and p["qty"] == 1, p)
+at(10, 5); t.on_tick("6269", 85.9)
+ok(t.imp_add("6269", 1, 2)[0] is False)                       # 方向不對
+r = t.imp_add("6269", -1, 2, sig=85.9); ok(r[0], r); tag = p["add_tag"]
+ok(g.sent[-1][:3] == ("6269", "S", 2) and g.sent[-1][5] == "0" and g.tags[-1] == tag, g.sent[-1], g.tags[-1])
+ok(t.imp_add("6269", -1, 2)[0] is False)                      # 只加一次
+t.on_order_reply("A0009", True, "", tag); ok(p.get("add_no") == "A0009", p.get("add_no"))
+t.on_report(51, "A0009", 0, 2000, 85.8, basket=tag, code="6269")
+ok(p["qty"] == 3 and abs(p["entry"] - (86.0 + 85.8 * 2) / 3) < 1e-6, p["qty"], p["entry"])
+ok(p["t0"] == "10:05" and p["imp_st"] == {} and p["tp_pct"] == 4.0 and p["sl_pct"] == 3.0 and p.get("add_done"), p)
+ok(abs(p["tp"] - 82.4) < 0.11 and abs(p["sl"] - 88.4) < 0.11, p["tp"], p["sl"])
+t.on_report(51, "A0009", 0, 2000, 85.8, basket=tag, code="6269"); ok(p["qty"] == 3, p["qty"])   # 重複回報不再併
+print("A1 速空加碼併入 OK")
+# A2) 速多 + 新多加碼 → 改新多規則(impn、停損 3% 停利 4%)
+cl2 = [50 + i * 0.01 for i in range(40)]
+t2, g2 = _imp_mk(cl2, code="2330"); t2.force_enter("2330", 1, 2, mode="imp"); p2 = t2.positions["2330"]; p2["imp_fast"] = True
+t2.on_report(51, "A0001", 0, 2000, 50.4); ok(p2["state"] == HOLDING and not p2.get("impn"), p2)
+at(10, 3); t2.on_tick("2330", 50.6); r = t2.imp_add("2330", 1, 3, nl=1, sig=50.6); ok(r[0], r)
+t2.on_report(51, "A0010", 0, 3000, 50.6, basket=p2["add_tag"], code="2330")
+ok(p2["qty"] == 5 and p2.get("impn") and p2["tp_pct"] == 4.0 and p2["sl_pct"] == 3.0, p2)
+print("A2 速多加新多 → 新多規則 OK")
+# A3) 不是速單不能加;加碼單被拒 / 結束 / 60 秒沒成交取消
+t3, g3 = _imp_mk(cl, code="6269"); t3.force_enter("6269", -1, 1, mode="imp"); p3 = t3.positions["6269"]; t3.on_report(51, "A0001", 0, 1000, 86.0)
+ok(t3.imp_add("6269", -1, 1)[0] is False)                     # 不是速單
+p3["imp_fast"] = True; r = t3.imp_add("6269", -1, 1, sig=86.0); ok(r[0], r); tg = p3["add_tag"]
+t3.on_order_reply("", False, "委託失敗 測試", tg); ok(p3.get("add_done") and p3["qty"] == 1, p3)
+t4, g4 = _imp_mk(cl, code="6269"); t4.force_enter("6269", -1, 1, mode="imp"); p4 = t4.positions["6269"]; t4.on_report(51, "A0001", 0, 1000, 86.0); p4["imp_fast"] = True
+r = t4.imp_add("6269", -1, 1, sig=86.0); t4.on_order_reply("A0020", True, "", p4["add_tag"]); p4["add_at"] -= 61; t4.step([])
+ok(p4.get("add_done") and ("cancel", "A0020", "6269", "S") in g4.sent, g4.sent[-3:])
+t5, g5 = _imp_mk(cl, code="6269"); t5.force_enter("6269", -1, 1, mode="imp"); p5 = t5.positions["6269"]; t5.on_report(51, "A0001", 0, 1000, 86.0); p5["imp_fast"] = True
+t5.imp_add("6269", -1, 1, sig=86.0); t5.on_report(50, "A0030", 2, 0, 0, basket=p5["add_tag"], code="6269"); ok(p5.get("add_done") and p5["qty"] == 1, p5)
+print("A3 不是速單不加 / 被拒 / 60 秒取消 / 委託結束 OK")

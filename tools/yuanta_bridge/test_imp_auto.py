@@ -78,3 +78,19 @@ with open(tmp/'engine_data'/'imp_log'/'2026-12-20_notes.jsonl','a') as fh: fh.wr
 NOW[0]=dt.datetime(2026,12,17,10,31,30); cls.imp_auto_tick(B5, '2026-12-20')
 assert [c[0] for c in B5.trader.calls] == [], ([c[0] for c in B5.trader.calls], logs)
 print('加速 OK')
+
+# 2026-12-18 21:35 速單合併加碼:速單還抱著、同檔同方向一般通知 → imp_add(名額滿也照加);速單是反方向 / 不是速單 → 照舊「這檔已有部位」
+class TA(T):
+    def __init__(s): T.__init__(s); s.adds = []
+    def imp_add(s, code, d, lots, nl=None, sig=None, card=None): s.adds.append((code, d, lots, nl, sig)); return True, "ok"
+NOW[0]=dt.datetime(2026,12,17,10,40,30)
+B6 = types.SimpleNamespace(trader=TA(), codes=[], pending_sub=[], mkt_of_code=lambda c:'TWSE', imp_auto_lots=cls.imp_auto_lots)
+B6.trader.max_pos = 2
+B6.trader.positions = {'2001': {'code': '2001', 'entry': 30.0, 'qty': 3, 'dir': 1, 'imp_fast': True}, '2002': {'code': '2002', 'entry': 30.0, 'qty': 3, 'dir': -1, 'imp_fast': True}}
+nl6 = [dict(t='10:39',sent='10:40',code='2001',sd=1,e=31.0,nw=True), dict(t='10:39',sent='10:40',code='2002',sd=1,e=31.0,nw=False), dict(t='10:39',sent='10:40',code='2003',sd=1,e=31.0,nw=False)]
+(tmp/'engine_data'/'imp_log'/'2026-12-21_notes.jsonl').write_text('\n'.join(json.dumps(n) for n in nl6))
+cls.imp_auto_tick(B6, '2026-12-21')
+assert B6.trader.adds == [('2001', 1, 3, 1, 31.0)], (B6.trader.adds, logs)   # 2001 加碼(名額滿也照加、新多帶 nl);2002 反方向不加;2003 名額滿
+au = [json.loads(l) for l in (tmp/'engine_data'/'imp_log'/'2026-12-21_auto.jsonl').read_text().splitlines()]
+assert au[0].get('add') and au[1]['why'] == '這檔已有部位' and '名額滿' in au[2]['why'], au
+print('速單加碼路由 OK')

@@ -2869,6 +2869,18 @@ class Bridge:
                 elif not code or sd not in (1, -1) or e <= 0: why = "通知內容不完整"
                 elif t.killed: why = "今天已全部平倉過(全平線)"
                 elif t.max_loss > 0 and (t.pnl + t.unreal_pnl()) <= -t.max_loss: why = f"已虧到停進線 {t.max_loss:,.0f}"   # 2026-12-17 漏洞:max_loss 0 = 不限,原寫法會一律擋
+                elif code in t.positions and not fast and (t.positions[code] or {}).get("imp_fast") and t.positions[code].get("dir") == sd and hasattr(t, "imp_add"):
+                    # 2026-12-18 21:35 使用者「原多直接加碼進場」「加碼不能算超過 12 單」「週一就實盤加碼」:速單還抱著 → 同一筆加碼(不佔名額,500 萬照算)
+                    ps = list(t.positions.values())
+                    _px = lambda p: float(p.get("entry") or p.get("px_sig") or t.last_px.get(p.get("code")) or 0)
+                    lots = self.imp_auto_lots(e) or 1
+                    used = sum(_px(p) * 1000 * int(p.get("qty") or 0) for p in ps)
+                    if used + e * 1000 * lots > IMP_AUTO_BUDGET: why = f"超過總額 {IMP_AUTO_BUDGET:,.0f}(加碼)"
+                    else:
+                        ok, msg = t.imp_add(code, sd, lots, nl=1 if (sd > 0 and n.get("nw")) else None, sig=e, card=n.get("card"))
+                        res.update(ok=ok, lots=lots, add=True, msg=msg)
+                        if ok: log(f"[改進版自動] {code} {'做多' if sd > 0 else '做空'} 速單加碼 {lots} 張:{msg}")
+                        else: why = msg
                 elif code in t.positions: why = "這檔已有部位"
                 elif code in (getattr(t, 'brk_block', None) or {}): why = f"元大今天拒絕過這檔({t.brk_block[code]})"
                 elif any(str(m.get('code')) == code and not m.get('end') for m in (getattr(t, 'man_cards', None) or {}).values()): why = "這檔有手動委託 / 預掛還沒結束"   # 2026-12-17 漏洞:手動掛單在等,不要自動再進同一檔
