@@ -1169,8 +1169,8 @@ def _imp_pick(day, cand, TB, names):
                 # 2026-12-18 21:35 使用者「原多直接加碼進場」「加碼不能算超過 12 單」:速單還抱著、同檔同方向一般訊號來了 → 合併加碼(同一筆、均價、
                 #   出場改照這筆一般單的規則、從加碼那根起算;不另佔名額,500 萬照算);22 天 +73,512
                 gen = IMP_GEN_FAST_ADD and not o.get("fast") and not o.get("add") and x.get("fast")   # 2026-12-19 00:20 使用者「B 改」:一般單抱著、速單來了也加碼(出場改照速單、不佔名額);22 天 16 天 +29,758
-                if ((IMP_FAST_ADD and o.get("fast") and not x.get("fast")) or gen) and not o.get("added") and o["sd"] == x["sd"] and not stop_new and not close_all and NEW(x["e"]) and not o.get("ov"):   # 2026-12-19 02:16 使用者「改」(隔壁找漏洞 2):超額股不加碼
-                    lots = NEW(x["e"])
+                if ((IMP_FAST_ADD and o.get("fast") and not x.get("fast")) or gen) and not o.get("added") and o["sd"] == x["sd"] and not stop_new and not close_all:   # 2026-12-19 02:34 使用者「超額可以加碼」(02:16 超額不加碼撤回)
+                    lots = NEW(x["e"]) or 1
                     if sum(q["e"] * q["lots"] * 1000 for q in op) + x["e"] * lots * 1000 <= 5e6:
                         avg = (o["e"] * o["lots"] + x["e"] * lots) / (o["lots"] + lots); r_ = _imp_exit(day, TB, dict(x, e=avg))
                         o.update(added=True, xt=r_[0] if r_ else None, xp=r_[1] if r_ else None, why=r_[2] if r_ else None)

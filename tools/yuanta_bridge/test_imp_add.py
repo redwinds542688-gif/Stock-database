@@ -76,5 +76,5 @@ print("A6 訊號時間起算 / 接回沒時間補上 OK")
 # A7) 2026-12-19 隔壁找漏洞 1 / 2:手動預掛在等 → 不加;超額股 → 不加
 tb_, gb_ = _imp_mk(cl, code="6269"); tb_.force_enter("6269", -1, 1, mode="imp"); pb_ = tb_.positions["6269"]; tb_.on_report(51, "A0001", 0, 1000, 86.0); pb_["imp_fast"] = True
 tb_.prehang["6269"] = ["A0099"]; r = tb_.imp_add("6269", -1, 1, sig=86.0); ok(not r[0] and "手動預掛" in r[1], r)
-tb_.prehang.pop("6269"); pb_["imp_ov"] = True; r = tb_.imp_add("6269", -1, 1, sig=86.0); ok(not r[0] and "超額" in r[1], r)
-print("A7 手動預掛 / 超額不加碼 OK")
+tb_.prehang.pop("6269"); pb_["imp_ov"] = True; r = tb_.imp_add("6269", -1, 1, sig=86.0); ok(r[0], r)   # 2026-12-19 02:34「超額可以加碼」
+print("A7 手動預掛不加碼 / 超額照加 OK")

@@ -116,10 +116,10 @@ nl8 = [dict(t='10:39',sent='10:40',code=c,sd=-1,e=(250.0 if c == '4002' else 30.
 (tmp/'engine_data'/'imp_log'/'2026-12-23_notes.jsonl').write_text('\n'.join(json.dumps(n) for n in nl8))
 cls.imp_auto_tick(B8, '2026-12-23')
 au = [json.loads(l) for l in (tmp/'engine_data'/'imp_log'/'2026-12-23_auto.jsonl').read_text().splitlines()]
-assert B8.trader.adds == [] and '手動預掛' in au[0]['why'] and '超額' in au[1]['why'] and au[2].get('pend') and au[3].get('pend'), au
+assert B8.trader.adds == [('4002', -1, 1, None, 250.0, 'F')] and '手動預掛' in au[0]['why'] and au[1].get('add') and au[2].get('pend') and au[3].get('pend'), au   # 超額照加 1 張
 B8.trader.positions['4003'].update(state='持倉中', qty=3); B8._ia_at = 0; NOW[0] = dt.datetime(2026,12,17,10,40,50)
-cls.imp_auto_tick(B8, '2026-12-23'); assert B8.trader.adds == [('4003', -1, 3, None, 30.0, 'F')], B8.trader.adds
+cls.imp_auto_tick(B8, '2026-12-23'); assert B8.trader.adds[1:] == [('4003', -1, 3, None, 30.0, 'F')], B8.trader.adds
 B8._ia_pend['4004']['until'] = 0; B8._ia_at = 0; cls.imp_auto_tick(B8, '2026-12-23')
 au = [json.loads(l) for l in (tmp/'engine_data'/'imp_log'/'2026-12-23_auto.jsonl').read_text().splitlines()]
 assert au[4]['k'].endswith('|retry') and au[4].get('ok') and '60 秒' in au[5]['why'] and not B8._ia_pend, au
-print('加碼:手動預掛 / 超額 / 等第一筆成交 OK')
+print('加碼:手動預掛 / 超額照加 / 等第一筆成交 OK')

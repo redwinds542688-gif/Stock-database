@@ -2811,7 +2811,6 @@ class Trader:
             if p.get("add_tag"): return False, "這筆已經加碼過"
             if self.prehang.get(code) or any(str(m.get("code")) == code and not m.get("end") for m in (getattr(self, "man_cards", None) or {}).values()):
                 return False, "這檔有手動預掛 / 委託還沒結束"   # 2026-12-19 02:16 使用者「改」(隔壁找漏洞 1)
-            if p.get("imp_ov") or float(p.get("entry") or 0) * 1000 > 200000: return False, "超額股不加碼"   # 2026-12-19 02:16 使用者「改」(隔壁找漏洞 2)
             if p.get("order") and not p["order"].get("dead"): return False, "這檔有委託在處理"
             if self.hm() >= self.last_entry: return False, f"已過最後進場時間 {self.last_entry}"
             if lots < 1: return False, "張數不對"

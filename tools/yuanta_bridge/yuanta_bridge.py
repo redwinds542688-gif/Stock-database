@@ -2939,8 +2939,7 @@ class Bridge:
         if not p or p.get("dir") != sd: return "部位已經不在,不加碼", False
         if (t.prehang.get(code) or any(str(m.get('code')) == code and not m.get('end') for m in (getattr(t, 'man_cards', None) or {}).values())):
             return "這檔有手動預掛 / 委託還沒結束(不加碼)", False   # 2026-12-19 02:16 使用者「改」(隔壁找漏洞 1):12/18 台塑 1301 手動預掛買回時速空要加碼 → 會一邊平一邊再空
-        lots = self.imp_auto_lots(e)
-        if not lots or p.get("imp_ov") or float(p.get("entry") or e) * 1000 > 200000: return "超額股不加碼", False   # 2026-12-19 02:16 使用者「改」(隔壁找漏洞 2)
+        lots = self.imp_auto_lots(e) or 1   # 2026-12-19 02:34 使用者「超額可以加碼」:超額股加 1 張(02:16 超額不加碼撤回)
         if p.get("state") != HOLDING or (p.get("order") and not p["order"].get("dead")): return "", True
         ps = list(t.positions.values())
         _px = lambda q: float(q.get("entry") or q.get("px_sig") or t.last_px.get(q.get("code")) or 0)
