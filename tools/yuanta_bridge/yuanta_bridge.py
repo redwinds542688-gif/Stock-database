@@ -2728,6 +2728,11 @@ class Bridge:
             except Exception: pass
             try: items["state"] = json.loads(Path(CFG.get("TRADE_STATE_FILE", str(HERE / "trade_state.json"))).read_text(encoding="utf-8"))
             except Exception: pass
+            try:   # 2026-12-19 02:17 使用者「如果13.24中繼剛好斷線 立即大聲連線通知」:中繼心跳(雲端 13:00~13:30 每分鐘看,停住 / 元大沒登入且有持倉 → 手機最強提醒)
+                _ps = [p_ for p_ in list((self.trader.positions if self.trader else {}).values()) if int(p_.get("qty") or 0) > 0]
+                items["hb"] = {"t": now_tw().strftime("%H:%M:%S"), "broker": bool(self.api is not None and self.logged_in.is_set()), "npos": len(_ps),
+                               "pos": [{"code": p_.get("code"), "dir": p_.get("dir"), "qty": p_.get("qty")} for p_ in _ps[:12]]}
+            except Exception: pass
             try: items["blocked"] = [json.loads(x) for x in (ed / f"blocked_{day}.jsonl").read_text(encoding="utf-8").splitlines() if x.strip()][-400:]   # 2026-11-12 20:29 被擋 / 等待中的訊號
             except Exception: pass
             try:   # 引擎發出的通知(2026-11-22 對帳用)。2026-11-24 修:一天全部(1500 則)整包超過 Worker 單項 80 萬字上限被丟掉(11/24 雲端沒有 signals)→
@@ -2827,6 +2832,18 @@ class Bridge:
         if not ("09:00" <= hm < "13:00") or time.time() - getattr(self, "_ia_at", 0) < 0.2: return   # 2026-12-17 ③ 1.5 → 0.2 秒(nap 每 0.2 秒也叫)
         self._ia_at = time.time()
         d = HERE / "engine_data" / "imp_log"; fn = d / f"{day}_notes.jsonl"; fa = d / f"{day}_auto.jsonl"
+        if getattr(self, "_ia_pday", None) != day: self._ia_pday = day; self._ia_pend = {}
+        for code_, q in list(self._ia_pend.items()):   # 2026-12-19 02:16 使用者「改」(隔壁找漏洞 4):等第一筆成交完的加碼
+            res = {"k": q["k"] + "|retry", "code": code_, "sd": q["sd"], "e": q["e"], "at": now_tw().strftime("%H:%M:%S"), "add": True, **({"fast": True} if q["fast"] else {})}
+            try: why, wait = self.imp_add_try(t, q["n"], code_, q["sd"], q["e"], q["fast"], res)
+            except Exception as ex: why, wait = f"出錯 {ex!r}"[:120], False
+            if wait and time.time() < q["until"]: continue
+            self._ia_pend.pop(code_, None)
+            if wait: why = "第一筆 60 秒內沒成交完,不加碼"
+            if why: res.update(ok=False, why=why); log(f"[改進版自動] {code_} 不加碼:{why}")
+            try:
+                with open(fa, "a", encoding="utf-8") as fh: fh.write(json.dumps(res, ensure_ascii=False) + "\n")
+            except Exception: pass
         if not fn.exists(): return
         try: sz = fn.stat().st_size
         except OSError: return
@@ -2875,16 +2892,10 @@ class Bridge:
                         (IMP_GEN_FAST_ADD and fast and t.positions[code].get("imp") and not t.positions[code].get("imp_fast") and not t.positions[code].get("impx"))):
                     # 2026-12-18 21:35 使用者「原多直接加碼進場」「加碼不能算超過 12 單」「週一就實盤加碼」:速單還抱著 → 同一筆加碼(不佔名額,500 萬照算)
                     # 2026-12-19 00:20 使用者「B 改」:反過來也加碼 —— 一般單(原多 / 新多 / 原空 / 新空)還抱著、同檔同方向速單訊號來了 → 同一筆加碼,出場改照速單規則(不佔名額、合併後算加速 5 檔)
-                    ps = list(t.positions.values())
-                    _px = lambda p: float(p.get("entry") or p.get("px_sig") or t.last_px.get(p.get("code")) or 0)
-                    lots = self.imp_auto_lots(e) or 1
-                    used = sum(_px(p) * 1000 * int(p.get("qty") or 0) for p in ps)
-                    if used + e * 1000 * lots > IMP_AUTO_BUDGET: why = f"超過總額 {IMP_AUTO_BUDGET:,.0f}(加碼)"
-                    else:
-                        ok, msg = t.imp_add(code, sd, lots, nl=1 if (sd > 0 and n.get("nw") and not fast) else None, sig=e, card=n.get("card"), fast=fast, sig_t=n.get("t"))
-                        res.update(ok=ok, lots=lots, add=True, msg=msg)
-                        if ok: log(f"[改進版自動] {code} {'做多' if sd > 0 else '做空'} {'一般單加碼速單' if fast else '速單加碼'} {lots} 張:{msg}")
-                        else: why = msg
+                    why, wait = self.imp_add_try(t, n, code, sd, e, fast, res)
+                    if wait:   # 2026-12-19 02:16 使用者「改」(隔壁找漏洞 4):第一筆還在成交中(同一分鐘兩則)→ 60 秒內第一筆成交完就補加碼
+                        self._ia_pend[code] = {"n": n, "k": k, "sd": sd, "e": e, "fast": fast, "until": time.time() + 60}
+                        res.update(ok=False, pend=True, add=True, why="等第一筆成交完再加碼(60 秒內)"); log(f"[改進版自動] {code} 加碼:第一筆還在成交中 → 等成交完再加(60 秒內)"); why = ""
                 elif code in t.positions: why = "這檔已有部位"
                 elif code in (getattr(t, 'brk_block', None) or {}): why = f"元大今天拒絕過這檔({t.brk_block[code]})"
                 elif any(str(m.get('code')) == code and not m.get('end') for m in (getattr(t, 'man_cards', None) or {}).values()): why = "這檔有手動委託 / 預掛還沒結束"   # 2026-12-17 漏洞:手動掛單在等,不要自動再進同一檔
@@ -2921,6 +2932,25 @@ class Bridge:
                 with open(fa, "a", encoding="utf-8") as fh: fh.write(json.dumps(res, ensure_ascii=False) + "\n")
             except Exception: pass
 
+    def imp_add_try(self, t, n, code, sd, e, fast, res):
+        """改進版合併加碼(速單 ↔ 一般單)。回傳 (不加的原因, 要不要等):第一筆還在成交中 → ("", True) 等一下再試"""
+        from trader import IMP_AUTO_BUDGET, HOLDING
+        p = t.positions.get(code)
+        if not p or p.get("dir") != sd: return "部位已經不在,不加碼", False
+        if (t.prehang.get(code) or any(str(m.get('code')) == code and not m.get('end') for m in (getattr(t, 'man_cards', None) or {}).values())):
+            return "這檔有手動預掛 / 委託還沒結束(不加碼)", False   # 2026-12-19 02:16 使用者「改」(隔壁找漏洞 1):12/18 台塑 1301 手動預掛買回時速空要加碼 → 會一邊平一邊再空
+        lots = self.imp_auto_lots(e)
+        if not lots or p.get("imp_ov") or float(p.get("entry") or e) * 1000 > 200000: return "超額股不加碼", False   # 2026-12-19 02:16 使用者「改」(隔壁找漏洞 2)
+        if p.get("state") != HOLDING or (p.get("order") and not p["order"].get("dead")): return "", True
+        ps = list(t.positions.values())
+        _px = lambda q: float(q.get("entry") or q.get("px_sig") or t.last_px.get(q.get("code")) or 0)
+        used = sum(_px(q) * 1000 * int(q.get("qty") or 0) for q in ps)
+        if used + e * 1000 * lots > IMP_AUTO_BUDGET: return f"超過總額 {IMP_AUTO_BUDGET:,.0f}(加碼)", False
+        ok, msg = t.imp_add(code, sd, lots, nl=1 if (sd > 0 and n.get("nw") and not fast) else None, sig=e, card=n.get("card"), fast=fast, sig_t=n.get("t"))
+        res.update(ok=ok, lots=lots, add=True, msg=msg)
+        if ok: log(f"[改進版自動] {code} {'做多' if sd > 0 else '做空'} {'一般單加碼速單' if fast else '速單加碼'} {lots} 張:{msg}"); return "", False
+        return msg, False
+
     def card_post(self, it):
         """2026-12-17 改進版自動進場元大成交 → 推引擎做好的監控區卡(kind sig、鍵同引擎);背景送,不卡回報執行緒,失敗再試 3 次"""
         if FAMILY: return
@@ -2936,6 +2966,29 @@ class Bridge:
                 except Exception as e:
                     log(f"改進版成交通知推手機失敗 第 {k + 1} 次", e); time.sleep(2)
         threading.Thread(target=run, daemon=True, name="card_post").start()
+
+    def close_watch_loop(self):
+        """2026-12-19 02:17 使用者「第五點 如果13.24中繼剛好斷線 立即大聲連線通知」:13:00~13:30 每 5 秒看一次 ——
+           元大沒登入(斷線 / 重連中)超過 15 秒、又還有持倉 → 推手機最強提醒(lv5),還沒恢復每 60 秒再推;恢復推一則。
+           電腦整台當機 / 斷網由雲端 Worker 的心跳檢查負責(這裡推不出去)"""
+        down_at, last = 0.0, 0.0
+        while True:
+            try:
+                time.sleep(5); t = self.trader; hm = now_tw().strftime("%H:%M")
+                if FAMILY or not t or not ("13:00" <= hm <= "13:30"): down_at = 0.0; continue
+                pos = [p for p in list(t.positions.values()) if int(p.get("qty") or 0) > 0]
+                up = self.api is not None and self.logged_in.is_set()
+                if up:
+                    if down_at and last: self.phone_alert("✅ 元大已重新連線", f"{hm} 恢復;程式會照常在 13:24 平倉,請到當沖確認持倉都有平", "lv4")
+                    down_at = last = 0.0; continue
+                if not pos: continue
+                if not down_at: down_at = time.time()
+                if time.time() - down_at < 15 or time.time() - last < 60: continue
+                last = time.time(); lst = "、".join(f"{p.get('code')} {'多' if int(p.get('dir') or 1) > 0 else '空'}{p.get('qty')}張" for p in pos[:8])
+                self.phone_alert(f"🚨🚨 元大斷線 {hm} 還有 {len(pos)} 檔沒平", f"中繼連不上元大,13:24 可能無法自動平倉(當沖沒沖銷要交割)。持倉:{lst}。請立刻用投資先生手動平倉", "lv5")
+                log(f"[交易] !! {hm} 元大斷線、還有 {len(pos)} 檔持倉 → 已推手機最強提醒")
+            except Exception as e:
+                log("收盤前斷線看門出錯", e)
 
     def phone_alert(self, title, body="", kind="pc"):
         """發一則提醒到手機的「今日監控紀錄」(Worker ?log=add)
@@ -3441,6 +3494,7 @@ class Bridge:
                 import win_keys; win_keys.sync_qr(log=log)
             except Exception as e: log("[鑰匙] 存 QR Code 失敗", e)
         if not FAMILY: threading.Thread(target=_qr, daemon=True, name="keyqr").start()
+        if not FAMILY and not getattr(self, "_cw_started", False): self._cw_started = True; threading.Thread(target=self.close_watch_loop, daemon=True, name="close_watch").start()   # 2026-12-19 13:24 前元大斷線大聲提醒
         while now_tw().strftime("%H:%M") < "13:36":
             try:
                 if self.login_fail:

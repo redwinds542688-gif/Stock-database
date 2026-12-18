@@ -1091,6 +1091,7 @@ def imp_fast_day(day, cfg, upto="13:31", codes=None):
         if not tx: return None
         y, cur = tx; ks = [k for k in cur if k <= t]; kk = ixat(t)
         if not ks or not kk: return None
+        if mn(t) - mn(max(ks)) > IMP_IXSTALE or mn(t) - mn(kk[-1]) > IMP_IXSTALE: return None   # 2026-12-19 02:16 使用者「改」(隔壁找漏洞 3):台指期 / 加權斷 > 3 分 → 不判(不做速多)
         return (cur[max(ks)] / y - 1) * 100 - m[kk[-1]]
     out = []
     for cd in codes:
@@ -1113,12 +1114,13 @@ def imp_fast_day(day, cfg, upto="13:31", codes=None):
             pc = (e / y - 1) * 100
             # 每檔每方向:第一根「基本條件」成立的 K 就是這檔的加速點;那一刻盤勢門檻(台指期 / 開高走低 + 寬度)沒過 → 這檔這方向今天就不加速(回測就是這樣算的)
             if 1 not in got and t <= IMP_LONG_END and ka > ka0 and e > ka and (e / lo - 1) * 100 < IMP_LFL and pc < IMP_LHI and imp_long_ok(ix, pb, t, e, tb)[0]:
-                got.add(1); sp = txsp(t)
+                sp = txsp(t)
+                if sp is not None: got.add(1)   # 2026-12-19 資料斷的那根不算「第一根」(資料回來再看)
                 bk_ = [x for x in BR if x <= t]; brn = BR[max(bk_)] if bk_ else None
                 if sp is not None and sp > IMP_FAST_TX and (brn is None or brn < IMP_FAST_LBR): out.append(dict(code=cd, sd=1, t=t, e=e, fast=True, nw=False, sig=t))
             if -1 not in got and ka < ka0 and e < ka and (1 - e / hi) * 100 < IMP_SHI and pc > -5:
                 k = ixat(t)
-                if len(k) >= 2:
+                if len(k) >= 2 and mn(t) - mn(k[-1]) <= IMP_IXSTALE:   # 2026-12-19 02:16 使用者「改」(隔壁找漏洞 3):加權斷 > 3 分 → 不做速空
                     now = m[k[-1]]; ch = now - m[k[max(0, len(k) - 61)]]
                     if ch < -0.2 and pc - now <= -1.0:
                         got.add(-1); bk = [x for x in BR if x <= t]
@@ -1167,8 +1169,8 @@ def _imp_pick(day, cand, TB, names):
                 # 2026-12-18 21:35 使用者「原多直接加碼進場」「加碼不能算超過 12 單」:速單還抱著、同檔同方向一般訊號來了 → 合併加碼(同一筆、均價、
                 #   出場改照這筆一般單的規則、從加碼那根起算;不另佔名額,500 萬照算);22 天 +73,512
                 gen = IMP_GEN_FAST_ADD and not o.get("fast") and not o.get("add") and x.get("fast")   # 2026-12-19 00:20 使用者「B 改」:一般單抱著、速單來了也加碼(出場改照速單、不佔名額);22 天 16 天 +29,758
-                if ((IMP_FAST_ADD and o.get("fast") and not x.get("fast")) or gen) and not o.get("added") and o["sd"] == x["sd"] and not stop_new and not close_all:
-                    lots = NEW(x["e"]) or 1
+                if ((IMP_FAST_ADD and o.get("fast") and not x.get("fast")) or gen) and not o.get("added") and o["sd"] == x["sd"] and not stop_new and not close_all and NEW(x["e"]) and not o.get("ov"):   # 2026-12-19 02:16 使用者「改」(隔壁找漏洞 2):超額股不加碼
+                    lots = NEW(x["e"])
                     if sum(q["e"] * q["lots"] * 1000 for q in op) + x["e"] * lots * 1000 <= 5e6:
                         avg = (o["e"] * o["lots"] + x["e"] * lots) / (o["lots"] + lots); r_ = _imp_exit(day, TB, dict(x, e=avg))
                         o.update(added=True, xt=r_[0] if r_ else None, xp=r_[1] if r_ else None, why=r_[2] if r_ else None)

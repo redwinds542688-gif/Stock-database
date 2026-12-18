@@ -73,3 +73,8 @@ at(10, 4); ta.on_tick("2330", 50.0); r = ta.imp_add("2330", 1, 1, sig=50.0, fast
 at(10, 5); ta.on_tick("2330", 50.0); ta.on_report(51, "A0060", 0, 1000, 50.0, basket=pa["add_tag"], code="2330"); ok(pa.get("imp_t0") == "10:04", pa.get("imp_t0"))
 pa["imp_t0"] = None; pa["t0"] = ""; at(10, 7); ta.on_tick("2330", 50.01); ta.imp_hit(pa, "2330", 50.01); ok(pa.get("imp_t0") == "10:05", pa.get("imp_t0"))   # 最後一根收完的分 K
 print("A6 訊號時間起算 / 接回沒時間補上 OK")
+# A7) 2026-12-19 隔壁找漏洞 1 / 2:手動預掛在等 → 不加;超額股 → 不加
+tb_, gb_ = _imp_mk(cl, code="6269"); tb_.force_enter("6269", -1, 1, mode="imp"); pb_ = tb_.positions["6269"]; tb_.on_report(51, "A0001", 0, 1000, 86.0); pb_["imp_fast"] = True
+tb_.prehang["6269"] = ["A0099"]; r = tb_.imp_add("6269", -1, 1, sig=86.0); ok(not r[0] and "手動預掛" in r[1], r)
+tb_.prehang.pop("6269"); pb_["imp_ov"] = True; r = tb_.imp_add("6269", -1, 1, sig=86.0); ok(not r[0] and "超額" in r[1], r)
+print("A7 手動預掛 / 超額不加碼 OK")

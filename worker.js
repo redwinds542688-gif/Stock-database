@@ -811,6 +811,29 @@ async function pcWatch(env, snap) {
       }
     }
   } catch (e) { console.log("電腦資料檢查失敗 " + e); }
+  /* 2026-12-19 02:17 使用者「第五點 如果13.24中繼剛好斷線 立即大聲連線通知」:13:00~13:30 每分鐘看中繼心跳(中繼每分鐘備份裡的 hb)——
+     中繼 2 分鐘沒回報、或中繼回報連不上元大,而且還有持倉 → 三支主程式手機最強提醒 lv5,每分鐘一次直到恢復(電腦整台斷線也是這裡叫);恢復推一則 */
+  try {
+    if (hm >= 13 * 60 && hm <= 13 * 60 + 30) {
+      let hb = null, bs = null; try { hb = await hub.kvGet(`pcbk:${d}:hb`); } catch (e) {} try { bs = await hub.kvGet("brdown"); } catch (e) {}
+      if (!bs || bs.d !== d) bs = { d, bad: false, sent: 0 };
+      const v = hb && hb.v || null, age = hb ? now - (+hb.at || 0) : 0;
+      const tpos = tp && tp.d === d && Array.isArray(tp.pos) ? tp.pos.filter(p => +p.qty > 0) : [];
+      const pos = v && Array.isArray(v.pos) ? v.pos : tpos, npos = v ? Math.max(+v.npos || 0, pos.length) : tpos.length;
+      const why = !hb ? "" : age > 120e3 ? `中繼 ${Math.round(age / 60e3)} 分鐘沒回報(電腦可能當機 / 斷網)` : v && v.broker === false ? "中繼連不上元大(斷線 / 重連中)" : "";
+      if (why && npos > 0) {
+        if (now - (+bs.sent || 0) >= 55e3) {
+          const posTxt = pos.slice(0, 8).map(p => `${p.name || p.code} ${+p.dir > 0 ? "多" : "空"}${p.qty}張`).join("、");
+          await add(`🚨🚨 ${hhmm} ${why.split("(")[0]},還有 ${npos} 檔沒平`, `${why};13:24 可能無法自動平倉,當沖沒沖銷要交割。持倉:${posTxt || "見當沖"}。請立刻用投資先生手動平倉`, "lv5");
+          try { await mailAlert(env, `🚨 ${hhmm} 中繼斷線 還有 ${npos} 檔沒平`, why + ";請立刻用投資先生手動平倉"); } catch (e) {}
+          bs.bad = true; bs.sent = now; await hub.kvPut("brdown", bs);
+        }
+      } else if (bs.bad) {
+        await add("✅ 中繼恢復", `${hhmm} 中繼回報正常;請到當沖確認持倉都有在 13:24 平掉`, "lv4");
+        bs.bad = false; bs.sent = 0; await hub.kvPut("brdown", bs);
+      }
+    }
+  } catch (e) { console.log("收盤前中繼心跳檢查失敗 " + e); }
   if (down){
     /* 2026-11-15 11:05 使用者「查查還有什麼漏洞」→「好 2」:元大條件單沒有「時間到就平倉」(只有成交價 / 量 / 漲跌幅觸發),電腦整台關機 / 斷電 / 斷網時
        13:20 沒人平倉 → 雲端警報升級:有持倉斷線改鬧鐘級 lv4(每 10 分);13:00 起有持倉改最強 lv5、每 3 分一次直到恢復或 13:30 */
