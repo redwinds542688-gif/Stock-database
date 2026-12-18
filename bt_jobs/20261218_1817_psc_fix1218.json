@@ -1,0 +1,13 @@
+{
+ "name": "psc_fix1218",
+ "branch": "fix-1218-subent",
+ "cwd": "backtest/chk",
+ "cmds": [
+  "git log --oneline -1",
+  "python3 psc_one.py 2026-12-18 4916 十 --pub $HOME/bt/Stock-database 2>&1 | grep -A8 '=== 手機 十 '",
+  "python3 phone_sim_cmp.py --live 2026-12-18 --pub $HOME/bt/Stock-database 2>&1 | tail -25",
+  "python3 phone_sim_cmp.py --pub $HOME/bt/Stock-database 2>&1 | tail -30"
+ ],
+ "outputs": [],
+ "timeout_min": 240
+}
