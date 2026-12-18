@@ -1,0 +1,12 @@
+{
+  "name": "fc1218",
+  "cwd": "backtest/tools",
+  "cmds": [
+    "B=${BT_BRIDGE:-/mnt/c/Yuanta/bridge}; grep -E '強平|強制平倉|force' $B/log/bridge_2026-12-18.log | grep -vE '\\[扎空|\\[v1' | grep -E '1303|3715|6770|2303|手機|全部' | head -40 | cut -c1-220",
+    "B=${BT_BRIDGE:-/mnt/c/Yuanta/bridge}; grep -E '(1303|3715|6770|2303).*(平倉成交|出場|平倉單)' $B/log/bridge_2026-12-18.log | head -20 | cut -c1-220",
+    "B=${BT_BRIDGE:-/mnt/c/Yuanta/bridge}; grep -n '6770' $B/log/bridge_2026-12-17.log | grep -E '13:1|13:2' | head -12 | cut -c1-220"
+  ],
+  "outputs": [],
+  "timeout_min": 10,
+  "note": "使用者 12/18「檢查最新規則 進出場 通知」:12/18 四檔 強平 是誰按的 / 什麼時候;12/17 6770 13:20 平倉價(只讀)"
+}
