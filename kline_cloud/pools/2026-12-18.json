@@ -100,8 +100,8 @@
 },
 {
 "code": "2049",
-"name": "2049",
-"market": "",
+"name": "上銀",
+"market": "twse",
 "close": 320.5,
 "prev": 320.5,
 "date": ""
@@ -412,8 +412,8 @@
 },
 {
 "code": "2542",
-"name": "2542",
-"market": "",
+"name": "興富發",
+"market": "twse",
 "close": 37.6,
 "prev": 37.6,
 "date": ""
@@ -964,16 +964,16 @@
 },
 {
 "code": "6614",
-"name": "6614",
-"market": "",
+"name": "資拓宏宇",
+"market": "twse",
 "close": 81.6,
 "prev": 81.6,
 "date": ""
 },
 {
 "code": "6672",
-"name": "6672",
-"market": "",
+"name": "騰輝電子-KY",
+"market": "twse",
 "close": 377.0,
 "prev": 377.0,
 "date": ""
@@ -1020,8 +1020,8 @@
 },
 {
 "code": "6949",
-"name": "6949",
-"market": "",
+"name": "沛爾*-創",
+"market": "twse",
 "close": 46.2,
 "prev": 46.2,
 "date": ""
