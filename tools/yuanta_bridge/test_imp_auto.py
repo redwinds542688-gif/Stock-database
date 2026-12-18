@@ -54,3 +54,27 @@ c3 = [c[0] for c in B3.trader.calls]
 assert c3 == ['2303', '6770'], (c3, logs)
 B3.trader.positions.pop('2303'); B3._ia_at = 0; cls.imp_auto_tick(B3, '2026-12-19'); assert [c[0] for c in B3.trader.calls] == ['2303', '6770']   # 2303 出場後同方向第二則也不再進
 print('壞行 / 同檔同方向一次 OK')
+
+# 2026-12-18 19:57 改進版加速:自己一組(同檔同方向一般 / 加速各一次)、加速同時 ≤ 5 檔、重開從 auto.jsonl 接回組別
+NOW[0]=dt.datetime(2026,12,17,10,20,30)
+B4 = types.SimpleNamespace(trader=T(), codes=[], pending_sub=[], mkt_of_code=lambda c:'TWSE', imp_auto_lots=cls.imp_auto_lots)
+fl = [dict(t='10:19',sent='10:20',code=c,sd=1,e=30.0,nw=False,fast=True) for c in ('1101','1102','1103','1104','1105','1106')]
+fl += [dict(t='10:19',sent='10:20',code='2303',sd=1,e=80.0,nw=False,fast=True)]
+(tmp/'engine_data'/'imp_log'/'2026-12-20_notes.jsonl').write_text('\n'.join(json.dumps(n) for n in fl))
+cls.imp_auto_tick(B4, '2026-12-20')
+c4 = [c[0] for c in B4.trader.calls]
+assert c4 == ['1101','1102','1103','1104','1105'], (c4, logs)   # 第 6、7 檔加速已滿 5 檔
+assert all(B4.trader.positions[c].get('imp_fast') for c in c4)
+# 1101 加速出場後,同檔同方向的一般改進版還能進一次;加速那組不能再進
+B4.trader.positions.pop('1101'); B4._ia_at = 0; NOW[0]=dt.datetime(2026,12,17,10,30,30)
+with open(tmp/'engine_data'/'imp_log'/'2026-12-20_notes.jsonl','a') as fh:
+    fh.write('\n' + json.dumps(dict(t='10:29',sent='10:30',code='1101',sd=1,e=31.0,nw=False)) + '\n' + json.dumps(dict(t='10:29',sent='10:30',code='1102',sd=1,e=31.0,nw=False,fast=True)))
+cls.imp_auto_tick(B4, '2026-12-20')
+assert [c[0] for c in B4.trader.calls] == c4 + ['1101'], ([c[0] for c in B4.trader.calls], logs)
+assert not B4.trader.positions['1101'].get('imp_fast')
+# 重開:auto.jsonl 裡的加速組別要接回(1102 加速已處理過)
+B5 = types.SimpleNamespace(trader=T(), codes=[], pending_sub=[], mkt_of_code=lambda c:'TWSE', imp_auto_lots=cls.imp_auto_lots)
+with open(tmp/'engine_data'/'imp_log'/'2026-12-20_notes.jsonl','a') as fh: fh.write('\n' + json.dumps(dict(t='10:31',sent='10:31',code='1103',sd=1,e=31.0,nw=False,fast=True)))
+NOW[0]=dt.datetime(2026,12,17,10,31,30); cls.imp_auto_tick(B5, '2026-12-20')
+assert [c[0] for c in B5.trader.calls] == [], ([c[0] for c in B5.trader.calls], logs)
+print('加速 OK')

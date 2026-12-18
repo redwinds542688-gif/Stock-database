@@ -66,6 +66,10 @@ zk2.notify_sigs(day, "10:11", sig, "改進版", lambda c, t: 5, word="進場", c
 assert order == [("寫", "2330"), ("寫", "2303")], order
 assert all(r.get("card", {}).get("kind") == "sig" and r["card"]["key"].startswith("改進版|") for r in recs), recs
 order.clear(); zk2.notify_sigs(day, "10:12", sig, "改進版", lambda c, t: 5, word="進場", cap=1); assert order == [], order
+# 2026-12-18 加速:自己一組 —— 同檔同方向一般已推過,加速照推一次(fast 標記、卡尾巴「· 加速」),加速第二則不推
+recs.clear(); order.clear(); zk2.notify_sigs(day, "10:12", [dict(code="2330", sd=1, t="10:11", e=101.0)], "改進版", lambda c, t: 5, word="進場", cap=1, grp="F")
+assert order == [("寫", "2330")] and recs[0].get("fast") is True and recs[0]["card"]["body"].endswith("· 加速") and "改進版進場" in recs[0]["card"]["title"], recs
+order.clear(); zk2.notify_sigs(day, "10:14", [dict(code="2330", sd=1, t="10:13", e=101.5)], "改進版", lambda c, t: 5, word="進場", cap=1, grp="F"); assert order == [], order
 Z.imp_note = note0
 print("②b 改進版引擎不推、通知檔帶監控區卡 OK")
 

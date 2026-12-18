@@ -527,7 +527,7 @@ class Trader:
         try:
             js = {"day": self.now().strftime("%Y-%m-%d"), "locked": sorted(self.locked),
                   "oco": {c: p["oco_no"] for c, p in self.positions.items() if p.get("oco_live") and p.get("oco_no")},   # 2026-11-10 15:16 使用者「改」:元大條件單查詢一直失敗(簽章不合)→ 掛著的條件單編號存檔,中繼重開接回時用它,不重複掛
-                  "forced": {c: {"tp_pct": p.get("tp_pct"), "sl_pct": p.get("sl_pct"), "imp": p.get("imp"), "impn": p.get("impn")} for c, p in self.positions.items() if p.get("forced")}}
+                  "forced": {c: {"tp_pct": p.get("tp_pct"), "sl_pct": p.get("sl_pct"), "imp": p.get("imp"), "impn": p.get("impn"), "imp_fast": p.get("imp_fast")} for c, p in self.positions.items() if p.get("forced")}}   # 2026-12-18 加速也存(重開接回時同時上限照算)
             old = self.load_state()
             for c, v in (old.get("forced") or {}).items():
                 js["forced"].setdefault(c, v)                       # 已平倉的也留著(同一天程式重開接回時還找得到)
@@ -743,6 +743,7 @@ class Trader:
                     p = self.new_pos(c, d, FORCED, "強制部位(接回)", forced=True); p["tp_pct"], p["sl_pct"] = m.get("tp_pct"), m.get("sl_pct"); self.fix_sl_pct(p, m, c)
                     if m.get("imp"): p["imp"] = True   # 2026-12-12 改進版視窗下的單:接回也照改進版出場
                     if m.get("impn"): p["impn"] = True   # 2026-12-16 改進版新進場多:接回也照停損 3% / 停利 4% / 13:20
+                    if m.get("imp_fast"): p["imp_fast"] = True   # 2026-12-18 改進版加速
                     p["order"] = {"no": w["no"], "tag": tg, "purpose": "進場", "side": w["bs"], "want": w["lots"] * 1000, "filled": 0, "cost": 0.0,
                                   "at": time.time(), "price": 0, "typ": w.get("typ", p["typ"]), "flag": "H" if d > 0 else "L", "tif": "0"}
                     self.log(f"[交易] 接回:{c} 強制進場單 {w['no']} 還掛著 → 進場中")
@@ -781,6 +782,7 @@ class Trader:
                     p["tp_pct"], p["sl_pct"] = m.get("tp_pct"), m.get("sl_pct"); self.fix_sl_pct(p, m, c)
                     if m.get("imp"): p["imp"] = True   # 2026-12-12 改進版視窗下的單:接回也照改進版出場
                     if m.get("impn"): p["impn"] = True   # 2026-12-16 改進版新進場多:接回也照停損 3% / 停利 4% / 13:20
+                    if m.get("imp_fast"): p["imp_fast"] = True   # 2026-12-18 改進版加速
                     self.set_forced_tpsl(p, avg)
                 else:
                     tp = sl = 0.0; title = ""; judge = "接回"; body = ""; exit_it = None

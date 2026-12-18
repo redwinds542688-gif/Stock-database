@@ -2819,6 +2819,7 @@ class Bridge:
         """2026-12-17 13:49 使用者「照主導 $. 解鎖 改」:引擎推出的改進版通知(engine_data/imp_log/<日>_notes.jsonl)→ 中繼照主導$ 自動進場。
            每則只處理一次(結果記 <日>_auto.jsonl,重開不重做);送出超過 IMP_AUTO_LATE 秒才讀到的不追;走 trader.force_enter(mode=imp),出場和手動拖單同一套"""
         from trader import IMP_AUTO, IMP_AUTO_BUDGET, IMP_AUTO_LATE
+        IMP_FAST_CAP = 5   # 2026-12-18 改進版加速同時最多 5 檔(和 v1zk_live.IMP_FAST_CAP 一樣)
         t = self.trader
         if FAMILY or not IMP_AUTO or not t or not t.enabled: return
         hm = now_tw().strftime("%H:%M")
@@ -2834,7 +2835,7 @@ class Bridge:
             self._ia_day = day; self._ia_done = set(); self._ia_cd = set()
             try:
                 for l in fa.read_text(encoding="utf-8").splitlines():
-                    try: _j = json.loads(l); self._ia_done.add(_j["k"]); self._ia_cd.add(f"{_j.get('code')}|{_j.get('sd')}")
+                    try: _j = json.loads(l); self._ia_done.add(_j["k"]); self._ia_cd.add(f"{_j.get('code')}|{_j.get('sd')}" + ("|F" if _j.get("fast") else ""))
                     except Exception: pass
             except Exception: pass
         try: _ls = [l for l in fn.read_text(encoding="utf-8").splitlines() if l.strip()]
@@ -2846,19 +2847,20 @@ class Bridge:
                 if _i == len(_ls) - 1: break
                 if l not in getattr(self, "_ia_bad", set()): self._ia_bad = getattr(self, "_ia_bad", set()) | {l}; log(f"[改進版自動] 通知檔有一行讀不懂,跳過:{l[:80]}")
         for n in rows:
-            k = f"{n.get('code')}|{n.get('sd')}|{n.get('t')}"
+            fast = bool(n.get("fast"))   # 2026-12-18 19:57 使用者「解鎖改」:改進版加速 —— 自己一組(同一檔同方向一般 / 加速各一次),同時 ≤ IMP_FAST_CAP 檔,出場照原多 / 做空規則
+            k = f"{n.get('code')}|{n.get('sd')}|{n.get('t')}" + ("|F" if fast else "")
             if k in self._ia_done: continue
             self._ia_done.add(k)
-            _cd = f"{n.get('code')}|{n.get('sd')}"
+            _cd = f"{n.get('code')}|{n.get('sd')}" + ("|F" if fast else "")
             if _cd in self._ia_cd:   # 2026-12-17 17:40 找漏洞:同一檔同方向一天只自動一次(回測一檔一方向只算第一則;引擎重開狀態沒接上可能再推一次)
                 log(f"[改進版自動] {n.get('code')} {'做多' if int(n.get('sd') or 0) > 0 else '做空'}:這檔這個方向今天已處理過 → 不再自動")
                 try:
-                    with open(fa, "a", encoding="utf-8") as fh: fh.write(json.dumps({"k": k, "code": n.get("code"), "sd": n.get("sd"), "e": n.get("e"), "at": now_tw().strftime("%H:%M:%S"), "ok": False, "why": "這檔這個方向今天已處理過"}, ensure_ascii=False) + "\n")
+                    with open(fa, "a", encoding="utf-8") as fh: fh.write(json.dumps({"k": k, "code": n.get("code"), "sd": n.get("sd"), "e": n.get("e"), "at": now_tw().strftime("%H:%M:%S"), "ok": False, "why": "這檔這個方向今天已處理過", **({"fast": True} if fast else {})}, ensure_ascii=False) + "\n")
                 except Exception: pass
                 continue
             self._ia_cd.add(_cd)
             code, sd, e = str(n.get("code") or ""), int(n.get("sd") or 0), float(n.get("e") or 0)
-            res = {"k": k, "code": code, "sd": sd, "e": e, "at": now_tw().strftime("%H:%M:%S")}
+            res = {"k": k, "code": code, "sd": sd, "e": e, "at": now_tw().strftime("%H:%M:%S"), **({"fast": True} if fast else {})}
             why = ""
             try:
                 sent = str(n.get("sent") or n.get("t") or "")
@@ -2880,6 +2882,7 @@ class Bridge:
                         if e * 1000 <= 400000 and len(ps) < 4 and not ov_open: lots, ov = 1, True
                         else: why = "超額不做(一張 > 20 萬且不符超額條件)"
                     if not why and len(ps) >= lim: why = f"名額滿({len(ps)} / {lim})"
+                    if not why and fast and sum(1 for p in ps if p.get("imp_fast")) >= IMP_FAST_CAP: why = f"加速已滿 {IMP_FAST_CAP} 檔"
                     used = sum(_px(p) * 1000 * int(p.get("qty") or 0) for p in ps)   # 2026-12-17 漏洞:還沒成交的(entry 空)用現價算
                     if not why and used + e * 1000 * lots > IMP_AUTO_BUDGET: why = f"超過總額 {IMP_AUTO_BUDGET:,.0f}"
                     if not why:
@@ -2889,8 +2892,8 @@ class Bridge:
                         res.update(ok=ok, lots=lots, ov=ov, msg=msg)
                         if ok:
                             p = t.positions.get(code)
-                            if p is not None: p["imp_auto"] = True; p["imp_ov"] = ov
-                            log(f"[改進版自動] {code} {'做多' if sd > 0 else '做空'} {lots} 張{'(超額)' if ov else ''}:{msg}")
+                            if p is not None: p["imp_auto"] = True; p["imp_ov"] = ov; p["imp_fast"] = fast
+                            log(f"[改進版自動] {code} {'做多' if sd > 0 else '做空'}{'(加速)' if fast else ''} {lots} 張{'(超額)' if ov else ''}:{msg}")
                         else:
                             why = msg
             except Exception as ex:

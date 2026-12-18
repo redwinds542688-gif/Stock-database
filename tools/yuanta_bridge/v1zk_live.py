@@ -954,16 +954,16 @@ class ZKLive:
                 if self._send(it):
                     self.st["out"][k] = {"x": r["x"], "xt": r["xt"], "net": net}; self._save(); self.log(f"[{label}] 出場 {nm} {r['code']} {r['xt']} {r['x']} {why} {net:+,}")
 
-    def notify_sigs(self, day, now_hm, sigs, label, rank_fn, word="訊號", cap=0):
+    def notify_sigs(self, day, now_hm, sigs, label, rank_fn, word="訊號", cap=0, grp=""):   # 2026-12-18 grp="F" = 改進版加速(自己一組:鍵 / 一天一次都和一般改進版分開)
         """2026-12-11 00:57 使用者「v1跟扎空 訊號一出 就通知 掙扎跟進場不用」「監控區裡 當下交易量最高的前15檔股票有訊號再通知」「其他不用」:
         訊號那根收完就推;只推那時當日累計成交量前 TOPN 檔(監控區 = codes_<日>.json)。kind = sig(App 不當成部位卡、看盤版 / 夥伴版不推)"""
         pend = []   # 2026-12-17 ② 改進版:這一輪先把本機通知檔全部寫好,最後才一則一則推雲端
         if getattr(self, "_imp_noted_d", None) != day: self._imp_noted_d = day; self._imp_noted = {}   # 2026-12-17 ② 今天已寫進本機通知檔的改進版(推雲端失敗下一輪重推時不重寫)
         names = getattr(self.eng, "names", {}) or {}; S = self.st.setdefault("sig", {})
         for r in sorted(sigs, key=lambda r: r["t"]):
-            k = f"{label}|{r['code']}|{r['t']}"
+            k = f"{label}{grp}|{r['code']}|{r['t']}"
             if k in S: continue
-            if cap and sum(1 for kk, vv in S.items() if kk.startswith(f"{label}|{r['code']}|") and "rk" in vv and vv.get("sd") == r["sd"]) + (sum(1 for kk, sd_ in self._imp_noted.items() if label == "改進版" and kk != k and kk not in S and kk.startswith(f"{label}|{r['code']}|") and sd_ == r["sd"])) >= cap:   # 2026-12-17 ② 已寫本機、還沒推上雲端的也算   # 2026-12-12 12:56 使用者「一檔最多二次」「同方向只一通」:同一檔同方向只推 cap 次(預設 1 → 一檔最多一多一空)
+            if cap and sum(1 for kk, vv in S.items() if kk.startswith(f"{label}{grp}|{r['code']}|") and "rk" in vv and vv.get("sd") == r["sd"]) + (sum(1 for kk, sd_ in self._imp_noted.items() if label == "改進版" and kk != k and kk not in S and kk.startswith(f"{label}{grp}|{r['code']}|") and sd_ == r["sd"])) >= cap:   # 2026-12-17 ② 已寫本機、還沒推上雲端的也算   # 2026-12-12 12:56 使用者「一檔最多二次」「同方向只一通」:同一檔同方向只推 cap 次(預設 1 → 一檔最多一多一空)
                 S[k] = {"cap": 1}; continue
             if label != "改進版" and not (IRON_FROM <= r["t"] <= IRON_TO): S[k] = {"iron3": 1}; continue   # 2026-12-11 11:37 使用者「套」:鐵律 ③ 進場時間 09:30~12:30,範圍外的訊號不推;2026-12-12 改進版照自己的 09:15~12:45(16:33「改進版 進場時間 改為9.15到12.45」、16:38 強制進場不受 ③)
             if mn(now_hm) - mn(r["t"]) > 3: S[k] = {"late": 1}; continue
@@ -984,11 +984,11 @@ class ZKLive:
                 if not ok8: S[k] = {"iron8": 1}; self.log(f"[{label}] {r['code']} {r['t']} 鐵律 ⑧ 沒過,不推"); continue
             sd = r["sd"]; nm = names.get(r["code"], r["code"]); side = "做多" if sd > 0 else "做空"
             it = {"d": day, "t": now_hm, "title": f"{nm} {r['code']} {label}{word} {side} {r['e']:.2f}", "kind": "sig", "key": k + "|" + word,
-                  "body": f"{r['t']} {'多' if sd > 0 else '空'}{word} {r['e']:.2f} · " + (f"訊號 {r['sig']} · " if r.get("sig") else "") + f"成交量第 {rk} · {label}{word}" + (f" · 加碼×{int(r['mul'])}" if int(r.get("mul", 1) or 1) > 1 else "") + (" · 新多 停損3% 停利4%" if r.get("nw") and sd > 0 else "") + ((f" · {r['grade']}級 爆量{r.get('gvr', 0)}倍{'✓' if r.get('gsurge') else '✗'} 大跌止跌{'✓' if r.get('gdn') else '✗'}" if sd > 0 else f" · {r['grade']}級 Kb剛轉{'✓' if r.get('gkb') else '✗'} OBV有力{'✓' if r.get('gobv') else '✗'}") if r.get("grade") else "")}   # 2026-12-13 15:07 做多兩級(爆量 / 大跌止跌)   # 2026-12-12 改進版帶訊號時間(手機彈出視窗畫訊號虛線)
+                  "body": f"{r['t']} {'多' if sd > 0 else '空'}{word} {r['e']:.2f} · " + (f"訊號 {r['sig']} · " if r.get("sig") else "") + f"成交量第 {rk} · {label}{word}" + (f" · 加碼×{int(r['mul'])}" if int(r.get("mul", 1) or 1) > 1 else "") + (" · 新多 停損3% 停利4%" if r.get("nw") and sd > 0 else "") + (" · 加速" if grp else "") + ((f" · {r['grade']}級 爆量{r.get('gvr', 0)}倍{'✓' if r.get('gsurge') else '✗'} 大跌止跌{'✓' if r.get('gdn') else '✗'}" if sd > 0 else f" · {r['grade']}級 Kb剛轉{'✓' if r.get('gkb') else '✗'} OBV有力{'✓' if r.get('gobv') else '✗'}") if r.get("grade") else "")}   # 2026-12-13 15:07 做多兩級(爆量 / 大跌止跌)   # 2026-12-12 改進版帶訊號時間(手機彈出視窗畫訊號虛線)
             if label == "改進版" and k in self._imp_noted: pend.append((k, it, r, rk, nm, side)); continue   # 已寫過本機(上一輪推雲端失敗)→ 只重推
             if label == "改進版":   # 2026-12-17 19:xx 使用者「1,2 改這二項」②:先寫本機通知檔(中繼馬上自動進場),再推手機;原本要等推雲端成功(網路來回,失敗重試每次等 2 秒)才寫
                 fill_only = str(self.cfg.get("IMP_NOTIFY_AFTER_FILL", "1")) != "0"   # 2026-12-17 20:5x 使用者「已經是自動交易 先改 要元大確定已經成交 再發通知 監控區」:引擎不推,中繼元大成交後才推這張卡
-                self._imp_noted[k] = r["sd"]; imp_note(day, {"t": r["t"], "sig": r.get("sig", ""), "code": r["code"], "name": nm, "sd": sd, "e": r["e"], "rk": rk, "sent": now_hm, "mul": int(r.get("mul", 1) or 1), "pkb": r.get("pkb"), "nw": bool(r.get("nw")), **({"card": it} if fill_only else {})})
+                self._imp_noted[k] = r["sd"]; imp_note(day, {"t": r["t"], "sig": r.get("sig", ""), "code": r["code"], "name": nm, "sd": sd, "e": r["e"], "rk": rk, "sent": now_hm, "mul": int(r.get("mul", 1) or 1), "pkb": r.get("pkb"), "nw": bool(r.get("nw")), **({"fast": True} if grp else {}), **({"card": it} if fill_only else {})})
                 if fill_only: S[k] = {"rk": rk, "e": r["e"], "sd": r["sd"], "fill": 1}; self.log(f"[{label}] {word} {nm} {r['code']} {side} {r['t']} {r['e']} 量第{rk}(交給中繼,元大成交後才推)")
                 else: pend.append((k, it, r, rk, nm, side))
                 continue
@@ -1031,6 +1031,9 @@ class ZKLive:
         if str(self.cfg.get("ENGINE_IMP", "1")) == "1":   # 2026-12-12 12:53 使用者「一樣前15名 一檔只最多通知二次 改以進場為通知」:改進版進場點通知(前 TOPN 檔 + 鐵律 ①③⑧ + 晚 3 分不推,一檔一天最多推 2 次)
             try: self.notify_sigs(day, now_hm, imp_day(day, self.cfg, upto=now_hm, codes=sorted(codes) if codes else None), "改進版", rank_imp, word="進場", cap=cap)
             except Exception as e: self.log("[改進版] 這輪出錯", repr(e))
+            if str(self.cfg.get("ENGINE_IMP_FAST", "1")) == "1":   # 2026-12-18 19:57 使用者「解鎖改」:改進版加速(自己一組,中繼自動進場同時 ≤ 5 檔)
+                try: self.notify_sigs(day, now_hm, imp_fast_day(day, self.cfg, upto=now_hm, codes=sorted(codes) if codes else None), "改進版", rank_imp, word="進場", cap=cap, grp="F")
+                except Exception as e: self.log("[改進版加速] 這輪出錯", repr(e))
         zk_done = set()   # 2026-12-11 14:04 使用者「改」:一檔一天最多一多一空 —— 扎空做過空的股票,v1 不再做空
         if str(self.cfg.get("ENGINE_ZK", "0")) == "1":   # 2026-12-17 18:2x 使用者「先關閉 扎空 v1 通知 避免干擾」:預設關(bridge.env 寫 =1 才開)
             try:
@@ -1045,51 +1048,117 @@ class ZKLive:
             except Exception as e: self.log("[v1] 這輪出錯", repr(e))
 
 
+IMP_FAST_TX = 0.1     # 2026-12-18 19:57 使用者「解鎖改」(加速版):加速多要台指期強過加權 > 0.1 個百分點(都對昨收)
+IMP_FAST_BR = 0.20    # 加速空要寬度 > 20%,且加權還沒突破 09:00~09:04 的高點(開高走低)
+IMP_FAST_CAP = 5      # 加速單同時最多 5 檔(12/07 名額被加速塞滿,原多啟碁 +8,550 進不去)
+
+
+def imp_fast_day(day, cfg, upto="13:31", codes=None):
+    """2026-12-18 19:57 使用者「解鎖改」:改進版「加速」進場(比原多 / 新空早,自己一組,同一檔同方向一天一次;出場後原多 / 新多 / 原空 / 新空還能再進一次)。
+       加速多:前 30 名、09:15~11:17、Ka 轉上且收在 Ka 上、離今低 < 4%、對昨收 < 5%、原多大盤條件(imp_long_ok)、台指期強過加權 > IMP_FAST_TX
+       加速空:前 30 名、09:15~11:30 前、Ka 轉下且收在 Ka 下、離今高 < 5%、對昨收 > −5%、加權近 60 分跌 > 0.2% 且個股弱過加權 ≥ 1%、
+              加權還沒突破 09:00~09:04 高點、寬度 > IMP_FAST_BR
+       每檔每個方向只取第一根全部成立的 K。16 天(11/27~12/18)主導$ 12 檔、加速同時 ≤ 5 檔:+555,573 → +594,706,天天贏(門檻看完這 16 天才挑,觀察)
+       回傳 [{code, sd, t, e, fast: True, nw: False, sig}](只用 < upto 的 K)"""
+    pday = prev_day(day, cfg)
+    if not pday: return []
+    tb_all = read_bars(day, cfg, upto)
+    if codes is None:
+        try: codes = json.load(open(HERE / "engine_data" / f"codes_{day}.json", encoding="utf-8"))["codes"]
+        except Exception: codes = sorted(tb_all)
+    ix = imp_ix(day); tx = imp_txf(day)
+    if not ix: return []
+    ts, m = ix
+    pb_all = prev_bars(pday, codes)
+    try: _pba = prev_bars(pday, list(tb_all)); BR = imp_brd(tb_all, {c: (_pba.get(c) or [[0] * 5])[-1][4] for c in tb_all})
+    except Exception: BR = {}
+    CV = {}
+    for cd in codes:
+        s_ = 0.0
+        for r in tb_all.get(cd) or []: s_ += r[5]; CV[(cd, r[0])] = s_
+    RK = {}
+    for t in sorted({t for (_, t) in CV}):
+        vs = sorted(((v, c) for (c, tt), v in CV.items() if tt == t), reverse=True)[:30]; RK[t] = {c: j + 1 for j, (_, c) in enumerate(vs)}
+    h5 = [m[x] for x in ts if x <= "09:04"]; h5 = max(h5) if h5 else None
+    def ixat(t):
+        k = [x for x in ts if x <= t]
+        return k
+    def txsp(t):
+        if not tx: return None
+        y, cur = tx; ks = [k for k in cur if k <= t]; kk = ixat(t)
+        if not ks or not kk: return None
+        return (cur[max(ks)] / y - 1) * 100 - m[kk[-1]]
+    out = []
+    for cd in codes:
+        tb = tb_all.get(cd) or []; pb = pb_all.get(cd) or []
+        if len(tb) < 2 or len(pb) < 30: continue
+        y = pb[-1][4]
+        if not y > 0: continue
+        R = pb + tb; c = [r[4] for r in R]; d0 = len(pb); KA = _ma(c, 10)
+        lo, hi = 1e18, 0.0; got = set()
+        for q in range(len(tb)):
+            t = tb[q][0]; lo = min(lo, tb[q][3]); hi = max(hi, tb[q][2])
+            if t < "09:15" or len(got) == 2: continue
+            if t >= IMP_END: break
+            if not (1 <= RK.get(t, {}).get(cd, 0) <= 30): continue
+            j = d0 + q; ka, ka0, e = KA[j], KA[j - 1], tb[q][4]
+            if not (ka and ka0): continue
+            pc = (e / y - 1) * 100
+            # 每檔每方向:第一根「基本條件」成立的 K 就是這檔的加速點;那一刻盤勢門檻(台指期 / 開高走低 + 寬度)沒過 → 這檔這方向今天就不加速(回測就是這樣算的)
+            if 1 not in got and t <= IMP_LONG_END and ka > ka0 and e > ka and (e / lo - 1) * 100 < IMP_LFL and pc < IMP_LHI and imp_long_ok(ix, pb, t, e, tb)[0]:
+                got.add(1); sp = txsp(t)
+                if sp is not None and sp > IMP_FAST_TX: out.append(dict(code=cd, sd=1, t=t, e=e, fast=True, nw=False, sig=t))
+            if -1 not in got and ka < ka0 and e < ka and (1 - e / hi) * 100 < IMP_SHI and pc > -5:
+                k = ixat(t)
+                if len(k) >= 2:
+                    now = m[k[-1]]; ch = now - m[k[max(0, len(k) - 61)]]
+                    if ch < -0.2 and pc - now <= -1.0:
+                        got.add(-1); bk = [x for x in BR if x <= t]
+                        if h5 is not None and max(m[x] for x in k) <= h5 + 0.01 and bk and BR[max(bk)] > IMP_FAST_BR:
+                            out.append(dict(code=cd, sd=-1, t=t, e=e, fast=True, nw=False, sig=t))
+    return out
+
+
 IMP_VIRT_STOP, IMP_VIRT_ALL = 28000, 40000   # 2026-12-18 12:54 使用者「虛擬照主導的規則走 2.8萬停進 4萬全平 全部都一樣」
 PUSH = None   # engine.py 啟動時設成 lambda q, data: http(worker_url(q), data, key=True)
 _VIMP = {"d": "", "sig": ""}
 
 
-def imp_virt(day, now_hm, cfg, upto=None):
-    """2026-12-18 使用者「以後盤中 虛擬都是改進版」:今天的改進版虛擬 —— 進場 = 改進版通知(<日>_notes.jsonl,同一檔同方向只算第一則),
-       照主導$ 選(12 檔、有超額扣 1、分級張數、超額 ≤40 萬且 <4 檔且同時 1 筆、同檔不重複、500 萬);出場照規則用到目前為止的 1 分 K 算
-       (做空 / 新多 3% / 4% / 13:24,原多原多規則);當天已平倉 + 帳面 ≤ −28,000 不再進場、≤ −40,000 全平。
-       回傳 {d, log, bt, stop_new, close_all}(卡片格式同 app/log_backfill.json / bt_fill.json;還沒出場的只有進場卡)"""
-    upto = upto or now_hm
-    notes = _jl(HERE / "engine_data" / "imp_log" / f"{day}_notes.jsonl")
-    try: names = json.load(open(HERE / "engine_data" / f"codes_{day}.json", encoding="utf-8")).get("names", {})
-    except Exception: names = {}
-    seen, cand = set(), []
-    for n in notes:
-        try: code, sd, t, e = str(n["code"]), int(n["sd"]), str(n["t"])[:5], float(n["e"])
-        except Exception: continue
-        if (code, sd) in seen or sd not in (1, -1) or e <= 0 or t >= upto: continue
-        seen.add((code, sd)); cand.append(dict(code=code, sd=sd, t=t, e=e, nw=bool(n.get("nw"))))
-    TB = read_bars(day, cfg, upto)
-    for x in cand:   # 出場:用到目前為止的 K(還沒碰到出場條件 = 還在場上)
-        tb = TB.get(x["code"]) or []; T = [r[0] for r in tb]; x["xt"] = None
-        if x["t"] not in T: continue
-        i = T.index(x["t"])
-        xt, xp, why = imp_sim_fix(tb, i, 1, x["e"]) if (x["sd"] > 0 and x["nw"]) else imp_sim(tb, i, x["sd"], x["e"], day)
-        if why != "收盤" or xt >= IMP_EXIT_HM: x.update(xt=xt, xp=xp, why=why)
-    cand.sort(key=lambda x: (x["t"], not NEW(x["e"]), x["code"]))
+def _imp_exit(day, TB, x):
+    """一筆改進版的出場(用 TB 裡有的 K;還沒碰到出場條件 = None)"""
+    tb = TB.get(x["code"]) or []; T = [r[0] for r in tb]
+    if x["t"] not in T: return None
+    i = T.index(x["t"])
+    xt, xp, why = imp_sim_fix(tb, i, 1, x["e"]) if (x["sd"] > 0 and x.get("nw")) else imp_sim(tb, i, x["sd"], x["e"], day)
+    return (xt, xp, why) if (why != "收盤" or xt >= IMP_EXIT_HM) else None
+
+
+def _imp_pick(day, cand, TB, names):
+    """主導$ 照時間一筆一筆選(和中繼自動進場同一套):每檔每方向每組(一般 / 加速)只處理第一則,被擋也算處理過;
+       同檔不同時持有、12 檔(有超額扣 1)、分級張數、超額 ≤40 萬且 <4 檔且同時 1 筆、500 萬、加速同時 ≤ IMP_FAST_CAP;
+       已平倉 + 帳面 ≤ −28,000 不再進場、≤ −40,000 全平。回傳 {d, log, bt, stop_new, close_all}"""
+    cand = sorted(cand, key=lambda x: (x["t"], not NEW(x["e"]), x["code"]))
     px = lambda c, m: ([r for r in (TB.get(c) or []) if r[0] <= m] or [[0, 0, 0, 0, 0]])[-1][4]
     xt_ = lambda x: x["xt"] or "99:99"
-    sel, stop_new, close_all, ci = [], None, None, 0
+    sel, seen, stop_new, close_all, ci = [], set(), None, None, 0
     mins = sorted({r[0] for rows in TB.values() for r in rows if "09:15" <= r[0] <= IMP_EXIT_HM} | {x["t"] for x in cand})
     for m in mins:
         while ci < len(cand) and cand[ci]["t"] <= m:
-            x = cand[ci]; ci += 1
+            x = cand[ci]; ci += 1; k = (x["code"], x["sd"], bool(x.get("fast")))
+            if k in seen: continue
+            seen.add(k)
             if stop_new or close_all or x["code"] not in TB: continue
             op = [o for o in sel if xt_(o) > x["t"]]
             if any(o["code"] == x["code"] for o in op): continue
+            if x.get("fast") and sum(1 for o in op if o.get("fast")) >= IMP_FAST_CAP: continue
             lots = NEW(x["e"]); ov = False
             if not lots:
                 if x["e"] * 1000 <= 400000 and len(op) < 4 and not any(o["ov"] for o in op): lots, ov = 1, True
                 else: continue
             if len(op) >= 12 - (1 if any(o["ov"] for o in op) else 0): continue
             if sum(o["e"] * o["lots"] * 1000 for o in op) + x["e"] * lots * 1000 > 5e6: continue
-            sel.append(dict(x, lots=lots, ov=ov))
+            r_ = _imp_exit(day, TB, x)
+            sel.append(dict(x, lots=lots, ov=ov, xt=r_[0] if r_ else None, xp=r_[1] if r_ else None, why=r_[2] if r_ else None))
         if close_all: break
         s = sum(vnet(o["sd"], o["e"], o["xp"] if (o["xt"] and o["xt"] <= m) else px(o["code"], m), o["lots"]) for o in sel if o["t"] <= m)
         if s <= -IMP_VIRT_ALL:
@@ -1100,7 +1169,7 @@ def imp_virt(day, now_hm, cfg, upto=None):
     ent, ex = [], []
     for o in sel:
         nm = str(names.get(o["code"], o["code"])).rstrip("*"); side = "做多" if o["sd"] > 0 else "做空"
-        typ = ("新" if o["nw"] else "原") + ("多" if o["sd"] > 0 else "空"); tag = f"{'超額單 · ' if o['ov'] else ''}{typ} · 改進版"
+        typ = ("加速" if o.get("fast") else "新" if o.get("nw") else "原") + ("多" if o["sd"] > 0 else "空"); tag = f"{'超額單 · ' if o['ov'] else ''}{typ} · 改進版"
         ent.append({"t": o["t"], "title": f"{nm} {o['code']} {side}進場 {o['e']:g}", "body": f"{o['t']} {'多' if o['sd'] > 0 else '空'} · {o['lots']}張 · {tag}", "kind": "long" if o["sd"] > 0 else "short", "bt": 1})
         if not o["xt"]: continue
         net = vnet(o["sd"], o["e"], o["xp"], o["lots"]); pct = (o["xp"] / o["e"] - 1) * 100 * o["sd"]; why = str(o["why"])
@@ -1108,7 +1177,39 @@ def imp_virt(day, now_hm, cfg, upto=None):
         ex.append({"t": o["xt"], "title": f"{'✅' if net >= 0 else '⚠⚠'} {nm} {o['code']} {w} {pct:+.1f}%" + ("" if net >= 0 else " 立即平倉"),
                    "body": f"{o['xt']} {side} {o['t']} 進 {o['e']:g} → 現價 {o['xp']:g} · {o['lots']}張 · 改進版", "kind": "profit" if net >= 0 else "loss", "bt": 1, "vnet": net, "why": why, "typ": typ})
     return {"d": day, "log": sorted(ent + ex, key=lambda r: (r["t"], r["kind"] in ("profit", "loss")), reverse=True),
-            "bt": sorted(ex, key=lambda r: r["t"], reverse=True), "stop_new": stop_new, "close_all": close_all}
+            "bt": sorted(ex, key=lambda r: r["t"], reverse=True), "stop_new": stop_new, "close_all": close_all, "total": sum(r["vnet"] for r in ex)}
+
+
+def _names(day):
+    try: return json.load(open(HERE / "engine_data" / f"codes_{day}.json", encoding="utf-8")).get("names", {})
+    except Exception: return {}
+
+
+def imp_virt(day, now_hm, cfg, upto=None):
+    """2026-12-18 使用者「以後盤中 虛擬都是改進版」:今天的改進版虛擬 —— 進場 = 改進版通知(<日>_notes.jsonl,含加速),選法 / 出場同 _imp_pick,
+       出場用到目前為止的 1 分 K 算。卡片格式同 app/log_backfill.json / bt_fill.json;還沒出場的只有進場卡"""
+    upto = upto or now_hm; cand = []
+    for n in _jl(HERE / "engine_data" / "imp_log" / f"{day}_notes.jsonl"):
+        try: code, sd, t, e = str(n["code"]), int(n["sd"]), str(n["t"])[:5], float(n["e"])
+        except Exception: continue
+        if sd not in (1, -1) or e <= 0 or t >= upto: continue
+        cand.append(dict(code=code, sd=sd, t=t, e=e, nw=bool(n.get("nw")), fast=bool(n.get("fast"))))
+    return _imp_pick(day, cand, read_bars(day, cfg, upto), _names(day))
+
+
+def imp_bt_day(day, cfg=None):
+    """2026-12-18 收盤後回測(每日 13:47 寫虛擬用):改進版訊號(imp_day)+ 加速(imp_fast_day),當下成交量前 30 名,用 _imp_pick 選"""
+    cfg = cfg or {}
+    try: codes = json.load(open(HERE / "engine_data" / f"codes_{day}.json", encoding="utf-8"))["codes"]
+    except Exception: return None
+    TB = read_bars(day, cfg); CV = {}
+    for cd in codes:
+        s_ = 0.0
+        for r in TB.get(cd) or []: s_ += r[5]; CV[(cd, r[0])] = s_
+    rk = lambda c, t: 0 if CV.get((c, t)) is None else 1 + sum(1 for c2 in codes if c2 != c and CV.get((c2, t), 0) > CV[(c, t)])
+    cand = [dict(code=x["code"], sd=x["sd"], t=x["t"], e=x["e"], nw=bool(x.get("nw"))) for x in imp_day(day, cfg) if 1 <= rk(x["code"], x["t"]) <= 30]
+    if str(cfg.get("ENGINE_IMP_FAST", "1")) == "1": cand += imp_fast_day(day, cfg, codes=codes)
+    return _imp_pick(day, cand, TB, _names(day))
 
 
 def imp_virt_push(day, now_hm, cfg, log):
