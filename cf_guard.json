@@ -1,5 +1,5 @@
 {
- "at": "2026-12-19 03:38",
+ "at": "2026-12-19 07:31",
  "month": "2026-12",
  "period": [
   "2026-12-01",
@@ -11,17 +11,17 @@
  "rule": "只記錄不動作(使用者 12/04「程式全部正常使用」;超過額度自動計費)。參考等級:推估 ≥90% 或已用 ≥60% → 1;已用 ≥85% → 2;≥97% → 3",
  "usage": {
   "worker": {
-   "used": 911616,
+   "used": 916512,
    "proj": 1608601,
    "quota": 10000000,
-   "used_pct": 9.1,
+   "used_pct": 9.2,
    "proj_pct": 16.1
   },
   "do": {
-   "used": 622091,
+   "used": 626055,
    "proj": 1088900,
    "quota": 1000000,
-   "used_pct": 62.2,
+   "used_pct": 62.6,
    "proj_pct": 108.9
   }
  },
@@ -30,115 +30,119 @@
  "action": "",
  "top": {
   "2026-12-19": {
-   "tot": 7163,
+   "tot": 15994,
    "top": [
     [
      "do|log=get",
-     1940
+     4387
     ],
     [
      "key|log=get",
-     1820
+     4009
     ],
     [
      "key|trade=fills",
-     929
+     2021
     ],
     [
      "key|trade=pos",
-     657
+     1431
     ],
     [
      "do|trade=fills",
-     373
+     861
     ],
     [
      "key|cap=get",
-     199
+     433
     ],
     [
      "do|engine=get",
-     189
-    ],
-    [
-     "key|engine=get",
-     160
+     430
     ],
     [
      "do|cap=get",
-     114
+     353
+    ],
+    [
+     "key|engine=get",
+     351
     ],
     [
      "do|trade=pos",
-     111
+     323
     ],
     [
      "do|extra=get",
-     104
+     237
     ],
     [
      "key|extra=get",
-     103
+     221
     ],
     [
      "pc|gh:",
-     59
+     128
     ],
     [
      "do|review=get",
-     46
-    ],
-    [
-     "key|usmkt=get",
-     41
+     110
     ],
     [
      "do|usmkt=get",
-     41
-    ],
-    [
-     "key|yref",
-     40
+     91
     ],
     [
      "do|yref",
-     38
+     88
+    ],
+    [
+     "key|usmkt=get",
+     88
+    ],
+    [
+     "key|yref",
+     86
     ],
     [
      "key|review=get",
-     38
-    ],
-    [
-     "key|log=days",
-     20
+     85
     ],
     [
      "do|log=days",
-     20
+     46
+    ],
+    [
+     "key|log=days",
+     43
+    ],
+    [
+     "key|keys=me",
+     30
+    ],
+    [
+     "do|gh:",
+     24
     ],
     [
      "pc|gh:tools/yuanta_bridge",
      16
     ],
     [
-     "key|keys=me",
-     15
+     "key|gh:judge.js",
+     14
+    ],
+    [
+     "do|keys=me",
+     13
     ],
     [
      "do|gh:judge.js",
      12
     ],
     [
-     "do|gh:",
-     8
-    ],
-    [
      "pc|gh:bt_jobs/done",
      8
-    ],
-    [
-     "key|gh:judge.js",
-     6
     ],
     [
      "pc|gh:交接紀錄.md",
@@ -150,10 +154,6 @@
     ],
     [
      "do|yquote=register",
-     4
-    ],
-    [
-     "do|keys=me",
      4
     ],
     [
@@ -262,6 +262,14 @@
     ],
     [
      "pc|gh:worker.js",
+     1
+    ],
+    [
+     "pc|gh:Cloudflare用量.md",
+     1
+    ],
+    [
+     "pc|gh:app/cf_usage.json",
      1
     ]
    ]
