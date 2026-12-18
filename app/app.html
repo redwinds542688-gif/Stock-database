@@ -5,6 +5,7 @@
   自己的 App 用 owner 鑰匙經 Worker 載入 judge.js;看盤版(viewer.html)沒有。交接先讀 交接說明.md。
   ★ 2026-11-03 20:01 使用者「現在所有圖完善 鎖定 不可修改」:K 線圖 / 指標二 / 乖離圖 / 壓力圖 / 漲跌圖 / 轉折圖(含價格刻度、十字線、資訊列、縮放、切換箭頭、線色)全部鎖定,使用者明確說「解鎖」或「改」才可以動;改別的功能也不可以影響到圖(交接說明.md 規矩 8)。
   變更紀錄(2026-10-29 搬家以後,只寫畫面 / 功能,規則細節寫在 Stock-logic):
+  · 2026-12-18 10:52 部位一變(新進場 / 平掉 / 張數 / 狀態)不管停在哪一頁都馬上重畫:監控區做空中 / 做多中、輸贏燈、當沖鍵的燈不再等下一則通知(使用者「檢查一下 還有什麼顯示 是 沒有同步的」)
   · 2026-12-18 10:44 改進版自動進場通知的字改成「自動」(使用者「改進版自動 改成 自動」)
   · 2026-12-18 10:30 改進版自動進場的進場通知不再寫「強制」,改寫「改進版自動」(使用者「我又沒有強制進場」;電腦今天收盤後換新版)
   · 2026-12-18 10:27 當沖鍵的輸贏燈和監控區持倉那條燈同步:金額 = 監控區各檔淨輸贏加總、每 1000 一格、0~999 亮 1 格,監控區一動當沖鍵跟著動(使用者「當沖裡的輸贏燈號跟監控裡的沒有同步」)
@@ -953,7 +954,7 @@ try{ if (localStorage.getItem('mysh.rw') !== '20261130v'){ ['mysh.backfill', 'my
   }catch(_){}
 }catch(e){} })();
 </script>
-  <meta name="app-build" content="202612181044">   <!-- 網頁版本戳(年月日時分);App 用它判斷下載的網頁是不是比內建的舊 -->
+  <meta name="app-build" content="202612181052">   <!-- 網頁版本戳(年月日時分);App 用它判斷下載的網頁是不是比內建的舊 -->
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="theme-color" content="#12151C">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -2517,6 +2518,9 @@ function tposPoll(force){
           window.__posGone = window.__posGone || {}; const ga_ = String(g.at || ''); for (const q of __prevP) if (+q.qty > 0 && !cur_.has(String(q.code))){ window.__posGone[String(q.code)] = ga_ || '99:99:99'; gone_++; }   // 記電腦的時間(和成交回報同一個時鐘)
           for (const c of cur_) delete window.__posGone[c];
           if (gone_){ tfillsPoll(true); if (window.NL_VIEW === 'pos' && window.nlRender) nlRenderSoon(); } } }catch(e){}
+        /* 2026-12-18 10:51 使用者「檢查一下 還有什麼顯示 是 沒有同步的」:部位變了(新進場 / 平掉 / 張數 / 狀態)原本只有停在當沖頁才重畫 → 停在大盤 / 明細時,監控區的「做空中 / 做多中」、輸贏燈、當沖鍵的燈要等下一則通知才改
+           → 部位有任何變化就重畫(不分停在哪一頁) */
+        try{ if (g.ok && Array.isArray(g.pos)){ const ps_ = g.pos.map(q => String(q.code) + ':' + (+q.qty || 0) + ':' + (q.state || '') + ':' + (+q.entry || 0)).sort().join(','); if (ps_ !== window.__tpPosSig){ const had_ = window.__tpPosSig !== undefined; window.__tpPosSig = ps_; if (had_ && window.nlRender) nlRenderSoon(); } } }catch(e){}
         // 2026-11-04 13:51 使用者「已經更新 當沖那邊還是顯示著有五檔未平倉」:收盤後電腦中繼自動更新重開、交易程式不再啟動(回 ok:false)→ 手機改列模擬、把沒交易的訊號當未平倉;
         //   拿到的元大部位存在手機(當天),13:20 以後問不到電腦就用最後一次的(13:20 已全部平倉 → 空的)
         try{ if (g.ok && g.enabled) localStorage.setItem('mysh.tpos.last', JSON.stringify({d: new Date(Date.now() + 8 * 3600000).toISOString().slice(0, 10), at: Date.now(), pos: g.pos || []})); }catch(e){}
