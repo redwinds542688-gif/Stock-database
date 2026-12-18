@@ -19,6 +19,7 @@
   "entry_max_chg": 3.5
  },
  "disposed": [
+  "1795",
   "1799",
   "3051",
   "3529",
@@ -4298,8 +4299,8 @@
      10.07
     ]
    ],
-   "daytrade": 1,
-   "short_first": 1
+   "daytrade": 0,
+   "short_first": 0
   },
   {
    "code": "2323",
@@ -6605,5 +6606,11 @@
    "daytrade": 1,
    "short_first": 1
   }
- ]
+ ],
+ "elig_checked_at": "2026-12-18 08:21",
+ "elig_source_today": [
+  "上市",
+  "上櫃"
+ ],
+ "elig_checked": "2026-12-18"
 }
