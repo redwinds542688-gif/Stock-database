@@ -4283,7 +4283,7 @@ class Trader:
                 self.set_forced_tpsl(p, avg); self.save_state()
                 c = p["code"]
                 self.post(f"{self.name_of(c)} {c} {'做多' if p['dir'] > 0 else '做空'}進場 {avg:.2f}",
-                          f"{p['t0']} {'改進版自動' if p.get('imp_card') else '強制'} · 停利 {p['tp']:.2f} 停損 {p['sl']:.2f} · {lots}張 · {FORCED}", "long" if p["dir"] > 0 else "short")   # 2026-12-18 10:29 使用者「通知裡面 為何顯示 強制 我又沒有強制進場」:改進版自動進場走的是強制進場那條路 → 寫「改進版自動」
+                          f"{p['t0']} {'自動' if p.get('imp_card') else '強制'} · 停利 {p['tp']:.2f} 停損 {p['sl']:.2f} · {lots}張 · {FORCED}", "long" if p["dir"] > 0 else "short")   # 2026-12-18 10:29 使用者「通知裡面 為何顯示 強制 我又沒有強制進場」:改進版自動進場走的是強制進場那條路 → 寫「改進版自動」
             if p.get("over3"): self.set_forced_tpsl(p, avg)   # 2026-11-11 16:49 超額補進場:判三 % 從實際均價算
             if (p.get("over3") or p.get("late")) and not p.get("forced"):
                 # 2026-11-13 10:37 使用者「改」(還沒補上的 3):超額補進場 / 太晚補進場成交 → 進場欄發一張「補進場」卡(實際成交價、張數)
