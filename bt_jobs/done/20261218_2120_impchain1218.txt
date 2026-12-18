@@ -1,0 +1,153 @@
+完成 impchain1218|2026-12-19 00:47:50|耗時 2.0 分|stock-logic main be1e7472|結果:桌面 bt_out/jobs/impchain1218/
+
+最後 150 行紀錄:
+  "cd ~/bt/Stock-database && python3 tools/wsl/imp_chain_chk.py ${BT_BRIDGE:-/mnt/c/Yuanta/bridge} 2026-12-18 2>&1 | tail -70",
+  "cd ~/bt/Stock-database && python3 tools/wsl/imp_late_chk.py ${BT_BRIDGE:-/mnt/c/Yuanta/bridge} 2026-12-17 2>&1 | grep -E '===|沒通知|收盤重算沒有|ok=False' | head -30",
+  "cd ~/bt/Stock-database/tools/yuanta_bridge && for t in test_trader test_bridge test_engine test_imp_auto test_imp_long test_imp_speed test_imp_add; do timeout 900 python3 $t.py > /tmp/chain_$t.log 2>&1; echo \"$t 結束碼 $?\"; grep -iE 'FAIL|Traceback' /tmp/chain_$t.log | head -3; done"
+ ],
+ "outputs": [],
+ "timeout_min": 60,
+ "note": "使用者 12/18「檢查最新規則 進出場 通知 有沒有問題」:改進版 12/17、12/18 實盤 進場 / 出場(實際 vs 規則模擬)/ 成交後推通知 對帳 + 中繼 / 引擎測試(只讀)"
+}
+
+切分支前把擋路的未版控檔搬到 /home/redwi/bt/untracked_bak/20261219_004557
+stock-logic main be1e7472
+
+$ cd ~/bt/Stock-database && git pull -q origin main; git log --oneline -1 && python3 tools/wsl/imp_chain_chk.py ${BT_BRIDGE:-/mnt/c/Yuanta/bridge} 2026-12-17 2>&1 | tail -70
+190f19144 電腦工作 開始:impchain1218
+
+======== 2026-12-17 改進版:通知 25 則(有 card 0)
+  通知 25 則 · 做 3 筆 實際 -5,201(同幾筆照規則模擬 -2,572)· 沒做 22 則 模擬 +55,476 · 你的挑選 vs 全做:-58,105
+  10:10 2303 空 86.8 | 實際 進 86.7 出 86.3 元大條件單 / 手動 2張 +417 | 規則模擬 出 13:24 86.3 13:24
+  10:10 3231 空 142.5 | 實際 進 142.5 出 144.0 13:20 強制平倉 1張 -1,816 | 規則模擬 出 13:24 144.0 13:24
+  10:10 6770 空 48.4 | 實際 進 48.51428571428571 出 48.95 13:20 平倉 7張 -3,802 | 規則模擬 出 13:24 48.75 13:24  ← 出場價和規則模擬不同
+  出場和規則不同 / 缺出場:1 筆(手動預掛平倉、滑價會造成差異,另看中繼紀錄)
+  通知:進場成交後推監控區 0 則 · 推失敗 / 出錯 0 行
+  中繼平倉相關 1 行(前 25)
+    12-17 13:30:03 [交易] 當天虧損達 1 萬(第 1 級):已平倉 -2,214、持倉帳面 -11,494,合計 -13,708;再虧 26,292 就全部平倉
+  中繼錯誤 / !! 行 52(前 25)
+    12-17 08:30:27 系統 [1 Connect] 交易主機Is Connected!!
+    12-17 08:30:28 系統 [1 Connect] 台股報價Is Connected!!
+    12-17 08:30:28 系統 [1 Connect] 即時回報Is Connected!!
+    12-17 08:30:28 系統 [1 Connect] 國內期貨報價Is Connected!!
+    12-17 08:30:28 系統 [1 Connect] 國外期貨報價Is Connected!!
+    12-17 08:30:34 [五檔探路] 試訂 SubscribeFiveTickA 參數不合 TypeError("No method matches given arguments for YuantaSparkAPITrader.SubscribeFiveTickA: (<class 'str'>, <class 'System.Collections.Generic.
+    12-17 08:30:34 [五檔探路] 試訂 UnSubscribeFiveTickA 參數不合 TypeError("No method matches given arguments for YuantaSparkAPITrader.UnSubscribeFiveTickA: (<class 'str'>, <class 'System.Collections.Gene
+    12-17 09:02:12 [加權·證交所] 抓不到(第 1 次) TimeoutError('The read operation timed out')
+    12-17 09:09:00 [加權·證交所] 抓不到(第 30 次) TimeoutError('The read operation timed out')
+    12-17 09:11:54 [台指期·期交所] 抓不到(第 1 次) <HTTPError 525: '<none>'>
+    12-17 09:51:34 [五檔探路] 回呼 RR_RealReportMerge [3356101147]:APCode=0, Account=S981R0169371, AvgDealPrice=0.0, BS=B, BasketNo=                                , BeforeQty=0, BelongMarketNo=1, Bel
+    12-17 09:52:02 [五檔探路] 回呼 RR_RealReportMerge [3356101147]:APCode=0, Account=S981R0169371, AvgDealPrice=0.0, BS=B, BasketNo=                                , BeforeQty=1000, BelongMarketNo=1, 
+    12-17 10:11:10 [五檔探路] 回呼 RR_RealReportMerge [3356101147]:APCode=0, Account=S981R0169371, AvgDealPrice=0.0, BS=S, BasketNo=                                , BeforeQty=0, BelongMarketNo=1, Bel
+    12-17 10:42:02 [加權·證交所] 抓不到(第 300 次) TimeoutError('The read operation timed out')
+    12-17 11:32:59 [加權·證交所] 抓不到(第 600 次) TimeoutError('The read operation timed out')
+    12-17 13:46:02 查詢回應 [10 Logout]  LogOut!!
+    12-17 14:05:26 系統 [1 Connect] 交易主機Is Connected!!
+    12-17 14:05:27 系統 [1 Connect] 即時回報Is Connected!!
+    12-17 14:05:27 系統 [1 Connect] 國內期貨報價Is Connected!!
+    12-17 14:05:27 系統 [1 Connect] 國外期貨報價Is Connected!!
+    12-17 14:05:27 系統 [1 Connect] 台股報價Is Connected!!
+    12-17 14:18:55 查詢回應 [10 Logout]  LogOut!!
+    12-17 14:30:22 系統 [1 Connect] 交易主機Is Connected!!
+    12-17 14:30:23 系統 [1 Connect] 即時回報Is Connected!!
+    12-17 14:30:23 系統 [1 Connect] 台股報價Is Connected!!
+(結束碼 0,32 秒)
+
+$ cd ~/bt/Stock-database && python3 tools/wsl/imp_chain_chk.py ${BT_BRIDGE:-/mnt/c/Yuanta/bridge} 2026-12-18 2>&1 | tail -70
+
+======== 2026-12-18 改進版:通知 18 則(有 card 18)
+  通知 18 則 · 做 16 筆 實際 +22,665(同幾筆照規則模擬 +77,718)· 沒做 2 則 模擬 +636 · 你的挑選 vs 全做:-55,689
+  09:17 1303 空 213.5 | 實際 進 213.5 出 209.0 強平 1張 +4,029 | 規則模擬 出 10:27 204.5 停利4%  ← 出場價和規則模擬不同
+  09:17 3715 空 168.0 | 實際 進 168.0 出 164.0 強平 1張 +3,630 | 規則模擬 出 10:25 161.0 停利4%  ← 出場價和規則模擬不同
+  09:17 6770 空 48.45 | 實際 進 48.35 出 47.7 強平 3張 +1,630 | 規則模擬 出 13:24 47.05 13:24  ← 出場價和規則模擬不同
+  09:18 2303 空 87.6 | 實際 進 87.5 出 86.6 強平 2張 +1,413 | 規則模擬 出 13:24 84.9 13:24  ← 出場價和規則模擬不同
+  09:18 2313 空 184.0 | 實際 進 184.0 出 188.0 元大條件單 / 手動 1張 -4,409 | 規則模擬 出 13:23 190.0 停損3%  ← 出場價和規則模擬不同
+  ? 09:22 2471 空 99.3 有進場、找不到出場紀錄
+  09:49 3704 空 47.5 | 實際 進 47.4 出 46.55 元大條件單 / 手動 3張 +2,236 | 規則模擬 出 13:24 46.5 13:24
+  10:02 2408 空 308.0 | 實際 進 308.0 出 303.5 元大條件單 / 手動 1張 +3,820 | 規則模擬 出 11:35 295.5 停利4%  ← 出場價和規則模擬不同
+  10:07 1815 空 105.5 | 實際 進 105.5 出 104.5 元大條件單 / 手動 1張 +767 | 規則模擬 出 11:31 101.0 停利4%  ← 出場價和規則模擬不同
+  10:21 6285 空 255.5 | 實際 進 255.0 出 250.5 元大條件單 / 手動 1張 +3,937 | 規則模擬 出 13:24 251.5 13:24  ← 出場價和規則模擬不同
+  10:26 2337 空 62.1 | 實際 進 62.150000000000006 出 61.7 元大條件單 / 手動 4張 +1,251 | 規則模擬 出 13:24 61.3 13:24  ← 出場價和規則模擬不同
+  10:26 2409 空 22.85 | 實際 進 22.85 出 22.55 元大條件單 / 手動 3張 +749 | 規則模擬 出 13:24 22.25 13:24  ← 出場價和規則模擬不同
+  10:26 3231 空 149.0 | 實際 進 149.0 出 148.0 元大條件單 / 手動 1張 +671 | 規則模擬 出 13:24 148.0 13:24
+  10:57 1301 空 58.0 | 實際 進 57.9 出 57.3 元大條件單 / 手動 3張 +1,416 | 規則模擬 出 13:24 56.4 13:24  ← 出場價和規則模擬不同
+  11:06 4916 空 115.5 | 實際 進 115.5 出 114.0 元大條件單 / 手動 1張 +1,245 | 規則模擬 出 13:24 115.0 13:24  ← 出場價和規則模擬不同
+  11:30 3481 空 31.85 | 實際 進 31.8 出 31.45 元大條件單 / 手動 1張 +280 | 規則模擬 出 13:24 31.0 13:24  ← 出場價和規則模擬不同
+  出場和規則不同 / 缺出場:14 筆(手動預掛平倉、滑價會造成差異,另看中繼紀錄)
+  通知:進場成交後推監控區 15 則 · 推失敗 / 出錯 0 行
+  中繼平倉相關 4 行(前 25)
+    12-18 09:24:39 [交易] 輸贏通知明細 09:24:39 已平倉 +0 帳面 +10,001:1303空1@213.5→209.5(+3,530,0s) 3715空1@168.0→164.5(+3,131,1s) 6770空3@48.35→47.8(+1,331,0s) 2303空2@87.5→86.6(+1,415,0s) 2313空1@184.0→183.0(
+    12-18 09:24:39 [交易] 當天賺到 1 萬(第 1 級):已平倉 +0、持倉帳面 +10,001,合計 +10,001;大部分還在帳面上,還沒落袋
+    12-18 11:09:00 [交易] 輸贏通知明細 11:09:00 已平倉 +17,067 帳面 +3,088:2337空4@62.150000000000006→61.9(+452,1s) 2409空3@22.85→22.8(+0,2s) 3231空1@149.0→148.5(+172,0s) 1301空3@57.9→57.2(+1,718,0s) 4916空1@115.
+    12-18 11:09:00 [交易] 當天賺到 2 萬(第 2 級):已平倉 +17,067、持倉帳面 +3,088,合計 +20,155
+  中繼錯誤 / !! 行 36(前 25)
+    12-18 08:30:25 系統 [1 Connect] 交易主機Is Connected!!
+    12-18 08:30:26 系統 [1 Connect] 台股報價Is Connected!!
+    12-18 08:30:26 系統 [1 Connect] 即時回報Is Connected!!
+    12-18 08:30:26 系統 [1 Connect] 國內期貨報價Is Connected!!
+    12-18 08:30:26 系統 [1 Connect] 國外期貨報價Is Connected!!
+    12-18 08:30:32 [五檔探路] 試訂 SubscribeFiveTickA 參數不合 TypeError("No method matches given arguments for YuantaSparkAPITrader.SubscribeFiveTickA: (<class 'str'>, <class 'System.Collections.Generic.
+    12-18 08:30:32 [五檔探路] 試訂 UnSubscribeFiveTickA 參數不合 TypeError("No method matches given arguments for YuantaSparkAPITrader.UnSubscribeFiveTickA: (<class 'str'>, <class 'System.Collections.Gene
+    12-18 08:56:59 [台指期·期交所] 抓不到(第 1 次) TimeoutError('The read operation timed out')
+    12-18 09:01:36 [加權·證交所] 抓不到(第 1 次) TimeoutError('The read operation timed out')
+    12-18 09:08:49 [加權·證交所] 抓不到(第 30 次) TimeoutError('The read operation timed out')
+    12-18 09:18:03 [五檔探路] 回呼 RR_RealReportMerge [3356101147]:APCode=0, Account=S981R0169371, AvgDealPrice=0.0, BS=S, BasketNo=EwodrF091801001                 , BeforeQty=0, BelongMarketNo=1, Bel
+    12-18 09:18:03 [五檔探路] 回呼 RR_RealReportMerge [3356101147]:APCode=0, Account=S981R0169371, AvgDealPrice=213.5, BS=S, BasketNo=EwodrF091801001                 , BeforeQty=0, BelongMarketNo=1, B
+    12-18 09:18:03 [五檔探路] 回呼 RR_RealReportMerge [3356101147]:APCode=0, Account=S981R0169371, AvgDealPrice=0.0, BS=S, BasketNo=EwodrF091802002                 , BeforeQty=0, BelongMarketNo=1, Bel
+    12-18 09:23:01 !! 委託失敗 回報全部欄位: {'Account': 'S981R0169371', 'BS': 'S', 'BasketNo': 'EwodrF092301006', 'BelongMarketNo': '1', 'BelongStkCode': '100032', 'CompanyNo': '2471', 'DayTrade': 'X', '
+    12-18 10:42:42 [加權·證交所] 抓不到(第 300 次) TimeoutError('The read operation timed out')
+    12-18 11:04:42 !! 委託失敗 回報全部欄位: {'Account': 'S981R0169371', 'BS': 'B', 'BelongMarketNo': '1', 'BelongStkCode': '100007', 'CompanyNo': '1301', 'MarketNo': 'TWSE', 'OrderDate': 'YuantaOneAPI.TY
+    12-18 11:45:01 本機 1 分 K 這次寫不進去(引擎正在讀?),下一輪再寫 [WinError 5] 存取被拒。: 'C:\\Yuanta\\bridge\\bars_yuanta\\2026-12-18.csv.tmp' -> 'C:\\Yuanta\\bridge\\bars_yuanta\\2026-12-18.csv'
+    12-18 13:46:02 查詢回應 [10 Logout]  LogOut!!
+    12-18 14:05:24 系統 [1 Connect] 交易主機Is Connected!!
+    12-18 14:05:25 系統 [1 Connect] 即時回報Is Connected!!
+    12-18 14:05:25 系統 [1 Connect] 國內期貨報價Is Connected!!
+    12-18 14:05:25 系統 [1 Connect] 台股報價Is Connected!!
+    12-18 14:05:25 系統 [1 Connect] 國外期貨報價Is Connected!!
+    12-18 14:13:05 查詢回應 [10 Logout]  LogOut!!
+    12-18 17:05:05 系統 [1 Connect] 交易主機Is Connected!!
+(結束碼 0,31 秒)
+
+$ cd ~/bt/Stock-database && python3 tools/wsl/imp_late_chk.py ${BT_BRIDGE:-/mnt/c/Yuanta/bridge} 2026-12-17 2>&1 | grep -E '===|沒通知|收盤重算沒有|ok=False' | head -30
+=== 引擎狀態 改進版 219 則(不是 rk = 沒推的原因)
+=== 收盤後重算 312 則 vs 盤中通知 25 則
+  09:16 1785 多 81.1 | 盤中:沒通知 | 引擎狀態 [('改進版|1785|09:16', {'top': 0}), ('改進版|1785|09:18', {'top': 0}), ('改進版|1785|09:40', {'top': 0})]
+  09:17 6182 多 59.8 | 盤中:沒通知 | 引擎狀態 [('改進版|6182|09:17', {'top': 0}), ('改進版|6182|09:27', {'top': 0}), ('改進版|6182|09:30', {'top': 0})]
+  09:17 3701 多 55.3 | 盤中:沒通知 | 引擎狀態 [('改進版|3701|09:17', {'top': 0}), ('改進版|3701|11:18', {'top': 0})]
+  09:18 3035 多 195.5 | 盤中:沒通知 | 引擎狀態 [('改進版|3035|09:18', {'top': 0}), ('改進版|3035|09:31', {'top': 0})]
+  09:18 2615 多 97.3 | 盤中:沒通知 | 引擎狀態 [('改進版|2615|09:18', {'top': 0}), ('改進版|2615|09:30', {'top': 0}), ('改進版|2615|11:12', {'top': 0})]
+  09:22 6690 多 316.5 | 盤中:沒通知 | 引擎狀態 []
+  09:25 2317 多 215.5 | 盤中:沒通知 | 引擎狀態 []
+  09:27 9933 多 54.5 | 盤中:沒通知 | 引擎狀態 [('改進版|9933|09:27', {'top': 0}), ('改進版|9933|10:19', {'top': 0})]
+  09:30 2382 多 275.0 | 盤中:沒通知 | 引擎狀態 [('改進版|2382|09:30', {'top': 0})]
+  09:30 2481 多 86.9 | 盤中:沒通知 | 引擎狀態 [('改進版|2481|09:30', {'top': 0}), ('改進版|2481|11:11', {'top': 0}), ('改進版|2481|11:14', {'top': 0})]
+  09:31 6456 多 60.3 | 盤中:沒通知 | 引擎狀態 [('改進版|6456|09:31', {'top': 0}), ('改進版|6456|09:40', {'top': 0})]
+  09:32 3029 多 150.5 | 盤中:沒通知 | 引擎狀態 [('改進版|3029|09:32', {'top': 0}), ('改進版|3029|09:33', {'top': 0}), ('改進版|3029|09:48', {'top': 0})]
+  09:33 4526 多 35.1 | 盤中:沒通知 | 引擎狀態 [('改進版|4526|09:33', {'top': 0}), ('改進版|4526|09:34', {'top': 0}), ('改進版|4526|10:34', {'top': 0})]
+  09:34 6239 多 193.5 | 盤中:沒通知 | 引擎狀態 [('改進版|6239|09:34', {'top': 0}), ('改進版|6239|10:11', {'top': 0}), ('改進版|6239|10:54', {'top': 0})]
+  09:35 8150 多 65.4 | 盤中:沒通知 | 引擎狀態 [('改進版|8150|09:35', {'top': 0}), ('改進版|8150|09:43', {'top': 0}), ('改進版|8150|11:18', {'top': 0})]
+  09:35 8358 多 270.0 | 盤中:沒通知 | 引擎狀態 [('改進版|8358|11:04', {'top': 0}), ('改進版|8358|11:12', {'top': 0})]
+  09:35 3673 多 52.0 | 盤中:沒通知 | 引擎狀態 []
+  09:36 2324 多 24.6 | 盤中:沒通知 | 引擎狀態 []
+  09:36 5347 多 116.0 | 盤中:沒通知 | 引擎狀態 [('改進版|5347|09:36', {'top': 0})]
+  09:36 4919 多 106.0 | 盤中:沒通知 | 引擎狀態 [('改進版|4919|09:36', {'top': 0}), ('改進版|4919|09:42', {'top': 0})]
+  09:38 2337 多 64.0 | 盤中:沒通知 | 引擎狀態 []
+  09:38 2301 多 207.5 | 盤中:沒通知 | 引擎狀態 []
+  09:38 8234 多 68.9 | 盤中:沒通知 | 引擎狀態 []
+  09:40 2413 多 53.9 | 盤中:沒通知 | 引擎狀態 [('改進版|2413|09:40', {'top': 0}), ('改進版|2413|09:52', {'top': 0})]
+  09:41 2603 多 252.5 | 盤中:沒通知 | 引擎狀態 [('改進版|2603|09:41', {'top': 0}), ('改進版|2603|09:42', {'top': 0}), ('改進版|2603|09:45', {'top': 0})]
+  09:43 6416 多 153.0 | 盤中:沒通知 | 引擎狀態 [('改進版|6416|09:43', {'top': 0}), ('改進版|6416|11:23', {'top': 0})]
+  09:43 2323 多 10.4 | 盤中:沒通知 | 引擎狀態 []
+  09:43 4763 多 30.3 | 盤中:沒通知 | 引擎狀態 [('改進版|4763|09:43', {'top': 0}), ('改進版|4763|10:57', {'top': 0}), ('改進版|4763|11:03', {'top': 0})]
+(結束碼 0,36 秒)
+
+$ cd ~/bt/Stock-database/tools/yuanta_bridge && for t in test_trader test_bridge test_engine test_imp_auto test_imp_long test_imp_speed test_imp_add; do timeout 900 python3 $t.py > /tmp/chain_$t.log 2>&1; echo "$t 結束碼 $?"; grep -iE 'FAIL|Traceback' /tmp/chain_$t.log | head -3; done
+test_trader 結束碼 0
+test_bridge 結束碼 0
+test_engine 結束碼 0
+test_imp_auto 結束碼 0
+test_imp_long 結束碼 0
+test_imp_speed 結束碼 0
+test_imp_add 結束碼 0
+(結束碼 0,12 秒)
+
