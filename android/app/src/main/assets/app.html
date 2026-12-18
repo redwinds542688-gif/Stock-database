@@ -9510,7 +9510,9 @@ function impParse(x){
     nl: /新多/.test(b),   // 2026-12-16 改進版新進場多:停損 3% / 停利 4% / 13:20
     gvr: (/爆量([\d.]+)倍/.exec(b) || [])[1] || '', gsurge: /爆量[\d.]+倍✓/.test(b), gdn: /大跌止跌✓/.test(b)};   // 2026-12-13 15:07 做多兩級:A = 爆量 ≥ 5 倍或大跌止跌
 }
+const IMP_POP_ON = false;   // 2026-12-18 10:11 使用者「既然已經交給自動交易 這個畫面就不用再出現了 先封存起來吧」:改進版進場彈出視窗(拖到底下單)封存,不再跳;監控區成交通知照常。要恢復改 true
 function impPush(x){ try{
+  if (!IMP_POP_ON) return;
   if (!vTrade() || !fmApi()) return;
   const o = impParse(x); if (!o || IMP.seen.has(o.key)) return; IMP.seen.add(o.key);
   const n = new Date(Date.now() + 8 * 3600000), now = n.getUTCHours() * 60 + n.getUTCMinutes();
