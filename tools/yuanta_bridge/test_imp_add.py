@@ -57,3 +57,11 @@ p7["imp_fast"] = False; p7["impx"] = True; ok(t7.imp_add("6269", -1, 1, sig=86.0
 p7["impx"] = False; r = t7.imp_add("6269", -1, 2, sig=86.0, fast=True); ok(r[0], r)
 t7.on_report(51, "A0012", 0, 2000, 85.9, basket=p7["add_tag"], code="6269"); ok(p7["qty"] == 3 and p7["tp_pct"] == 4.0 and p7["sl_pct"] == 3.0, p7)
 print("A4 一般單加碼速單訊號 OK")
+# A5) 2026-12-19 找漏洞:加碼單還沒成交完就平倉 → 先取消加碼單;書號晚到(已在取消狀態)→ 補送取消
+t8, g8 = _imp_mk(cl, code="6269"); t8.force_enter("6269", -1, 1, mode="imp"); p8 = t8.positions["6269"]; t8.on_report(51, "A0001", 0, 1000, 86.0); p8["imp_fast"] = True
+r = t8.imp_add("6269", -1, 2, sig=86.0); t8.on_order_reply("A0040", True, "", p8["add_tag"])
+t8.exit_pos(p8, "停損 測試", 88.7); ok(p8.get("add_done") and ("cancel", "A0040", "6269", "S") in g8.sent, g8.sent[-4:])
+t9, g9 = _imp_mk(cl, code="6269"); t9.force_enter("6269", -1, 1, mode="imp"); p9 = t9.positions["6269"]; t9.on_report(51, "A0001", 0, 1000, 86.0); p9["imp_fast"] = True
+r = t9.imp_add("6269", -1, 2, sig=86.0); p9.pop("add_no", None); g9.sent.clear(); p9["add_at"] -= 61; t9.step([]); ok(p9.get("add_done") and not any(x[0] == "cancel" for x in g9.sent), g9.sent[-3:])
+t9.on_order_reply("A0050", True, "", p9["add_tag"]); ok(("cancel", "A0050", "6269", "S") in g9.sent, g9.sent[-3:])
+print("A5 平倉先取消加碼單 / 書號晚到補取消 OK")

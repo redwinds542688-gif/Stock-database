@@ -527,7 +527,7 @@ class Trader:
         try:
             js = {"day": self.now().strftime("%Y-%m-%d"), "locked": sorted(self.locked),
                   "oco": {c: p["oco_no"] for c, p in self.positions.items() if p.get("oco_live") and p.get("oco_no")},   # 2026-11-10 15:16 使用者「改」:元大條件單查詢一直失敗(簽章不合)→ 掛著的條件單編號存檔,中繼重開接回時用它,不重複掛
-                  "forced": {c: {"tp_pct": p.get("tp_pct"), "sl_pct": p.get("sl_pct"), "imp": p.get("imp"), "impn": p.get("impn"), "imp_fast": p.get("imp_fast"), "added": bool(p.get("add_tag")), "add_fast": p.get("add_fast")} for c, p in self.positions.items() if p.get("forced")}}   # 2026-12-18 加速也存(重開接回時同時上限照算)
+                  "forced": {c: {"tp_pct": p.get("tp_pct"), "sl_pct": p.get("sl_pct"), "imp": p.get("imp"), "impn": p.get("impn"), "imp_fast": p.get("imp_fast"), "added": bool(p.get("add_tag")), "add_fast": bool(p.get("add_fast") and p.get("add_got", 0) > 0)} for c, p in self.positions.items() if p.get("forced")}}   # 2026-12-18 加速也存(重開接回時同時上限照算)
             old = self.load_state()
             for c, v in (old.get("forced") or {}).items():
                 js["forced"].setdefault(c, v)                       # 已平倉的也留著(同一天程式重開接回時還找得到)
@@ -2289,7 +2289,10 @@ class Trader:
         with self.lock:
             pa = next((x for x in self.positions.values() if tag and x.get("add_tag") == tag), None)   # 2026-12-18 速單加碼單的回應
             if pa:
-                if ok: pa["add_no"] = str(order_no).strip()
+                if ok:
+                    pa["add_no"] = str(order_no).strip()
+                    if pa.get("add_done") and pa.get("add_got", 0) < pa.get("add_want", 0):   # 2026-12-19 找漏洞:60 秒到 / 部位已在平倉時書號還沒回 → 拿到書號補送取消
+                        self.gw.cancel(pa["add_no"], pa["code"], "B" if pa["dir"] > 0 else "S", pa["typ"]); self.log(f"[交易] {pa['code']} 加碼單書號晚到,已在取消狀態 → 補送取消 {pa['add_no']}")
                 elif not pa.get("add_done"):
                     pa["add_done"] = True; self.log(f"[交易] {pa['code']} 速單加碼被拒:{msg}"); self.alert(f"⚠ {self.name_of(pa['code'])} {pa['code']} 速單加碼被元大拒絕", str(msg))
                 return
@@ -2336,11 +2339,9 @@ class Trader:
                 self._ign_noted = True; ig = sorted(c for c in self.ignore if c != "YY0070")
                 if ig: self.alert(f"ℹ 今天不受程式管的股票:{'、'.join(ig)}", "在 ignore_codes.txt(留倉 / 借券);程式自己接管的部位照鐵律管,其他手動單不接;處理完請把這行刪掉")
                 if self.y3_cfg_off: self.log("[交易] 設定檔 TRADE_Y3=0 無效:元大手動單一律由程式接手(鐵律)")
-            for p_ in list(self.positions.values()):   # 2026-12-18 速單加碼單 60 秒沒成交完 → 取消剩下的
-                if p_.get("add_tag") and not p_.get("add_done") and time.time() - p_.get("add_at", 0) > 60:
-                    p_["add_done"] = True
-                    if p_.get("add_no"): self.gw.cancel(p_["add_no"], p_["code"], "B" if p_["dir"] > 0 else "S", p_["typ"])
-                    self.log(f"[交易] {p_['code']} 速單加碼 60 秒沒成交完(已成交 {p_.get('add_got', 0) // 1000}/{p_.get('add_want', 0) // 1000} 張)→ 取消剩下的")
+            for p_ in list(self.positions.values()):   # 2026-12-18 加碼單 60 秒沒成交完 → 取消剩下的;2026-12-19 部位已不在持倉中(條件單觸發平倉等)也取消
+                if p_.get("add_tag") and not p_.get("add_done") and (time.time() - p_.get("add_at", 0) > 60 or p_.get("state") != HOLDING):
+                    self.add_cancel(p_, "加碼 60 秒沒成交完" if p_.get("state") == HOLDING else "部位已在平倉")
             fe = self.force_exit
             if self.cancel_all:                                   # 13:20 由 bridge 先取消全部掛單再平倉;這裡晚 1 分鐘當備援
                 h, m = map(int, fe.split(":")); fe = f"{h + (m + 1) // 60:02d}:{(m + 1) % 60:02d}"
@@ -4139,9 +4140,17 @@ class Trader:
         except Exception as e: self.log(f"[交易] !! {p['code']} 預掛沒了強制平倉送不出去 {e!r}(之後複查再平)")
         return True
 
+    def add_cancel(self, p, why):
+        """2026-12-19 找漏洞:加碼單還沒成交完就要平倉(停利 / 停損 / 13:24 / 全平)→ 取消加碼單剩下的,免得平倉後又成交變成沒人管的部位"""
+        if p and p.get("add_tag") and not p.get("add_done") and p.get("add_tag") != "(接回)":
+            p["add_done"] = True
+            if p.get("add_no"): self.gw.cancel(p["add_no"], p["code"], "B" if p["dir"] > 0 else "S", p["typ"])
+            self.log(f"[交易] {p['code']} {why}:加碼單還沒成交完(已成交 {p.get('add_got', 0) // 1000}/{p.get('add_want', 0) // 1000} 張)→ 取消剩下的")
+
     def exit_pos(self, p, why, px, force_limit=False, kill_ph=False):
         if not p or p["state"] != HOLDING:
             return
+        self.add_cancel(p, f"出場({why})")
         _ap = self.add_pending(p["code"])
         if _ap and not self.add_exit_ok(why, kill_ph):   # 2026-12-07 🔓→🔒 使用者「只有預掛加碼還沒成交 才需要暫停程式平倉 成交後平倉點位重算 之後 還是照程式走」
             k = str(why).split()[0] if str(why).split() else ""

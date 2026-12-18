@@ -2898,7 +2898,7 @@ class Bridge:
                         if e * 1000 <= 400000 and len(ps) < 4 and not ov_open: lots, ov = 1, True
                         else: why = "超額不做(一張 > 20 萬且不符超額條件)"
                     if not why and len(ps) >= lim: why = f"名額滿({len(ps)} / {lim})"
-                    if not why and fast and sum(1 for p in ps if p.get("imp_fast") or p.get("add_fast")) >= IMP_FAST_CAP: why = f"加速已滿 {IMP_FAST_CAP} 檔"
+                    if not why and fast and sum(1 for p in ps if p.get("imp_fast") or (p.get("add_fast") and (p.get("add_got", 0) > 0 or not p.get("add_done")))) >= IMP_FAST_CAP: why = f"加速已滿 {IMP_FAST_CAP} 檔"
                     used = sum(_px(p) * 1000 * int(p.get("qty") or 0) for p in ps)   # 2026-12-17 漏洞:還沒成交的(entry 空)用現價算
                     if not why and used + e * 1000 * lots > IMP_AUTO_BUDGET: why = f"超過總額 {IMP_AUTO_BUDGET:,.0f}"
                     if not why:
