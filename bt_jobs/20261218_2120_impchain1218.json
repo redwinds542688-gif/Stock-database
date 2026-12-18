@@ -1,0 +1,13 @@
+{
+  "name": "impchain1218",
+  "cwd": "backtest/tools",
+  "cmds": [
+    "cd ~/bt/Stock-database && git log --oneline -1 && python3 tools/wsl/imp_chain_chk.py ${BT_BRIDGE:-/mnt/c/Yuanta/bridge} 2026-12-17 2>&1 | tail -70",
+    "cd ~/bt/Stock-database && python3 tools/wsl/imp_chain_chk.py ${BT_BRIDGE:-/mnt/c/Yuanta/bridge} 2026-12-18 2>&1 | tail -70",
+    "cd ~/bt/Stock-database && python3 tools/wsl/imp_late_chk.py ${BT_BRIDGE:-/mnt/c/Yuanta/bridge} 2026-12-17 2>&1 | grep -E '===|沒通知|收盤重算沒有|ok=False' | head -30",
+    "cd ~/bt/Stock-database/tools/yuanta_bridge && for t in test_trader test_bridge test_engine test_imp_auto test_imp_long test_imp_speed test_imp_add; do timeout 900 python3 $t.py > /tmp/chain_$t.log 2>&1; echo \"$t 結束碼 $?\"; grep -iE 'FAIL|Traceback' /tmp/chain_$t.log | head -3; done"
+  ],
+  "outputs": [],
+  "timeout_min": 60,
+  "note": "使用者 12/18「檢查最新規則 進出場 通知 有沒有問題」:改進版 12/17、12/18 實盤 進場 / 出場(實際 vs 規則模擬)/ 成交後推通知 對帳 + 中繼 / 引擎測試(只讀)"
+}
