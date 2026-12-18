@@ -1,0 +1,11 @@
+{
+  "name": "x1301",
+  "cwd": "backtest/tools",
+  "cmds": [
+    "B=${BT_BRIDGE:-/mnt/c/Yuanta/bridge}; grep -E '1301' $B/log/bridge_2026-12-18.log | grep -E '1[01]:[0-5][0-9]' | grep -vE '\\[扎空|\\[v1|五檔探路' | head -30 | cut -c1-260",
+    "B=${BT_BRIDGE:-/mnt/c/Yuanta/bridge}; grep -E '09:3[0-6].*(手機強制指令|強平)' $B/log/bridge_2026-12-18.log | head -12 | cut -c1-200"
+  ],
+  "outputs": [],
+  "timeout_min": 10,
+  "note": "使用者 12/18「只查 改進版 現在上線的」:1301 11:04 委託失敗原因;09:31~09:35 強平來源(只讀)"
+}
