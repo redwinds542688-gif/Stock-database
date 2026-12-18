@@ -2893,7 +2893,7 @@ class Bridge:
                         if ok:
                             p = t.positions.get(code)
                             if p is not None: p["imp_auto"] = True; p["imp_ov"] = ov; p["imp_fast"] = fast
-                            log(f"[改進版自動] {code} {'做多' if sd > 0 else '做空'}{'(加速)' if fast else ''} {lots} 張{'(超額)' if ov else ''}:{msg}")
+                            log(f"[改進版自動] {code} {'做多' if sd > 0 else '做空'}{'(速多)' if fast and sd > 0 else '(速空)' if fast else ''} {lots} 張{'(超額)' if ov else ''}:{msg}")
                         else:
                             why = msg
             except Exception as ex:
