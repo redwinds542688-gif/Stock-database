@@ -1107,6 +1107,7 @@ IMP_FAST_BR = 0.20    # 加速空要寬度 > 20%,且加權還沒突破 09:00~09:
 IMP_FAST_LBR = 0.85   # 2026-12-18 20:37 使用者「改」:加速多只在寬度 < 85% 才做(≥85% 交給新多;11/26 開高震盪寬度 90~97% 加速多 9 筆贏 1;22 天 +40,380 → +55,714)
 IMP_FAST_SW = 30   # 2026-12-18 21:04 使用者「那就加」:加速空訊號出來先不進,等收 Kb 下、Ka < Kb、OBV < Ob 才空;30 分內沒成立就不做(22 天 +21,196、變差 2 天都小)
 IMP_FAST_ADD = True   # 2026-12-18 21:35 使用者「要」:速單還抱著時同檔同方向一般訊號 → 合併加碼(不佔名額;出場照一般單規則、均價、從加碼那根起算)
+IMP_FAST_SKS, IMP_FAST_SM10 = True, 2.0   # 2026-12-19 14:23 使用者「改」(速空輸單):確認那根 Ka 斜率 ≥ 0 或近 10 分已跌 ≥ 2% → 不做速空;22 天完整回測 16 天 +749,243 → +779,544(11/27 +6,969、12/02 +5,545、12/14 +4,536、12/18 +13,251,沒有一天變差;前 6 天速空只 1 筆無法驗證)
 IMP_GEN_FAST_ADD = True   # 2026-12-19 00:20 使用者「B 改」:一般單(原多 / 新多 / 原空 / 新空)抱著、同檔同方向速單訊號來了 → 合併加碼,出場改照速單規則
 IMP_FAST_CAP = 5      # 加速單同時最多 5 檔(12/07 名額被加速塞滿,原多啟碁 +8,550 進不去)
 
@@ -1183,6 +1184,7 @@ def imp_fast_day(day, cfg, upto="13:31", codes=None):
                                 t2 = tb[q2][0]; j2 = d0 + q2
                                 if t2 >= IMP_END or mn(t2) - mn(t) > IMP_FAST_SW: break
                                 if KA[j2] and KB[j2] and OB[j2] is not None and c[j2] < KB[j2] and KA[j2] < KB[j2] and O[j2] < OB[j2]:
+                                    if IMP_FAST_SKS and (imp_ka_slope(pb, tb, t2) >= 0 or imp_mv(pb, tb, t2, 10) <= -IMP_FAST_SM10): break   # 2026-12-19 14:23 使用者「改」:Ka 斜率已不往下 / 近 10 分已跌 ≥ 2% → 這檔今天不做速空
                                     out.append(dict(code=cd, sd=-1, t=t2, e=c[j2], fast=True, nw=False, sig=t, rk0=RK[t][cd])); break
     return out
 
