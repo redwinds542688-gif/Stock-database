@@ -1,0 +1,10 @@
+{
+  "name": "sizetest",
+  "cwd": "backtest/tools",
+  "cmds": [
+    "cd ~/bt/Stock-database && git pull -q origin main; git log --oneline -1; python3 tools/wsl/imp_size_test.py ${BT_BRIDGE:-/mnt/c/Yuanta/bridge} 2>&1 | tail -60"
+  ],
+  "outputs": [],
+  "timeout_min": 90,
+  "note": "使用者 12/19「你的這邊測」:新多 / 新空不擋單只調張數(訊號擠在一起加張 / 冷清減張)主導$ 12 檔 16 天 + 前 6 天(只讀)"
+}
