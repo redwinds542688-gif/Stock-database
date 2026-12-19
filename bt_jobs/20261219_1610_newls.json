@@ -1,0 +1,10 @@
+{
+  "name": "newls",
+  "cwd": "backtest/tools",
+  "cmds": [
+    "cd ~/bt/Stock-database && git pull -q origin main; git log --oneline -1; B=${BT_BRIDGE:-/mnt/c/Yuanta/bridge}; cp tools/yuanta_bridge/v1zk_live.py /tmp/newls_v1zk.py; ls $B/bars_yuanta | grep -c 2026-1; python3 tools/wsl/imp_newls_test.py $B 2>&1 | tail -80"
+  ],
+  "outputs": [],
+  "timeout_min": 120,
+  "note": "使用者 12/19「讀 新多新空輸單檢測.md 用新的角度看」:新多 / 新空 新想法(當天狀態、擠在一起、寬度見頂、大盤停漲、下一根確認、組合條件)主導$ 12 檔 16 天 + 前 6 天(只讀)"
+}
