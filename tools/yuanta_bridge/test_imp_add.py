@@ -19,8 +19,8 @@ ok(t.imp_add("6269", -1, 2)[0] is False)                      # 只加一次
 t.on_order_reply("A0009", True, "", tag); ok(p.get("add_no") == "A0009", p.get("add_no"))
 t.on_report(51, "A0009", 0, 2000, 85.8, basket=tag, code="6269")
 ok(p["qty"] == 3 and abs(p["entry"] - (86.0 + 85.8 * 2) / 3) < 1e-6, p["qty"], p["entry"])
-ok(p["t0"] == "10:05" and p["imp_st"] == {} and p["tp_pct"] == 4.0 and p["sl_pct"] == 3.0 and p.get("add_done"), p)
-ok(abs(p["tp"] - 82.4) < 0.11 and abs(p["sl"] - 88.4) < 0.11, p["tp"], p["sl"])
+ok(p["t0"] == "10:05" and p["imp_st"] == {} and p["tp_pct"] == 6.0 and p["sl_pct"] == 3.0 and p.get("add_done"), p)   # 2026-12-19 做空停利 6%
+ok(abs(p["tp"] - 80.7) < 0.11 and abs(p["sl"] - 88.4) < 0.11, p["tp"], p["sl"])   # 2026-12-19 做空停利 6%(85.87 × 0.94 = 80.7)
 t.on_report(51, "A0009", 0, 2000, 85.8, basket=tag, code="6269"); ok(p["qty"] == 3, p["qty"])   # 重複回報不再併
 print("A1 速空加碼併入 OK")
 # A2) 速多 + 新多加碼 → 改新多規則(impn、停損 3% 停利 4%)
@@ -55,7 +55,7 @@ t7, g7 = _imp_mk(cl, code="6269"); t7.force_enter("6269", -1, 1, mode="imp"); p7
 p7["imp_fast"] = True; ok(t7.imp_add("6269", -1, 1, sig=86.0, fast=True)[0] is False)   # 速單 + 速單訊號不加
 p7["imp_fast"] = False; p7["impx"] = True; ok(t7.imp_add("6269", -1, 1, sig=86.0, fast=True)[0] is False)   # 元三 / 強三 不加
 p7["impx"] = False; r = t7.imp_add("6269", -1, 2, sig=86.0, fast=True); ok(r[0], r)
-t7.on_report(51, "A0012", 0, 2000, 85.9, basket=p7["add_tag"], code="6269"); ok(p7["qty"] == 3 and p7["tp_pct"] == 4.0 and p7["sl_pct"] == 3.0, p7)
+t7.on_report(51, "A0012", 0, 2000, 85.9, basket=p7["add_tag"], code="6269"); ok(p7["qty"] == 3 and p7["tp_pct"] == 6.0 and p7["sl_pct"] == 3.0, p7)
 print("A4 一般單加碼速單訊號 OK")
 # A5) 2026-12-19 找漏洞:加碼單還沒成交完就平倉 → 先取消加碼單;書號晚到(已在取消狀態)→ 補送取消
 t8, g8 = _imp_mk(cl, code="6269"); t8.force_enter("6269", -1, 1, mode="imp"); p8 = t8.positions["6269"]; t8.on_report(51, "A0001", 0, 1000, 86.0); p8["imp_fast"] = True
@@ -99,3 +99,25 @@ r_a = _kb9([108.0] * 5 + [105.0] * 5)   # Ka 106.5 > Kb 102.3:Kb 轉向但 Ka �
 r_b = _kb9([95.0] * 10)                 # Ka 95 < Kb:出
 ok(r_a is None and r_b == "改進版:Kb轉向", (r_a, r_b))
 print("A9 Kb 轉向要 Ka 在 Kb 不利側 OK")
+# A10) 2026-12-19 12:13 使用者「照建議 做空跌停 做多漲停 只要讓1檔就好」:改進版做空停利 6%;停利最遠到 跌停 + 1 檔 / 漲停 − 1 檔
+import v1zk_live as _VL
+ok(_VL.imp_lim_tp(100.0, -1) == 90.1 and _VL.imp_lim_tp(100.0, 1) == 109.5, (_VL.imp_lim_tp(100.0, -1), _VL.imp_lim_tp(100.0, 1)))
+ta10, _ = _imp_mk([94.0 - i * 0.01 for i in range(40)], code="2330"); ta10.ref_of = lambda c: 100.0; ta10.on_tick("2330", 94.0)
+r = ta10.force_enter("2330", -1, 1, mode="imp"); pa10 = ta10.positions["2330"]; ta10.on_report(51, "A0001", 0, 1000, 94.0)
+ok(r[0] and pa10["tp_pct"] == 6.0 and pa10["tp"] == 90.1, (r, pa10.get("tp_pct"), pa10.get("tp")))   # 94 × 0.94 = 88.36 → 收到跌停 90 + 1 檔 = 90.1
+tb10, _ = _imp_mk([105.0 + i * 0.01 for i in range(40)], code="2330"); tb10.ref_of = lambda c: 100.0; tb10.on_tick("2330", 105.5)
+r = tb10.force_enter("2330", 1, 1, mode="imp", nl=1); pb10 = tb10.positions.get("2330"); tb10.on_report(51, "A0001", 0, 1000, 105.5)
+ok(r[0] and pb10["tp"] == 109.5, (r, pb10 and pb10.get("tp")))   # 新多 4%:105.5 × 1.04 = 109.72 → 收到漲停 110 − 1 檔 = 109.5
+tlong = [100.0] * 40 + [101.0, 104.0, 106.0]
+xt_, xp_, why_ = _VL.imp_sim([[f"09:{i:02d}" if i < 60 else f"10:{i-60:02d}", c_, c_ + 0.2, c_ - 0.2, c_, 1] for i, c_ in enumerate(tlong)], 39, 1, 100.0, None, 94.0)   # 原多:昨收 94(漲停 103)、停利 4.5% = 104.5 → 收到 103 − 0.5 = 102.5
+ok(why_.startswith("停利") and xp_ == 102.5, (xt_, xp_, why_))
+print("A10 做空停利 6% / 停利不超過漲跌停讓 1 檔 OK")
+# A11) 2026-12-19 12:16 使用者「要保本 改」:改進版做空賺到 4% → 停損移到成本;回到成本就出
+t11, g11 = _imp_mk([86.6] * 12 + [86.5 - i * 0.02 for i in range(28)], code="6269"); t11.ref_of = lambda c: 90.0; t11.on_tick("6269", 86.0)
+r = t11.force_enter("6269", -1, 1, mode="imp"); p11 = t11.positions["6269"]; t11.on_report(51, "A0001", 0, 1000, 86.0)
+at(10, 1); t11.on_tick("6269", 82.6); ok(not p11.get("be_on") and p11["sl"] == 88.6, p11.get("sl"))   # 賺 3.95%:還沒保本
+t11.on_tick("6269", 82.5); ok(p11.get("be_on") and p11["sl"] == 86.0 and p11["state"] == HOLDING, (p11.get("sl"), p11["state"]))   # 賺 4.07%:停損移到 86
+at(10, 3); t11.on_tick("6269", 85.9); ok(p11["state"] == HOLDING); t11.on_tick("6269", 86.0); ok(p11["state"] == EXITING, p11["state"])   # 回到成本 → 出
+xt_, xp_, why_ = _VL.imp_sim([[f"10:{i:02d}", c_, c_ + 0.1, c_ - 0.1, c_, 1] for i, c_ in enumerate([86.0, 85.0, 82.5, 84.0, 86.2, 80.0])], 0, -1, 86.0, None, 90.0)
+ok(why_ == "保本" and xp_ == 86.0 and xt_ == "10:04", (xt_, xp_, why_))
+print("A11 做空到 4% 保本 OK")

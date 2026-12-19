@@ -681,6 +681,18 @@ def tx_vol_ok(day, hm, ratio=IMP_SNOV[0], win=IMP_SNOV[1]):
         return avg <= 0 or sw(T) >= avg * ratio - 1e-9
     except Exception: return True
 
+IMP_BE_S = 4.0   # 2026-12-19 12:16 使用者「要保本 改」:做空曾賺到 4% 後,停損移到成本(保本);22 天 16 天 −1,000、前 6 天 −3,001(換「賺過 4% 不會變虧」)
+IMP_STP_S = 6.0   # 2026-12-19 12:13 使用者「照建議」:改進版做空(原空 / 新空 / 速空)停利 4% → 6%(新多 imp_sim_fix 停利仍 IMP_STP 4%);22 天 16 天 +36,117、前 6 天 +5,103
+
+
+def imp_lim_tp(y, d):
+    """2026-12-19 12:13 使用者「做空跌停 做多漲停 只要讓1檔就好」:停利價最遠只到 跌停 + 1 檔(做空)/ 漲停 − 1 檔(做多);沒昨收回 None"""
+    if not y or y <= 0: return None
+    if d < 0:
+        v = y * 0.9; x = round(math.ceil(v / tick(v) - 1e-9) * tick(v), 2); return round(x + tick(x), 2)
+    v = y * 1.1; x = round(math.floor(v / tick(v) + 1e-9) * tick(v), 2); return round(x - tick(x - 1e-9), 2)
+
+
 IMP_FINAL_SL = 8.5   # 2026-12-19 09:36 使用者「停損點最遠到 改設+-8.5%好了」(09:32 原 ±9%)(同 trader.IMP_FINAL_SL):做多跌到昨收 −9%、做空漲到 +9% 一律出場
 
 
@@ -708,6 +720,8 @@ def imp_sim_fix(tb, i, d, e, y=None):
     T = [r[0] for r in tb]; h_ = [r[2] for r in tb]; l_ = [r[3] for r in tb]; c_ = [r[4] for r in tb]
     ptx = lambda p, up: round((math.ceil(p / tick(p) - 1e-9) if up else math.floor(p / tick(p) + 1e-9)) * tick(p), 2)
     slx = ptx(e * (1 - d * IMP_SSL / 100), d < 0); tpx = ptx(e * (1 + d * IMP_STP / 100), d > 0); swy = f"停損{IMP_SSL:g}%"
+    lt = imp_lim_tp(y, d)
+    if lt: tpx = min(tpx, lt) if d > 0 else max(tpx, lt)   # 2026-12-19 停利最遠到漲停 − 1 檔 / 跌停 + 1 檔
     fp = imp_final_px(y, d)
     if fp and ((fp > slx) if d > 0 else (fp < slx)): slx, swy = fp, f"最終停損{IMP_FINAL_SL:g}%"
     for q in range(i + 1, len(T)):
@@ -723,13 +737,18 @@ def imp_sim(tb, i, d, e, day=None, y=None):
     if d < 0:   # 2026-12-15 00:52 使用者「改這個」:做空只看停損 3%(碰到就出,不套無量暫緩)/ 固定停利 4% / 13:20(同 trader IMP_SHORT_SL / IMP_SHORT_TP)
         h_ = [r[2] for r in tb]; l_ = [r[3] for r in tb]; c_ = [r[4] for r in tb]
         ptx = lambda p, up: round((math.ceil(p / tick(p) - 1e-9) if up else math.floor(p / tick(p) + 1e-9)) * tick(p), 2)
-        slx = ptx(e * (1 + IMP_SSL / 100), True); tpx = ptx(e * (1 - IMP_STP / 100), False); swy = f"停損{IMP_SSL:g}%"
+        slx = ptx(e * (1 + IMP_SSL / 100), True); tpx = ptx(e * (1 - IMP_STP_S / 100), False); swy = f"停損{IMP_SSL:g}%"   # 2026-12-19 做空停利 6%
+        lt = imp_lim_tp(y, -1)
+        if lt: tpx = max(tpx, lt)   # 2026-12-19 停利最遠到跌停 + 1 檔
+        bst = e; bex = round(math.floor(e / tick(e) + 1e-9) * tick(e), 2)   # 2026-12-19 保本價(成本往下取到升降單位,碰到 = 不賠)
         fp = imp_final_px(y, -1)
         if fp and fp < slx: slx, swy = fp, f"最終停損{IMP_FINAL_SL:g}%"   # 2026-12-19 最終停損 +9%
         for q in range(i + 1, len(T)):
             if T[q] >= IMP_EXIT_HM: return T[q], c_[q], IMP_EXIT_HM
             if h_[q] >= slx: return T[q], slx, swy
-            if l_[q] <= tpx: return T[q], tpx, f"停利{IMP_STP:g}%"
+            if IMP_BE_S and (1 - bst / e) * 100 >= IMP_BE_S and h_[q] >= bex: return T[q], bex, "保本"   # 2026-12-19 曾賺到 4% 後回到成本 → 出
+            if l_[q] <= tpx: return T[q], tpx, f"停利{IMP_STP_S:g}%"
+            bst = min(bst, l_[q])
         return T[-1], c_[-1], "收盤"
     T = [r[0] for r in tb]; h = [r[2] for r in tb]; l = [r[3] for r in tb]; c = [r[4] for r in tb]
     pt = lambda p, up: round((math.ceil(p / tick(p) - 1e-9) if up else math.floor(p / tick(p) + 1e-9)) * tick(p), 2)
@@ -740,6 +759,8 @@ def imp_sim(tb, i, d, e, day=None, y=None):
         for _ in range(3): L_ = round(L_ + tick(L_), 2)
         sl4 = max(sl4, L_)
     nov = lambda tq: bool(day) and not tx_vol_ok(day, tq)   # 無量先不出(13:20 除外)
+    ltp_ = pt(e * (1 + IMP_LTP / 100), True); _lt = imp_lim_tp(y, 1)
+    if _lt and d > 0: ltp_ = min(ltp_, _lt)   # 2026-12-19 原多停利 4.5% 最遠到漲停 − 1 檔
     fp = imp_final_px(y, d)   # 2026-12-19 09:32 使用者「最終停損 設+-9%」:碰到昨收 −9% 一律出(不套無量暫緩)
     for q in range(i + 1, len(T)):
         tq = T[q]
@@ -747,7 +768,7 @@ def imp_sim(tb, i, d, e, day=None, y=None):
         if fp and l[q] <= fp: return tq, fp, f"最終停損{IMP_FINAL_SL:g}%"
         if ((d < 0 and h[q] >= sl) or (d > 0 and l[q] <= sl)) and not nov(tq): return tq, sl, "硬停損2%"
         if day and ((d < 0 and h[q] >= sl4) or (d > 0 and l[q] <= sl4)): return tq, sl4, f"硬停{IMP_SNOV[2]:g}%"
-        if d > 0 and IMP_LTP > 0 and h[q] >= pt(e * (1 + IMP_LTP / 100), True): return tq, pt(e * (1 + IMP_LTP / 100), True), f"停利{IMP_LTP:g}%"   # 2026-12-17 原多固定停利
+        if d > 0 and IMP_LTP > 0 and h[q] >= ltp_: return tq, ltp_, f"停利{IMP_LTP:g}%"   # 2026-12-17 原多固定停利
         best = min(best, l[q]) if d < 0 else max(best, h[q])
         if (best / e - 1) * 100 * d >= 4:
             stp = pt(best * (1 - 0.01 * d), d < 0)

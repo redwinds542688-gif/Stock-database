@@ -2315,8 +2315,8 @@ def _imp_mk(closes, start=(10, 0)):
 # I1) 2026-12-15 00:52 使用者「改這個」:改進版做空 = 停損 3% / 固定停利 4% / 13:20,不跑 Kb 轉向等改進版出場
 cl = [86.6] * 12 + [86.5 - i * 0.02 for i in range(28)]
 ti, gi = _imp_mk(cl); r = ti.force_enter("6269", -1, 1, 2.5, 1.5, mode="imp"); pi = ti.positions["6269"]
-ok(r[0] and pi.get("imp") and pi["sl_pct"] == 3.0 and pi["tp_pct"] == 4.0, r, pi)
-ti.on_report(51, "A0001", 0, 1000, 86.0); ok(pi["state"] == HOLDING and pi["tp"] == 82.5 and pi["sl"] == 88.6, pi["tp"], pi["sl"])
+ok(r[0] and pi.get("imp") and pi["sl_pct"] == 3.0 and pi["tp_pct"] == 6.0, r, pi)   # 2026-12-19 做空停利 6%
+ti.on_report(51, "A0001", 0, 1000, 86.0); ok(pi["state"] == HOLDING and pi["tp"] == 80.8 and pi["sl"] == 88.6, pi["tp"], pi["sl"])
 for k in range(1, 14):   # 往上拉回(Kb 轉上、還沒碰 3%)→ 不出
     at(10, k); ti.on_tick("6269", 86.0 + k * 0.12)
 ok(pi["state"] == HOLDING and not pi.get("imp_st"), pi["state"], pi.get("imp_st"))
@@ -2333,8 +2333,8 @@ tk_, gk_ = _imp_mk([90 - i * 0.1 for i in range(40)]); tk_.force_enter("6269", -
 at(10, 0); tk_.on_tick("6269", 87.8); ok(pk["state"] == HOLDING, pk["state"])
 tk_.on_tick("6269", 88.6); ok(pk["state"] == EXITING, pk["state"])
 tk2, _ = _imp_mk([90 - i * 0.1 for i in range(40)]); tk2.force_enter("6269", -1, 1, None, None, mode="imp"); pk2 = tk2.positions["6269"]; tk2.on_report(51, "A0001", 0, 1000, 86.0)
-at(10, 0); tk2.on_tick("6269", 82.6); ok(pk2["state"] == HOLDING); tk2.on_tick("6269", 82.5); ok(pk2["state"] == EXITING, pk2["state"])
-print("改進版 I3 做空停損 3% / 停利 4% OK")
+at(10, 0); tk2.on_tick("6269", 82.5); ok(pk2["state"] == HOLDING); tk2.on_tick("6269", 80.9); ok(pk2["state"] == HOLDING); tk2.on_tick("6269", 80.8); ok(pk2["state"] == EXITING, pk2["state"])   # 2026-12-19 做空停利 6%(86 × 0.94 = 80.84 → 80.8)
+print("改進版 I3 做空停損 3% / 停利 6% OK")
 # I4) 做多:走 4% 後回 1% → 出場;一般強制進場(沒有 mode)照舊判三停利停損、不跑改進版
 cl4 = [50 + i * 0.05 for i in range(40)]
 tm, gm = _imp_mk(cl4); tm.force_enter("6269", 1, 1, None, None, mode="imp"); pm = tm.positions["6269"]; tm.on_report(51, "A0001", 0, 1000, 52.0)
@@ -2490,7 +2490,7 @@ Trader.IRON_LOTS = _IL21
 print("改進版 I21 進場中部分成交停損 / 30 秒取消剩下 OK")
 # I22) 停損漏洞 2:接回讀不到停損 % → 先套 2%(改進版做空 3% / 停利 4%)+ 通知
 t23, _ = mk(); q23 = {"dir": -1}; t23.fix_sl_pct(q23, {"imp": True}, "6269"); q23b = {"dir": 1, "sl_pct": None}; t23.fix_sl_pct(q23b, {}, "6269")
-ok(q23.get("sl_pct") == 3.0 and q23.get("tp_pct") == 4.0 and q23b.get("sl_pct") == 2.0 and any("沒有停損" in str(a) for a in t23.alerts), q23, q23b, t23.alerts[-2:])
+ok(q23.get("sl_pct") == 3.0 and q23.get("tp_pct") == 6.0 and q23b.get("sl_pct") == 2.0 and any("沒有停損" in str(a) for a in t23.alerts), q23, q23b, t23.alerts[-2:])
 print("改進版 I22 接回沒有停損 % 先套 OK")
 # I23) 停損漏洞 3:從中繼 1 分 K 補回分 K 收盤
 import tempfile as _tf
@@ -2555,7 +2555,7 @@ _cls.imp_auto_tick(_B, "2026-10-22")
 _sent = [x for x in _ga.sent if x[0] in ("2313", "4958", "1605")]
 ok([x[:3] for x in _sent] == [("2313", "B", 1), ("4958", "B", 1), ("1605", "S", 3)], _sent)
 _p1 = _ta.positions["2313"]; ok(_p1.get("imp") and _p1.get("impn") and _p1["tp_pct"] == 4.0 and _p1["sl_pct"] == 3.0 and _p1.get("imp_auto"))
-_p3 = _ta.positions["1605"]; ok(_p3.get("imp") and not _p3.get("impn") and _p3["tp_pct"] == 4.0 and _p3["sl_pct"] == 3.0)
+_p3 = _ta.positions["1605"]; ok(_p3.get("imp") and not _p3.get("impn") and _p3["tp_pct"] == 6.0 and _p3["sl_pct"] == 3.0)   # 2026-12-19 做空停利 6%
 ok(_ta.positions["4958"].get("imp_ov"))
 print("改進版自動進場 → Trader.force_enter 整合 OK")
 
