@@ -233,7 +233,8 @@ IMP_IXB = 60         # 2026-12-13 14:39 使用者「照結論」+ 選「加權60
 IMP_IXT = 0.2
 IMP_RS = 1.0         # 2026-12-13 同上:做多進場時 個股對昨收漲跌% − 加權對昨收漲跌% ≥ IMP_RS(8 天前 15 名:做多 −76,815 → +13,871、合計 −50,052 → +40,634)
 IMP_LVOLN = 5.0      # 2026-12-13 15:01 使用者「改」:做多超過 ±7% 只認爆量紅 K(量 ≥ 前 5 根平均 5 倍),最低到昨收 IMP_LLOW %
-IMP_LLOW = -9.5
+IMP_LLOW = -7.5   # 2026-12-19 09:28 使用者「改」(做多不能離跌停很近):−9.5% → −7.5%(停損 2% 最遠 −9.5%,離跌停 0.5%;22 天 3 筆 −7.06~−7.46% 都留著)
+IMP_SHORT_MAX = 6.5   # 2026-12-19 09:28 同上(做空不能離漲停很近):做空最高到昨收 +6.5%(停損 3% 最遠 +9.5%;22 天做空最高 +5.78%,沒擋到)
 IMP_DN = -2.0        # 2026-12-13 15:01 同上:做多 B 路「大跌日止跌」:加權對昨收 ≤ IMP_DN %、近 15 分轉漲、離今天最低 ≥ IMP_UPLO 個百分點、個股近 30 分比加權多漲 ≥ IMP_RS30
 IMP_UPLO = 0.3
 IMP_RS30 = 0.8
@@ -596,6 +597,8 @@ def imp_day(day, cfg, upto="13:31", codes=None):
         for sd, t, e, st in imp_sigs(pb, tb):
             nw = str(st).startswith("N"); st = st[1:] if nw else st   # 2026-12-15 22:42 做空新進場(Ka 轉下黑 K 碰 Ka、Oa < Ob / Oc):不看量加速;其他過濾不過只跳過這次、不封這檔當天之後的空
             if t >= (IMP_END_NS if (sd < 0 and nw) else IMP_END): continue   # 2026-12-17 04:46 11:30 以後不做新進場;19:08 使用者「先改新空 可以進場」:新空延到 12:00
+            _pc0 = (e / pb[-1][4] - 1) * 100 if pb and pb[-1][4] else None
+            if _pc0 is not None and ((sd > 0 and _pc0 < IMP_LLOW) or (sd < 0 and _pc0 > IMP_SHORT_MAX)): continue   # 2026-12-19 09:28 使用者「改」:原多 / 新多最低 −7.5%、原空 / 新空最高 +6.5%(離漲跌停太近不做)
             if sd < 0 and imp_rso(tb, pb, ix, t): continue   # 2026-12-16 23:42 逆勢強股不做空(原空 / 新空,只跳過這筆)
             if nw:   # 2026-12-16 00:51 使用者「改」:寬度切換新進場方向
                 _b = brd(t); _up = _b is not None and _b >= IMP_BRL and not (EQOFF and t >= "09:15")   # 2026-12-16 14:01 開高沒再往上:09:15 起當寬度 < 85% 看
@@ -677,14 +680,38 @@ def tx_vol_ok(day, hm, ratio=IMP_SNOV[0], win=IMP_SNOV[1]):
         return avg <= 0 or sw(T) >= avg * ratio - 1e-9
     except Exception: return True
 
-def imp_sim_fix(tb, i, d, e):
-    """2026-12-16 新進場多(和做空同一套):停損 IMP_SSL% / 停利 IMP_STP% / 13:20"""
+IMP_FINAL_SL = 8.5   # 2026-12-19 09:36 使用者「停損點最遠到 改設+-8.5%好了」(09:32 原 ±9%)(同 trader.IMP_FINAL_SL):做多跌到昨收 −9%、做空漲到 +9% 一律出場
+
+
+def imp_final_px(y, d):
+    """最終停損價:做多昨收 −9% 往上取到升降單位、做空昨收 +9% 往下取;沒昨收回 None"""
+    if not y or y <= 0: return None
+    v = y * (1 - IMP_FINAL_SL / 100 * d)
+    return round((math.ceil(v / tick(v) - 1e-9) if d > 0 else math.floor(v / tick(v) + 1e-9)) * tick(v), 2)
+
+
+_PCC = {}
+def _prev_close(day, code):
+    """昨收(回測出場算最終停損用;每天快取)"""
+    D = _PCC.setdefault(day, {})
+    if code not in D:
+        try:
+            if "_pd" not in D: D["_pd"] = prev_day(day, {})
+            pb = prev_bars(D["_pd"], [code]).get(code) or []; D[code] = pb[-1][4] if pb else None
+        except Exception: D[code] = None
+    return D[code]
+
+
+def imp_sim_fix(tb, i, d, e, y=None):
+    """2026-12-16 新進場多(和做空同一套):停損 IMP_SSL% / 停利 IMP_STP% / 13:20;2026-12-19 停損不超過最終停損 ±9%"""
     T = [r[0] for r in tb]; h_ = [r[2] for r in tb]; l_ = [r[3] for r in tb]; c_ = [r[4] for r in tb]
     ptx = lambda p, up: round((math.ceil(p / tick(p) - 1e-9) if up else math.floor(p / tick(p) + 1e-9)) * tick(p), 2)
-    slx = ptx(e * (1 - d * IMP_SSL / 100), d < 0); tpx = ptx(e * (1 + d * IMP_STP / 100), d > 0)
+    slx = ptx(e * (1 - d * IMP_SSL / 100), d < 0); tpx = ptx(e * (1 + d * IMP_STP / 100), d > 0); swy = f"停損{IMP_SSL:g}%"
+    fp = imp_final_px(y, d)
+    if fp and ((fp > slx) if d > 0 else (fp < slx)): slx, swy = fp, f"最終停損{IMP_FINAL_SL:g}%"
     for q in range(i + 1, len(T)):
         if T[q] >= IMP_EXIT_HM: return T[q], c_[q], IMP_EXIT_HM
-        if (l_[q] <= slx) if d > 0 else (h_[q] >= slx): return T[q], slx, f"停損{IMP_SSL:g}%"
+        if (l_[q] <= slx) if d > 0 else (h_[q] >= slx): return T[q], slx, swy
         if (h_[q] >= tpx) if d > 0 else (l_[q] <= tpx): return T[q], tpx, f"停利{IMP_STP:g}%"
     return T[-1], c_[-1], "收盤"
 
@@ -695,10 +722,12 @@ def imp_sim(tb, i, d, e, day=None, y=None):
     if d < 0:   # 2026-12-15 00:52 使用者「改這個」:做空只看停損 3%(碰到就出,不套無量暫緩)/ 固定停利 4% / 13:20(同 trader IMP_SHORT_SL / IMP_SHORT_TP)
         h_ = [r[2] for r in tb]; l_ = [r[3] for r in tb]; c_ = [r[4] for r in tb]
         ptx = lambda p, up: round((math.ceil(p / tick(p) - 1e-9) if up else math.floor(p / tick(p) + 1e-9)) * tick(p), 2)
-        slx = ptx(e * (1 + IMP_SSL / 100), True); tpx = ptx(e * (1 - IMP_STP / 100), False)
+        slx = ptx(e * (1 + IMP_SSL / 100), True); tpx = ptx(e * (1 - IMP_STP / 100), False); swy = f"停損{IMP_SSL:g}%"
+        fp = imp_final_px(y, -1)
+        if fp and fp < slx: slx, swy = fp, f"最終停損{IMP_FINAL_SL:g}%"   # 2026-12-19 最終停損 +9%
         for q in range(i + 1, len(T)):
             if T[q] >= IMP_EXIT_HM: return T[q], c_[q], IMP_EXIT_HM
-            if h_[q] >= slx: return T[q], slx, f"停損{IMP_SSL:g}%"
+            if h_[q] >= slx: return T[q], slx, swy
             if l_[q] <= tpx: return T[q], tpx, f"停利{IMP_STP:g}%"
         return T[-1], c_[-1], "收盤"
     T = [r[0] for r in tb]; h = [r[2] for r in tb]; l = [r[3] for r in tb]; c = [r[4] for r in tb]
@@ -710,9 +739,11 @@ def imp_sim(tb, i, d, e, day=None, y=None):
         for _ in range(3): L_ = round(L_ + tick(L_), 2)
         sl4 = max(sl4, L_)
     nov = lambda tq: bool(day) and not tx_vol_ok(day, tq)   # 無量先不出(13:20 除外)
+    fp = imp_final_px(y, d)   # 2026-12-19 09:32 使用者「最終停損 設+-9%」:碰到昨收 −9% 一律出(不套無量暫緩)
     for q in range(i + 1, len(T)):
         tq = T[q]
         if tq >= IMP_EXIT_HM: return tq, c[q], IMP_EXIT_HM
+        if fp and l[q] <= fp: return tq, fp, f"最終停損{IMP_FINAL_SL:g}%"
         if ((d < 0 and h[q] >= sl) or (d > 0 and l[q] <= sl)) and not nov(tq): return tq, sl, "硬停損2%"
         if day and ((d < 0 and h[q] >= sl4) or (d > 0 and l[q] <= sl4)): return tq, sl4, f"硬停{IMP_SNOV[2]:g}%"
         if d > 0 and IMP_LTP > 0 and h[q] >= pt(e * (1 + IMP_LTP / 100), True): return tq, pt(e * (1 + IMP_LTP / 100), True), f"停利{IMP_LTP:g}%"   # 2026-12-17 原多固定停利
@@ -748,7 +779,7 @@ def imp_review(day, cfg=None):
     for nt in notes:
         code, d, e = nt["code"], int(nt["sd"]), float(nt["e"]); tb = TB.get(code) or []
         T = [r[0] for r in tb]; sim = None
-        if nt["t"] in T: xt, x, why = imp_sim_fix(tb, T.index(nt["t"]), d, e) if (nt.get("nw") and d > 0) else imp_sim(tb, T.index(nt["t"]), d, e, day, (PC.get(code) or [[0] * 5])[-1][4] if PC else None); n = (NEW(e) or 1) * max(1, int(nt.get("mul", 1) or 1)); sim = dict(xt=xt, x=x, why=why, lots=n, net=vnet(d, e, x, n))
+        if nt["t"] in T: xt, x, why = imp_sim_fix(tb, T.index(nt["t"]), d, e, (PC.get(code) or [[0] * 5])[-1][4] if PC else None) if (nt.get("nw") and d > 0) else imp_sim(tb, T.index(nt["t"]), d, e, day, (PC.get(code) or [[0] * 5])[-1][4] if PC else None); n = (NEW(e) or 1) * max(1, int(nt.get("mul", 1) or 1)); sim = dict(xt=xt, x=x, why=why, lots=n, net=vnet(d, e, x, n))
         en = next((j for j, x in enumerate(tr) if j not in used and x.get("ev") == "enter" and x.get("code") == code and int(x.get("dir") or 0) == d and str(x.get("at", "")) >= nt["sent"]), None)
         real = None
         if en is not None:
@@ -1113,12 +1144,12 @@ def imp_fast_day(day, cfg, upto="13:31", codes=None):
             if not (ka and ka0): continue
             pc = (e / y - 1) * 100
             # 每檔每方向:第一根「基本條件」成立的 K 就是這檔的加速點;那一刻盤勢門檻(台指期 / 開高走低 + 寬度)沒過 → 這檔這方向今天就不加速(回測就是這樣算的)
-            if 1 not in got and t <= IMP_LONG_END and ka > ka0 and e > ka and (e / lo - 1) * 100 < IMP_LFL and pc < IMP_LHI and imp_long_ok(ix, pb, t, e, tb)[0]:
+            if 1 not in got and t <= IMP_LONG_END and ka > ka0 and e > ka and (e / lo - 1) * 100 < IMP_LFL and IMP_LLOW <= pc < IMP_LHI and imp_long_ok(ix, pb, t, e, tb)[0]:   # 2026-12-19 速多也最低 −7.5%
                 sp = txsp(t)
                 if sp is not None: got.add(1)   # 2026-12-19 資料斷的那根不算「第一根」(資料回來再看)
                 bk_ = [x for x in BR if x <= t]; brn = BR[max(bk_)] if bk_ else None
                 if sp is not None and sp > IMP_FAST_TX and (brn is None or brn < IMP_FAST_LBR): out.append(dict(code=cd, sd=1, t=t, e=e, fast=True, nw=False, sig=t))
-            if -1 not in got and ka < ka0 and e < ka and (1 - e / hi) * 100 < IMP_SHI and pc > -5:
+            if -1 not in got and ka < ka0 and e < ka and (1 - e / hi) * 100 < IMP_SHI and -5 < pc <= IMP_SHORT_MAX:   # 2026-12-19 速空也最高 +6.5%
                 k = ixat(t)
                 if len(k) >= 2 and mn(t) - mn(k[-1]) <= IMP_IXSTALE:   # 2026-12-19 02:16 使用者「改」(隔壁找漏洞 3):加權斷 > 3 分 → 不做速空
                     now = m[k[-1]]; ch = now - m[k[max(0, len(k) - 61)]]
@@ -1143,7 +1174,8 @@ def _imp_exit(day, TB, x):
     tb = TB.get(x["code"]) or []; T = [r[0] for r in tb]
     if x["t"] not in T: return None
     i = T.index(x["t"])
-    xt, xp, why = imp_sim_fix(tb, i, 1, x["e"]) if (x["sd"] > 0 and x.get("nw")) else imp_sim(tb, i, x["sd"], x["e"], day)
+    y = _prev_close(day, x["code"])   # 2026-12-19 最終停損 ±9% 要昨收(也讓無量延後的 4% 硬停照 trader 收到跌停 + 3 檔)
+    xt, xp, why = imp_sim_fix(tb, i, 1, x["e"], y) if (x["sd"] > 0 and x.get("nw")) else imp_sim(tb, i, x["sd"], x["e"], day, y)
     return (xt, xp, why) if (why != "收盤" or xt >= IMP_EXIT_HM) else None
 
 

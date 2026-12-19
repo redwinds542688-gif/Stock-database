@@ -2377,15 +2377,16 @@ t8c, _ = _imp_mk(cl); ok(_lt(t8c.force_enter("6269", -1, 1, None, None, mode="im
 Trader.IRON_LOTS = _IL8
 print("改進版 I8 加單到分級 2 倍 OK", n8a, n8b)
 # I9) 2026-12-13 15:27 使用者「解鎖 改」:改進版拖曳下單不套鐵律 ① ±5%:做多 −9.5%~+7%、做空 ±7%;一般強制進場照舊
-i9, _ = mk(); i9.ref_of = lambda c: 100.0; i9.on_tick("1802", 92.0)
-ok(i9.force_block("1802", 1, mode="imp") == "" and "−5%" in i9.force_block("1802", 1), i9.force_block("1802", 1, mode="imp"))   # −8%:改進版做多可以、一般擋
-i9.on_tick("1802", 90.0); ok("改進版" in i9.force_block("1802", 1, mode="imp"))    # −10% 超過 −9.5% 擋
+i9, _ = mk(); i9.ref_of = lambda c: 100.0; i9.on_tick("1802", 92.5)
+ok(i9.force_block("1802", 1, mode="imp") == "" and "−5%" in i9.force_block("1802", 1), i9.force_block("1802", 1, mode="imp"))   # −7.5%:改進版做多可以、一般擋(2026-12-19 下限 −9.5% → −7.5%)
+i9.on_tick("1802", 92.0); ok("改進版" in i9.force_block("1802", 1, mode="imp"))    # −8% 超過 −7.5% 擋
+i9.on_tick("1802", 106.0); ok("改進版" in i9.force_block("1802", 1, mode="imp") and i9.force_block("1802", 1, mode="imp", nl=1) == "")   # +6%:原多擋、新多可以(新多到 +7%)
 i9.on_tick("1802", 93.5); ok(i9.force_block("1802", -1, mode="imp") == "" and i9.force_block("1802", -1) == "")   # 做空 −6.5% 兩邊都可以
 i9.on_tick("1802", 106.0); ok(i9.force_block("1802", -1, mode="imp") == "" and i9.force_block("1802", -1) != "")   # 做空 +6%:改進版可以、一般擋
-i9.on_tick("1802", 107.5); ok("改進版" in i9.force_block("1802", -1, mode="imp"))  # 做空 +7.5% 擋
+i9.on_tick("1802", 106.6); ok("改進版" in i9.force_block("1802", -1, mode="imp"))  # 做空 +6.6% 擋(2026-12-19 做空最高 +6.5%)
 print("改進版 I9 拖曳下單不套鐵律 ① OK")
 # I10) 2026-12-13 15:27 同上:改進版做多進場價已在 −6.5% 外(昨收 100、進 92)→ 不套 ±6.5% 強平;再跌到硬停損 2% 照停
-t10, _ = _imp_mk([91.0 + i * 0.03 for i in range(40)]); t10.ref_of = lambda c: 100.0; t10.on_tick("6269", 92.0)
+t10, _ = _imp_mk([91.0 + i * 0.03 for i in range(40)]); t10.ref_of = lambda c: 99.0; t10.on_tick("6269", 92.0)
 r10 = t10.force_enter("6269", 1, 1, None, None, mode="imp"); p10 = t10.positions["6269"]; t10.on_report(51, "A0001", 0, 1000, 92.0)
 at(10, 1); t10.on_tick("6269", 92.1); ok(r10[0] and p10["state"] == HOLDING, r10, p10["state"])
 at(10, 2); t10.on_tick("6269", 90.1); ok(p10["state"] == EXITING, p10["state"])   # 92 × 0.98 = 90.16 → 硬停損
@@ -2428,7 +2429,7 @@ print("改進版 I15 張數固定分級縮 20 萬 OK")
 # I16) 2026-12-14 01:33 改進版拖曳進場成交後的鐵律檢查照改進版範圍(做多 −9.5%~+7%、做空 ±7%),不照 ① ±5% 平掉
 _IL16 = Trader.IRON_LOTS; Trader.IRON_LOTS = True
 def _st16(d, fill, cl0):
-    t_, _ = _imp_mk(cl0); t_.ref_of = lambda c: 100.0; t_.on_tick("6269", fill)
+    t_, _ = _imp_mk(cl0); t_.ref_of = lambda c: (99.0 if fill < 95 else 100.0); t_.on_tick("6269", fill)
     r_ = t_.force_enter("6269", d, 1, None, None, mode="imp"); p_ = t_.positions.get("6269")
     if not (r_[0] and p_): return ("沒進", r_)
     t_.on_report(51, "A0001", 0, 1000, fill); at(10, 1); t_.on_tick("6269", fill); t_.step([]); return p_["state"]   # step 才檢查成交後鐵律(_iron_pending)
@@ -2455,12 +2456,12 @@ print("改進版 I18 做多上限 +5% OK")
 # I19) 2026-12-15 00:00 使用者「解鎖改」:改進版成交後也掛元大條件單:做多停利 = 漲停價、停損不低於跌停 + 3 檔(昨收 100:跌停 90、+3 檔 = 90.3)
 _mc19 = [93.0 + i * 0.01 for i in range(40)]
 t19, g19 = mk(TRADE_BROKER_STOP="1"); t19._mc["6269"] = {f"{(600 - 40 + i) // 60:02d}:{(600 - 40 + i) % 60:02d}": c for i, c in enumerate(_mc19)}; at(10, 0)
-t19.ref_of = lambda c: 100.0; t19.on_tick("6269", 92.0)
-r19 = t19.force_enter("6269", 1, 1, None, None, mode="imp"); t19.on_report(51, "A0001", 0, 1000, 92.0)
+t19.ref_of = lambda c: 100.0; t19.on_tick("6269", 93.0)   # 2026-12-19 做多下限 −7.5%:進場改 93(−7%)
+r19 = t19.force_enter("6269", 1, 1, None, None, mode="imp"); t19.on_report(51, "A0001", 0, 1000, 93.0)
 o19 = [s_ for s_ in g19.sent if s_[0] == "oco"]
-ok(r19[0] and o19 and o19[-1][5] == 96.2 and o19[-1][6] >= 90.3, r19, o19, t19.positions.get("6269", {}).get("sl"))
+ok(r19[0] and o19 and o19[-1][5] == 97.2 and o19[-1][6] >= 90.3, r19, o19, t19.positions.get("6269", {}).get("sl"))
 p19 = t19.positions["6269"]; t19.slvol = lambda: (1.0, 15, 4.0)   # 停損加量能開著(硬停 4% = 88.3,低於跌停)→ 條件單停損收到 90.3
-ok(t19.oco_sl(p19) == 90.3, t19.oco_sl(p19))
+ok(t19.oco_sl(p19) == 91.5, t19.oco_sl(p19))   # 2026-12-19 最終停損 −8.5% = 91.5(比跌停 + 3 檔 90.3 近)
 print("改進版 I19 條件單停損不低於跌停 + 3 檔 OK")
 # I20) 2026-12-15 00:59 使用者「解鎖改」:改進版做空不套 ④ 總停損 / ⑥ 移平(做多照舊)
 def _i20(d):
@@ -2574,24 +2575,24 @@ print("改進版進場 60 秒沒成交取消 OK")
 # 2026-12-17 15:16 使用者「解鎖 改」:原多固定停利 4.5%(程式盯 + 元大條件單停利);新多 / 做空不變
 from trader import IMP_LONG_TP as _ILT
 ok(_ILT == 4.5)
-at(10, 0); _tl, _gl = mk(TRADE_CAP="250000"); _tl.ref_of = lambda c: 100.0; _tl.on_tick("6269", 92.0)
+at(10, 0); _tl, _gl = mk(TRADE_CAP="250000"); _tl.ref_of = lambda c: 99.0; _tl.on_tick("6269", 92.0)
 ok(_tl.force_enter("6269", 1, 1, None, None, mode="imp")[0]); _tl.on_report(51, "A0001", 0, 1000, 92.0); _pl = _tl.positions["6269"]
 ok(_pl["state"] == HOLDING and _pl["tp"] == 96.2 and not _pl.get("impn"), _pl.get("tp"))
 _tl.on_tick("6269", 96.2); ok(_pl["state"] == EXITING, _pl["state"])
-_tn2, _ = mk(TRADE_CAP="250000"); _tn2.ref_of = lambda c: 100.0; _tn2.on_tick("6269", 92.0)
+_tn2, _ = mk(TRADE_CAP="250000"); _tn2.ref_of = lambda c: 99.0; _tn2.on_tick("6269", 92.0)
 _tn2.force_enter("6269", 1, 1, None, None, mode="imp", nl=1); ok(_tn2.positions["6269"]["tp_pct"] == 4.0)
 print("原多停利 4.5% OK")
 
 # 2026-12-17 20:5x 使用者「要元大確定已經成交 再發通知 監控區」:改進版自動進場 → 元大成交後才推監控區卡(只推一次、標題改成交均價)
-at(10, 0); _tc, _gc = mk(TRADE_CAP="250000"); _tc.ref_of = lambda c: 100.0; _tc.on_tick("6269", 92.0); _cards = []; _tc.post_card = _cards.append
+at(10, 0); _tc, _gc = mk(TRADE_CAP="250000"); _tc.ref_of = lambda c: 99.0; _tc.on_tick("6269", 92.0); _cards = []; _tc.post_card = _cards.append
 _card = {"d": "2026-10-22", "t": "10:00", "title": "台郡 6269 改進版進場 做多 92.00", "kind": "sig", "key": "改進版|6269|09:59|進場", "body": "09:59 多進場 92.00 · 成交量第 3 · 改進版進場"}
 ok(_tc.force_enter("6269", 1, 1, None, None, mode="imp", card=_card)[0]); ok(_cards == [], _cards)   # 送出還沒成交:不推
 _tc.on_report(51, "A0001", 0, 1000, 92.1)
 ok(len(_cards) == 1 and _cards[0]["key"] == _card["key"] and _cards[0]["kind"] == "sig" and _cards[0]["title"] == "台郡 6269 改進版進場 做多 92.10" and _cards[0]["body"].startswith("元大成交 1 張 均價 92.10"), _cards)
 _tc.imp_card_fill(_tc.positions["6269"], 1, 92.1); ok(len(_cards) == 1)   # 一個部位只推一次
-_td, _gd = mk(TRADE_CAP="250000"); _td.ref_of = lambda c: 100.0; _td.on_tick("6269", 92.0); _cd2 = []; _td.post_card = _cd2.append
+_td, _gd = mk(TRADE_CAP="250000"); _td.ref_of = lambda c: 99.0; _td.on_tick("6269", 92.0); _cd2 = []; _td.post_card = _cd2.append
 _td.force_enter("6269", 1, 1, None, None, mode="imp", card=_card); _od = _td.positions["6269"]["order"]; _od["no"] = _od["no"] or "A0001"
 _od["at"] = time.time() - 61; _td.step([]); ok(_cd2 == [], _cd2)   # 60 秒沒成交取消:不推
-_te, _ = mk(TRADE_CAP="250000"); _te.ref_of = lambda c: 100.0; _te.on_tick("6269", 92.0); _cd3 = []; _te.post_card = _cd3.append
+_te, _ = mk(TRADE_CAP="250000"); _te.ref_of = lambda c: 99.0; _te.on_tick("6269", 92.0); _cd3 = []; _te.post_card = _cd3.append
 _te.force_enter("6269", 1, 1, None, None, mode="imp"); _te.on_report(51, "A0001", 0, 1000, 92.1); ok(_cd3 == [])   # 手機拖曳(沒帶卡):照舊不另推
 print("改進版元大成交後才推監控區通知 OK")

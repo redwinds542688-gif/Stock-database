@@ -78,3 +78,12 @@ tb_, gb_ = _imp_mk(cl, code="6269"); tb_.force_enter("6269", -1, 1, mode="imp");
 tb_.prehang["6269"] = ["A0099"]; r = tb_.imp_add("6269", -1, 1, sig=86.0); ok(not r[0] and "手動預掛" in r[1], r)
 tb_.prehang.pop("6269"); pb_["imp_ov"] = True; r = tb_.imp_add("6269", -1, 1, sig=86.0); ok(r[0], r)   # 2026-12-19 02:34「超額可以加碼」
 print("A7 手動預掛不加碼 / 超額照加 OK")
+# A8) 2026-12-19 09:32 使用者「最終停損 設+-9%」(做空 +9% = 109 比「漲停 − 3 檔」108.5 遠 → 取比較近的 108.5):改進版做多碰到昨收 −9% 一律出(不等硬停 / 無量暫緩);停損價 / 條件單停損也收到 −9% 線
+import trader as _TRm
+ok(_TRm.final_guard(100.0, 1) == 91.5 and _TRm.final_guard(100.0, -1) == 108.5 and _TRm.final_guard(0, 1) == 0, (_TRm.final_guard(100.0, 1), _TRm.final_guard(100.0, -1)))
+tf9, gf9 = _imp_mk([92.5 + i * 0.01 for i in range(40)], code="2330"); tf9.ref_of = lambda c: 100.0; tf9.on_tick("2330", 92.6)
+r = tf9.force_enter("2330", 1, 1, mode="imp"); pf9 = tf9.positions["2330"]; tf9.on_report(51, "A0001", 0, 1000, 92.6)
+ok(r[0] and pf9["sl"] == 91.5, (r, pf9["sl"]))   # 2% 停損 = 90.75 → 收到 −8.5% 線 91.5
+tf9.slvol = lambda: (1.0, 15, 4.0); tf9.sl_vol_ok = lambda *a: False   # 無量:一般停損會暫緩
+at(10, 2); tf9.on_tick("2330", 91.0); ok(pf9["state"] == EXITING and "最終停損" in str(pf9.get("exit_why")), (pf9["state"], pf9.get("exit_why")))
+print("A8 最終停損 ±8.5% OK")
