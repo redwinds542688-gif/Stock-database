@@ -1,5 +1,5 @@
 {
- "at": "2026-12-20 03:42",
+ "at": "2026-12-20 06:55",
  "month": "2026-12",
  "period": [
   "2026-12-01",
@@ -11,14 +11,14 @@
  "rule": "只記錄不動作(使用者 12/04「程式全部正常使用」;超過額度自動計費)。參考等級:推估 ≥90% 或已用 ≥60% → 1;已用 ≥85% → 2;≥97% → 3",
  "usage": {
   "worker": {
-   "used": 921129,
+   "used": 921237,
    "proj": 1610161,
    "quota": 10000000,
    "used_pct": 9.2,
    "proj_pct": 16.1
   },
   "do": {
-   "used": 629651,
+   "used": 629672,
    "proj": 1088645,
    "quota": 1000000,
    "used_pct": 63.0,
@@ -30,23 +30,23 @@
  "action": "",
  "top": {
   "2026-12-20": {
-   "tot": 133,
+   "tot": 216,
    "top": [
     [
      "pc|gh:",
-     62
+     119
     ],
     [
      "do|gh:",
-     25
+     44
     ],
     [
      "pc|gh:交接紀錄.md",
-     12
+     14
     ],
     [
      "pc|gh:判別式任務.md",
-     10
+     12
     ],
     [
      "pc|gh:tools/yuanta_bridge",
@@ -55,6 +55,10 @@
     [
      "do|yquote=register",
      5
+    ],
+    [
+     "pc|gh:cf_guard.json",
+     2
     ],
     [
      "do|gh:判別式任務.md",
@@ -77,10 +81,6 @@
      1
     ],
     [
-     "pc|gh:cf_guard.json",
-     1
-    ],
-    [
      "do|gh:app/bt_fill.json",
      1
     ],
@@ -90,6 +90,14 @@
     ],
     [
      "pc|gh:app/log_backfill.json",
+     1
+    ],
+    [
+     "pc|gh:Cloudflare用量.md",
+     1
+    ],
+    [
+     "pc|gh:app/cf_usage.json",
      1
     ]
    ]
@@ -341,7 +349,7 @@
   }
  },
  "github": {
-  "repo_mb": 295.5,
+  "repo_mb": 296.2,
   "private": false,
   "warn": ""
  }
