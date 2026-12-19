@@ -2915,7 +2915,7 @@ class Bridge:
                     if not why:
                         mkt = self.mkt_of_code(code)
                         if code not in [c for c, _ in self.codes]: self.codes.append((code, mkt)); self.pending_sub.append((code, mkt))
-                        ok, msg = t.force_enter(code, sd, lots, None, None, str(mkt), f"impauto-{k}", None, None, mode="imp", sig=e, nl=1 if (sd > 0 and n.get("nw")) else None, card=n.get("card"), sig_t=n.get("t"))
+                        ok, msg = t.force_enter(code, sd, lots, None, None, str(mkt), f"impauto-{k}", None, None, mode="imp", sig=e, nl=1 if (sd > 0 and n.get("nw")) else None, card=n.get("card"), sig_t=n.get("t"), fast=fast or None)
                         res.update(ok=ok, lots=lots, ov=ov, msg=msg)
                         if ok:
                             p = t.positions.get(code)

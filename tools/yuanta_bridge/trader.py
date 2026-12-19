@@ -26,6 +26,7 @@ IMP_PART_S = 30.0   # 2026-12-15 01:53 改進版進場單部分成交幾秒後�
 IMP_SHORT_SL, IMP_SHORT_TP = 3.0, 4.0   # 2026-12-15 00:52 使用者「改這個」:改進版做空出場改成「停損 3%、固定停利 4%、其他抱到 13:20」(Kb 轉向 / 10 分 Kb / 30 分未啟動 / 收盤離 Ka / 走 4% 回 1% 全拿掉;停損不套無量暫緩)。120 筆空單 14 天 +48,884 → +182,972
 IMP_LONG_HIGH = 5.0   # 2026-12-14 23:41 使用者「解鎖改 我們現在只有針對改進版」:改進版做多上限 +7% → +5%(同 v1zk_live.IMP_LHI;14 天 +5%~+7% 做多 15 筆 4 贏 −20,339)
 IMP_LONG_LOW = -7.5   # 2026-12-19 09:28 使用者「改」(做多不能離跌停很近):−9.5% → −7.5%(同 v1zk_live.IMP_LLOW)
+IMP_FAST_LONG_HIGH = 6.0   # 2026-12-19 10:54 使用者「改這樣」:速多上限 +6%(同 v1zk_live.IMP_FAST_LHI)
 IMP_NEW_LONG_HIGH = 7.0   # 2026-12-19 09:28 新多上限 +7%(回測 v1zk_live 新多本來就到 ±7%;原本實盤一律擋 +5% → 對齊回測)
 IMP_SHORT_LOW, IMP_SHORT_HIGH = -7.0, 6.5   # 2026-12-19 09:28 做空 −7%~+6.5%(同 v1zk_live.IMP_SHORT_MAX)
 # 2026-12-13 15:27 改進版做多最低到昨收 −9.5%(同 v1zk_live.IMP_LLOW;±7% 外只認爆量紅 K,由通知端判)
@@ -2759,7 +2760,7 @@ class Trader:
             g = final_guard(self.ref_of(p["code"]) or p.get("ref") or 0, d)
             if g: p["sl"] = max(p["sl"], g) if d > 0 else min(p["sl"], g)
 
-    def force_enter(self, code, d, lots, tp_pct=None, sl_pct=None, mkt=None, cmd_id=None, ref=None, px=None, mode=None, sig=None, nl=None, card=None, sig_t=None):
+    def force_enter(self, code, d, lots, tp_pct=None, sl_pct=None, mkt=None, cmd_id=None, ref=None, px=None, mode=None, sig=None, nl=None, card=None, sig_t=None, fast=None):
         """2026-10-28 強制進場:做多掛漲停買、做空掛跌停賣(ROD,一定成交);不佔 5 檔名額、不受虧損上限 / STOP 檔限制。回傳 (成功?, 訊息)"""
         with self.lock:
             if cmd_id and cmd_id in self.cmd_seen:
@@ -2785,7 +2786,7 @@ class Trader:
                 r = (False, "算不出委託價")
             elif mode == "imp" and (ch_ := self.imp_chase(code, d, sig)):
                 r = (False, ch_)
-            elif (fb_ := self.force_block(code, d, ref, px, mode, nl=nl if (mode == "imp" and d > 0) else None)):   # 2026-11-26 只算一次(缺昨收時會請中繼查);2026-12-19 新多上限 +7%
+            elif (fb_ := self.force_block(code, d, ref, px, mode, nl=nl if (mode == "imp" and d > 0) else None, fast=fast if (mode == "imp" and d > 0) else None)):   # 2026-11-26 只算一次(缺昨收時會請中繼查);2026-12-19 新多上限 +7%
                 r = (False, fb_)
             elif self.force_lots_why(code, d, lots, px, 2 if mode == "imp" else 1):   # 2026-11-11 19:59 使用者「分級張數 鎖定 監控所有判別式的進場」:強制進場也照鐵律 ⑤(超額不做、額度不夠不進)
                 r = (False, self.force_lots_why(code, d, lots, px, 2 if mode == "imp" else 1))
@@ -2796,6 +2797,7 @@ class Trader:
                 p["tp_pct"], p["sl_pct"] = tp_pct, sl_pct
                 if mode == "imp":   # 2026-12-12 15:44 / 15:47 使用者:改進版彈出視窗拖曳下單 → 沒有固定停利、硬停損 2%,其餘照改進版出場(imp_hit)
                     if sig_t and re.match(r"^\d\d:\d\d", str(sig_t)): p["imp_t0"] = str(sig_t)[:5]   # 2026-12-19 02:04 使用者「改」(同步測試):30 分未啟動 / 10 分 Kb 沒轉從訊號那根算(和回測一樣),不從成交那分鐘
+                    if fast: p["imp_fast"] = True   # 2026-12-19 速單一建立就標(成交後範圍檢查用速多 +6%)
                     p["imp"] = True; p["tp_pct"], p["sl_pct"] = (IMP_LONG_TP, IMP_HARD_SL) if d > 0 else (IMP_SHORT_TP, IMP_SHORT_SL)   # 2026-12-15 00:52 做空:停利 4% / 停損 3%
                     if card: p["imp_card"] = card   # 2026-12-17 使用者「要元大確定已經成交 再發通知 監控區」:成交後才推
                     if nl and d > 0: p["impn"] = True; p["tp_pct"], p["sl_pct"] = IMP_SHORT_TP, IMP_SHORT_SL   # 2026-12-16 00:51 使用者「改」:改進版新進場多(寬度 ≥ 85%)停利 4% / 停損 3% / 13:20
@@ -2836,7 +2838,7 @@ class Trader:
             if self.hm() >= self.last_entry: return False, f"已過最後進場時間 {self.last_entry}"
             if lots < 1: return False, "張數不對"
             if not self.last_px.get(code) or (self.px_age(code) or 0) > self.tick_stale: return False, "缺資料:即時價"
-            why = self.imp_chase(code, d, sig) or self.force_block(code, d, None, None, "imp", nl=nl if d > 0 else None)
+            why = self.imp_chase(code, d, sig) or self.force_block(code, d, None, None, "imp", nl=nl if d > 0 else None, fast=fast if d > 0 else None)
             if why: return False, why
             px = shift(self.last_px[code], self.slip * d)
             why = self.force_lots_why(code, d, lots, px, 2)
@@ -2926,7 +2928,7 @@ class Trader:
         if self.force_lots(code, d, lots, px, mul) < 1: return f"今天 500 萬額度剩下的不夠 1 張(鐵律 ⑤)"
         return ""
 
-    def force_block(self, code, d, ref=None, px=None, mode=None, nl=None):
+    def force_block(self, code, d, ref=None, px=None, mode=None, nl=None, fast=None):
         """2026-11-03 13:21 使用者「加 強制進場 該股票-6.5%不做多 反之亦然」:現價離昨收 ≤ −6.5% 不給強制做多、≥ +6.5% 不給強制做空;回擋下的原因(沒擋回空字串)"""
         try: y = float(ref) if ref else 0.0
         except Exception: y = 0.0
@@ -2940,7 +2942,7 @@ class Trader:
         _bad = lambda r: self.pct_bad(d, r / 100, lim)   # 2026-11-25 統一範圍(做多 −5%~+7%、做空 −7%~+5%)
         _tx = self.pct_txt(d, lim) + f",不能強制{'做多' if d > 0 else '做空'}"
         if mode == "imp":   # 2026-12-13 15:27 使用者「解鎖 改」:改進版(拖曳下單)不套鐵律 ① ±5%,範圍照改進版:做多 −9.5%~+7%、做空 ±7%(台玻 12/11 10:57 −8.0% 爆量做多)
-            _hi = IMP_NEW_LONG_HIGH if nl else IMP_LONG_HIGH   # 2026-12-19 09:28 新多到 +7%,原多 / 速多到 +5%
+            _hi = IMP_NEW_LONG_HIGH if nl else IMP_FAST_LONG_HIGH if fast else IMP_LONG_HIGH   # 2026-12-19 新多到 +7%、速多到 +6%、原多到 +5%
             _bad = lambda r: not ((IMP_LONG_LOW <= r < _hi) if d > 0 else (IMP_SHORT_LOW <= r <= IMP_SHORT_HIGH))   # 2026-12-14 23:41 做多上限 +5%;2026-12-19 做多最低 −7.5%、做空 −7%~+6.5%
             _tx = f"改進版{f'做多 {IMP_LONG_LOW:g}%~+{_hi:g}%' if d > 0 else f'做空 {IMP_SHORT_LOW:g}%~+{IMP_SHORT_HIGH:g}%'},不能{'做多' if d > 0 else '做空'}"
         if _bad(ch): return f"現價 {last} 離昨收 {ch:+.1f}%({_tx})"
@@ -3590,7 +3592,7 @@ class Trader:
                 p["_iron_retry"] = {"px": price, "lots": lots, "what": what, "fills": fills}; self.log(f"[交易] {p['code']} {what}:還沒有昨收,① 等昨收補上再檢查")
             ex = self.mon_excluded(p["code"], price, p["dir"]) if p.get("judge") == MANUAL else ""
             if ex: why.append(f"被監控排除({ex})")
-            _ih = (IMP_NEW_LONG_HIGH if p.get("impn") else IMP_LONG_HIGH) + 0.5   # 2026-12-19 新多到 +7%(+ 追價 0.5%)
+            _ih = (IMP_NEW_LONG_HIGH if p.get("impn") else IMP_FAST_LONG_HIGH if p.get("imp_fast") else IMP_LONG_HIGH) + 0.5   # 2026-12-19 新多 +7%、速多 +6%(+ 追價 0.5%)
             _pb = (lambda d_, r_: not ((IMP_LONG_LOW - 0.5 <= r_ * 100 <= _ih) if d_ > 0 else (IMP_SHORT_LOW - 0.5 <= r_ * 100 <= IMP_SHORT_HIGH + 0.5))) if p.get("imp") else self.man_pct_bad   # 2026-12-19 範圍照改進版新上下限(兩邊各留追價 0.5%)   # 2026-12-14 01:33 使用者問「手動進場會被馬上平倉嗎」→ 查到:改進版拖曳進場成交後還照鐵律 ① ±5% 檢查,超過就整個平掉(12/13 15:27「解鎖 改」只改了進場前的 force_block)→ 改進版成交價照改進版範圍(做多 −9.5%~+7%、做空 ±7%)
             bad_p = [px_ for _, px_ in fl if ref > 0 and px_ > 0 and _pb(p["dir"], px_ / ref - 1)]   # 2026-11-25 手動進場 / 強制進場(使用者「強制進場也一樣」)同一套單邊
             if bad_p: why.append(f"成交價離昨收 {(bad_p[0] / ref - 1) * 100:+.1f}%({(f'改進版做多 {IMP_LONG_LOW - 0.5:g}%~+{(IMP_NEW_LONG_HIGH if p.get("impn") else IMP_LONG_HIGH) + 0.5:g}%(含追價 0.5%)' if p['dir'] > 0 else f'改進版做空 {IMP_SHORT_LOW - 0.5:g}%~+{IMP_SHORT_HIGH + 0.5:g}%(含追價 0.5%)') if p.get('imp') else self.man_pct_txt(p['dir'])})")

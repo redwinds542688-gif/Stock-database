@@ -234,6 +234,7 @@ IMP_IXT = 0.2
 IMP_RS = 1.0         # 2026-12-13 同上:做多進場時 個股對昨收漲跌% − 加權對昨收漲跌% ≥ IMP_RS(8 天前 15 名:做多 −76,815 → +13,871、合計 −50,052 → +40,634)
 IMP_LVOLN = 5.0      # 2026-12-13 15:01 使用者「改」:做多超過 ±7% 只認爆量紅 K(量 ≥ 前 5 根平均 5 倍),最低到昨收 IMP_LLOW %
 IMP_LLOW = -7.5   # 2026-12-19 09:28 使用者「改」(做多不能離跌停很近):−9.5% → −7.5%(停損 2% 最遠 −9.5%,離跌停 0.5%;22 天 3 筆 −7.06~−7.46% 都留著)
+IMP_FAST_LHI = 6.0   # 2026-12-19 10:54 使用者「+6%:多出來的速多訊號只有 12/14 兩則,但都沒被選進場,結果完全一樣。 改這樣」:速多上限對昨收 +5% → +6%(原多維持 IMP_LHI 5%、新多 7%)
 IMP_SHORT_MAX = 6.5   # 2026-12-19 09:28 同上(做空不能離漲停很近):做空最高到昨收 +6.5%(停損 3% 最遠 +9.5%;22 天做空最高 +5.78%,沒擋到)
 IMP_DN = -2.0        # 2026-12-13 15:01 同上:做多 B 路「大跌日止跌」:加權對昨收 ≤ IMP_DN %、近 15 分轉漲、離今天最低 ≥ IMP_UPLO 個百分點、個股近 30 分比加權多漲 ≥ IMP_RS30
 IMP_UPLO = 0.3
@@ -1144,7 +1145,7 @@ def imp_fast_day(day, cfg, upto="13:31", codes=None):
             if not (ka and ka0): continue
             pc = (e / y - 1) * 100
             # 每檔每方向:第一根「基本條件」成立的 K 就是這檔的加速點;那一刻盤勢門檻(台指期 / 開高走低 + 寬度)沒過 → 這檔這方向今天就不加速(回測就是這樣算的)
-            if 1 not in got and t <= IMP_LONG_END and ka > ka0 and e > ka and (e / lo - 1) * 100 < IMP_LFL and IMP_LLOW <= pc < IMP_LHI and imp_long_ok(ix, pb, t, e, tb)[0]:   # 2026-12-19 速多也最低 −7.5%
+            if 1 not in got and t <= IMP_LONG_END and ka > ka0 and e > ka and (e / lo - 1) * 100 < IMP_LFL and IMP_LLOW <= pc < IMP_FAST_LHI and imp_long_ok(ix, pb, t, e, tb)[0]:   # 2026-12-19 速多也最低 −7.5%
                 sp = txsp(t)
                 if sp is not None: got.add(1)   # 2026-12-19 資料斷的那根不算「第一根」(資料回來再看)
                 bk_ = [x for x in BR if x <= t]; brn = BR[max(bk_)] if bk_ else None

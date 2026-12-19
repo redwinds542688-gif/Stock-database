@@ -2380,7 +2380,8 @@ print("改進版 I8 加單到分級 2 倍 OK", n8a, n8b)
 i9, _ = mk(); i9.ref_of = lambda c: 100.0; i9.on_tick("1802", 92.5)
 ok(i9.force_block("1802", 1, mode="imp") == "" and "−5%" in i9.force_block("1802", 1), i9.force_block("1802", 1, mode="imp"))   # −7.5%:改進版做多可以、一般擋(2026-12-19 下限 −9.5% → −7.5%)
 i9.on_tick("1802", 92.0); ok("改進版" in i9.force_block("1802", 1, mode="imp"))    # −8% 超過 −7.5% 擋
-i9.on_tick("1802", 106.0); ok("改進版" in i9.force_block("1802", 1, mode="imp") and i9.force_block("1802", 1, mode="imp", nl=1) == "")   # +6%:原多擋、新多可以(新多到 +7%)
+i9.on_tick("1802", 106.0); ok("改進版" in i9.force_block("1802", 1, mode="imp") and i9.force_block("1802", 1, mode="imp", nl=1) == "" and "改進版" in i9.force_block("1802", 1, mode="imp", fast=1))   # +6%:原多擋、新多可以(到 +7%)、速多擋(到 +6%,不含)
+i9.on_tick("1802", 105.5); ok(i9.force_block("1802", 1, mode="imp", fast=1) == "" and "改進版" in i9.force_block("1802", 1, mode="imp"))   # +5.5%:速多可以、原多擋
 i9.on_tick("1802", 93.5); ok(i9.force_block("1802", -1, mode="imp") == "" and i9.force_block("1802", -1) == "")   # 做空 −6.5% 兩邊都可以
 i9.on_tick("1802", 106.0); ok(i9.force_block("1802", -1, mode="imp") == "" and i9.force_block("1802", -1) != "")   # 做空 +6%:改進版可以、一般擋
 i9.on_tick("1802", 106.6); ok("改進版" in i9.force_block("1802", -1, mode="imp"))  # 做空 +6.6% 擋(2026-12-19 做空最高 +6.5%)
