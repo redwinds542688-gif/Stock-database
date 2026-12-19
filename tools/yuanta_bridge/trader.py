@@ -2735,7 +2735,8 @@ class Trader:
                 st["kbok"] = fav > 0; st["turned"] = fav > 0
                 st["kb_from"] = ks[-1] if st.get("nokb") else t0[:5]   # 2026-12-12 18:38 使用者「好 改」:進場時 Kb 還算不出來(今天不到 33 根)→ 10 分鐘從 Kb 算得出來那分鐘起算
             if fav > 0: st["turned"] = True
-            if st["turned"] and fav < 0 and not nv("Kb轉向", ks[-1]): return "改進版:Kb轉向"
+            _ka, _kb = sum(cl[-10:]) / 10, sum(cl[-28:]) / 28
+            if st["turned"] and fav < 0 and ((_ka < _kb) if d > 0 else (_ka > _kb)) and not nv("Kb轉向", ks[-1]): return "改進版:Kb轉向"   # 2026-12-19 11:33 使用者「改」(Kb轉向 必要性測試 D):Kb 轉向還要 Ka 已在 Kb 不利側(做多 Ka < Kb)才出;22 天 16 天 +5,653、前 6 天 +1,997、0 天變差
             kf = str(st.get("kb_from") or t0[:5]); mkb = (int(ks[-1][:2]) * 60 + int(ks[-1][3:5])) - (int(kf[:2]) * 60 + int(kf[3:5]))
             if not st["turned"] and mkb >= IMP_KBN and not nv(f"{IMP_KBN}分Kb沒轉", ks[-1]): return f"改進版:{IMP_KBN}分Kb沒轉"
         elif not st.get("nokb"):

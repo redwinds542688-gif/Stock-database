@@ -758,7 +758,8 @@ def imp_sim(tb, i, d, e, day=None, y=None):
             fav = d * (sum(cl[-28:]) - sum(cl[-33:-5])) / 28
             if turned is None: turned = fav > 0; kb_at = q if i + 1 < 33 else i   # 2026-12-12 18:38:進場時 Kb 算不出來 → 10 分鐘從算得出來那分鐘起算(和 trader 一樣)
             if fav > 0: turned = True
-            if turned and fav < 0 and not nov(tq): return tq, c[q], "Kb轉向"
+            _ka, _kb = sum(cl[-10:]) / 10, sum(cl[-28:]) / 28
+            if turned and fav < 0 and ((_ka < _kb) if d > 0 else (_ka > _kb)) and not nov(tq): return tq, c[q], "Kb轉向"   # 2026-12-19 11:33 使用者「改」:Kb 轉向還要 Ka 在 Kb 不利側(同 trader)
             if not turned and mn(tq) - mn(T[kb_at]) >= 10 and not nov(tq): return tq, c[q], "10分Kb沒轉"
         if not act and mins >= 30 and not nov(tq): return tq, c[q], "30分未啟動"
         if act and len(cl) >= 10:

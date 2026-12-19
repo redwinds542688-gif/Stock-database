@@ -87,3 +87,15 @@ ok(r[0] and pf9["sl"] == 91.5, (r, pf9["sl"]))   # 2% 停損 = 90.75 → 收到 
 tf9.slvol = lambda: (1.0, 15, 4.0); tf9.sl_vol_ok = lambda *a: False   # 無量:一般停損會暫緩
 at(10, 2); tf9.on_tick("2330", 91.0); ok(pf9["state"] == EXITING and "最終停損" in str(pf9.get("exit_why")), (pf9["state"], pf9.get("exit_why")))
 print("A8 最終停損 ±8.5% OK")
+# A9) 2026-12-19 11:33 使用者「改」:Kb 轉向還要 Ka 在 Kb 不利側(做多 Ka < Kb)才出
+def _kb9(tail10):
+    cl9 = [110.0] * 5 + [100.0] * 18 + tail10                       # 33 根:Kb 從 110 那段換掉 → fav < 0
+    t9_, _ = _imp_mk(cl9, code="2330"); at(10, 0)
+    t9_._mc["2330"] = {f"{(600 - 33 + i) // 60:02d}:{(600 - 33 + i) % 60:02d}": c_ for i, c_ in enumerate(cl9)}
+    p9_ = {"dir": 1, "entry": 100.0, "imp": True, "imp_t0": "09:50", "imp_st": {"kbok": True, "turned": True, "kb_from": "09:50", "act": True}}
+    t9_.slvol = lambda: None
+    return t9_._imp_hit0(p9_, "2330", tail10[-1])
+r_a = _kb9([108.0] * 5 + [105.0] * 5)   # Ka 106.5 > Kb 102.3:Kb 轉向但 Ka 還在 Kb 上 → 不出
+r_b = _kb9([95.0] * 10)                 # Ka 95 < Kb:出
+ok(r_a is None and r_b == "改進版:Kb轉向", (r_a, r_b))
+print("A9 Kb 轉向要 Ka 在 Kb 不利側 OK")
