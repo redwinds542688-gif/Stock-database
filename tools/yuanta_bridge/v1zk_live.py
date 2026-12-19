@@ -611,13 +611,13 @@ def imp_day(day, cfg, upto="13:31", codes=None):
                 if sd < 0 and imp_opbrk(ix, t): continue   # 2026-12-16 21:01 使用者「改」:突破開盤(已開放新多)後不做新進場空(23 天主導$ +485,156 → +498,011)   # 2026-12-16 14:26 V 翻轉:加權離今低 ≥ 2.5 不做新進場空
                 if sd > 0 and not _up and t >= "09:15" and imp_opbrk(ix, t):   # 2026-12-16 16:08 突破開盤:寬度沒到 85% 也開放新進場多(不套 ±4%)
                     _d = imp_nl_dly(pb, tb, t, e)   # 2026-12-19 20:54 使用者「改」:新多 今高 ≥15 分前 + Kb 往下 → 等 1 根,Kb 與 Oc 都往下不做
-                    if _d: S.append(dict(code=code, sd=sd, t=_d[0], e=_d[1], sig=st, nw=True, mul=1, br=round(_b or 0, 3), ob=True, **({"dly": t} if _d[0] != t else {})))
+                    if _d and not imp_nl_txw(TX, ix, pb, tb, _d[0]): S.append(dict(code=code, sd=sd, t=_d[0], e=_d[1], sig=st, nw=True, mul=1, br=round(_b or 0, 3), ob=True, **({"dly": t} if _d[0] != t else {})))
                     continue
                 if sd > 0:   # 新進場多只在寬度 ≥ 85%(不套做多其他過濾);≥ 93% 個股對昨收要 ±3% 內
                     _pc = (e / pb[-1][4] - 1) * 100 if pb and pb[-1][4] else 99
                     if _up and (_b < IMP_BRHI or abs(_pc) <= IMP_BRP):
                         _d = imp_nl_dly(pb, tb, t, e)   # 2026-12-19 20:54 使用者「改」:新多 今高 ≥15 分前 + Kb 往下 → 等 1 根,Kb 與 Oc 都往下不做
-                        if _d: S.append(dict(code=code, sd=sd, t=_d[0], e=_d[1], sig=st, nw=True, mul=1, br=round(_b, 3), **({"dly": t} if _d[0] != t else {})))
+                        if _d and not imp_nl_txw(TX, ix, pb, tb, _d[0]): S.append(dict(code=code, sd=sd, t=_d[0], e=_d[1], sig=st, nw=True, mul=1, br=round(_b, 3), **({"dly": t} if _d[0] != t else {})))
                     continue
             if sd > 0 and t > IMP_LONG_END: continue   # 2026-12-13 19:15 使用者「改」(贏單邊際):做多只在 11:17 前
             if sd < 0 and not (0 < imp_ska(pb, tb, t, e) <= IMP_SKA): continue   # 2026-12-13 19:15 同上:做空收盤要在 Ka 下方、離 Ka 不超過 1.7%(贏單範圍 0.02~1.68%;實際排掉的是收盤還在 Ka 上方的空:2409 12/11 11:29、2408 12/09 11:35)
@@ -1148,6 +1148,18 @@ def imp_ns_warn(tb, ix, t0, n=None):
     except Exception: return (False, None)
 def _ixc(day):
     return imp_ix(day)
+IMP_NL_TXW = (-0.2, 0.9)   # 2026-12-20 03:03 使用者「改」(12/01 線索「台指期一整天都比加權弱」「是線索 卻不是絕對」「台指期要低於大盤 又寬度大於85 不多見」):新多進場那根 台指期% − 加權%(都對昨收)≤ −0.2 時,只做 Ka 離 Kb ≥ 0.9% 的(強勢股),其他不做;22 天只有 12/01 觸發(新多 10 筆 → 做定穎 +6,132、華經 +5,278,不做萬海 +5,553 與 7 筆輸單 −10,451),16 天 +4,739、前 6 天 0;放寬到 ≤ −0.1 / ≤ 0 會讓 12/08、12/09、12/15、12/17 變差;None = 關
+def imp_nl_txw(tx, ix, pb, tb, t):
+    """IMP_NL_TXW:台指期比加權弱 ≥ |th| 且 Ka 離 Kb < k% → True(不做這筆新多);缺資料 → False"""
+    try:
+        if not IMP_NL_TXW or not tx or not ix: return False
+        y, cur = tx; ks = [k for k in cur if k <= t]; ts, m = ix; kk = [k for k in ts if k <= t]
+        if not ks or not kk or not y: return False
+        if (cur[max(ks)] / y - 1) * 100 - m[kk[-1]] > IMP_NL_TXW[0]: return False
+        T = [r[0] for r in tb]; c = [r[4] for r in pb] + [r[4] for r in tb[:T.index(t) + 1]]
+        if len(c) < 28: return False
+        return (sum(c[-10:]) / 10 / (sum(c[-28:]) / 28) - 1) * 100 < IMP_NL_TXW[1]
+    except Exception: return False
 IMP_NL_DLY = 15   # 2026-12-19 20:54 使用者「改」(旺宏 2337 12/17「kb向下不合做多邏輯」「Obv28 下一根也往下」「是二種同時成立」「沒創新高不進場做多」):新多訊號時 今高已在 ≥15 分前 且 Kb 比前一根低 → 先不做,看下一根:Kb 與 Oc(OBV 28 均)都比前一根低 → 不做;否則在下一根收盤做多;22 天 16 天 +13,894(只靠 12/17 旺宏 +14,444,11/30 −350、12/01 −200),前 6 天 11/23 +3,453、11/26 −13,338(11/26 加權缺 09:00、資料不全);None = 關
 def imp_nl_dly(pb, tb, t, e):
     """新多延後(IMP_NL_DLY):回 (t, e) 照做 / (下一根時間, 收盤) 延後做 / None 不做(或下一根還沒出來)"""

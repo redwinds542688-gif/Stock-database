@@ -197,3 +197,18 @@ import inspect
 _src = inspect.getsource(_V.imp_day)
 assert 'IMP_END_NS if (sd < 0 and nw) else IMP_END' in _src
 print("新空到 12:00 OK")
+
+# 2026-12-20 03:03 新多:台指期比加權弱 ≥0.2% 時只做 Ka 離 Kb ≥0.9%
+assert _V.IMP_NL_TXW == (-0.2, 0.9)
+_pb = [("13:%02d" % i, 100, 100, 100, 100.0, 1) for i in range(30)]
+_flat = [("09:%02d" % i, 100, 100, 100, 100.0, 1) for i in range(20)]
+_up = [("09:%02d" % i, 100, 103, 100, 100.0 + i * 0.3, 1) for i in range(20)]
+_ixw = (["09:00", "09:19"], {"09:00": 0.5, "09:19": 1.5})
+_txw = (100.0, {"09:00": 100.5, "09:19": 101.0})   # 台指 +1.0%、加權 +1.5% → 弱 0.5
+_txs = (100.0, {"09:00": 100.5, "09:19": 101.6})   # 台指 +1.6% → 不弱
+assert _V.imp_nl_txw(_txw, _ixw, _pb, _flat, "09:19")          # 台指弱 + Ka 貼 Kb → 不做
+assert not _V.imp_nl_txw(_txw, _ixw, _pb, _up, "09:19")        # 台指弱 + Ka 拉開 Kb → 照做
+assert not _V.imp_nl_txw(_txs, _ixw, _pb, _flat, "09:19")      # 台指沒弱 → 照做
+assert not _V.imp_nl_txw(None, _ixw, _pb, _flat, "09:19")      # 缺台指 → 照做
+assert 'if _d and not imp_nl_txw(TX, ix, pb, tb, _d[0])' in inspect.getsource(_V.imp_day)
+print("新多台指弱只做強勢 OK")
