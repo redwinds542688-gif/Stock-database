@@ -1,0 +1,10 @@
+{
+  "name": "newls2",
+  "cwd": "backtest/tools",
+  "cmds": [
+    "cd ~/bt/Stock-database && git pull -q origin main; git log --oneline -1; B=${BT_BRIDGE:-/mnt/c/Yuanta/bridge}; ls $B/bars_yuanta | grep -c 2026-1; python3 tools/wsl/imp_newls_test2.py $B 2>&1 | tail -80"
+  ],
+  "outputs": [],
+  "timeout_min": 120,
+  "note": "使用者 12/19「請讀 新多新空輸單檢測.md … 用新的角度看,第 4 節測過的不要重測」:夥伴版第二批(近30分振幅、個股冷卻、同檔當天第二次、新空跳空單獨、新空寬度極低)主導$ 12 檔 16 天 + 前 6 天(只讀,不改規則)"
+}
