@@ -1,0 +1,10 @@
+{
+  "name": "sizetest2",
+  "cwd": "backtest/tools",
+  "cmds": [
+    "cd ~/bt/Stock-database && git pull -q origin main; git log --oneline -1; python3 tools/wsl/imp_size_test.py ${BT_BRIDGE:-/mnt/c/Yuanta/bridge} 2>&1 | tail -30"
+  ],
+  "outputs": [],
+  "timeout_min": 60,
+  "note": "使用者 12/19「你的這邊測」:調張數對照組(全部 ×2 / 隨機一半 ×2)+ 擠 vs 不擠 每則平均(只讀)"
+}

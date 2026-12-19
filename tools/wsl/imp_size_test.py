@@ -47,6 +47,10 @@ def z8(c):
         out.append(y)
     return out
 V["Z8 新多 / 新空:前 10 分同類 ≥4 則 → ×2"] = z8
+V = {k: v for k, v in V.items() if k in ("基準", "Z1 新多 / 新空:前 5 分同類 ≥3 則 → 張數 ×2", "Z2 新多 / 新空:前 5 分同類 ≥2 則 → ×2")}
+V["Z0 對照:新多 / 新空 全部 ×2"] = mk([(nl, nl, lambda n: 2), (ns, ns, lambda n: 2)])
+V["Z0b 對照:新多 / 新空 隨機一半 ×2(代碼尾數單數)"] = mk([(lambda x: (nl(x) or ns(x)) and int(x["code"][-1]) % 2 == 1, nl, lambda n: 2)])
+SEL = {"擠": [], "不擠": []}
 res = {k: {} for k in V}; ext = {k: {} for k in V}
 for day in DAYS:
     try:
@@ -62,6 +66,11 @@ for day in DAYS:
     for k, fn in V.items():
         r = Z._imp_pick_sz(day, fn(gen) + fast, TB, names)
         res[k][day] = r.get("total", 0); ext[k][day] = (r.get("stop_new"), r.get("close_all"), sum(1 for c in r["log"] if c["kind"] in ("long", "short") and "張" in c["body"] and any(f" {n}張" in c["body"] for n in (4, 5, 6))))
+    for x in gen:
+        if not (nl(x) or ns(x)): continue
+        xx = Z._imp_exit(day, TB, x)
+        if not xx: continue
+        SEL["擠" if crowd(gen, x, nl if nl(x) else ns) >= 3 else "不擠"].append((day, Z.vnet(x["sd"], x["e"], xx[1], 1)))
     print(day, f"基準 {res['基準'][day]:+,}", flush=True)
 b = res["基準"]
 print(f"\n基準 16 天 {sum(b[d] for d in MAIN):+,} · 前 6 天 {sum(b[d] for d in PRE):+,}")
@@ -77,3 +86,8 @@ for k in V:
     print("   逐日:", " ".join(f"{d[5:]}{dm[d]:+,}" for d in DAYS if dm.get(d)))
 hb = [d[5:] for d in DAYS if ext["基準"].get(d) and (ext["基準"][d][0] or ext["基準"][d][1])]
 print("基準 碰停進 / 全平:", hb or "無", "· 基準最差單日", min(b.items(), key=lambda x: x[1]))
+
+for k, L in SEL.items():
+    for nm, ds in (("16 天", MAIN), ("前 6 天", PRE)):
+        v = [n for d, n in L if d in ds]
+        if v: print(f"每則訊號 1 張照規則出場({k},{nm}):{len(v)} 則 平均 {sum(v) / len(v):+,.0f} 勝率 {sum(1 for n in v if n > 0) / len(v):.0%} 輸的平均 {sum(n for n in v if n < 0) / max(1, sum(1 for n in v if n < 0)):+,.0f}")
