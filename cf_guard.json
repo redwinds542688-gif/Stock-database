@@ -1,5 +1,5 @@
 {
- "at": "2026-12-19 18:36",
+ "at": "2026-12-19 23:47",
  "month": "2026-12",
  "period": [
   "2026-12-01",
@@ -11,18 +11,18 @@
  "rule": "只記錄不動作(使用者 12/04「程式全部正常使用」;超過額度自動計費)。參考等級:推估 ≥90% 或已用 ≥60% → 1;已用 ≥85% → 2;≥97% → 3",
  "usage": {
   "worker": {
-   "used": 920601,
-   "proj": 1608609,
+   "used": 920971,
+   "proj": 1608979,
    "quota": 10000000,
    "used_pct": 9.2,
    "proj_pct": 16.1
   },
   "do": {
-   "used": 629166,
-   "proj": 1088202,
+   "used": 629605,
+   "proj": 1088641,
    "quota": 1000000,
-   "used_pct": 62.9,
-   "proj_pct": 108.8
+   "used_pct": 63.0,
+   "proj_pct": 108.9
   }
  },
  "subdomain_off": false,
@@ -30,7 +30,7 @@
  "action": "",
  "top": {
   "2026-12-19": {
-   "tot": 22858,
+   "tot": 23083,
    "top": [
     [
      "do|log=get",
@@ -38,31 +38,31 @@
     ],
     [
      "key|log=get",
-     5661
+     5665
     ],
     [
      "key|trade=fills",
-     2845
+     2848
     ],
     [
      "key|trade=pos",
-     1971
+     1973
     ],
     [
      "do|trade=fills",
-     1216
-    ],
-    [
-     "key|cap=get",
-     596
+     1220
     ],
     [
      "do|engine=get",
-     593
+     612
+    ],
+    [
+     "key|cap=get",
+     599
     ],
     [
      "do|cap=get",
-     508
+     510
     ],
     [
      "do|trade=pos",
@@ -70,7 +70,11 @@
     ],
     [
      "key|engine=get",
-     480
+     481
+    ],
+    [
+     "pc|gh:",
+     349
     ],
     [
      "do|extra=get",
@@ -78,39 +82,35 @@
     ],
     [
      "key|extra=get",
-     301
-    ],
-    [
-     "pc|gh:",
-     283
+     302
     ],
     [
      "do|review=get",
-     165
-    ],
-    [
-     "do|usmkt=get",
-     127
+     173
     ],
     [
      "do|yref",
-     125
+     140
+    ],
+    [
+     "do|usmkt=get",
+     129
     ],
     [
      "key|usmkt=get",
-     121
+     122
     ],
     [
      "key|yref",
-     120
+     121
     ],
     [
      "key|review=get",
-     119
+     120
     ],
     [
      "do|gh:",
-     82
+     109
     ],
     [
      "do|log=days",
@@ -125,16 +125,16 @@
      44
     ],
     [
-     "pc|gh:tools/yuanta_bridge",
-     29
-    ],
-    [
      "pc|gh:判別式任務.md",
-     27
+     38
     ],
     [
      "pc|gh:交接紀錄.md",
-     23
+     37
+    ],
+    [
+     "pc|gh:tools/yuanta_bridge",
+     32
     ],
     [
      "key|gh:judge.js",
@@ -149,6 +149,10 @@
      15
     ],
     [
+     "do|gh:交接紀錄.md",
+     14
+    ],
+    [
      "do|keys=me",
      13
     ],
@@ -157,39 +161,55 @@
      12
     ],
     [
+     "do|yquote=register",
+     11
+    ],
+    [
      "do|vdone",
      10
     ],
     [
-     "do|gh:交接紀錄.md",
-     9
+     "do|gh:判別式任務.md",
+     10
     ],
     [
      "none|/icon-192.png",
      9
     ],
     [
-     "do|yquote=register",
+     "do|gh:tools/yuanta_bridge",
      8
+    ],
+    [
+     "do|push=sub",
+     8
+    ],
+    [
+     "pc|yquote=register",
+     7
     ],
     [
      "pc|gh:bt_jobs/running.txt",
      7
     ],
     [
-     "do|gh:tools/yuanta_bridge",
-     7
+     "pc|gh:app/bt_fill.json",
+     6
     ],
     [
      "key|codes=t00",
      6
     ],
     [
-     "pc|yquote=register",
+     "pc|gh:app/log_backfill.json",
      5
     ],
     [
      "pc|gh:tools/wsl",
+     5
+    ],
+    [
+     "do|gh:bt_jobs/done",
      5
     ],
     [
@@ -201,31 +221,23 @@
      5
     ],
     [
-     "do|gh:判別式任務.md",
-     5
-    ],
-    [
-     "pc|gh:app/bt_fill.json",
+     "pc|gh:data.json",
      4
-    ],
-    [
-     "do|push=sub",
-     4
-    ],
-    [
-     "pc|gh:app/log_backfill.json",
-     3
-    ],
-    [
-     "do|gh:app/log_backfill.json",
-     3
-    ],
-    [
-     "do|gh:bt_jobs/done",
-     3
     ],
     [
      "pc|gh:cf_guard.json",
+     4
+    ],
+    [
+     "key|push=sub",
+     4
+    ],
+    [
+     "do|gh:app/app.html",
+     4
+    ],
+    [
+     "do|gh:app/log_backfill.json",
      3
     ],
     [
@@ -259,18 +271,6 @@
     [
      "do|elig=get",
      3
-    ],
-    [
-     "key|push=sub",
-     3
-    ],
-    [
-     "pc|db=q",
-     3
-    ],
-    [
-     "pc|gh:pool.js",
-     2
     ]
    ]
   },
@@ -521,7 +521,7 @@
   }
  },
  "github": {
-  "repo_mb": 293.5,
+  "repo_mb": 292.8,
   "private": false,
   "warn": ""
  }
