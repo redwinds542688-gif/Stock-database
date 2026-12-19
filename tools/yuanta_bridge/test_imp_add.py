@@ -121,3 +121,24 @@ at(10, 3); t11.on_tick("6269", 85.9); ok(p11["state"] == HOLDING); t11.on_tick("
 xt_, xp_, why_ = _VL.imp_sim([[f"10:{i:02d}", c_, c_ + 0.1, c_ - 0.1, c_, 1] for i, c_ in enumerate([86.0, 85.0, 82.5, 84.0, 86.2, 80.0])], 0, -1, 86.0, None, 90.0)
 ok(why_ == "保本" and xp_ == 86.0 and xt_ == "10:04", (xt_, xp_, why_))
 print("A11 做空到 4% 保本 OK")
+# A12) 2026-12-20 00:17 使用者「改」:新空 10 分警訊(比大盤強 ≥0.5%、OBV−Oc >−2、Ob 往上)→ 回到進場價就出;速空 / 原空不套
+t12, g12 = _imp_mk([86.6] * 12 + [86.5 - i * 0.02 for i in range(28)], code="6269"); t12.ref_of = lambda c: 90.0; t12.on_tick("6269", 86.0)
+t12.force_enter("6269", -1, 1, mode="imp", nl=1, sig_t="10:00"); p12 = t12.positions["6269"]; t12.on_report(51, "A0001", 0, 1000, 86.0)
+ok(p12.get("impns") and not p12.get("nwr_wf"), p12)
+t12b, _ = _imp_mk([86.6] * 40, code="6269"); t12b.force_enter("6269", -1, 1, mode="imp", nl=1, fast=True); ok(not t12b.positions["6269"].get("impns"))   # 速空不標
+t12c, _ = _imp_mk([86.6] * 40, code="6269"); t12c.force_enter("6269", -1, 1, mode="imp"); ok(not t12c.positions["6269"].get("impns"))   # 原空不標
+at(10, 11); t12.on_tick("6269", 86.5); ok(p12["state"] == HOLDING)   # 沒警訊:回到進場價不出
+p12["nwr_chk"] = True; p12["nwr_wf"] = True; p12["nwr_e"] = 86.0
+t12.on_tick("6269", 86.3); ok(p12["state"] == HOLDING); t12.on_tick("6269", 86.0); ok(p12["state"] == EXITING, p12["state"])   # 有警訊:回到 86.0 → 出
+_tb = []
+for k in range(60):
+    _p = 100.5 - 0.015 * k if k <= 35 else (99.98 + 0.08 * (k - 35) if k <= 45 else 100.78 - 0.08 * (k - 45))
+    _tb.append([f"09:{k:02d}", round(_p, 2), round(_p + 0.05, 2), round(_p - 0.05, 2), round(_p, 2), 1000 if k <= 35 else 3000])
+_ix = ([f"09:{k:02d}" for k in range(60)], {f"09:{k:02d}": 0.0 for k in range(60)})
+_w = _VL.imp_ns_warn(_tb, _ix, "09:35"); ok(_w and _w[0] and _w[1] == _tb[35][4], _w)
+_ix2 = ([f"09:{k:02d}" for k in range(60)], {f"09:{k:02d}": (0.0 if k <= 35 else 1.0) for k in range(60)}); ok(not _VL.imp_ns_warn(_tb, _ix2, "09:35")[0])   # 大盤一起漲 → 不算比大盤強
+_o = _VL.imp_ix; _VL.imp_ix = lambda day: _ix
+ok(_VL.imp_sim(_tb, 35, -1, _tb[35][4], "2026-12-21", None, ns=True)[2] == "10分警訊回本出")
+ok(_VL.imp_sim(_tb, 35, -1, _tb[35][4], "2026-12-21", None, ns=False)[2] != "10分警訊回本出")
+_VL.imp_ix = _o
+print("A12 新空 10 分警訊回本出 OK")

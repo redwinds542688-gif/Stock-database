@@ -746,7 +746,7 @@ def imp_sim_fix(tb, i, d, e, y=None):
     return T[-1], c_[-1], "收盤"
 
 
-def imp_sim(tb, i, d, e, day=None, y=None):
+def imp_sim(tb, i, d, e, day=None, y=None, ns=False):
     """改進版出場(和 trader.imp_hit 同一套,用 1 分 K 模擬):回傳 (出場分鐘, 價, 原因)。Kb 只用今天的收盤(trader 的 _mc 也只有今天)"""
     T = [r[0] for r in tb]
     if d < 0:   # 2026-12-15 00:52 使用者「改這個」:做空只看停損 3%(碰到就出,不套無量暫緩)/ 固定停利 4% / 13:20(同 trader IMP_SHORT_SL / IMP_SHORT_TP)
@@ -755,12 +755,16 @@ def imp_sim(tb, i, d, e, day=None, y=None):
         slx = ptx(e * (1 + IMP_SSL / 100), True); tpx = ptx(e * (1 - IMP_STP_S / 100), False); swy = f"停損{IMP_SSL:g}%"   # 2026-12-19 做空停利 6%
         lt = imp_lim_tp(y, -1)
         if lt: tpx = max(tpx, lt)   # 2026-12-19 停利最遠到跌停 + 1 檔
-        bst = e; bex = round(math.floor(e / tick(e) + 1e-9) * tick(e), 2)   # 2026-12-19 保本價(成本往下取到升降單位,碰到 = 不賠)
+        bst = e; _nwf = None; bex = round(math.floor(e / tick(e) + 1e-9) * tick(e), 2)   # 2026-12-19 保本價(成本往下取到升降單位,碰到 = 不賠)
         fp = imp_final_px(y, -1)
         if fp and fp < slx: slx, swy = fp, f"最終停損{IMP_FINAL_SL:g}%"   # 2026-12-19 最終停損 +9%
         for q in range(i + 1, len(T)):
             if T[q] >= IMP_EXIT_HM: return T[q], c_[q], IMP_EXIT_HM
             if h_[q] >= slx: return T[q], slx, swy
+            if ns and IMP_NS_WARN and day:   # 2026-12-20 00:17 使用者「改」:新空 10 分警訊 → 之後回到進場價就出(trader on_tick 同一套,警訊由中繼 imp_ns_warn_tick 判)
+                if _nwf is None and mn(T[q]) - mn(T[i]) == IMP_NS_WARN[0]:
+                    _r = imp_ns_warn(tb, _ixc(day), T[i]); _nwf = bool(_r and _r[0])
+                elif _nwf and l_[q] <= e: return T[q], min(e, tb[q][1]), "10分警訊回本出"
             if IMP_BE_S and (1 - bst / e) * 100 >= IMP_BE_S and h_[q] >= bex: return T[q], bex, "保本"   # 2026-12-19 曾賺到 4% 後回到成本 → 出
             if l_[q] <= tpx: return T[q], tpx, f"停利{IMP_STP_S:g}%"
             bst = min(bst, l_[q])
@@ -1122,6 +1126,28 @@ IMP_FAST_BR = 0.20    # 加速空要寬度 > 20%,且加權還沒突破 09:00~09:
 IMP_FAST_LBR = 0.85   # 2026-12-18 20:37 使用者「改」:加速多只在寬度 < 85% 才做(≥85% 交給新多;11/26 開高震盪寬度 90~97% 加速多 9 筆贏 1;22 天 +40,380 → +55,714)
 IMP_FAST_SW = 30   # 2026-12-18 21:04 使用者「那就加」:加速空訊號出來先不進,等收 Kb 下、Ka < Kb、OBV < Ob 才空;30 分內沒成立就不做(22 天 +21,196、變差 2 天都小)
 IMP_FAST_ADD = True   # 2026-12-18 21:35 使用者「要」:速單還抱著時同檔同方向一般訊號 → 合併加碼(不佔名額;出場照一般單規則、均價、從加碼那根起算)
+IMP_NS_WARN = (10, 0.5, -2.0)   # 2026-12-20 00:17 使用者「改」(新空 贏輸單參數變化、延緩平倉、加 Ob 角度):新空進場那根後第 10 分(要今天第 30 根以後):比大盤強(個股漲幅 − 加權漲幅,從進場那根起)≥0.5% 且 OBV−Oc ÷ 進場前 30 根均量 >−2 且 Ob(OBV 10 均)比 5 根前高 → 警訊,之後回到進場價(那根收盤)就出;22 天 16 天 +8,193、前 6 天 +1,500、0 天變差(11/19、12/02、12/10);None = 關
+def imp_ns_warn(tb, ix, t0, n=None):
+    """新空 10 分警訊(IMP_NS_WARN):tb = 今天 1 分 K、ix = imp_ix(day)、t0 = 進場那根;回 (警訊?, 進場那根收盤) / None(還不能判)"""
+    try:
+        W = IMP_NS_WARN
+        if not W or not ix: return (False, None)
+        T = [r[0] for r in tb]; i = T.index(t0); q = next((k for k in range(i + 1, len(T)) if mn(T[k]) - mn(t0) == W[0]), None)
+        if q is None: return None if (not T or mn(T[-1]) - mn(t0) < W[0]) else (False, tb[i][4])
+        e = tb[i][4]
+        if q < 30: return (False, e)
+        c = [r[4] for r in tb]; O = [0.0]
+        for k in range(1, q + 1): O.append(O[-1] + (tb[k][5] if c[k] > c[k - 1] else -tb[k][5] if c[k] < c[k - 1] else 0))
+        a30 = sum(r[5] for r in tb[max(0, i - 30):i]) / max(1, min(30, i)) or 1
+        wob = (O[q] - sum(O[q - 27:q + 1]) / 28) / a30
+        ts, m = ix; a = [x for x in ts if x <= T[i]]; b = [x for x in ts if x <= T[q]]
+        if not (a and b): return (False, e)
+        rs = (c[q] / e - 1) * 100 - (m[b[-1]] - m[a[-1]])
+        obu = sum(O[q - 9:q + 1]) > sum(O[q - 14:q - 4])
+        return (rs >= W[1] and wob > W[2] and obu, e)
+    except Exception: return (False, None)
+def _ixc(day):
+    return imp_ix(day)
 IMP_NL_DLY = 15   # 2026-12-19 20:54 使用者「改」(旺宏 2337 12/17「kb向下不合做多邏輯」「Obv28 下一根也往下」「是二種同時成立」「沒創新高不進場做多」):新多訊號時 今高已在 ≥15 分前 且 Kb 比前一根低 → 先不做,看下一根:Kb 與 Oc(OBV 28 均)都比前一根低 → 不做;否則在下一根收盤做多;22 天 16 天 +13,894(只靠 12/17 旺宏 +14,444,11/30 −350、12/01 −200),前 6 天 11/23 +3,453、11/26 −13,338(11/26 加權缺 09:00、資料不全);None = 關
 def imp_nl_dly(pb, tb, t, e):
     """新多延後(IMP_NL_DLY):回 (t, e) 照做 / (下一根時間, 收盤) 延後做 / None 不做(或下一根還沒出來)"""
@@ -1235,7 +1261,7 @@ def _imp_exit(day, TB, x):
     if x["t"] not in T: return None
     i = T.index(x["t"])
     y = _prev_close(day, x["code"])   # 2026-12-19 最終停損 ±9% 要昨收(也讓無量延後的 4% 硬停照 trader 收到跌停 + 3 檔)
-    xt, xp, why = imp_sim_fix(tb, i, 1, x["e"], y) if (x["sd"] > 0 and x.get("nw")) else imp_sim(tb, i, x["sd"], x["e"], day, y)
+    xt, xp, why = imp_sim_fix(tb, i, 1, x["e"], y) if (x["sd"] > 0 and x.get("nw")) else imp_sim(tb, i, x["sd"], x["e"], day, y, ns=bool(x["sd"] < 0 and x.get("nw") and not x.get("fast")))
     return (xt, xp, why) if (why != "收盤" or xt >= IMP_EXIT_HM) else None
 
 
