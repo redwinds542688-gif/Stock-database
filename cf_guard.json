@@ -1,5 +1,5 @@
 {
- "at": "2026-12-19 12:54",
+ "at": "2026-12-19 18:36",
  "month": "2026-12",
  "period": [
   "2026-12-01",
@@ -11,18 +11,18 @@
  "rule": "只記錄不動作(使用者 12/04「程式全部正常使用」;超過額度自動計費)。參考等級:推估 ≥90% 或已用 ≥60% → 1;已用 ≥85% → 2;≥97% → 3",
  "usage": {
   "worker": {
-   "used": 920355,
-   "proj": 1608601,
+   "used": 920601,
+   "proj": 1608609,
    "quota": 10000000,
    "used_pct": 9.2,
    "proj_pct": 16.1
   },
   "do": {
-   "used": 629081,
-   "proj": 1088900,
+   "used": 629166,
+   "proj": 1088202,
    "quota": 1000000,
    "used_pct": 62.9,
-   "proj_pct": 108.9
+   "proj_pct": 108.8
   }
  },
  "subdomain_off": false,
@@ -30,7 +30,7 @@
  "action": "",
  "top": {
   "2026-12-19": {
-   "tot": 22682,
+   "tot": 22858,
    "top": [
     [
      "do|log=get",
@@ -82,7 +82,7 @@
     ],
     [
      "pc|gh:",
-     208
+     283
     ],
     [
      "do|review=get",
@@ -109,6 +109,10 @@
      119
     ],
     [
+     "do|gh:",
+     82
+    ],
+    [
      "do|log=days",
      64
     ],
@@ -117,32 +121,32 @@
      61
     ],
     [
-     "do|gh:",
-     48
-    ],
-    [
      "key|keys=me",
      44
     ],
     [
      "pc|gh:tools/yuanta_bridge",
-     28
+     29
+    ],
+    [
+     "pc|gh:判別式任務.md",
+     27
+    ],
+    [
+     "pc|gh:交接紀錄.md",
+     23
     ],
     [
      "key|gh:judge.js",
      22
     ],
     [
+     "pc|gh:bt_jobs/done",
+     16
+    ],
+    [
      "do|gh:judge.js",
      15
-    ],
-    [
-     "pc|gh:判別式任務.md",
-     14
-    ],
-    [
-     "pc|gh:交接紀錄.md",
-     14
     ],
     [
      "do|keys=me",
@@ -157,12 +161,20 @@
      10
     ],
     [
+     "do|gh:交接紀錄.md",
+     9
+    ],
+    [
      "none|/icon-192.png",
      9
     ],
     [
-     "pc|gh:bt_jobs/done",
+     "do|yquote=register",
      8
+    ],
+    [
+     "pc|gh:bt_jobs/running.txt",
+     7
     ],
     [
      "do|gh:tools/yuanta_bridge",
@@ -173,7 +185,11 @@
      6
     ],
     [
-     "do|gh:交接紀錄.md",
+     "pc|yquote=register",
+     5
+    ],
+    [
+     "pc|gh:tools/wsl",
      5
     ],
     [
@@ -185,11 +201,11 @@
      5
     ],
     [
-     "do|yquote=register",
-     4
+     "do|gh:判別式任務.md",
+     5
     ],
     [
-     "do|gh:判別式任務.md",
+     "pc|gh:app/bt_fill.json",
      4
     ],
     [
@@ -197,19 +213,19 @@
      4
     ],
     [
-     "pc|yquote=register",
-     3
-    ],
-    [
-     "pc|gh:app/bt_fill.json",
-     3
-    ],
-    [
      "pc|gh:app/log_backfill.json",
      3
     ],
     [
-     "pc|gh:bt_jobs/running.txt",
+     "do|gh:app/log_backfill.json",
+     3
+    ],
+    [
+     "do|gh:bt_jobs/done",
+     3
+    ],
+    [
+     "pc|gh:cf_guard.json",
      3
     ],
     [
@@ -249,27 +265,11 @@
      3
     ],
     [
+     "pc|db=q",
+     3
+    ],
+    [
      "pc|gh:pool.js",
-     2
-    ],
-    [
-     "do|gh:app/bt_fill.json",
-     2
-    ],
-    [
-     "pc|gh:kline/index.json",
-     2
-    ],
-    [
-     "pc|gh:tools/wsl",
-     2
-    ],
-    [
-     "do|gh:app/log_backfill.json",
-     2
-    ],
-    [
-     "pc|gh:kline_rev/*",
      2
     ]
    ]
@@ -521,7 +521,7 @@
   }
  },
  "github": {
-  "repo_mb": 294.0,
+  "repo_mb": 293.5,
   "private": false,
   "warn": ""
  }
