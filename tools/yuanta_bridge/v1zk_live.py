@@ -610,10 +610,14 @@ def imp_day(day, cfg, upto="13:31", codes=None):
                 if sd < 0 and imp_shi(tb, t, e): continue   # 2026-12-16 22:52 個股離今高跌 ≥ 5% 不做新進場空
                 if sd < 0 and imp_opbrk(ix, t): continue   # 2026-12-16 21:01 使用者「改」:突破開盤(已開放新多)後不做新進場空(23 天主導$ +485,156 → +498,011)   # 2026-12-16 14:26 V 翻轉:加權離今低 ≥ 2.5 不做新進場空
                 if sd > 0 and not _up and t >= "09:15" and imp_opbrk(ix, t):   # 2026-12-16 16:08 突破開盤:寬度沒到 85% 也開放新進場多(不套 ±4%)
-                    S.append(dict(code=code, sd=sd, t=t, e=e, sig=st, nw=True, mul=1, br=round(_b or 0, 3), ob=True)); continue
+                    _d = imp_nl_dly(pb, tb, t, e)   # 2026-12-19 20:54 使用者「改」:新多 今高 ≥15 分前 + Kb 往下 → 等 1 根,Kb 與 Oc 都往下不做
+                    if _d: S.append(dict(code=code, sd=sd, t=_d[0], e=_d[1], sig=st, nw=True, mul=1, br=round(_b or 0, 3), ob=True, **({"dly": t} if _d[0] != t else {})))
+                    continue
                 if sd > 0:   # 新進場多只在寬度 ≥ 85%(不套做多其他過濾);≥ 93% 個股對昨收要 ±3% 內
                     _pc = (e / pb[-1][4] - 1) * 100 if pb and pb[-1][4] else 99
-                    if _up and (_b < IMP_BRHI or abs(_pc) <= IMP_BRP): S.append(dict(code=code, sd=sd, t=t, e=e, sig=st, nw=True, mul=1, br=round(_b, 3)))
+                    if _up and (_b < IMP_BRHI or abs(_pc) <= IMP_BRP):
+                        _d = imp_nl_dly(pb, tb, t, e)   # 2026-12-19 20:54 使用者「改」:新多 今高 ≥15 分前 + Kb 往下 → 等 1 根,Kb 與 Oc 都往下不做
+                        if _d: S.append(dict(code=code, sd=sd, t=_d[0], e=_d[1], sig=st, nw=True, mul=1, br=round(_b, 3), **({"dly": t} if _d[0] != t else {})))
                     continue
             if sd > 0 and t > IMP_LONG_END: continue   # 2026-12-13 19:15 使用者「改」(贏單邊際):做多只在 11:17 前
             if sd < 0 and not (0 < imp_ska(pb, tb, t, e) <= IMP_SKA): continue   # 2026-12-13 19:15 同上:做空收盤要在 Ka 下方、離 Ka 不超過 1.7%(贏單範圍 0.02~1.68%;實際排掉的是收盤還在 Ka 上方的空:2409 12/11 11:29、2408 12/09 11:35)
@@ -1118,6 +1122,24 @@ IMP_FAST_BR = 0.20    # 加速空要寬度 > 20%,且加權還沒突破 09:00~09:
 IMP_FAST_LBR = 0.85   # 2026-12-18 20:37 使用者「改」:加速多只在寬度 < 85% 才做(≥85% 交給新多;11/26 開高震盪寬度 90~97% 加速多 9 筆贏 1;22 天 +40,380 → +55,714)
 IMP_FAST_SW = 30   # 2026-12-18 21:04 使用者「那就加」:加速空訊號出來先不進,等收 Kb 下、Ka < Kb、OBV < Ob 才空;30 分內沒成立就不做(22 天 +21,196、變差 2 天都小)
 IMP_FAST_ADD = True   # 2026-12-18 21:35 使用者「要」:速單還抱著時同檔同方向一般訊號 → 合併加碼(不佔名額;出場照一般單規則、均價、從加碼那根起算)
+IMP_NL_DLY = 15   # 2026-12-19 20:54 使用者「改」(旺宏 2337 12/17「kb向下不合做多邏輯」「Obv28 下一根也往下」「是二種同時成立」「沒創新高不進場做多」):新多訊號時 今高已在 ≥15 分前 且 Kb 比前一根低 → 先不做,看下一根:Kb 與 Oc(OBV 28 均)都比前一根低 → 不做;否則在下一根收盤做多;22 天 16 天 +13,894(只靠 12/17 旺宏 +14,444,11/30 −350、12/01 −200),前 6 天 11/23 +3,453、11/26 −13,338(11/26 加權缺 09:00、資料不全);None = 關
+def imp_nl_dly(pb, tb, t, e):
+    """新多延後(IMP_NL_DLY):回 (t, e) 照做 / (下一根時間, 收盤) 延後做 / None 不做(或下一根還沒出來)"""
+    try:
+        if not IMP_NL_DLY: return (t, e)
+        T = [r[0] for r in tb]; q = T.index(t)
+        if len(pb) < 30: return (t, e)
+        hh = max(r[2] for r in tb[:q + 1]); ht = max(r[0] for r in tb[:q + 1] if r[2] == hh)
+        R = list(pb) + list(tb); c = [r[4] for r in R]; j0 = len(pb) + q
+        KB = lambda j: sum(c[j - 27:j + 1]) / 28
+        if not (mn(t) - mn(ht) >= IMP_NL_DLY and KB(j0) < KB(j0 - 1) - 1e-9): return (t, e)
+        if q + 1 >= len(tb) or tb[q + 1][0] >= IMP_END: return None
+        O = [0.0]
+        for i in range(1, len(R)): O.append(O[-1] + (R[i][5] if c[i] > c[i - 1] else -R[i][5] if c[i] < c[i - 1] else 0))
+        OC = lambda j: sum(O[j - 27:j + 1]) / 28; j = j0 + 1
+        if KB(j) < KB(j - 1) - 1e-9 and OC(j) < OC(j - 1) - 1e-9: return None
+        return (tb[q + 1][0], tb[q + 1][4])
+    except Exception: return (t, e)
 IMP_NS_DLY = (4.0, 15, 10.0, 60)   # 2026-12-19 19:14 使用者「改」:新空 離今高 ≥4% 且 寬度近 15 分從最高掉 ≥10 點 → 等 60 分內收破訊號那根最低再空;22 天 16 天 +786,138 → +809,154(壞 1 天 11/27 −499),前 6 天 +5,781;None = 關
 IMP_OS_KAUP = True   # 2026-12-19 15:28 使用者「改」(「這是合理的擋 Ka 向不利方向傾斜」):原空進場那根 Ka 斜率 > 0 → 不做(走平 = 0 照做);22 天 16 天 +779,544 → +786,138(11/30 +6,594),前 6 天 −1,366(11/24)
 IMP_FAST_SKS, IMP_FAST_SM10 = True, 2.0   # 2026-12-19 14:23 使用者「改」(速空輸單):確認那根 Ka 斜率 ≥ 0 或近 10 分已跌 ≥ 2% → 不做速空;22 天完整回測 16 天 +749,243 → +779,544(11/27 +6,969、12/02 +5,545、12/14 +4,536、12/18 +13,251,沒有一天變差;前 6 天速空只 1 筆無法驗證)
