@@ -638,6 +638,16 @@ def imp_day(day, cfg, upto="13:31", codes=None):
             g = imp_grade(pb, tb, t, sd, dn)
             pkb = imp_pkb(pb, tb, t) if sd > 0 else None   # 2026-12-14 22:53 使用者「好」:做多前一根 K 實體 %(黑 K ≤ −0.45% 的先記錄觀察,之後再決定要不要加倍)
             if g and sd > 0: S.append(dict(code=code, sd=sd, t=t, e=e, sig=st, grade=g[0], gsurge=g[1], gdn=g[2], gvr=g[3], pkb=pkb)); continue
+            if IMP_NS_DLY and sd < 0 and nw:   # 2026-12-19 19:14 使用者「改」(方向對只是太早):新空離今高 ≥4% 且寬度近 15 分從最高掉 ≥10 點 → 先不空,60 分內收破訊號那根最低才在那根收盤空(過 12:00 / 等不到就不做)
+                _T = [r[0] for r in tb]; _q = _T.index(t); _hh = max(r[2] for r in tb[:_q + 1])
+                _bv = [BR[k] for k in sorted(BR) if mn(k) >= mn(t) - IMP_NS_DLY[1] and k <= t]
+                if _hh > 0 and (1 - e / _hh) * 100 >= IMP_NS_DLY[0] and _bv and (max(_bv) - _bv[-1]) * 100 >= IMP_NS_DLY[2]:
+                    _lw = tb[_q][3]; _hit = None
+                    for _r in tb[_q + 1:]:
+                        if _r[0] >= IMP_END_NS or mn(_r[0]) - mn(t) > IMP_NS_DLY[3]: break
+                        if _r[4] < _lw: _hit = _r; break
+                    if _hit is None: continue
+                    S.append(dict(code=code, sd=sd, t=_hit[0], e=_hit[4], sig=st, mul=smul, pkb=pkb, nw=nw, dly=t, **({"grade": g[0], "gkb": g[1], "gobv": g[2]} if g else {}))); continue
             S.append(dict(code=code, sd=sd, t=t, e=e, sig=st, mul=smul if sd < 0 else 1, pkb=pkb, nw=nw, **({"grade": g[0], "gkb": g[1], "gobv": g[2]} if g else {})))   # 2026-12-14 22:43 做空 ×2
     return S
 
@@ -1108,6 +1118,7 @@ IMP_FAST_BR = 0.20    # 加速空要寬度 > 20%,且加權還沒突破 09:00~09:
 IMP_FAST_LBR = 0.85   # 2026-12-18 20:37 使用者「改」:加速多只在寬度 < 85% 才做(≥85% 交給新多;11/26 開高震盪寬度 90~97% 加速多 9 筆贏 1;22 天 +40,380 → +55,714)
 IMP_FAST_SW = 30   # 2026-12-18 21:04 使用者「那就加」:加速空訊號出來先不進,等收 Kb 下、Ka < Kb、OBV < Ob 才空;30 分內沒成立就不做(22 天 +21,196、變差 2 天都小)
 IMP_FAST_ADD = True   # 2026-12-18 21:35 使用者「要」:速單還抱著時同檔同方向一般訊號 → 合併加碼(不佔名額;出場照一般單規則、均價、從加碼那根起算)
+IMP_NS_DLY = (4.0, 15, 10.0, 60)   # 2026-12-19 19:14 使用者「改」:新空 離今高 ≥4% 且 寬度近 15 分從最高掉 ≥10 點 → 等 60 分內收破訊號那根最低再空;22 天 16 天 +786,138 → +809,154(壞 1 天 11/27 −499),前 6 天 +5,781;None = 關
 IMP_OS_KAUP = True   # 2026-12-19 15:28 使用者「改」(「這是合理的擋 Ka 向不利方向傾斜」):原空進場那根 Ka 斜率 > 0 → 不做(走平 = 0 照做);22 天 16 天 +779,544 → +786,138(11/30 +6,594),前 6 天 −1,366(11/24)
 IMP_FAST_SKS, IMP_FAST_SM10 = True, 2.0   # 2026-12-19 14:23 使用者「改」(速空輸單):確認那根 Ka 斜率 ≥ 0 或近 10 分已跌 ≥ 2% → 不做速空;22 天完整回測 16 天 +749,243 → +779,544(11/27 +6,969、12/02 +5,545、12/14 +4,536、12/18 +13,251,沒有一天變差;前 6 天速空只 1 筆無法驗證)
 IMP_GEN_FAST_ADD = True   # 2026-12-19 00:20 使用者「B 改」:一般單(原多 / 新多 / 原空 / 新空)抱著、同檔同方向速單訊號來了 → 合併加碼,出場改照速單規則
