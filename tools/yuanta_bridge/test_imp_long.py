@@ -216,3 +216,19 @@ print("新多台指弱只做強勢 OK")
 assert _V.IMP_FAST_BR15 == 10.0
 assert 'not (IMP_FAST_BR15 and _b15 <= -IMP_FAST_BR15)' in inspect.getsource(_V.imp_fast_day)
 print("速多寬度急掉不做 OK")
+
+# 2026-12-20 22:49 突破開盤路新多 進場擋單(IMP_NL_OBIX / IMP_NL_OBVR)
+import inspect as _ins, v1zk_live as _V
+assert _V.IMP_NL_OBIX == -1.5 and _V.IMP_NL_OBVR == 4.0
+assert 'imp_nl_obk(ix, pb, tb, _d[0])' in _ins.getsource(_V.imp_day)
+_pb = [("13:%02d" % k, 10, 10, 10, 10.0, 100) for k in range(40)]
+_tb = [("09:%02d" % k, 10, 10, 10, 10.0, 100) for k in range(20)]
+_ixok = (["09:%02d" % k for k in range(20)], {"09:%02d" % k: -1.0 for k in range(20)})
+_ixdn = (["09:%02d" % k for k in range(20)], {"09:%02d" % k: -1.6 for k in range(20)})
+assert _V.imp_nl_obk(_ixok, _pb, _tb, "09:15") is False
+assert _V.imp_nl_obk(_ixdn, _pb, _tb, "09:15") is True          # 加權跌 ≥ 1.5% 不做
+_tb2 = _tb[:15] + [("09:15", 10, 10, 10, 10.0, 500)] + _tb[16:]
+assert _V.imp_nl_obk(_ixok, _pb, _tb2, "09:15") is True         # 進場那根 5 倍量不做
+_tb3 = _tb[:15] + [("09:15", 10, 10, 10, 10.0, 300)] + _tb[16:]
+assert _V.imp_nl_obk(_ixok, _pb, _tb3, "09:15") is False        # 3 倍量照做
+print("NL_OBK ok")
