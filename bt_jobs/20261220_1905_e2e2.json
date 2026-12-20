@@ -1,0 +1,12 @@
+{
+  "name": "e2e2",
+  "cwd": "backtest/tools",
+  "cmds": [
+    "cd ~/bt/Stock-database && git pull -q origin main; git log --oneline -1; python3 tools/wsl/imp_e2e.py ${BT_BRIDGE:-/mnt/c/Yuanta/bridge} 2026-11-27 2026-11-30 2026-12-01 2026-12-02 2026-12-03 2026-12-04 2026-12-07 2026-12-08 2026-12-09 2026-12-10 2026-12-11 2026-12-14 2026-12-15 2026-12-16 2026-12-17 2026-12-18 > /tmp/e2e2.txt 2>&1; mkdir -p ~/bt/Stock-database/backtest/chk && cp /tmp/e2e2.txt ~/bt/Stock-database/backtest/chk/e2e2.txt; grep -E '^====|!!|出錯|Trace|Error' /tmp/e2e2.txt | cut -c1-230 | tail -145"
+  ],
+  "outputs": [
+    "backtest/chk/e2e2.txt"
+  ],
+  "timeout_min": 60,
+  "note": "使用者 12/20「測 新規則 進出場 訊號 速度 同步 顯示 是否正確」:回測 vs 中繼 trader 逐筆重播(實際資料,只讀)"
+}
