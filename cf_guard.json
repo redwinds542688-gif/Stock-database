@@ -1,5 +1,5 @@
 {
- "at": "2026-12-20 22:19",
+ "at": "2026-12-21 03:14",
  "month": "2026-12",
  "period": [
   "2026-12-01",
@@ -11,17 +11,17 @@
  "rule": "只記錄不動作(使用者 12/04「程式全部正常使用」;超過額度自動計費)。參考等級:推估 ≥90% 或已用 ≥60% → 1;已用 ≥85% → 2;≥97% → 3",
  "usage": {
   "worker": {
-   "used": 922040,
-   "proj": 1597258,
+   "used": 926898,
+   "proj": 1598782,
    "quota": 10000000,
-   "used_pct": 9.2,
+   "used_pct": 9.3,
    "proj_pct": 16.0
   },
   "do": {
-   "used": 629997,
-   "proj": 1077852,
+   "used": 633414,
+   "proj": 1078473,
    "quota": 1000000,
-   "used_pct": 63.0,
+   "used_pct": 63.3,
    "proj_pct": 107.8
   }
  },
@@ -29,35 +29,252 @@
  "subdomain_enabled_now": true,
  "action": "",
  "top": {
-  "2026-12-20": {
-   "tot": 651,
+  "2026-12-21": {
+   "tot": 5572,
    "top": [
     [
+     "do|log=get",
+     1658
+    ],
+    [
+     "key|log=get",
+     1593
+    ],
+    [
+     "key|trade=pos",
+     651
+    ],
+    [
+     "key|trade=fills",
+     359
+    ],
+    [
+     "key|cap=get",
+     193
+    ],
+    [
+     "do|engine=get",
+     182
+    ],
+    [
+     "key|engine=get",
+     154
+    ],
+    [
+     "key|extra=get",
+     97
+    ],
+    [
+     "do|extra=get",
+     96
+    ],
+    [
+     "do|cap=get",
+     74
+    ],
+    [
+     "do|yref",
+     63
+    ],
+    [
+     "do|review=get",
+     55
+    ],
+    [
      "pc|gh:",
-     314
+     55
     ],
     [
-     "do|gh:",
-     110
+     "do|trade=pos",
+     44
     ],
     [
-     "pc|gh:tools/yuanta_bridge",
-     40
+     "key|review=get",
+     39
     ],
     [
-     "pc|gh:交接紀錄.md",
+     "key|yref",
+     39
+    ],
+    [
+     "key|usmkt=get",
+     39
+    ],
+    [
+     "do|usmkt=get",
      37
     ],
     [
-     "pc|gh:判別式任務.md",
-     30
+     "do|trade=fills",
+     27
     ],
     [
-     "do|yquote=register",
-     12
+     "key|log=days",
+     20
+    ],
+    [
+     "do|log=days",
+     20
+    ],
+    [
+     "key|keys=me",
+     13
+    ],
+    [
+     "pc|gh:tools/yuanta_bridge",
+     13
+    ],
+    [
+     "pc|gh:交接紀錄.md",
+     9
+    ],
+    [
+     "pc|gh:判別式任務.md",
+     9
+    ],
+    [
+     "do|keys=me",
+     8
+    ],
+    [
+     "key|gh:judge.js",
+     6
     ],
     [
      "pc|gh:app/bt_fill.json",
+     3
+    ],
+    [
+     "pc|gh:app/log_backfill.json",
+     3
+    ],
+    [
+     "do|gh:judge.js",
+     3
+    ],
+    [
+     "pc|yquote=register",
+     3
+    ],
+    [
+     "do|yquote=register",
+     3
+    ],
+    [
+     "do|gh:",
+     2
+    ],
+    [
+     "do|gh:判別式任務.md",
+     1
+    ],
+    [
+     "do|gh:交接紀錄.md",
+     1
+    ]
+   ]
+  },
+  "2026-12-20": {
+   "tot": 2869,
+   "top": [
+    [
+     "do|log=get",
+     688
+    ],
+    [
+     "key|log=get",
+     623
+    ],
+    [
+     "pc|gh:",
+     338
+    ],
+    [
+     "key|trade=pos",
+     249
+    ],
+    [
+     "key|trade=fills",
+     139
+    ],
+    [
+     "do|gh:",
+     122
+    ],
+    [
+     "key|cap=get",
+     75
+    ],
+    [
+     "do|engine=get",
+     67
+    ],
+    [
+     "key|engine=get",
+     59
+    ],
+    [
+     "pc|gh:tools/yuanta_bridge",
+     45
+    ],
+    [
+     "pc|gh:交接紀錄.md",
+     42
+    ],
+    [
+     "key|extra=get",
+     37
+    ],
+    [
+     "do|extra=get",
+     37
+    ],
+    [
+     "do|cap=get",
+     36
+    ],
+    [
+     "pc|gh:判別式任務.md",
+     33
+    ],
+    [
+     "do|trade=pos",
+     18
+    ],
+    [
+     "do|yquote=register",
+     17
+    ],
+    [
+     "key|review=get",
+     15
+    ],
+    [
+     "key|usmkt=get",
+     15
+    ],
+    [
+     "key|yref",
+     15
+    ],
+    [
+     "pc|gh:app/bt_fill.json",
+     13
+    ],
+    [
+     "do|review=get",
+     13
+    ],
+    [
+     "do|usmkt=get",
+     13
+    ],
+    [
+     "do|yref",
+     13
+    ],
+    [
+     "do|gh:交接紀錄.md",
      11
     ],
     [
@@ -65,23 +282,39 @@
      11
     ],
     [
+     "pc|gh:app/log_backfill.json",
+     11
+    ],
+    [
+     "do|log=days",
+     11
+    ],
+    [
      "do|gh:判別式任務.md",
      9
     ],
     [
-     "do|gh:交接紀錄.md",
-     9
-    ],
-    [
-     "pc|gh:app/log_backfill.json",
-     9
-    ],
-    [
      "pc|yquote=register",
-     6
+     9
+    ],
+    [
+     "do|trade=fills",
+     8
     ],
     [
      "do|gh:app/bt_fill.json",
+     7
+    ],
+    [
+     "key|log=days",
+     7
+    ],
+    [
+     "pc|gh:bt_jobs/running.txt",
+     6
+    ],
+    [
+     "pc|gh:bt_jobs/done",
      6
     ],
     [
@@ -93,23 +326,23 @@
      5
     ],
     [
-     "pc|gh:bt_jobs/running.txt",
-     5
-    ],
-    [
-     "pc|gh:bt_jobs/done",
-     5
+     "pc|gh:Cloudflare用量.md",
+     4
     ],
     [
      "do|gh:bt_jobs/running.txt",
      4
     ],
     [
-     "pc|gh:Cloudflare用量.md",
-     3
+     "key|keys=me",
+     4
     ],
     [
      "pc|gh:tools/wsl",
+     3
+    ],
+    [
+     "do|gh:bt_jobs/done",
      3
     ],
     [
@@ -121,7 +354,11 @@
      2
     ],
     [
-     "do|gh:bt_jobs/done",
+     "do|push=sub",
+     2
+    ],
+    [
+     "key|gh:judge.js",
      2
     ],
     [
@@ -167,257 +404,24 @@
     [
      "do|gh:bt_jobs/20261220_2010_e2e3_b.json",
      1
-    ]
-   ]
-  },
-  "2026-12-19": {
-   "tot": 23087,
-   "top": [
-    [
-     "do|log=get",
-     6225
-    ],
-    [
-     "key|log=get",
-     5665
-    ],
-    [
-     "key|trade=fills",
-     2848
-    ],
-    [
-     "key|trade=pos",
-     1973
-    ],
-    [
-     "do|trade=fills",
-     1220
-    ],
-    [
-     "do|engine=get",
-     612
-    ],
-    [
-     "key|cap=get",
-     599
-    ],
-    [
-     "do|cap=get",
-     510
-    ],
-    [
-     "do|trade=pos",
-     485
-    ],
-    [
-     "key|engine=get",
-     481
-    ],
-    [
-     "pc|gh:",
-     350
-    ],
-    [
-     "do|extra=get",
-     326
-    ],
-    [
-     "key|extra=get",
-     302
-    ],
-    [
-     "do|review=get",
-     173
-    ],
-    [
-     "do|yref",
-     140
-    ],
-    [
-     "do|usmkt=get",
-     129
-    ],
-    [
-     "key|usmkt=get",
-     122
-    ],
-    [
-     "key|yref",
-     121
-    ],
-    [
-     "key|review=get",
-     120
-    ],
-    [
-     "do|gh:",
-     110
-    ],
-    [
-     "do|log=days",
-     64
-    ],
-    [
-     "key|log=days",
-     61
-    ],
-    [
-     "key|keys=me",
-     44
-    ],
-    [
-     "pc|gh:判別式任務.md",
-     39
-    ],
-    [
-     "pc|gh:交接紀錄.md",
-     37
-    ],
-    [
-     "pc|gh:tools/yuanta_bridge",
-     32
-    ],
-    [
-     "key|gh:judge.js",
-     22
-    ],
-    [
-     "pc|gh:bt_jobs/done",
-     16
-    ],
-    [
-     "do|gh:judge.js",
-     15
-    ],
-    [
-     "do|gh:交接紀錄.md",
-     14
-    ],
-    [
-     "do|keys=me",
-     13
-    ],
-    [
-     "key|codes",
-     12
-    ],
-    [
-     "do|yquote=register",
-     11
-    ],
-    [
-     "do|vdone",
-     10
-    ],
-    [
-     "do|gh:判別式任務.md",
-     10
-    ],
-    [
-     "none|/icon-192.png",
-     9
-    ],
-    [
-     "do|gh:tools/yuanta_bridge",
-     8
-    ],
-    [
-     "do|push=sub",
-     8
-    ],
-    [
-     "pc|yquote=register",
-     7
-    ],
-    [
-     "pc|gh:bt_jobs/running.txt",
-     7
-    ],
-    [
-     "pc|gh:app/bt_fill.json",
-     6
-    ],
-    [
-     "key|codes=t00",
-     6
-    ],
-    [
-     "pc|gh:app/log_backfill.json",
-     5
-    ],
-    [
-     "pc|gh:tools/wsl",
-     5
-    ],
-    [
-     "do|gh:bt_jobs/done",
-     5
-    ],
-    [
-     "do|/icon-192.png",
-     5
-    ],
-    [
-     "key|vdone",
-     5
-    ],
-    [
-     "pc|gh:data.json",
-     4
-    ],
-    [
-     "pc|gh:cf_guard.json",
-     4
     ],
     [
      "key|push=sub",
-     4
+     1
     ],
     [
-     "do|gh:app/app.html",
-     4
+     "key|bug=put",
+     1
     ],
     [
-     "do|gh:app/log_backfill.json",
-     3
-    ],
-    [
-     "pc|gh:Cloudflare用量.md",
-     3
-    ],
-    [
-     "key|gh:pool.json",
-     3
-    ],
-    [
-     "none|/pool.js",
-     3
-    ],
-    [
-     "none|/app",
-     3
-    ],
-    [
-     "key|ixbars",
-     3
-    ],
-    [
-     "key|quota=get",
-     3
-    ],
-    [
-     "do|quota=get",
-     3
-    ],
-    [
-     "key|elig=get",
-     3
+     "do|bug=put",
+     1
     ]
    ]
   }
  },
  "github": {
-  "repo_mb": 296.9,
+  "repo_mb": 296.3,
   "private": false,
   "warn": ""
  }
