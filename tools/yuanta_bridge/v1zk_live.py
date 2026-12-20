@@ -730,6 +730,7 @@ def _prev_close(day, code):
     return D[code]
 
 
+IMP_NL_PBA, IMP_PBA_END = 0.8, "13:10"   # 2026-12-20 13:32 使用者「改」(「新多的贏單很多是先漲一段、回測成本附近 剛回到成本附近要不要考慮加碼」「輸單我們有提前平倉出場的機制啊」):新多(突破開盤路、寬度路都套;速多 / 原多不套)曾漲到進場價 +0.8% 以後,價格回到進場價 → 用進場價加碼同張數,併成同一筆、出場照原單規則;不另佔名額、500 萬照算、每筆最多加碼一次(和速單加碼合計)、停進後 / 13:10(trader 最後進場)後不加;22 天 16 天 +76,486(8 天好 0 天壞)、前 6 天 +45,677,0.8~2% 都正;回到成本那一刻分不出哪些會再跌(40 次 32 次再漲);None = 關
 IMP_NL_OBW = (15, 1.0, -1.0)   # 2026-12-20 10:33 使用者「改」(12/08 台玻、11/23 華經 vs 11/30 華通「15 分鐘版只套突破開盤路:華通照賺,台玻、華經少輸」):突破開盤路的新多(寬度 < 85% 靠突破開盤進的),進場那根後第 15 分(要今天第 30 根以後)比大盤弱 ≥1.0%(個股漲幅 − 加權漲幅,從進場那根起)且 (OBV − Oc) ÷ 進場前 30 根均量 < −1 → 那根收盤馬上出;寬度路新多不套;22 天 16 天 +6,502(12/08)、前 6 天 +2,539(11/23),0 天變差(門檻 0.8~1.2、OBV <0 / <−1 結果相同);None = 關
 def imp_nl_obw(tb, ix, t0):
     """突破開盤路新多 15 分轉弱(IMP_NL_OBW):回 True(要出)/ False(不用)/ None(那根還沒收完)"""
@@ -1385,6 +1386,23 @@ def _imp_pick(day, cand, TB, names):
             for o in sel:
                 if xt_(o) > m: o.update(xt=m, xp=px(o["code"], m), why="4萬全平")
         elif s <= -IMP_VIRT_STOP and not stop_new: stop_new = m
+    if IMP_NL_PBA:   # 2026-12-20 13:32 使用者「改」:新多曾漲 ≥ 0.8% 後回到進場價 → 用進場價加碼同張數(不另佔名額、500 萬照算、每筆最多加碼一次、停進後 / 13:10 後不加;出場照原單)
+        adds = []
+        for o in sel:
+            if o["sd"] < 0 or not o.get("nw") or o.get("fast") or o.get("add") or o.get("added") or not o["xt"]: continue
+            tb = TB.get(o["code"]) or []; T = [r[0] for r in tb]
+            if o["t"] not in T: continue
+            i = T.index(o["t"]); hi = o["e"]; ta = None
+            for q in range(i + 1, len(tb)):
+                if tb[q][0] >= o["xt"] or tb[q][0] >= IMP_PBA_END: break
+                if hi >= o["e"] * (1 + IMP_NL_PBA / 100) and tb[q][3] <= o["e"]: ta = tb[q][0]; break
+                hi = max(hi, tb[q][2])
+            if ta: adds.append((ta, o))
+        for ta, o in sorted(adds, key=lambda z: z[0]):
+            opn = [q for q in sel if q["t"] <= ta and xt_(q) > ta]
+            if sum(q["e"] * q["lots"] * 1000 for q in opn) + o["e"] * o["lots"] * 1000 > 5e6: continue
+            if stop_new and stop_new <= ta: continue
+            o["added"] = True; sel.append(dict(o, t=ta, add=True, pb_add=True))
     ent, ex = [], []
     for o in sel:
         nm = str(names.get(o["code"], o["code"])).rstrip("*"); side = "做多" if o["sd"] > 0 else "做空"

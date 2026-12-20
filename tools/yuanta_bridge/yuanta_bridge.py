@@ -2839,6 +2839,8 @@ class Bridge:
         except Exception as ex: log(f"[改進版自動] 等破低新空 8 分判斷出錯 {ex!r}"[:160])
         try: self.imp_ns_rev_tick(day, t, hm)   # 2026-12-20 12:56 使用者「改」:馬上空新空 第 10 分 5 項全轉不利就出
         except Exception as ex: log(f"[改進版自動] 新空 10 分轉強判斷出錯 {ex!r}"[:160])
+        try: self.imp_pba_tick(t)   # 2026-12-20 13:32 使用者「改」:新多回本加碼
+        except Exception as ex: log(f"[改進版自動] 新多回本加碼出錯 {ex!r}"[:160])
         d = HERE / "engine_data" / "imp_log"; fn = d / f"{day}_notes.jsonl"; fa = d / f"{day}_auto.jsonl"
         if getattr(self, "_ia_pday", None) != day: self._ia_pday = day; self._ia_pend = {}
         for code_, q in list(self._ia_pend.items()):   # 2026-12-19 02:16 使用者「改」(隔壁找漏洞 4):等第一筆成交完的加碼
@@ -2963,6 +2965,29 @@ class Bridge:
                 else: log(f"[改進版自動] {c} 新空 {t0} 進場後 10 分沒警訊,照原本出場")
                 try: t.save_state()
                 except Exception: pass
+
+    def imp_pba_tick(self, t):
+        """2026-12-20 13:32 使用者「改」:trader 標了 p.pba_go(新多曾漲 ≥0.8% 後回到進場價)→ 加碼同張數(限價 ROD、60 秒沒成交取消剩下的;
+           500 萬照算、每筆最多加碼一次、手動預掛 / 委託沒結束不加);每筆只試一次。出場照原單"""
+        from trader import IMP_AUTO_BUDGET, HOLDING
+        todo = []
+        with t.lock:
+            for c, p in list(t.positions.items()):
+                if p.get("pba_go") and not p.get("pba_sent") and not p.get("add_tag") and p.get("state") == HOLDING: p["pba_sent"] = True; todo.append(c)
+        for c in todo:
+            p = t.positions.get(c)
+            if not p: continue
+            if (t.prehang.get(c) or any(str(m.get('code')) == c and not m.get('end') for m in (getattr(t, 'man_cards', None) or {}).values())):
+                log(f"[改進版自動] {c} 新多回本加碼不做:這檔有手動預掛 / 委託還沒結束"); continue
+            lots = int(p.get("qty") or 0); e = float(p.get("entry") or 0)
+            ps = list(t.positions.values()); _px = lambda q: float(q.get("entry") or q.get("px_sig") or t.last_px.get(q.get("code")) or 0)
+            used = sum(_px(q) * 1000 * int(q.get("qty") or 0) for q in ps)
+            if lots < 1 or not e: continue
+            if used + e * 1000 * lots > IMP_AUTO_BUDGET: log(f"[改進版自動] {c} 新多回本加碼不做:超過總額 {IMP_AUTO_BUDGET:,.0f}"); continue
+            ok, msg = t.imp_add(c, 1, lots, nl=1, sig=e, sig_t=p.get("imp_t0"), pb=True)
+            log(f"[改進版自動] {c} 新多回本加碼 {lots} 張:{msg}")
+            try: t.imp_log({"ev": "pba", "code": c, "lots": lots, "e": e, "ok": ok, "msg": msg})
+            except Exception: pass
 
     def imp_ns_rev_tick(self, day, t, hm):
         """2026-12-20 12:56 使用者「改」:馬上空新空(trader p.impns 且不是 impnsdl)進場那根後第 10 分收完 → 判一次 v1zk_live.imp_ns_rev

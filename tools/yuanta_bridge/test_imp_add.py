@@ -201,3 +201,21 @@ ok(_VL.imp_sim(_tb, 31, -1, _tb[31][4], "2026-12-21", None, ns=True, pbr=_pb)[2]
 ok(_VL.imp_sim(_tb, 31, -1, _tb[31][4], "2026-12-21", None, ns=True, dl=True, pbr=_pb)[2] != "新空10分轉強出")   # 等破低不套
 _VL.imp_ix = _o
 print("A15 馬上空新空 10 分轉強出 OK")
+
+# A16) 2026-12-20 13:32 使用者「改」:新多曾漲 ≥0.8% 後回到進場價 → 回本加碼同張數(出場照原單)
+t16, g16 = _imp_mk([50.0] * 40, code="2313"); t16.ref_of = lambda c: 49.0; t16.on_tick("2313", 50.0)
+t16.force_enter("2313", 1, 2, mode="imp", nl=1, sig_t="10:00"); p16 = t16.positions["2313"]; t16.on_report(51, "A0001", 0, 2000, 50.0)
+ok(p16["state"] == HOLDING and p16.get("impn"), p16)
+tp0, sl0 = p16["tp"], p16["sl"]
+at(10, 3); t16.on_tick("2313", 50.3); ok(not p16.get("pba_go"))            # +0.6% 還不夠
+t16.on_tick("2313", 50.45); ok(not p16.get("pba_go"))                       # +0.9%,還沒回本
+t16.on_tick("2313", 50.0); ok(p16.get("pba_go"), p16)                        # 回到進場價 → 要加碼
+r16 = t16.imp_add("2313", 1, 2, nl=1, sig=50.0, sig_t=p16.get("imp_t0"), pb=True); ok(r16[0], r16)
+ok(p16.get("add_pb") and p16["add_tag"])
+t16.on_report(51, "A0002", 0, 2000, 50.0, basket=p16["add_tag"], code="2313")
+ok(p16["qty"] == 4 and abs(p16["entry"] - 50.0) < 1e-9, p16)
+ok(abs(p16["tp"] - tp0) < 1e-9 and abs(p16["sl"] - sl0) < 1e-9, (p16["tp"], tp0, p16["sl"], sl0))   # 出場照原單
+t16b, _ = _imp_mk([50.0] * 40, code="2313"); t16b.on_tick("2313", 50.0); t16b.force_enter("2313", 1, 2, mode="imp"); p16b = t16b.positions["2313"]; t16b.on_report(51, "A0001", 0, 2000, 50.0)
+ok(t16b.imp_add("2313", 1, 2, pb=True)[0] is False)                          # 原多不做回本加碼
+t16b.on_tick("2313", 50.5); t16b.on_tick("2313", 50.0); ok(not p16b.get("pba_go"))
+print("A16 新多回本加碼 OK")
