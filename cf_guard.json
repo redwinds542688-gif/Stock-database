@@ -1,5 +1,5 @@
 {
- "at": "2026-12-20 15:53",
+ "at": "2026-12-20 22:19",
  "month": "2026-12",
  "period": [
   "2026-12-01",
@@ -11,15 +11,15 @@
  "rule": "只記錄不動作(使用者 12/04「程式全部正常使用」;超過額度自動計費)。參考等級:推估 ≥90% 或已用 ≥60% → 1;已用 ≥85% → 2;≥97% → 3",
  "usage": {
   "worker": {
-   "used": 921610,
-   "proj": 1596828,
+   "used": 922040,
+   "proj": 1597258,
    "quota": 10000000,
    "used_pct": 9.2,
    "proj_pct": 16.0
   },
   "do": {
-   "used": 629755,
-   "proj": 1077610,
+   "used": 629997,
+   "proj": 1077852,
    "quota": 1000000,
    "used_pct": 63.0,
    "proj_pct": 107.8
@@ -30,50 +30,62 @@
  "action": "",
  "top": {
   "2026-12-20": {
-   "tot": 465,
+   "tot": 651,
    "top": [
     [
      "pc|gh:",
-     246
+     314
     ],
     [
      "do|gh:",
-     89
-    ],
-    [
-     "pc|gh:交接紀錄.md",
-     24
-    ],
-    [
-     "pc|gh:判別式任務.md",
-     23
+     110
     ],
     [
      "pc|gh:tools/yuanta_bridge",
-     23
+     40
+    ],
+    [
+     "pc|gh:交接紀錄.md",
+     37
+    ],
+    [
+     "pc|gh:判別式任務.md",
+     30
     ],
     [
      "do|yquote=register",
+     12
+    ],
+    [
+     "pc|gh:app/bt_fill.json",
+     11
+    ],
+    [
+     "do|gh:tools/yuanta_bridge",
+     11
+    ],
+    [
+     "do|gh:判別式任務.md",
      9
     ],
     [
      "do|gh:交接紀錄.md",
-     7
+     9
     ],
     [
-     "do|gh:判別式任務.md",
-     6
-    ],
-    [
-     "pc|gh:app/bt_fill.json",
-     5
+     "pc|gh:app/log_backfill.json",
+     9
     ],
     [
      "pc|yquote=register",
-     5
+     6
     ],
     [
-     "do|gh:tools/yuanta_bridge",
+     "do|gh:app/bt_fill.json",
+     6
+    ],
+    [
+     "pc|gh:cf_guard.json",
      5
     ],
     [
@@ -81,11 +93,15 @@
      5
     ],
     [
-     "pc|gh:cf_guard.json",
-     4
+     "pc|gh:bt_jobs/running.txt",
+     5
     ],
     [
-     "pc|gh:app/log_backfill.json",
+     "pc|gh:bt_jobs/done",
+     5
+    ],
+    [
+     "do|gh:bt_jobs/running.txt",
      4
     ],
     [
@@ -93,11 +109,19 @@
      3
     ],
     [
-     "do|gh:app/bt_fill.json",
+     "pc|gh:tools/wsl",
+     3
+    ],
+    [
+     "do|gh:app/log_backfill.json",
      2
     ],
     [
      "do|db=q",
+     2
+    ],
+    [
+     "do|gh:bt_jobs/done",
      2
     ],
     [
@@ -109,7 +133,39 @@
      1
     ],
     [
-     "do|gh:app/log_backfill.json",
+     "do|gh:cf_guard.json",
+     1
+    ],
+    [
+     "pc|gh:bt_jobs/20261220_1935_sigchk.json",
+     1
+    ],
+    [
+     "pc|gh:bt_jobs/20261220_1905_e2e2.json",
+     1
+    ],
+    [
+     "pc|gh:bt_jobs/20261220_2010_e2e3.json",
+     1
+    ],
+    [
+     "do|gh:bt_jobs/20261220_1935_sigchk.json",
+     1
+    ],
+    [
+     "do|gh:bt_jobs/20261220_2010_e2e3.json",
+     1
+    ],
+    [
+     "do|gh:tools/wsl",
+     1
+    ],
+    [
+     "pc|gh:bt_jobs/20261220_2010_e2e3_b.json",
+     1
+    ],
+    [
+     "do|gh:bt_jobs/20261220_2010_e2e3_b.json",
      1
     ]
    ]
@@ -361,7 +417,7 @@
   }
  },
  "github": {
-  "repo_mb": 300.7,
+  "repo_mb": 296.9,
   "private": false,
   "warn": ""
  }
