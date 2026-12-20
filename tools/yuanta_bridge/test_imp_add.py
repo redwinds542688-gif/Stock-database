@@ -263,3 +263,22 @@ t19.force_enter("3704", 1, 2, mode="imp", nl=1, ob=1, sig_t="10:46"); p19 = t19.
 ok(p19.get("impnlob"), p19)
 p19["pbo_x"] = True; t19.on_tick("3704", 50.0); ok(p19["state"] == EXITING, p19["state"])
 print("A19 突破開盤路新多 量價背離回本出 OK")
+
+# A20) 2026-12-20 17:58 使用者「改」:等破低新空 第 4 根比大盤強 > 0.4% → 回到進場價就出;馬上空不套
+_tq = [["09:36", 50.0, 50.0, 50.0, 50.0, 1000]] + [[f"09:{37 + k:02d}", 50.1, 50.4, 50.1, 50.3, 1000] for k in range(4)] + [["09:41", 50.3, 50.3, 49.9, 50.0, 1000], ["09:42", 50.0, 50.0, 49.8, 49.8, 1000]]
+_ixq = ([f"09:{k:02d}" for k in range(36, 43)], {f"09:{k:02d}": 0.0 for k in range(36, 43)})
+ok(_VL.imp_ns_drs(_tq, _ixq, "09:36") == (True, 50.0), _VL.imp_ns_drs(_tq, _ixq, "09:36"))
+ok(_VL.imp_ns_drs(_tq[:3], _ixq, "09:36") is None)
+_ixu = ([f"09:{k:02d}" for k in range(36, 43)], {f"09:{k:02d}": (0.0 if k == 36 else 0.5) for k in range(36, 43)})
+ok(_VL.imp_ns_drs(_tq, _ixu, "09:36")[0] is False)   # 大盤也漲 → 不算比大盤強
+_o = _VL._ixc; _VL._ixc = lambda day: _ixq
+ok(_VL.imp_sim(_tq, 0, -1, 50.0, "2026-12-21", None, ns=True, dl=True)[1:] == (50.0, "等破低比大盤強回本出"), _VL.imp_sim(_tq, 0, -1, 50.0, "2026-12-21", None, ns=True, dl=True))
+ok(_VL.imp_sim(_tq, 0, -1, 50.0, "2026-12-21", None, ns=True, dl=False)[2] != "等破低比大盤強回本出")   # 馬上空不套
+_VL._ixc = _o
+t20, _ = _imp_mk([50.0] * 40, code="2468"); t20.ref_of = lambda c: 51.0; t20.on_tick("2468", 50.0)
+t20.force_enter("2468", -1, 2, mode="imp", nl=1, dly=1, sig_t="09:36"); p20 = t20.positions["2468"]; t20.on_report(51, "A0001", 0, 2000, 50.0)
+ok(p20.get("impnsdl"), p20)
+at(9, 41); p20["ndz_chk"] = True; p20["ndz_wf"] = True; p20["ndz_e"] = 50.0
+t20.on_tick("2468", 50.3); ok(p20["state"] == HOLDING)
+t20.on_tick("2468", 50.0); ok(p20["state"] == EXITING, p20["state"])
+print("A20 等破低新空 比大盤強回本出 OK")

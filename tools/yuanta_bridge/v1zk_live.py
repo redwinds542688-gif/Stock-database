@@ -799,6 +799,18 @@ def imp_sim_fix(tb, i, d, e, y=None, day=None, ob=False, zb=True):
 
 
 IMP_NS_FB = (8, 0.4)   # 2026-12-20 11:50 使用者「改 8分鐘那個」(新空等破低 15 筆 4 輸 −17,607、平均 −4,402;輸單都是跌破後馬上被拉回 = 假跌破):等破低進場的新空(IMP_NS_DLY 延後那種),進場那根後第 8 分收盤比進場價反彈 ≥ 0.4% → 馬上出;只看那一根(不限時會砍到之後才反彈的贏單:不限時 0.4% −23,249);22 天 16 天 +7,367(12/15 +3,365、12/18 +4,002)、0 天變差、前 6 天 0;6~8 分、0.3~0.5% 都 +6,665~+10,867,4 分 −9,229、9 分 +3,565;None = 關
+IMP_NS_DRS = (4, 0.4)   # 2026-12-20 17:58 使用者「改」(「再找同樣的方式 進場路徑 找出輸單」「再找解法」):等破低新空(馬上空 / 速空 / 原空不套)進場那根後第 4 根收完,個股從進場那根起的漲跌 − 加權漲跌 > 0.4%(跌破後反而比大盤強 = 不是大盤帶下去、賣壓沒跟)→ 註記,之後價格一回到進場價就出(沒回到照原本出場);等破低 9 筆:第 5 分比大盤贏單最高 0.19、輸單 華經 12/15 0.76 / 華通 12/18 0.80 / 華經 12/14 1.03,門檻 0.3~0.5、第 3~6 分都正;22 天 16 天 +5,901(華經 12/14 −4,712 → −311、華通 12/18 −1,905 → −405;規則本身、0 誤砍、無名額連鎖)、前 6 天 0;第 5 分直接出 −4,564(名額連鎖 −8,465)不採;None = 關
+def imp_ns_drs(tb, ix, t0):
+    """等破低新空 跌破後比大盤強(IMP_NS_DRS):回 (要等回本出?, 進場那根收盤) / None(第 N 根還沒收完)"""
+    try:
+        W = IMP_NS_DRS
+        if not W or not ix: return (False, None)
+        T = [r[0] for r in tb]; i = T.index(t0); q = i + W[0]
+        if q >= len(tb): return None
+        e = tb[i][4]; ts, m = ix; a = [x for x in ts if x <= T[i]]; b = [x for x in ts if x <= T[q]]
+        if not (a and b): return (False, e)
+        return ((tb[q][4] / e - 1) * 100 - (m[b[-1]] - m[a[-1]]) > W[1], e)
+    except Exception: return (False, None)
 def imp_ns_fb(tb, t0):
     """等破低新空 假跌破(IMP_NS_FB):回 True(要出)/ False(不用)/ None(第 N 分那根還沒收完)"""
     try:
@@ -846,7 +858,7 @@ def imp_sim(tb, i, d, e, day=None, y=None, ns=False, dl=False, pbr=None):
         slx = ptx(e * (1 + IMP_SSL / 100), True); tpx = ptx(e * (1 - IMP_STP_S / 100), False); swy = f"停損{IMP_SSL:g}%"   # 2026-12-19 做空停利 6%
         lt = imp_lim_tp(y, -1)
         if lt: tpx = max(tpx, lt)   # 2026-12-19 停利最遠到跌停 + 1 檔
-        bst = e; _nwf = None; bex = round(math.floor(e / tick(e) + 1e-9) * tick(e), 2)   # 2026-12-19 保本價(成本往下取到升降單位,碰到 = 不賠)
+        bst = e; _nwf = None; _dzq = None; bex = round(math.floor(e / tick(e) + 1e-9) * tick(e), 2)   # 2026-12-19 保本價(成本往下取到升降單位,碰到 = 不賠)
         fp = imp_final_px(y, -1)
         if fp and fp < slx: slx, swy = fp, f"最終停損{IMP_FINAL_SL:g}%"   # 2026-12-19 最終停損 +9%
         for q in range(i + 1, len(T)):
@@ -860,6 +872,10 @@ def imp_sim(tb, i, d, e, day=None, y=None, ns=False, dl=False, pbr=None):
                 elif _nwf and l_[q] <= e: return T[q], min(e, tb[q][1]), "10分警訊回本出"
             if IMP_BE_S and (1 - bst / e) * 100 >= IMP_BE_S and h_[q] >= bex: return T[q], bex, "保本"   # 2026-12-19 曾賺到 4% 後回到成本 → 出
             if l_[q] <= tpx: return T[q], tpx, f"停利{IMP_STP_S:g}%"
+            if dl and IMP_NS_DRS and day:   # 2026-12-20 17:58 使用者「改」:等破低新空 第 4 根比大盤強 > 0.4% → 之後回到進場價就出
+                if _dzq is None and q == i + IMP_NS_DRS[0]:
+                    _r = imp_ns_drs(tb, _ixc(day), T[i]); _dzq = q if (_r and _r[0]) else -1
+                elif _dzq is not None and _dzq >= 0 and q > _dzq and l_[q] <= e: return T[q], e, "等破低比大盤強回本出"
             bst = min(bst, l_[q])
         return T[-1], c_[-1], "收盤"
     T = [r[0] for r in tb]; h = [r[2] for r in tb]; l = [r[3] for r in tb]; c = [r[4] for r in tb]

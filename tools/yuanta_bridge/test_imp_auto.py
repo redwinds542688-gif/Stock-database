@@ -149,3 +149,6 @@ print("寬度路新多 10 分沒漲 中繼判斷接上 OK")
 _src = inspect.getsource(cls.imp_pba_tick); assert 'p.get("impnlob")' in _src and 'Z.imp_pba_obv(' in _src and 'p["pbo_x"] = True' in _src
 assert 'self.imp_pba_tick(t, day, hm)' in inspect.getsource(cls.imp_auto_tick)
 print("量價背離回本出 中繼接上 OK")
+assert 'self.imp_ns_drs_tick(day, t, hm)' in inspect.getsource(cls.imp_auto_tick)
+_src = inspect.getsource(cls.imp_ns_drs_tick); assert 'p.get("impnsdl")' in _src and 'Z.imp_ns_drs(' in _src and 'p["ndz_wf"] = True' in _src
+print("等破低新空 比大盤強 中繼接上 OK")

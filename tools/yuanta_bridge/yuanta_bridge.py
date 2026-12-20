@@ -2840,6 +2840,8 @@ class Bridge:
         except Exception as ex: log(f"[改進版自動] 突破開盤路新多 15 分判斷出錯 {ex!r}"[:160])
         try: self.imp_ns_fb_tick(day, t, hm)   # 2026-12-20 11:50 使用者「改」:等破低新空 第 8 分反彈 ≥0.4% 就出
         except Exception as ex: log(f"[改進版自動] 等破低新空 8 分判斷出錯 {ex!r}"[:160])
+        try: self.imp_ns_drs_tick(day, t, hm)   # 2026-12-20 17:58 使用者「改」:等破低新空 第 4 根比大盤強 → 回本就出
+        except Exception as ex: log(f"[改進版自動] 等破低新空 比大盤強判斷出錯 {ex!r}"[:160])
         try: self.imp_ns_rev_tick(day, t, hm)   # 2026-12-20 12:56 使用者「改」:馬上空新空 第 10 分 5 項全轉不利就出
         except Exception as ex: log(f"[改進版自動] 新空 10 分轉強判斷出錯 {ex!r}"[:160])
         try: self.imp_pba_tick(t, day, hm)   # 2026-12-20 13:32 使用者「改」:新多回本加碼
@@ -3058,6 +3060,31 @@ class Bridge:
                 p["nrv_chk"] = True
                 if r: p["nrv_x"] = True; log(f"[改進版自動] {c} 新空 {t0} 進場後 {W[0]} 分轉強(反彈、比大盤強、Kb 轉上、OBV 站上 Oc、加權漲)→ 出場")
                 else: log(f"[改進版自動] {c} 新空 {t0} 進場後 {W[0]} 分沒轉強,照原本出場")
+                try: t.save_state()
+                except Exception: pass
+
+    def imp_ns_drs_tick(self, day, t, hm):
+        """2026-12-20 17:58 使用者「改」:等破低新空(trader p.impnsdl)進場那根後第 4 根收完 → 判一次 v1zk_live.imp_ns_drs(比大盤強 > 0.4%);
+           成立 → p.ndz_wf / ndz_e(進場那根收盤),trader.on_tick 之後價格回到 ndz_e 就出場。每筆只判一次"""
+        import v1zk_live as Z
+        W = getattr(Z, "IMP_NS_DRS", None)
+        if not W or getattr(self, "_ndz_hm", None) == hm: return
+        self._ndz_hm = hm; todo = []
+        with t.lock:
+            for c, p in list(t.positions.items()):
+                t0 = str(p.get("imp_t0") or "")[:5]
+                if p.get("impnsdl") and not p.get("ndz_chk") and int(p.get("qty") or 0) > 0 and re.match(r"^\d\d:\d\d$", t0) and Z.mn(hm) - Z.mn(t0) >= W[0] + 1: todo.append((c, t0))
+        if not todo: return
+        TB = Z.read_bars(day, {}, upto=hm); ix = Z.imp_ix(day)
+        for c, t0 in todo:
+            r = Z.imp_ns_drs(TB.get(c) or [], ix, t0)
+            if r is None: continue
+            with t.lock:
+                p = t.positions.get(c)
+                if not p or not p.get("impnsdl") or p.get("ndz_chk"): continue
+                p["ndz_chk"] = True
+                if r[0] and r[1]: p["ndz_wf"] = True; p["ndz_e"] = float(r[1]); log(f"[改進版自動] {c} 等破低新空 {t0} 跌破後 {W[0]} 分比大盤強 > {W[1]}% → 回到 {r[1]} 就出場")
+                else: log(f"[改進版自動] {c} 等破低新空 {t0} 跌破後 {W[0]} 分沒比大盤強,照原本出場")
                 try: t.save_state()
                 except Exception: pass
 
