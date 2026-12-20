@@ -1,0 +1,21 @@
+完成 e2e3list|2026-12-20 20:20:57|耗時 0.1 分|stock-logic main be1e7472|結果:桌面 bt_out/jobs/e2e3list/
+
+最後 150 行紀錄:
+工作 20261220_2030_e2e3_c.json 開始 2026-12-20 20:20:54
+{
+ "name": "e2e3list",
+ "cwd": "backtest/tools",
+ "cmds": [
+  "grep -E '^====|^  !!|^   !!' /tmp/e2e3.txt | cut -c1-260 | tail -80"
+ ],
+ "outputs": [],
+ "timeout_min": 5,
+ "note": "列出 e2e3 不一致明細(只讀)"
+}
+
+stock-logic main be1e7472
+
+$ grep -E '^====|^  !!|^   !!' /tmp/e2e3.txt | cut -c1-260 | tail -80
+grep: /tmp/e2e3.txt: No such file or directory
+(結束碼 0,0 秒)
+
