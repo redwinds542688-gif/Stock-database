@@ -1,0 +1,10 @@
+{
+  "name": "e2e3list",
+  "cwd": "backtest/tools",
+  "cmds": [
+    "grep -E '^====|^  !!|^   !!' /tmp/e2e3.txt | cut -c1-260 | tail -80"
+  ],
+  "outputs": [],
+  "timeout_min": 5,
+  "note": "列出 e2e3 不一致明細(只讀)"
+}
