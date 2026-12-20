@@ -1,5 +1,5 @@
 {
- "at": "2026-12-20 09:47",
+ "at": "2026-12-20 15:53",
  "month": "2026-12",
  "period": [
   "2026-12-01",
@@ -11,18 +11,18 @@
  "rule": "只記錄不動作(使用者 12/04「程式全部正常使用」;超過額度自動計費)。參考等級:推估 ≥90% 或已用 ≥60% → 1;已用 ≥85% → 2;≥97% → 3",
  "usage": {
   "worker": {
-   "used": 921326,
-   "proj": 1610161,
+   "used": 921610,
+   "proj": 1596828,
    "quota": 10000000,
    "used_pct": 9.2,
-   "proj_pct": 16.1
+   "proj_pct": 16.0
   },
   "do": {
-   "used": 629691,
-   "proj": 1088645,
+   "used": 629755,
+   "proj": 1077610,
    "quota": 1000000,
    "used_pct": 63.0,
-   "proj_pct": 108.9
+   "proj_pct": 107.8
   }
  },
  "subdomain_off": false,
@@ -30,54 +30,74 @@
  "action": "",
  "top": {
   "2026-12-20": {
-   "tot": 286,
+   "tot": 465,
    "top": [
     [
      "pc|gh:",
-     170
+     246
     ],
     [
      "do|gh:",
-     61
+     89
     ],
     [
      "pc|gh:交接紀錄.md",
-     14
+     24
     ],
     [
      "pc|gh:判別式任務.md",
-     12
+     23
     ],
     [
      "pc|gh:tools/yuanta_bridge",
-     6
+     23
     ],
     [
      "do|yquote=register",
+     9
+    ],
+    [
+     "do|gh:交接紀錄.md",
+     7
+    ],
+    [
+     "do|gh:判別式任務.md",
+     6
+    ],
+    [
+     "pc|gh:app/bt_fill.json",
+     5
+    ],
+    [
+     "pc|yquote=register",
+     5
+    ],
+    [
+     "do|gh:tools/yuanta_bridge",
+     5
+    ],
+    [
+     "pc|db=q",
      5
     ],
     [
      "pc|gh:cf_guard.json",
-     3
+     4
     ],
     [
-     "do|gh:判別式任務.md",
-     2
-    ],
-    [
-     "pc|gh:app/bt_fill.json",
-     2
-    ],
-    [
-     "do|gh:交接紀錄.md",
-     2
-    ],
-    [
-     "pc|yquote=register",
-     2
+     "pc|gh:app/log_backfill.json",
+     4
     ],
     [
      "pc|gh:Cloudflare用量.md",
+     3
+    ],
+    [
+     "do|gh:app/bt_fill.json",
+     2
+    ],
+    [
+     "do|db=q",
      2
     ],
     [
@@ -85,19 +105,11 @@
      1
     ],
     [
-     "do|gh:app/bt_fill.json",
-     1
-    ],
-    [
-     "do|gh:tools/yuanta_bridge",
-     1
-    ],
-    [
-     "pc|gh:app/log_backfill.json",
-     1
-    ],
-    [
      "pc|gh:app/cf_usage.json",
+     1
+    ],
+    [
+     "do|gh:app/log_backfill.json",
      1
     ]
    ]
@@ -349,7 +361,7 @@
   }
  },
  "github": {
-  "repo_mb": 296.2,
+  "repo_mb": 300.7,
   "private": false,
   "warn": ""
  }
