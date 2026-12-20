@@ -212,3 +212,7 @@ assert not _V.imp_nl_txw(_txs, _ixw, _pb, _flat, "09:19")      # 台指沒弱 �
 assert not _V.imp_nl_txw(None, _ixw, _pb, _flat, "09:19")      # 缺台指 → 照做
 assert 'if _d and not imp_nl_txw(TX, ix, pb, tb, _d[0])' in inspect.getsource(_V.imp_day)
 print("新多台指弱只做強勢 OK")
+# 2026-12-20 18:19 速多:寬度近 15 分掉 ≥10 點不做
+assert _V.IMP_FAST_BR15 == 10.0
+assert 'not (IMP_FAST_BR15 and _b15 <= -IMP_FAST_BR15)' in inspect.getsource(_V.imp_fast_day)
+print("速多寬度急掉不做 OK")

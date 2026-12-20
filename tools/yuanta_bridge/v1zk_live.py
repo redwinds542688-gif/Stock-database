@@ -1235,6 +1235,7 @@ class ZKLive:
 IMP_FAST_TX = 0.1     # 2026-12-18 19:57 使用者「解鎖改」(加速版):加速多要台指期強過加權 > 0.1 個百分點(都對昨收)
 IMP_FAST_BR = 0.20    # 加速空要寬度 > 20%,且加權還沒突破 09:00~09:04 的高點(開高走低)
 IMP_FAST_LBR = 0.85   # 2026-12-18 20:37 使用者「改」:加速多只在寬度 < 85% 才做(≥85% 交給新多;11/26 開高震盪寬度 90~97% 加速多 9 筆贏 1;22 天 +40,380 → +55,714)
+IMP_FAST_BR15 = 10.0   # 2026-12-20 18:19 使用者「改」(「速多 勝率 76% 太低」「找出輸單」):速多加速點那根,寬度近 15 分(含那根往前 16 個點)掉 ≥10 點 → 這筆不做(這檔今天不再速多);邏輯:市場上漲家數正在快速退潮,逆著大盤轉弱加速買進;速多輸最多 4 筆 台塑 / 所羅門 12/14(−13.3)、長榮航 / 中華電 11/23(−36.5 / −40.4),贏單最多掉 5.8 點,門檻 6~12 結果相同;22 天 16 天 +6,482、前 6 天 +7,121,0 天變差(規則本身 +7,811、其餘名額連鎖);None = 關
 IMP_FAST_SW = 30   # 2026-12-18 21:04 使用者「那就加」:加速空訊號出來先不進,等收 Kb 下、Ka < Kb、OBV < Ob 才空;30 分內沒成立就不做(22 天 +21,196、變差 2 天都小)
 IMP_FAST_ADD = True   # 2026-12-18 21:35 使用者「要」:速單還抱著時同檔同方向一般訊號 → 合併加碼(不佔名額;出場照一般單規則、均價、從加碼那根起算)
 IMP_NS_WARN = (10, 0.5, -2.0)   # 2026-12-20 00:17 使用者「改」(新空 贏輸單參數變化、延緩平倉、加 Ob 角度):新空進場那根後第 10 分(要今天第 30 根以後):比大盤強(個股漲幅 − 加權漲幅,從進場那根起)≥0.5% 且 OBV−Oc ÷ 進場前 30 根均量 >−2 且 Ob(OBV 10 均)比 5 根前高 → 警訊,之後回到進場價(那根收盤)就出;22 天 16 天 +8,193、前 6 天 +1,500、0 天變差(11/19、12/02、12/10);None = 關
@@ -1356,7 +1357,8 @@ def imp_fast_day(day, cfg, upto="13:31", codes=None):
                 sp = txsp(t)
                 if sp is not None: got.add(1)   # 2026-12-19 資料斷的那根不算「第一根」(資料回來再看)
                 bk_ = [x for x in BR if x <= t]; brn = BR[max(bk_)] if bk_ else None
-                if sp is not None and sp > IMP_FAST_TX and (brn is None or brn < IMP_FAST_LBR): out.append(dict(code=cd, sd=1, t=t, e=e, fast=True, nw=False, sig=t))
+                _bv = [BR[x] for x in sorted(BR) if x <= t][-16:]; _b15 = (_bv[-1] - _bv[0]) * 100 if len(_bv) > 1 else 0   # 2026-12-20 18:19 寬度近 15 分變化
+                if sp is not None and sp > IMP_FAST_TX and (brn is None or brn < IMP_FAST_LBR) and not (IMP_FAST_BR15 and _b15 <= -IMP_FAST_BR15): out.append(dict(code=cd, sd=1, t=t, e=e, fast=True, nw=False, sig=t))
             if -1 not in got and ka < ka0 and e < ka and (1 - e / hi) * 100 < IMP_SHI and -5 < pc <= IMP_SHORT_MAX:   # 2026-12-19 速空也最高 +6.5%
                 k = ixat(t)
                 if len(k) >= 2 and mn(t) - mn(k[-1]) <= IMP_IXSTALE:   # 2026-12-19 02:16 使用者「改」(隔壁找漏洞 3):加權斷 > 3 分 → 不做速空
