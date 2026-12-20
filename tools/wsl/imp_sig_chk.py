@@ -13,23 +13,24 @@ for f in glob.glob(os.path.join(B, "engine_data", "codes_*.json")) + glob.glob(o
 sys.path.insert(0, W); os.chdir(W)
 import v1zk_live as Z
 def hm(m): return f"{m // 60:02d}:{m % 60:02d}"
-FL = lambda r: (bool(r.get("nw")), bool(r.get("ob")), r.get("dly") or None)
+FL = lambda r: (bool(r.get("nw")), bool(r.get("ob")), str(r.get("dly") or ""))
 try: BF = json.load(open(os.path.join(APP, "bt_fill.json"), encoding="utf-8"))
 except Exception: BF = {}
 for day in sys.argv[3:]:
     t0 = time.time(); full = Z.imp_day(day, {})
-    F = {(r["code"], r["sd"], r["t"]): r for r in full}
+    G = lambda L: {k: sorted((round(r["e"], 4), FL(r), str(r.get("sig"))) for r in L if (r["code"], r["sd"], r["t"]) == k) for k in {(r["code"], r["sd"], r["t"]) for r in L}}
+    F = G(full)   # 同一檔同一分鐘可能兩則(例:等破低等到的 + 當分鐘新訊號)→ 整組比
     first = {}; extra = []
     for m in range(9 * 60 + 1, 13 * 60 + 31):
-        for r in Z.imp_day(day, {}, upto=hm(m)):
-            k = (r["code"], r["sd"], r["t"])
+        cur = G(Z.imp_day(day, {}, upto=hm(m)))
+        for k, v in cur.items():
             if k in first: continue
             first[k] = hm(m)
-            if k not in F or abs(F[k]["e"] - r["e"]) > 1e-9 or FL(F[k]) != FL(r): extra.append((hm(m), r, F.get(k)))
+            if F.get(k) != v: extra.append((hm(m), k, v, F.get(k)))
     late = [(k, first[k]) for k in F if k in first and Z.mn(first[k]) - Z.mn(k[2]) != 1]
-    miss = [F[k] for k in F if k not in first]
-    print(f"\n==== {day} 訊號:收盤後 {len(full)} 則 · 盤中逐分鐘 {len(first)} 則 · 費時 {time.time() - t0:.0f} 秒")
-    print(f"  盤中有、收盤後不同或沒有:{len(extra)}"); [print("   !!", m, r, "| 收盤後", f) for m, r, f in extra[:12]]
+    miss = [(k, F[k]) for k in F if k not in first]
+    print(f"\n==== {day} 訊號:收盤後 {len(full)} 則({len(F)} 組) · 盤中逐分鐘 {len(first)} 則 · 費時 {time.time() - t0:.0f} 秒")
+    print(f"  盤中有、收盤後不同或沒有:{len(extra)}"); [print("   !!", m, k, v, "| 收盤後", f) for m, k, v, f in extra[:12]]
     print(f"  不是下一分鐘就出現:{len(late)}"); [print("   !!", x) for x in late[:12]]
     print(f"  收盤後有、盤中沒出現:{len(miss)}"); [print("   !!", r) for r in miss[:12]]
     try:
