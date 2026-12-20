@@ -2837,6 +2837,8 @@ class Bridge:
         except Exception as ex: log(f"[改進版自動] 突破開盤路新多 15 分判斷出錯 {ex!r}"[:160])
         try: self.imp_ns_fb_tick(day, t, hm)   # 2026-12-20 11:50 使用者「改」:等破低新空 第 8 分反彈 ≥0.4% 就出
         except Exception as ex: log(f"[改進版自動] 等破低新空 8 分判斷出錯 {ex!r}"[:160])
+        try: self.imp_ns_rev_tick(day, t, hm)   # 2026-12-20 12:56 使用者「改」:馬上空新空 第 10 分 5 項全轉不利就出
+        except Exception as ex: log(f"[改進版自動] 新空 10 分轉強判斷出錯 {ex!r}"[:160])
         d = HERE / "engine_data" / "imp_log"; fn = d / f"{day}_notes.jsonl"; fa = d / f"{day}_auto.jsonl"
         if getattr(self, "_ia_pday", None) != day: self._ia_pday = day; self._ia_pend = {}
         for code_, q in list(self._ia_pend.items()):   # 2026-12-19 02:16 使用者「改」(隔壁找漏洞 4):等第一筆成交完的加碼
@@ -2959,6 +2961,32 @@ class Bridge:
                 p["nwr_chk"] = True
                 if r[0] and r[1]: p["nwr_wf"] = True; p["nwr_e"] = float(r[1]); log(f"[改進版自動] {c} 新空 {t0} 進場後 10 分有警訊(比大盤強、OBV 賣壓沒出、Ob 往上)→ 回到 {r[1]} 就出場")
                 else: log(f"[改進版自動] {c} 新空 {t0} 進場後 10 分沒警訊,照原本出場")
+                try: t.save_state()
+                except Exception: pass
+
+    def imp_ns_rev_tick(self, day, t, hm):
+        """2026-12-20 12:56 使用者「改」:馬上空新空(trader p.impns 且不是 impnsdl)進場那根後第 10 分收完 → 判一次 v1zk_live.imp_ns_rev
+           (反彈 > 0.23%、比大盤強 > 0.30%、Kb 轉上、OBV 站上 Oc、加權漲 > 0.24% 五項全中);成立 → p.nrv_x,trader.on_tick 下一筆報價就出場。每筆只判一次"""
+        import v1zk_live as Z
+        if not getattr(Z, "IMP_NS_REV", None) or getattr(self, "_nrv_hm", None) == hm: return
+        self._nrv_hm = hm; W = Z.IMP_NS_REV; todo = []
+        with t.lock:
+            for c, p in list(t.positions.items()):
+                t0 = str(p.get("imp_t0") or "")[:5]
+                if p.get("impns") and not p.get("impnsdl") and not p.get("nrv_chk") and int(p.get("qty") or 0) > 0 and re.match(r"^\d\d:\d\d$", t0) and Z.mn(hm) - Z.mn(t0) >= W[0] + 1: todo.append((c, t0))
+        if not todo: return
+        TB = Z.read_bars(day, {}, upto=hm); ix = Z.imp_ix(day)
+        try: PB = Z.prev_bars(Z.prev_day(day, {}), [c for c, _ in todo])
+        except Exception: PB = {}
+        for c, t0 in todo:
+            r = Z.imp_ns_rev(TB.get(c) or [], PB.get(c) or [], ix, t0)
+            if r is None: continue
+            with t.lock:
+                p = t.positions.get(c)
+                if not p or not p.get("impns") or p.get("nrv_chk"): continue
+                p["nrv_chk"] = True
+                if r: p["nrv_x"] = True; log(f"[改進版自動] {c} 新空 {t0} 進場後 {W[0]} 分轉強(反彈、比大盤強、Kb 轉上、OBV 站上 Oc、加權漲)→ 出場")
+                else: log(f"[改進版自動] {c} 新空 {t0} 進場後 {W[0]} 分沒轉強,照原本出場")
                 try: t.save_state()
                 except Exception: pass
 

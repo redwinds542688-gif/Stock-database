@@ -182,3 +182,22 @@ ok(_VL.imp_ns_fb(_tb[:27], "09:20") is None)   # 第 8 分還沒收
 ok(_VL.imp_sim(_tb, 20, -1, 100.0, "2026-12-21", None, dl=True)[2] == "等破低假跌破出")
 ok(_VL.imp_sim(_tb, 20, -1, 100.0, "2026-12-21", None, dl=False)[2] != "等破低假跌破出")
 print("A14 等破低新空 8 分假跌破出 OK")
+
+# A15) 2026-12-20 12:56 使用者「改」:馬上空新空 第 10 分 5 項全轉不利 → 馬上出;等破低新空 / 速空不套
+t15, _ = _imp_mk([137.0] * 40, code="8069"); t15.ref_of = lambda c: 140.0; t15.on_tick("8069", 137.0)
+t15.force_enter("8069", -1, 1, mode="imp", nl=1, sig_t="09:47"); p15 = t15.positions["8069"]; t15.on_report(51, "A0001", 0, 1000, 137.0)
+ok(p15.get("impns") and not p15.get("impnsdl"), p15)
+at(9, 58); t15.on_tick("8069", 138.0); ok(p15["state"] == HOLDING)
+p15["nrv_chk"] = True; p15["nrv_x"] = True; t15.on_tick("8069", 138.0); ok(p15["state"] == EXITING, p15["state"])
+_pb = [[f"13:{k:02d}", 100, 100, 100, 100.0 - 0.02 * k, 1000] for k in range(40)]
+_tb = [[f"09:{k:02d}", 99.2, 99.3, 99.1, 99.2 - 0.02 * k, 1000] for k in range(31)] + [[f"09:{31 + k:02d}", 98.6, 99.5, 98.5, 98.6 + 0.12 * k, 3000] for k in range(15)]
+_ixr = ([f"09:{k:02d}" for k in range(46)], {f"09:{k:02d}": (0.0 if k <= 31 else 0.05 * (k - 31)) for k in range(46)})
+ok(_VL.imp_ns_rev(_tb, _pb, _ixr, "09:31") is True, "應轉強")
+_ixf = ([f"09:{k:02d}" for k in range(46)], {f"09:{k:02d}": 0.0 for k in range(46)})
+ok(_VL.imp_ns_rev(_tb, _pb, _ixf, "09:31") is False, "加權沒漲 → 不算")
+ok(_VL.imp_ns_rev(_tb[:40], _pb, _ixr, "09:31") is None, "第 10 分還沒收")
+_o = _VL.imp_ix; _VL.imp_ix = lambda day: _ixr
+ok(_VL.imp_sim(_tb, 31, -1, _tb[31][4], "2026-12-21", None, ns=True, pbr=_pb)[2] == "新空10分轉強出")
+ok(_VL.imp_sim(_tb, 31, -1, _tb[31][4], "2026-12-21", None, ns=True, dl=True, pbr=_pb)[2] != "新空10分轉強出")   # 等破低不套
+_VL.imp_ix = _o
+print("A15 馬上空新空 10 分轉強出 OK")
