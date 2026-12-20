@@ -731,6 +731,7 @@ def _prev_close(day, code):
 
 
 IMP_BT_SLOTS = 12   # 2026-12-20 回測 / 虛擬同時檔數(實盤 12 檔);研究驗證用「有訊號就做」時設很大(使用者 19:18「檢討 驗證 不用管資金額度 有訊號的都做 這樣才能有更多的樣板」:IMP_BT_AMT = 0、IMP_BT_SLOTS = 999、IMP_FAST_CAP = 999)
+IMP_BT_PX = True   # 2026-12-20 19:49 使用者「改」:回測進場 / 加碼也照實盤 trader.force_block 範圍(現價在改進版範圍內、指定價 = 現價 ± 追價 2 檔要在範圍 ± 0.5% 內),不然實盤會擋、回測卻有做(12/17 定穎 3715 +7.52%、11/26 緯創 3231 +5.59%);False = 只看進場價
 IMP_BT_AMT = 5000000   # 2026-12-20 19:13 使用者「改」(「資金運用 一進一出都要算 當沖就是當日買 當日賣」「買賣合計不超過500萬 買250賣也是250」):回測 / 虛擬額度照實盤 trader 鐵律 ⑤ —— 今天買賣成交合計 + 還沒平倉的張數 × 漲停價預留 + 新單 (進場價 + 漲停價) × 張數 ≤ 500 萬,不夠減張數、不夠 1 張不進(加碼 / 回本加碼也一樣);原本是「同時持有 ≤ 500 萬」;22 天 16 天 +960,683 → +838,148、前 6 天 +244,557 → +203,006;0 = 舊算法
 IMP_NL_PBA, IMP_PBA_END = 0.8, "13:10"   # 2026-12-20 13:32 使用者「改」(「新多的贏單很多是先漲一段、回測成本附近 剛回到成本附近要不要考慮加碼」「輸單我們有提前平倉出場的機制啊」):新多(突破開盤路、寬度路都套;速多 / 原多不套)曾漲到進場價 +0.8% 以後,價格回到進場價 → 用進場價加碼同張數,併成同一筆、出場照原單規則;不另佔名額、500 萬照算、每筆最多加碼一次(和速單加碼合計)、停進後 / 13:10(trader 最後進場)後不加;22 天 16 天 +76,486(8 天好 0 天壞)、前 6 天 +45,677,0.8~2% 都正;回到成本那一刻分不出哪些會再跌(40 次 32 次再漲);None = 關
 IMP_PBA_OBV = 3.0   # 2026-12-20 17:40 使用者「改」(「找出新多進場 一樣走突破開盤路 一樣回本加碼 贏錢的單子 來比較」「很多同樣方式的贏單 就會告訴我們 輸單為什麼輸」):突破開盤路新多(寬度路不套)回本加碼那一刻,(OBV − Oc) ÷ 進場前 30 根均量 ≥ 3 → 量價背離(大量買進卻跌回成本 = 買盤被吃掉)→ 不加碼、原單在進場價出(「量價背離回本出」);突破開盤路回本加碼 26 筆:20 贏單最高 1.67,輸單 合勤控 12/16 8.86、緯創 12/08 6.61、富喬 12/08 4.63,門檻 2 / 3 / 4 結果相同;22 天 16 天 +10,490(只動這 3 筆、0 誤砍,規則本身,無名額連鎖)、前 6 天 0;只不加碼 +5,698;寬度路也套 −7,780 不採;None = 關
@@ -1409,6 +1410,17 @@ def _imp_pick(day, cand, TB, names):
                 v = y * 1.1; tk = tick(v); _LU[c] = round(math.floor(v / tk + 1e-9) * tk, 2)
             else: _LU[c] = round(e * 1.1, 2)
         return _LU[c]
+    def _pxok(c, e, sd, k):   # 2026-12-20 19:49 使用者「改」:照實盤 trader.force_block —— 現價在改進版範圍內、指定價(現價 ± 追價 2 檔)在範圍 ± 0.5% 內;k = 新 / 速 / 原
+        if not IMP_BT_PX: return True
+        y = _prev_close(day, c) or 0
+        if not y: return True
+        lp = e
+        for _ in range(2): lp = round(lp + tick(lp) * sd, 2)
+        r0, r1 = (e / y - 1) * 100, (lp / y - 1) * 100
+        if sd > 0:
+            hi = 7.0 if k == "新" else IMP_FAST_LHI if k == "速" else IMP_LHI
+            return IMP_LLOW <= r0 < hi and IMP_LLOW - 0.5 <= r1 <= hi + 0.5
+        return -7.0 <= r0 <= IMP_SHORT_MAX and -7.5 <= r1 <= IMP_SHORT_MAX + 0.5
     def _fit(c, e, lots, m):   # 2026-12-20 19:13 使用者「改」(「買賣合計不超過500萬 買250賣也是250」):照實盤鐵律 ⑤ —— 今天買賣成交合計 + 持倉漲停預留 + 新單 (進場價 + 漲停) × 張數 ≤ 500 萬,不夠減張數
         u = 0.0
         for q in sel:
@@ -1426,7 +1438,8 @@ def _imp_pick(day, cand, TB, names):
                 if _sm and not stop_new and not close_all and x["code"] in TB:
                     o = _sm[0]; lots = NEW(x["e"]) or 1
                     if IMP_BT_AMT: lots = _fit(x["code"], x["e"], lots, x["t"])
-                    if (lots >= 1) if IMP_BT_AMT else (sum(q["e"] * q["lots"] * 1000 for q in _op) + x["e"] * lots * 1000 <= 5e6):
+                    if not _pxok(x["code"], x["e"], x["sd"], "原"): lots = 0
+                    if (lots >= 1) if IMP_BT_AMT else (lots >= 1 and sum(q["e"] * q["lots"] * 1000 for q in _op) + x["e"] * lots * 1000 <= 5e6):
                         o["added"] = True; sel.append(dict(x, lots=lots, ov=False, add=True, gg_add=True, xt=o["xt"], xp=o["xp"], why=o["why"]))
                 continue
             if k in seen: continue
@@ -1442,7 +1455,8 @@ def _imp_pick(day, cand, TB, names):
                 if ((IMP_FAST_ADD and o.get("fast") and not x.get("fast")) or gen) and not o.get("added") and o["sd"] == x["sd"] and not stop_new and not close_all:   # 2026-12-19 02:34 使用者「超額可以加碼」(02:16 超額不加碼撤回)
                     lots = NEW(x["e"]) or 1
                     if IMP_BT_AMT: lots = _fit(x["code"], x["e"], lots, x["t"])
-                    if (lots >= 1) if IMP_BT_AMT else (sum(q["e"] * q["lots"] * 1000 for q in op) + x["e"] * lots * 1000 <= 5e6):
+                    if not _pxok(x["code"], x["e"], x["sd"], "速" if x.get("fast") else ("新" if (x.get("nw") and x["sd"] > 0) else "原")): lots = 0
+                    if (lots >= 1) if IMP_BT_AMT else (lots >= 1 and sum(q["e"] * q["lots"] * 1000 for q in op) + x["e"] * lots * 1000 <= 5e6):
                         avg = (o["e"] * o["lots"] + x["e"] * lots) / (o["lots"] + lots); r_ = _imp_exit(day, TB, dict(x, e=avg, ob=False, dly=None, norev=True))
                         o.update(added=True, xt=r_[0] if r_ else None, xp=r_[1] if r_ else None, why=r_[2] if r_ else None)
                         sel.append(dict(x, lots=lots, ov=False, add=True, fast_add=True, xt=o["xt"], xp=o["xp"], why=o["why"]))
@@ -1453,6 +1467,7 @@ def _imp_pick(day, cand, TB, names):
                 if x["e"] * 1000 <= 400000 and len({q["code"] for q in op}) < 4 and not any(o["ov"] for o in op): lots, ov = 1, True
                 else: continue
             if len({q["code"] for q in op}) >= IMP_BT_SLOTS - (1 if any(o["ov"] for o in op) else 0): continue   # 加碼同一檔不另佔名額(數檔數)
+            if not _pxok(x["code"], x["e"], x["sd"], "速" if x.get("fast") else ("新" if x.get("nw") else "原")): continue
             if IMP_BT_AMT:
                 lots = _fit(x["code"], x["e"], lots, x["t"])
                 if lots < 1: continue
@@ -1484,6 +1499,7 @@ def _imp_pick(day, cand, TB, names):
         for ta, o in sorted(adds, key=lambda z: z[0]):
             opn = [q for q in sel if q["t"] <= ta and xt_(q) > ta]
             _la = o["lots"]
+            if not _pxok(o["code"], o["e"], 1, "新"): continue
             if IMP_BT_AMT:
                 _la = _fit(o["code"], o["e"], o["lots"], ta)
                 if _la < 1: continue
