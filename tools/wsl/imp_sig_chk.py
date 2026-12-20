@@ -16,12 +16,13 @@ def hm(m): return f"{m // 60:02d}:{m % 60:02d}"
 FL = lambda r: (bool(r.get("nw")), bool(r.get("ob")), str(r.get("dly") or ""))
 try: BF = json.load(open(os.path.join(APP, "bt_fill.json"), encoding="utf-8"))
 except Exception: BF = {}
+DISP = os.environ.get("DISP_ONLY") == "1"   # 只查顯示(App 虛擬卡 vs 現行回測)
 for day in sys.argv[3:]:
-    t0 = time.time(); full = Z.imp_day(day, {})
+    t0 = time.time(); full = [] if DISP else Z.imp_day(day, {})
     G = lambda L: {k: sorted((round(r["e"], 4), FL(r), str(r.get("sig"))) for r in L if (r["code"], r["sd"], r["t"]) == k) for k in {(r["code"], r["sd"], r["t"]) for r in L}}
     F = G(full)   # 同一檔同一分鐘可能兩則(例:等破低等到的 + 當分鐘新訊號)→ 整組比
     first = {}; extra = []
-    for m in range(9 * 60 + 1, 13 * 60 + 31):
+    for m in ([] if DISP else range(9 * 60 + 1, 13 * 60 + 31)):
         cur = G(Z.imp_day(day, {}, upto=hm(m)))
         for k, v in cur.items():
             if k in first: continue
@@ -38,4 +39,11 @@ for day in sys.argv[3:]:
         cards = [c for c in (BF.get(day) or []) if c.get("bt") and c.get("vnet") is not None]
         s_app = sum(int(c["vnet"]) for c in cards)
         print(f"  顯示:App 虛擬 {len(cards)} 張出場卡 合計 {s_app:+,} · 現行規則回測 {bt.get('total', 0):+,}" + ("" if s_app == bt.get("total", 0) else "  !! 不一樣"))
+        if s_app != bt.get("total", 0):   # 列出哪幾張不一樣(用賺賠金額比)
+            from collections import Counter
+            a_ = Counter(int(c["vnet"]) for c in cards); b_ = Counter(int(r["vnet"]) for r in bt.get("bt") or [])
+            for c in cards:
+                if (a_ - b_).get(int(c["vnet"])): print("   !! App 有、回測沒有:", c.get("t"), c.get("title"), c["vnet"])
+            for r in bt.get("bt") or []:
+                if (b_ - a_).get(int(r["vnet"])): print("   !! 回測有、App 沒有:", {k: r.get(k) for k in ("t", "code", "name", "sd", "e", "x", "lots", "why", "vnet") if k in r})
     except Exception as e: print("  顯示 檢查出錯:", repr(e))

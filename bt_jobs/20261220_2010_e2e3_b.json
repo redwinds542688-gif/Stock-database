@@ -1,0 +1,10 @@
+{
+  "name": "dispchk",
+  "cwd": "backtest/tools",
+  "cmds": [
+    "cd ~/bt/Stock-database && git pull -q origin main; git log --oneline -1; git log -1 --format='App 卡片最後更新 %ci %s' -- app/bt_fill.json; DISP_ONLY=1 python3 tools/wsl/imp_sig_chk.py ${BT_BRIDGE:-/mnt/c/Yuanta/bridge} app 2026-11-27 2026-11-30 2026-12-01 2026-12-02 2026-12-03 2026-12-04 2026-12-07 2026-12-08 2026-12-09 2026-12-10 2026-12-11 2026-12-14 2026-12-15 2026-12-16 2026-12-17 2026-12-18 2>&1 | grep -E '顯示|!!|Trace|Error' | cut -c1-240 | tail -100"
+  ],
+  "outputs": [],
+  "timeout_min": 30,
+  "note": "使用者 12/20「測 … 顯示 是否正確」:App 虛擬卡 vs 現行規則回測(隔壁最新版)"
+}
