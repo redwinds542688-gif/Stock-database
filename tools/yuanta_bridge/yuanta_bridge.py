@@ -2835,6 +2835,8 @@ class Bridge:
         except Exception as ex: log(f"[改進版自動] 新空 10 分警訊判斷出錯 {ex!r}"[:160])
         try: self.imp_nl_obw_tick(day, t, hm)   # 2026-12-20 10:33 使用者「改」:突破開盤路新多 15 分轉弱就出
         except Exception as ex: log(f"[改進版自動] 突破開盤路新多 15 分判斷出錯 {ex!r}"[:160])
+        try: self.imp_ns_fb_tick(day, t, hm)   # 2026-12-20 11:50 使用者「改」:等破低新空 第 8 分反彈 ≥0.4% 就出
+        except Exception as ex: log(f"[改進版自動] 等破低新空 8 分判斷出錯 {ex!r}"[:160])
         d = HERE / "engine_data" / "imp_log"; fn = d / f"{day}_notes.jsonl"; fa = d / f"{day}_auto.jsonl"
         if getattr(self, "_ia_pday", None) != day: self._ia_pday = day; self._ia_pend = {}
         for code_, q in list(self._ia_pend.items()):   # 2026-12-19 02:16 使用者「改」(隔壁找漏洞 4):等第一筆成交完的加碼
@@ -2919,7 +2921,7 @@ class Bridge:
                     if not why:
                         mkt = self.mkt_of_code(code)
                         if code not in [c for c, _ in self.codes]: self.codes.append((code, mkt)); self.pending_sub.append((code, mkt))
-                        ok, msg = t.force_enter(code, sd, lots, None, None, str(mkt), f"impauto-{k}", None, None, mode="imp", sig=e, nl=1 if n.get("nw") else None, card=n.get("card"), sig_t=n.get("t"), fast=fast or None, ob=1 if (sd > 0 and n.get("ob")) else None)   # 2026-12-20 10:4x 修:新空也要帶 nl(10 分警訊的 impns 標記才會設);ob = 突破開盤路新多
+                        ok, msg = t.force_enter(code, sd, lots, None, None, str(mkt), f"impauto-{k}", None, None, mode="imp", sig=e, nl=1 if n.get("nw") else None, card=n.get("card"), sig_t=n.get("t"), fast=fast or None, ob=1 if (sd > 0 and n.get("ob")) else None, dly=1 if (sd < 0 and n.get("dly")) else None)   # 2026-12-20 10:4x 修:新空也要帶 nl(10 分警訊的 impns 標記才會設);ob = 突破開盤路新多
                         res.update(ok=ok, lots=lots, ov=ov, msg=msg)
                         if ok:
                             p = t.positions.get(code)
@@ -2957,6 +2959,30 @@ class Bridge:
                 p["nwr_chk"] = True
                 if r[0] and r[1]: p["nwr_wf"] = True; p["nwr_e"] = float(r[1]); log(f"[改進版自動] {c} 新空 {t0} 進場後 10 分有警訊(比大盤強、OBV 賣壓沒出、Ob 往上)→ 回到 {r[1]} 就出場")
                 else: log(f"[改進版自動] {c} 新空 {t0} 進場後 10 分沒警訊,照原本出場")
+                try: t.save_state()
+                except Exception: pass
+
+    def imp_ns_fb_tick(self, day, t, hm):
+        """2026-12-20 11:50 使用者「改 8分鐘那個」:等破低新空(trader p.impnsdl)進場那根後第 8 分收完 → 判一次 v1zk_live.imp_ns_fb(那根收盤比進場那根收盤反彈 ≥0.4%);
+           成立 → p.nfb_x,trader.on_tick 下一筆報價就出場。每筆只判一次"""
+        import v1zk_live as Z
+        if not getattr(Z, "IMP_NS_FB", None) or getattr(self, "_nfb_hm", None) == hm: return
+        self._nfb_hm = hm; W = Z.IMP_NS_FB; todo = []
+        with t.lock:
+            for c, p in list(t.positions.items()):
+                t0 = str(p.get("imp_t0") or "")[:5]
+                if p.get("impnsdl") and not p.get("nfb_chk") and int(p.get("qty") or 0) > 0 and re.match(r"^\d\d:\d\d$", t0) and Z.mn(hm) - Z.mn(t0) >= W[0] + 1: todo.append((c, t0))
+        if not todo: return
+        TB = Z.read_bars(day, {}, upto=hm)
+        for c, t0 in todo:
+            r = Z.imp_ns_fb(TB.get(c) or [], t0)
+            if r is None: continue
+            with t.lock:
+                p = t.positions.get(c)
+                if not p or not p.get("impnsdl") or p.get("nfb_chk"): continue
+                p["nfb_chk"] = True
+                if r: p["nfb_x"] = True; log(f"[改進版自動] {c} 等破低新空 {t0} 進場後 8 分反彈 ≥{W[1]}%(假跌破)→ 出場")
+                else: log(f"[改進版自動] {c} 等破低新空 {t0} 進場後 8 分沒反彈,照原本出場")
                 try: t.save_state()
                 except Exception: pass
 

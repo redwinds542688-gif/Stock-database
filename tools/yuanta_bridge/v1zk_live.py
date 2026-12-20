@@ -768,7 +768,17 @@ def imp_sim_fix(tb, i, d, e, y=None, day=None, ob=False):
     return T[-1], c_[-1], "收盤"
 
 
-def imp_sim(tb, i, d, e, day=None, y=None, ns=False):
+IMP_NS_FB = (8, 0.4)   # 2026-12-20 11:50 使用者「改 8分鐘那個」(新空等破低 15 筆 4 輸 −17,607、平均 −4,402;輸單都是跌破後馬上被拉回 = 假跌破):等破低進場的新空(IMP_NS_DLY 延後那種),進場那根後第 8 分收盤比進場價反彈 ≥ 0.4% → 馬上出;只看那一根(不限時會砍到之後才反彈的贏單:不限時 0.4% −23,249);22 天 16 天 +7,367(12/15 +3,365、12/18 +4,002)、0 天變差、前 6 天 0;6~8 分、0.3~0.5% 都 +6,665~+10,867,4 分 −9,229、9 分 +3,565;None = 關
+def imp_ns_fb(tb, t0):
+    """等破低新空 假跌破(IMP_NS_FB):回 True(要出)/ False(不用)/ None(第 N 分那根還沒收完)"""
+    try:
+        W = IMP_NS_FB
+        if not W: return False
+        T = [r[0] for r in tb]; i = T.index(t0); q = next((k for k in range(i + 1, len(T)) if mn(T[k]) - mn(t0) == W[0]), None)
+        if q is None: return None if (not T or mn(T[-1]) - mn(t0) < W[0]) else False
+        return tb[q][4] >= tb[i][4] * (1 + W[1] / 100)
+    except Exception: return False
+def imp_sim(tb, i, d, e, day=None, y=None, ns=False, dl=False):
     """改進版出場(和 trader.imp_hit 同一套,用 1 分 K 模擬):回傳 (出場分鐘, 價, 原因)。Kb 只用今天的收盤(trader 的 _mc 也只有今天)"""
     T = [r[0] for r in tb]
     if d < 0:   # 2026-12-15 00:52 使用者「改這個」:做空只看停損 3%(碰到就出,不套無量暫緩)/ 固定停利 4% / 13:20(同 trader IMP_SHORT_SL / IMP_SHORT_TP)
@@ -783,6 +793,7 @@ def imp_sim(tb, i, d, e, day=None, y=None, ns=False):
         for q in range(i + 1, len(T)):
             if T[q] >= IMP_EXIT_HM: return T[q], c_[q], IMP_EXIT_HM
             if h_[q] >= slx: return T[q], slx, swy
+            if dl and IMP_NS_FB and mn(T[q]) - mn(T[i]) == IMP_NS_FB[0] and c_[q] >= e * (1 + IMP_NS_FB[1] / 100): return T[q], c_[q], "等破低假跌破出"   # 2026-12-20 11:50 等破低新空 第 8 分反彈 ≥0.4% → 出
             if ns and IMP_NS_WARN and day:   # 2026-12-20 00:17 使用者「改」:新空 10 分警訊 → 之後回到進場價就出(trader on_tick 同一套,警訊由中繼 imp_ns_warn_tick 判)
                 if _nwf is None and mn(T[q]) - mn(T[i]) == IMP_NS_WARN[0]:
                     _r = imp_ns_warn(tb, _ixc(day), T[i]); _nwf = bool(_r and _r[0])
@@ -843,7 +854,7 @@ def imp_review(day, cfg=None):
     for nt in notes:
         code, d, e = nt["code"], int(nt["sd"]), float(nt["e"]); tb = TB.get(code) or []
         T = [r[0] for r in tb]; sim = None
-        if nt["t"] in T: xt, x, why = imp_sim_fix(tb, T.index(nt["t"]), d, e, (PC.get(code) or [[0] * 5])[-1][4] if PC else None, day, bool(nt.get("ob"))) if (nt.get("nw") and d > 0) else imp_sim(tb, T.index(nt["t"]), d, e, day, (PC.get(code) or [[0] * 5])[-1][4] if PC else None); n = (NEW(e) or 1) * max(1, int(nt.get("mul", 1) or 1)); sim = dict(xt=xt, x=x, why=why, lots=n, net=vnet(d, e, x, n))
+        if nt["t"] in T: xt, x, why = imp_sim_fix(tb, T.index(nt["t"]), d, e, (PC.get(code) or [[0] * 5])[-1][4] if PC else None, day, bool(nt.get("ob"))) if (nt.get("nw") and d > 0) else imp_sim(tb, T.index(nt["t"]), d, e, day, (PC.get(code) or [[0] * 5])[-1][4] if PC else None, ns=bool(d < 0 and nt.get("nw") and not nt.get("fast")), dl=bool(d < 0 and nt.get("nw") and nt.get("dly") and not nt.get("fast"))); n = (NEW(e) or 1) * max(1, int(nt.get("mul", 1) or 1)); sim = dict(xt=xt, x=x, why=why, lots=n, net=vnet(d, e, x, n))
         en = next((j for j, x in enumerate(tr) if j not in used and x.get("ev") == "enter" and x.get("code") == code and int(x.get("dir") or 0) == d and str(x.get("at", "")) >= nt["sent"]), None)
         real = None
         if en is not None:
@@ -1083,7 +1094,7 @@ class ZKLive:
             if label == "改進版" and k in self._imp_noted: pend.append((k, it, r, rk, nm, side)); continue   # 已寫過本機(上一輪推雲端失敗)→ 只重推
             if label == "改進版":   # 2026-12-17 19:xx 使用者「1,2 改這二項」②:先寫本機通知檔(中繼馬上自動進場),再推手機;原本要等推雲端成功(網路來回,失敗重試每次等 2 秒)才寫
                 fill_only = str(self.cfg.get("IMP_NOTIFY_AFTER_FILL", "1")) != "0"   # 2026-12-17 20:5x 使用者「已經是自動交易 先改 要元大確定已經成交 再發通知 監控區」:引擎不推,中繼元大成交後才推這張卡
-                self._imp_noted[k] = r["sd"]; imp_note(day, {"t": r["t"], "sig": r.get("sig", ""), "code": r["code"], "name": nm, "sd": sd, "e": r["e"], "rk": rk, "sent": now_hm, "mul": int(r.get("mul", 1) or 1), "pkb": r.get("pkb"), "nw": bool(r.get("nw")), **({"ob": True} if r.get("ob") else {}), **({"fast": True} if grp else {}), **({"card": it} if fill_only else {})})
+                self._imp_noted[k] = r["sd"]; imp_note(day, {"t": r["t"], "sig": r.get("sig", ""), "code": r["code"], "name": nm, "sd": sd, "e": r["e"], "rk": rk, "sent": now_hm, "mul": int(r.get("mul", 1) or 1), "pkb": r.get("pkb"), "nw": bool(r.get("nw")), **({"ob": True} if r.get("ob") else {}), **({"dly": r["dly"]} if r.get("dly") else {}), **({"fast": True} if grp else {}), **({"card": it} if fill_only else {})})
                 if fill_only: S[k] = {"rk": rk, "e": r["e"], "sd": r["sd"], "fill": 1}; self.log(f"[{label}] {word} {nm} {r['code']} {side} {r['t']} {r['e']} 量第{rk}(交給中繼,元大成交後才推)")
                 else: pend.append((k, it, r, rk, nm, side))
                 continue
@@ -1295,7 +1306,7 @@ def _imp_exit(day, TB, x):
     if x["t"] not in T: return None
     i = T.index(x["t"])
     y = _prev_close(day, x["code"])   # 2026-12-19 最終停損 ±9% 要昨收(也讓無量延後的 4% 硬停照 trader 收到跌停 + 3 檔)
-    xt, xp, why = imp_sim_fix(tb, i, 1, x["e"], y, day, bool(x.get("ob"))) if (x["sd"] > 0 and x.get("nw")) else imp_sim(tb, i, x["sd"], x["e"], day, y, ns=bool(x["sd"] < 0 and x.get("nw") and not x.get("fast")))
+    xt, xp, why = imp_sim_fix(tb, i, 1, x["e"], y, day, bool(x.get("ob"))) if (x["sd"] > 0 and x.get("nw")) else imp_sim(tb, i, x["sd"], x["e"], day, y, ns=bool(x["sd"] < 0 and x.get("nw") and not x.get("fast")), dl=bool(x["sd"] < 0 and x.get("nw") and x.get("dly") and not x.get("fast")))
     return (xt, xp, why) if (why != "收盤" or xt >= IMP_EXIT_HM) else None
 
 
@@ -1324,7 +1335,7 @@ def _imp_pick(day, cand, TB, names):
                 if ((IMP_FAST_ADD and o.get("fast") and not x.get("fast")) or gen) and not o.get("added") and o["sd"] == x["sd"] and not stop_new and not close_all:   # 2026-12-19 02:34 使用者「超額可以加碼」(02:16 超額不加碼撤回)
                     lots = NEW(x["e"]) or 1
                     if sum(q["e"] * q["lots"] * 1000 for q in op) + x["e"] * lots * 1000 <= 5e6:
-                        avg = (o["e"] * o["lots"] + x["e"] * lots) / (o["lots"] + lots); r_ = _imp_exit(day, TB, dict(x, e=avg, ob=False))
+                        avg = (o["e"] * o["lots"] + x["e"] * lots) / (o["lots"] + lots); r_ = _imp_exit(day, TB, dict(x, e=avg, ob=False, dly=None))
                         o.update(added=True, xt=r_[0] if r_ else None, xp=r_[1] if r_ else None, why=r_[2] if r_ else None)
                         sel.append(dict(x, lots=lots, ov=False, add=True, fast_add=True, xt=o["xt"], xp=o["xp"], why=o["why"]))
                 continue
@@ -1386,7 +1397,7 @@ def imp_bt_day(day, cfg=None):
         s_ = 0.0
         for r in TB.get(cd) or []: s_ += r[5]; CV[(cd, r[0])] = s_
     rk = lambda c, t: 0 if CV.get((c, t)) is None else 1 + sum(1 for c2 in codes if c2 != c and CV.get((c2, t), 0) > CV[(c, t)])
-    cand = [dict(code=x["code"], sd=x["sd"], t=x["t"], e=x["e"], nw=bool(x.get("nw")), **({"ob": True} if x.get("ob") else {})) for x in imp_day(day, cfg) if 1 <= rk(x["code"], x["t"]) <= 30]
+    cand = [dict(code=x["code"], sd=x["sd"], t=x["t"], e=x["e"], nw=bool(x.get("nw")), **({"ob": True} if x.get("ob") else {}), **({"dly": x["dly"]} if x.get("dly") else {})) for x in imp_day(day, cfg) if 1 <= rk(x["code"], x["t"]) <= 30]
     if str(cfg.get("ENGINE_IMP_FAST", "1")) == "1": cand += imp_fast_day(day, cfg, codes=codes)
     return _imp_pick(day, cand, TB, _names(day))
 

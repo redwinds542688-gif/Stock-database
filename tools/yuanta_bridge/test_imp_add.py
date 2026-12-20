@@ -166,3 +166,19 @@ ok(_VL.imp_sim_fix(_tb, 35, 1, _tb[35][4], None, "2026-12-21", True)[2] == "新�
 ok(_VL.imp_sim_fix(_tb, 35, 1, _tb[35][4], None, "2026-12-21", False)[2] != "新多15分轉弱出")
 _VL.imp_ix = _o
 print("A13 突破開盤路新多 15 分轉弱出 OK")
+
+# A14) 2026-12-20 11:50 使用者「改 8分鐘那個」:等破低新空 第 8 分收盤反彈 ≥0.4% → 馬上出;馬上空的新空 / 速空 / 原空不套
+t14, _ = _imp_mk([183.0] * 40, code="2313"); t14.ref_of = lambda c: 185.0; t14.on_tick("2313", 183.0)
+t14.force_enter("2313", -1, 1, mode="imp", nl=1, dly=1, sig_t="09:22"); p14 = t14.positions["2313"]; t14.on_report(51, "A0001", 0, 1000, 183.0)
+ok(p14.get("impnsdl") and p14.get("impns"), p14)
+t14b, _ = _imp_mk([183.0] * 40, code="2313"); t14b.force_enter("2313", -1, 1, mode="imp", nl=1); ok(not t14b.positions["2313"].get("impnsdl"))   # 馬上空不標
+t14c, _ = _imp_mk([183.0] * 40, code="2313"); t14c.force_enter("2313", -1, 1, mode="imp", nl=1, dly=1, fast=True); ok(not t14c.positions["2313"].get("impnsdl"))   # 速空不標
+at(9, 31); t14.on_tick("2313", 184.0); ok(p14["state"] == HOLDING)
+p14["nfb_chk"] = True; p14["nfb_x"] = True; t14.on_tick("2313", 184.0); ok(p14["state"] == EXITING, p14["state"])
+_tb = [[f"09:{k:02d}", 100, 100.2, 99.8, 100.0 if k <= 20 else (100.5 if k == 28 else 100.1), 1000] for k in range(40)]
+ok(_VL.imp_ns_fb(_tb, "09:20") is True)
+_tb2 = [list(r) for r in _tb]; _tb2[28][4] = 100.3; ok(_VL.imp_ns_fb(_tb2, "09:20") is False)   # 反彈 0.3% 不出
+ok(_VL.imp_ns_fb(_tb[:27], "09:20") is None)   # 第 8 分還沒收
+ok(_VL.imp_sim(_tb, 20, -1, 100.0, "2026-12-21", None, dl=True)[2] == "等破低假跌破出")
+ok(_VL.imp_sim(_tb, 20, -1, 100.0, "2026-12-21", None, dl=False)[2] != "等破低假跌破出")
+print("A14 等破低新空 8 分假跌破出 OK")
