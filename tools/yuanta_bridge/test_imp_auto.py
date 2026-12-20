@@ -82,9 +82,9 @@ print('加速 OK')
 # 2026-12-18 21:35 速單合併加碼:速單還抱著、同檔同方向一般通知 → imp_add(名額滿也照加);速單是反方向 / 不是速單 → 照舊「這檔已有部位」
 class TA(T):
     def __init__(s): T.__init__(s); s.adds = []; s.prehang = {}; s.man_cards = {}
-    def imp_add(s, code, d, lots, nl=None, sig=None, card=None, fast=False, sig_t=None): s.adds.append((code, d, lots, nl, sig) + (("F",) if fast else ())); return True, "ok"
+    def imp_add(s, code, d, lots, nl=None, sig=None, card=None, fast=False, sig_t=None, pb=False, gg=False): s.adds.append((code, d, lots, nl, sig) + (("F",) if fast else ()) + (("GG",) if gg else ())); return True, "ok"
 NOW[0]=dt.datetime(2026,12,17,10,40,30)
-B6 = types.SimpleNamespace(trader=TA(), codes=[], pending_sub=[], mkt_of_code=lambda c:'TWSE', imp_auto_lots=cls.imp_auto_lots); B6.imp_add_try = lambda *a, _b=B6: cls.imp_add_try(_b, *a)
+B6 = types.SimpleNamespace(trader=TA(), codes=[], pending_sub=[], mkt_of_code=lambda c:'TWSE', imp_auto_lots=cls.imp_auto_lots); B6.imp_add_try = lambda *a, _b=B6, **kw: cls.imp_add_try(_b, *a, **kw)
 B6.trader.max_pos = 2
 B6.trader.positions = {'2001': {'code': '2001', 'entry': 30.0, 'qty': 3, 'dir': 1, 'imp_fast': True, 'state': '持倉中'}, '2002': {'code': '2002', 'entry': 30.0, 'qty': 3, 'dir': -1, 'imp_fast': True}}
 nl6 = [dict(t='10:39',sent='10:40',code='2001',sd=1,e=31.0,nw=True), dict(t='10:39',sent='10:40',code='2002',sd=1,e=31.0,nw=False), dict(t='10:39',sent='10:40',code='2003',sd=1,e=31.0,nw=False)]
@@ -95,7 +95,7 @@ au = [json.loads(l) for l in (tmp/'engine_data'/'imp_log'/'2026-12-21_auto.jsonl
 assert au[0].get('add') and au[1]['why'] == '這檔已有部位' and '名額滿' in au[2]['why'], au
 print('速單加碼路由 OK')
 # 2026-12-19「B 改」:一般單抱著、同檔同方向速單訊號來了 → 加碼(fast=True、不帶 nl);元三 / 強三(impx)不加
-B7 = types.SimpleNamespace(trader=TA(), codes=[], pending_sub=[], mkt_of_code=lambda c:'TWSE', imp_auto_lots=cls.imp_auto_lots); B7.imp_add_try = lambda *a, _b=B7: cls.imp_add_try(_b, *a)
+B7 = types.SimpleNamespace(trader=TA(), codes=[], pending_sub=[], mkt_of_code=lambda c:'TWSE', imp_auto_lots=cls.imp_auto_lots); B7.imp_add_try = lambda *a, _b=B7, **kw: cls.imp_add_try(_b, *a, **kw)
 B7.trader.max_pos = 2
 B7.trader.positions = {'3001': {'code': '3001', 'entry': 30.0, 'qty': 3, 'dir': 1, 'imp': True, 'impn': True, 'state': '持倉中'}, '3002': {'code': '3002', 'entry': 30.0, 'qty': 3, 'dir': -1, 'imp': True, 'impx': True}}
 nl7 = [dict(t='10:39',sent='10:40',code='3001',sd=1,e=31.0,nw=False,fast=True), dict(t='10:39',sent='10:40',code='3002',sd=-1,e=31.0,nw=False,fast=True)]
@@ -106,7 +106,7 @@ au = [json.loads(l) for l in (tmp/'engine_data'/'imp_log'/'2026-12-22_auto.jsonl
 assert au[0].get('add') and au[1]['why'] == '這檔已有部位', au
 print('一般單加碼速單路由 OK')
 # 2026-12-19 02:16 使用者「改」(隔壁找漏洞 1 / 2 / 4):手動預掛不加、超額股不加、第一筆還在成交中 → 等成交完 60 秒內補加
-B8 = types.SimpleNamespace(trader=TA(), codes=[], pending_sub=[], mkt_of_code=lambda c:'TWSE', imp_auto_lots=cls.imp_auto_lots); B8.imp_add_try = lambda *a: cls.imp_add_try(B8, *a)
+B8 = types.SimpleNamespace(trader=TA(), codes=[], pending_sub=[], mkt_of_code=lambda c:'TWSE', imp_auto_lots=cls.imp_auto_lots); B8.imp_add_try = lambda *a, **kw: cls.imp_add_try(B8, *a, **kw)
 B8.trader.positions = {'4001': {'code': '4001', 'entry': 30.0, 'qty': 3, 'dir': -1, 'imp': True, 'state': '持倉中'},
                        '4002': {'code': '4002', 'entry': 250.0, 'qty': 1, 'dir': -1, 'imp': True, 'imp_ov': True, 'state': '持倉中'},
                        '4003': {'code': '4003', 'entry': 30.0, 'qty': 0, 'dir': -1, 'imp': True, 'state': '進場中'},
@@ -128,3 +128,17 @@ print('加碼:手動預掛 / 超額照加 / 等第一筆成交 OK')
 _src = open(__import__("pathlib").Path(__file__).with_name("yuanta_bridge.py"), encoding="utf-8").read()
 assert 'nl=1 if n.get("nw") else None, card=n.get("card"), sig_t=n.get("t"), fast=fast or None, ob=1 if (sd > 0 and n.get("ob")) else None, dly=1 if (sd < 0 and n.get("dly")) else None)' in _src
 print("自動進場 nl / ob 帶入 OK")
+# 2026-12-20 15:21 使用者「改」:新空抱著、同檔原空訊號來了 → 加碼(gg);原空抱著 / 沒部位 → 照舊「已處理過」;每檔只試一次
+B9 = types.SimpleNamespace(trader=TA(), codes=[], pending_sub=[], mkt_of_code=lambda c:'TWSE', imp_auto_lots=cls.imp_auto_lots); B9.imp_add_try = lambda *a, **kw: cls.imp_add_try(B9, *a, **kw)
+NOW[0] = dt.datetime(2026,12,17,10,40,30)
+B9.trader.positions = {'5001': {'code': '5001', 'entry': 30.0, 'qty': 3, 'dir': -1, 'imp': True, 'impns': True, 'state': '持倉中'},
+                       '5002': {'code': '5002', 'entry': 30.0, 'qty': 3, 'dir': -1, 'imp': True, 'state': '持倉中'}}
+nl9 = [dict(t='10:20',sent='10:40',code='5001',sd=-1,e=30.0,nw=True), dict(t='10:20',sent='10:40',code='5002',sd=-1,e=30.0,nw=True),
+       dict(t='10:39',sent='10:40',code='5001',sd=-1,e=29.5,nw=False), dict(t='10:39',sent='10:40',code='5002',sd=-1,e=29.5,nw=False),
+       dict(t='10:38',sent='10:40',code='5001',sd=-1,e=29.4,nw=False)]
+(tmp/'engine_data'/'imp_log'/'2026-12-24_notes.jsonl').write_text('\n'.join(json.dumps(n) for n in nl9))
+cls.imp_auto_tick(B9, '2026-12-24')
+au = [json.loads(l) for l in (tmp/'engine_data'/'imp_log'/'2026-12-24_auto.jsonl').read_text().splitlines()]
+assert B9.trader.adds == [('5001', -1, 3, None, 29.5, 'GG')], (B9.trader.adds, au)
+assert au[2].get('add') and au[2].get('gg') and '已處理過' in au[3]['why'] and '已處理過' in au[4]['why'], au
+print('原空加碼新空路由 OK')

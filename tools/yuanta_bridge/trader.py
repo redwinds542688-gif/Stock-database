@@ -547,7 +547,7 @@ class Trader:
         try:
             js = {"day": self.now().strftime("%Y-%m-%d"), "locked": sorted(self.locked),
                   "oco": {c: p["oco_no"] for c, p in self.positions.items() if p.get("oco_live") and p.get("oco_no")},   # 2026-11-10 15:16 使用者「改」:元大條件單查詢一直失敗(簽章不合)→ 掛著的條件單編號存檔,中繼重開接回時用它,不重複掛
-                  "forced": {c: {"tp_pct": p.get("tp_pct"), "sl_pct": p.get("sl_pct"), "imp": p.get("imp"), "impn": p.get("impn"), "imp_fast": p.get("imp_fast"), "added": bool(p.get("add_tag")), "imp_t0": p.get("imp_t0"), "be_on": p.get("be_on"), "impns": p.get("impns"), "nwr_chk": p.get("nwr_chk"), "nwr_wf": p.get("nwr_wf"), "nwr_e": p.get("nwr_e"), "impnlob": p.get("impnlob"), "nlw_chk": p.get("nlw_chk"), "nlw_x": p.get("nlw_x"), "impnsdl": p.get("impnsdl"), "nfb_chk": p.get("nfb_chk"), "nfb_x": p.get("nfb_x"), "nrv_chk": p.get("nrv_chk"), "nrv_x": p.get("nrv_x"), "pba_hi": p.get("pba_hi"), "pba_go": p.get("pba_go"), "pba_sent": p.get("pba_sent"), "add_fast": bool(p.get("add_fast") and p.get("add_got", 0) > 0)} for c, p in self.positions.items() if p.get("forced")}}   # 2026-12-18 加速也存(重開接回時同時上限照算)
+                  "forced": {c: {"tp_pct": p.get("tp_pct"), "sl_pct": p.get("sl_pct"), "imp": p.get("imp"), "impn": p.get("impn"), "imp_fast": p.get("imp_fast"), "added": bool(p.get("add_tag")), "imp_t0": p.get("imp_t0"), "be_on": p.get("be_on"), "impns": p.get("impns"), "nwr_chk": p.get("nwr_chk"), "nwr_wf": p.get("nwr_wf"), "nwr_e": p.get("nwr_e"), "impnlob": p.get("impnlob"), "nlw_chk": p.get("nlw_chk"), "nlw_x": p.get("nlw_x"), "impnsdl": p.get("impnsdl"), "nfb_chk": p.get("nfb_chk"), "nfb_x": p.get("nfb_x"), "nrv_chk": p.get("nrv_chk"), "nrv_x": p.get("nrv_x"), "pba_hi": p.get("pba_hi"), "pba_go": p.get("pba_go"), "pba_sent": p.get("pba_sent"), "add_gg": p.get("add_gg"), "gg_e0": p.get("gg_e0"), "add_fast": bool(p.get("add_fast") and p.get("add_got", 0) > 0)} for c, p in self.positions.items() if p.get("forced")}}   # 2026-12-18 加速也存(重開接回時同時上限照算)
             old = self.load_state()
             for c, v in (old.get("forced") or {}).items():
                 js["forced"].setdefault(c, v)                       # 已平倉的也留著(同一天程式重開接回時還找得到)
@@ -767,7 +767,7 @@ class Trader:
                     if m.get("added"): p["add_tag"], p["add_done"], p["add_fast"] = "(接回)", True, bool(m.get("add_fast"))   # 2026-12-19 已加碼過:接回後不再加碼、加速 5 檔照算
                     if m.get("imp_t0"): p["imp_t0"] = m["imp_t0"]   # 2026-12-19 找漏洞:接回時 t0 是空的 → 改進版 Kb 轉向 / 30 分 / 收盤離 Ka 出場整個不判;用存檔的訊號時間接回
                     if m.get("be_on"): p["be_on"] = True   # 2026-12-19 保本已啟動:接回後停損照成本(set_forced_tpsl 之後補)
-                    for _nk in ("impns", "nwr_chk", "nwr_wf", "nwr_e", "impnlob", "nlw_chk", "nlw_x", "impnsdl", "nfb_chk", "nfb_x", "nrv_chk", "nrv_x", "pba_hi", "pba_go", "pba_sent"):   # 2026-12-20 新空 10 分警訊 / 突破開盤路新多 15 分轉弱:接回照舊
+                    for _nk in ("impns", "nwr_chk", "nwr_wf", "nwr_e", "impnlob", "nlw_chk", "nlw_x", "impnsdl", "nfb_chk", "nfb_x", "nrv_chk", "nrv_x", "pba_hi", "pba_go", "pba_sent", "add_gg", "gg_e0"):   # 2026-12-20 新空 10 分警訊 / 突破開盤路新多 15 分轉弱:接回照舊
                         if m.get(_nk): p[_nk] = m[_nk]
                     p["order"] = {"no": w["no"], "tag": tg, "purpose": "進場", "side": w["bs"], "want": w["lots"] * 1000, "filled": 0, "cost": 0.0,
                                   "at": time.time(), "price": 0, "typ": w.get("typ", p["typ"]), "flag": "H" if d > 0 else "L", "tif": "0"}
@@ -811,7 +811,7 @@ class Trader:
                     if m.get("added"): p["add_tag"], p["add_done"], p["add_fast"] = "(接回)", True, bool(m.get("add_fast"))   # 2026-12-19 已加碼過:接回後不再加碼、加速 5 檔照算
                     if m.get("imp_t0"): p["imp_t0"] = m["imp_t0"]   # 2026-12-19 找漏洞:接回時 t0 是空的 → 改進版 Kb 轉向 / 30 分 / 收盤離 Ka 出場整個不判;用存檔的訊號時間接回
                     if m.get("be_on"): p["be_on"] = True   # 2026-12-19 保本已啟動:接回後停損照成本(set_forced_tpsl 之後補)
-                    for _nk in ("impns", "nwr_chk", "nwr_wf", "nwr_e", "impnlob", "nlw_chk", "nlw_x", "impnsdl", "nfb_chk", "nfb_x", "nrv_chk", "nrv_x", "pba_hi", "pba_go", "pba_sent"):   # 2026-12-20 新空 10 分警訊 / 突破開盤路新多 15 分轉弱:接回照舊
+                    for _nk in ("impns", "nwr_chk", "nwr_wf", "nwr_e", "impnlob", "nlw_chk", "nlw_x", "impnsdl", "nfb_chk", "nfb_x", "nrv_chk", "nrv_x", "pba_hi", "pba_go", "pba_sent", "add_gg", "gg_e0"):   # 2026-12-20 新空 10 分警訊 / 突破開盤路新多 15 分轉弱:接回照舊
                         if m.get(_nk): p[_nk] = m[_nk]
                     self.set_forced_tpsl(p, avg)
                 else:
@@ -2862,7 +2862,7 @@ class Trader:
             if cmd_id: self.cmd_seen[cmd_id] = r
             return r
 
-    def imp_add(self, code, d, lots, nl=None, sig=None, card=None, fast=False, sig_t=None, pb=False):
+    def imp_add(self, code, d, lots, nl=None, sig=None, card=None, fast=False, sig_t=None, pb=False, gg=False):
         """2026-12-18 21:35 使用者「原多直接加碼進場」「加碼不能算超過 12 單」「要」「週一就實盤加碼」:速單(速多 / 速空)還抱著、同檔同方向一般改進版訊號來了
            → 同一筆部位加碼(不另開部位、不佔名額;500 萬額度照算):現價讓 2 檔限價 ROD,60 秒沒成交完取消剩下的;
            成交後均價、出場改照這筆一般單的規則(新多 → 停損 3% / 停利 4%;原多 / 原空 / 新空照原本),出場從加碼那一刻重新算,條件單照新張數重掛。回傳 (成功?, 訊息)"""
@@ -2872,7 +2872,8 @@ class Trader:
             # 2026-12-19 00:20 使用者「B 改」:fast=True → 一般單(改進版自動、非速單、非元三 / 強三)抱著,速單訊號來了加碼,出場改照速單規則
             ok_p = p and p.get("dir") == d and p.get("state") == HOLDING and p.get("qty", 0) > 0 and (
                 (pb and d > 0 and p.get("impn") and not p.get("imp_fast") and not p.get("impx")) or   # 2026-12-20 13:32 新多回本加碼
-                (not pb and not fast and p.get("imp_fast")) or (not pb and fast and p.get("imp") and not p.get("imp_fast") and not p.get("impx")))
+                (gg and d < 0 and p.get("impns") and p.get("imp") and not p.get("imp_fast") and not p.get("impx")) or   # 2026-12-20 15:21 使用者「改」:新空抱著、同檔原空訊號 → 加碼(出場照新空)
+                (not pb and not gg and not fast and p.get("imp_fast")) or (not pb and not gg and fast and p.get("imp") and not p.get("imp_fast") and not p.get("impx")))
             if not ok_p: return False, "沒有可以加碼的部位"
             if p.get("add_tag"): return False, "這筆已經加碼過"
             if self.prehang.get(code) or any(str(m.get("code")) == code and not m.get("end") for m in (getattr(self, "man_cards", None) or {}).values()):
@@ -2888,8 +2889,8 @@ class Trader:
             if why: return False, why
             lots = self.force_lots(code, d, lots, px, 2)
             self.seq = getattr(self, "seq", 0) + 1; tag = f"F{self.now().strftime('%H%M%S')}{self.seq:03d}"
-            p.update(add_tag=tag, add_want=lots * 1000, add_got=0, add_sigs=[], add_at=time.time(), add_nl=bool(nl and d > 0), add_fast=bool(fast), add_pb=bool(pb), add_card=card, add_done=False, add_sig_t=str(sig_t)[:5] if sig_t and re.match(r"^\d\d:\d\d", str(sig_t)) else None)
-            self.log(f"[交易] {'新多回本加碼' if pb else '一般單加碼(速單訊號)' if fast else '速單加碼'} {code} {'做多' if d > 0 else '做空'} {lots} 張 限價 {px:.2f}(現有 {p['qty']} 張 均價 {p['entry']:.2f})")
+            p.update(add_tag=tag, add_want=lots * 1000, add_got=0, add_sigs=[], add_at=time.time(), add_nl=bool(nl and d > 0), add_fast=bool(fast), add_pb=bool(pb), add_gg=bool(gg), gg_e0=p.get("entry") if gg else None, add_card=card, add_done=False, add_sig_t=str(sig_t)[:5] if sig_t and re.match(r"^\d\d:\d\d", str(sig_t)) else None)
+            self.log(f"[交易] {'新多回本加碼' if pb else '原空加碼新空' if gg else '一般單加碼(速單訊號)' if fast else '速單加碼'} {code} {'做多' if d > 0 else '做空'} {lots} 張 限價 {px:.2f}(現有 {p['qty']} 張 均價 {p['entry']:.2f})")
             no = self.gw.send(code, p["mkt"], "B" if d > 0 else "S", lots, px, p["typ"], "0", tag, " ")
             if no: p["add_no"] = str(no).strip()
             self.imp_log({"ev": "add", "code": code, "dir": d, "lots": lots, "px": px, "last": self.last_px.get(code)})
@@ -2902,7 +2903,7 @@ class Trader:
         tot = p["qty"] + lots; p["entry"] = (p["entry"] * p["qty"] + price * lots) / tot if tot else p["entry"]; p["qty"] = tot
         self.amount_today += price * lots * 1000
         first = not p.get("add_filled"); p["add_filled"] = p.get("add_filled", 0) + lots
-        if first and p.get("add_pb"):   # 2026-12-20 13:32 新多回本加碼:出場照原單(停利 4% / 停損 3% / 13:24 以均價算;均價 ≈ 原進場價),時間不重算
+        if first and (p.get("add_pb") or p.get("add_gg")):   # 2026-12-20 15:21 原空加碼新空:同新多回本加碼,出場照原單(新空)、時間不重算   # 2026-12-20 13:32 新多回本加碼:出場照原單(停利 4% / 停損 3% / 13:24 以均價算;均價 ≈ 原進場價),時間不重算
             try: self.prot_save(p)
             except Exception: pass
         elif first:
@@ -2922,7 +2923,7 @@ class Trader:
                     it = dict(c); it["t"] = self.hm(); it["title"] = re.sub(r"\s[0-9.]+$", "", str(c.get("title", ""))) + f" {price:.2f}"
                     it["body"] = f"元大加碼成交 {lots} 張 @ {price:.2f}(共 {tot} 張 均價 {p['entry']:.2f})· " + str(c.get("body", "")); self.post_card(it)
                 except Exception as e: self.log(f"[交易] {p['code']} 加碼成交通知出錯 {e!r}")
-        if p.get("tp_pct") or p.get("sl_pct"): self.set_forced_tpsl(p, p["entry"])
+        if p.get("tp_pct") or p.get("sl_pct"): self.set_forced_tpsl(p, p["gg_e0"] if (p.get("add_gg") and p.get("gg_e0")) else p["entry"])   # 2026-12-20 原空加碼新空:停利 / 停損照新空原進場價(和回測一樣)
         if p.get("add_got", 0) >= p.get("add_want", 0): p["add_done"] = True
         self.log(f"[交易] {p['code']} {'一般單加碼(速單訊號)' if p.get('add_fast') else '速單加碼'}成交 {lots} 張 @ {price} → 共 {tot} 張 均價 {p['entry']:.2f}" + ("(出場改照新多 3% / 4%)" if p.get("add_nl") and first else "(出場改照速多 = 原多)" if p.get("add_fast") and p.get("dir", 1) > 0 and first else ""))
         if p["state"] == HOLDING: self.oco_refresh(p, "速單加碼")

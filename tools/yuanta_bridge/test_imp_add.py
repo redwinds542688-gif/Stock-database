@@ -219,3 +219,20 @@ t16b, _ = _imp_mk([50.0] * 40, code="2313"); t16b.on_tick("2313", 50.0); t16b.fo
 ok(t16b.imp_add("2313", 1, 2, pb=True)[0] is False)                          # 原多不做回本加碼
 t16b.on_tick("2313", 50.5); t16b.on_tick("2313", 50.0); ok(not p16b.get("pba_go"))
 print("A16 新多回本加碼 OK")
+
+# A17) 2026-12-20 15:21 使用者「改」:新空抱著、同檔原空訊號來了 → 加碼(出場照新空,停利 / 停損照新空原進場價)
+t17, g17 = _imp_mk([50.0] * 40, code="2313"); t17.ref_of = lambda c: 51.0; t17.on_tick("2313", 50.0)
+t17.force_enter("2313", -1, 2, mode="imp", nl=1, sig_t="10:00"); p17 = t17.positions["2313"]; t17.on_report(51, "A0001", 0, 2000, 50.0)
+ok(p17["state"] == HOLDING and p17.get("impns"), p17)
+tp17, sl17 = p17["tp"], p17["sl"]
+at(10, 20); t17.on_tick("2313", 49.5)
+ok(t17.imp_add("2313", -1, 2, sig=49.5, sig_t="10:19")[0] is False)          # 沒有 gg:新空(一般單)不給一般訊號加碼
+r17 = t17.imp_add("2313", -1, 2, sig=49.5, sig_t="10:19", gg=True); ok(r17[0], r17)
+ok(p17.get("add_gg") and p17["add_tag"] and abs(p17["gg_e0"] - 50.0) < 1e-9, p17)
+t17.on_report(51, "A0002", 0, 2000, 49.5, basket=p17["add_tag"], code="2313")
+ok(p17["qty"] == 4 and abs(p17["entry"] - 49.75) < 1e-9 and p17.get("impns"), p17)   # 新空標記留著(10 分轉強 / 警訊照判)
+ok(abs(p17["tp"] - tp17) < 1e-9 and abs(p17["sl"] - sl17) < 1e-9, (p17["tp"], tp17, p17["sl"], sl17))   # 停利 / 停損照新空原進場價
+ok(t17.imp_add("2313", -1, 2, sig=49.5, gg=True)[0] is False)                 # 每筆只加一次
+t17b, _ = _imp_mk([50.0] * 40, code="2313"); t17b.on_tick("2313", 50.0); t17b.force_enter("2313", -1, 2, mode="imp"); p17b = t17b.positions["2313"]; t17b.on_report(51, "A0001", 0, 2000, 50.0)
+ok(t17b.imp_add("2313", -1, 2, gg=True)[0] is False)                          # 原空抱著不做
+print("A17 原空加碼新空 OK")

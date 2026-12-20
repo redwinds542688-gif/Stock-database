@@ -731,6 +731,7 @@ def _prev_close(day, code):
 
 
 IMP_NL_PBA, IMP_PBA_END = 0.8, "13:10"   # 2026-12-20 13:32 使用者「改」(「新多的贏單很多是先漲一段、回測成本附近 剛回到成本附近要不要考慮加碼」「輸單我們有提前平倉出場的機制啊」):新多(突破開盤路、寬度路都套;速多 / 原多不套)曾漲到進場價 +0.8% 以後,價格回到進場價 → 用進場價加碼同張數,併成同一筆、出場照原單規則;不另佔名額、500 萬照算、每筆最多加碼一次(和速單加碼合計)、停進後 / 13:10(trader 最後進場)後不加;22 天 16 天 +76,486(8 天好 0 天壞)、前 6 天 +45,677,0.8~2% 都正;回到成本那一刻分不出哪些會再跌(40 次 32 次再漲);None = 關
+IMP_GG_ADD = True   # 2026-12-20 15:21 使用者「改」(「訊號重疊加碼機制 原空沒有吃到嗎」):新空(非速單)還抱著、同檔原空訊號來了 → 加碼一次(原本一般 + 一般不加、同檔同方向第二則直接跳過);加碼單出場照新空(同一筆、xt / xp 跟新空),不另佔名額、500 萬照算、每筆最多加碼一次(和速單 / 回本加碼合計);只做空(原多 → 新多 16 天多 +2,592 但壞天 2 → 4 不做);22 天 16 天 +15,256(7 好 2 壞)、前 6 天 +902;改原空規則均價出場 +16,257 / −3,600 不採;None = 關
 IMP_NL_OBW = (15, 1.0, -1.0)   # 2026-12-20 10:33 使用者「改」(12/08 台玻、11/23 華經 vs 11/30 華通「15 分鐘版只套突破開盤路:華通照賺,台玻、華經少輸」):突破開盤路的新多(寬度 < 85% 靠突破開盤進的),進場那根後第 15 分(要今天第 30 根以後)比大盤弱 ≥1.0%(個股漲幅 − 加權漲幅,從進場那根起)且 (OBV − Oc) ÷ 進場前 30 根均量 < −1 → 那根收盤馬上出;寬度路新多不套;22 天 16 天 +6,502(12/08)、前 6 天 +2,539(11/23),0 天變差(門檻 0.8~1.2、OBV <0 / <−1 結果相同);None = 關
 def imp_nl_obw(tb, ix, t0):
     """突破開盤路新多 15 分轉弱(IMP_NL_OBW):回 True(要出)/ False(不用)/ None(那根還沒收完)"""
@@ -1095,12 +1096,14 @@ class ZKLive:
         """2026-12-11 00:57 使用者「v1跟扎空 訊號一出 就通知 掙扎跟進場不用」「監控區裡 當下交易量最高的前15檔股票有訊號再通知」「其他不用」:
         訊號那根收完就推;只推那時當日累計成交量前 TOPN 檔(監控區 = codes_<日>.json)。kind = sig(App 不當成部位卡、看盤版 / 夥伴版不推)"""
         pend = []   # 2026-12-17 ② 改進版:這一輪先把本機通知檔全部寫好,最後才一則一則推雲端
-        if getattr(self, "_imp_noted_d", None) != day: self._imp_noted_d = day; self._imp_noted = {}   # 2026-12-17 ② 今天已寫進本機通知檔的改進版(推雲端失敗下一輪重推時不重寫)
+        if getattr(self, "_imp_noted_d", None) != day: self._imp_noted_d = day; self._imp_noted = {}; self._imp_nw = set()   # 2026-12-17 ② 今天已寫進本機通知檔的改進版(推雲端失敗下一輪重推時不重寫)
         names = getattr(self.eng, "names", {}) or {}; S = self.st.setdefault("sig", {})
         for r in sorted(sigs, key=lambda r: r["t"]):
             k = f"{label}{grp}|{r['code']}|{r['t']}"
             if k in S: continue
-            if cap and sum(1 for kk, vv in S.items() if kk.startswith(f"{label}{grp}|{r['code']}|") and "rk" in vv and vv.get("sd") == r["sd"]) + (sum(1 for kk, sd_ in self._imp_noted.items() if label == "改進版" and kk != k and kk not in S and kk.startswith(f"{label}{grp}|{r['code']}|") and sd_ == r["sd"])) >= cap:   # 2026-12-17 ② 已寫本機、還沒推上雲端的也算   # 2026-12-12 12:56 使用者「一檔最多二次」「同方向只一通」:同一檔同方向只推 cap 次(預設 1 → 一檔最多一多一空)
+            _gg = label == "改進版" and not grp and IMP_GG_ADD and r["sd"] < 0 and not r.get("nw")   # 2026-12-20 15:21 使用者「改」:原空只算之前的原空(新空推過不佔原空這一則,讓中繼能加碼新空)
+            _ggx = (lambda kk, nw_: not (_gg and nw_))
+            if cap and sum(1 for kk, vv in S.items() if kk.startswith(f"{label}{grp}|{r['code']}|") and "rk" in vv and vv.get("sd") == r["sd"] and _ggx(kk, vv.get("nw"))) + (sum(1 for kk, sd_ in self._imp_noted.items() if label == "改進版" and kk != k and kk not in S and kk.startswith(f"{label}{grp}|{r['code']}|") and sd_ == r["sd"] and _ggx(kk, kk in self._imp_nw))) >= cap:   # 2026-12-17 ② 已寫本機、還沒推上雲端的也算   # 2026-12-12 12:56 使用者「一檔最多二次」「同方向只一通」:同一檔同方向只推 cap 次(預設 1 → 一檔最多一多一空)
                 S[k] = {"cap": 1}; continue
             if label != "改進版" and not (IRON_FROM <= r["t"] <= IRON_TO): S[k] = {"iron3": 1}; continue   # 2026-12-11 11:37 使用者「套」:鐵律 ③ 進場時間 09:30~12:30,範圍外的訊號不推;2026-12-12 改進版照自己的 09:15~12:45(16:33「改進版 進場時間 改為9.15到12.45」、16:38 強制進場不受 ③)
             if mn(now_hm) - mn(r["t"]) > 3: S[k] = {"late": 1}; continue
@@ -1125,15 +1128,15 @@ class ZKLive:
             if label == "改進版" and k in self._imp_noted: pend.append((k, it, r, rk, nm, side)); continue   # 已寫過本機(上一輪推雲端失敗)→ 只重推
             if label == "改進版":   # 2026-12-17 19:xx 使用者「1,2 改這二項」②:先寫本機通知檔(中繼馬上自動進場),再推手機;原本要等推雲端成功(網路來回,失敗重試每次等 2 秒)才寫
                 fill_only = str(self.cfg.get("IMP_NOTIFY_AFTER_FILL", "1")) != "0"   # 2026-12-17 20:5x 使用者「已經是自動交易 先改 要元大確定已經成交 再發通知 監控區」:引擎不推,中繼元大成交後才推這張卡
-                self._imp_noted[k] = r["sd"]; imp_note(day, {"t": r["t"], "sig": r.get("sig", ""), "code": r["code"], "name": nm, "sd": sd, "e": r["e"], "rk": rk, "sent": now_hm, "mul": int(r.get("mul", 1) or 1), "pkb": r.get("pkb"), "nw": bool(r.get("nw")), **({"ob": True} if r.get("ob") else {}), **({"dly": r["dly"]} if r.get("dly") else {}), **({"fast": True} if grp else {}), **({"card": it} if fill_only else {})})
-                if fill_only: S[k] = {"rk": rk, "e": r["e"], "sd": r["sd"], "fill": 1}; self.log(f"[{label}] {word} {nm} {r['code']} {side} {r['t']} {r['e']} 量第{rk}(交給中繼,元大成交後才推)")
+                self._imp_noted[k] = r["sd"]; (self._imp_nw.add(k) if r.get("nw") else None); imp_note(day, {"t": r["t"], "sig": r.get("sig", ""), "code": r["code"], "name": nm, "sd": sd, "e": r["e"], "rk": rk, "sent": now_hm, "mul": int(r.get("mul", 1) or 1), "pkb": r.get("pkb"), "nw": bool(r.get("nw")), **({"ob": True} if r.get("ob") else {}), **({"dly": r["dly"]} if r.get("dly") else {}), **({"fast": True} if grp else {}), **({"card": it} if fill_only else {})})
+                if fill_only: S[k] = {"rk": rk, "e": r["e"], "sd": r["sd"], "fill": 1, **({"nw": 1} if r.get("nw") else {})}; self.log(f"[{label}] {word} {nm} {r['code']} {side} {r['t']} {r['e']} 量第{rk}(交給中繼,元大成交後才推)")
                 else: pend.append((k, it, r, rk, nm, side))
                 continue
             if self._send(it):
-                S[k] = {"rk": rk, "e": r["e"], "sd": r["sd"]}; self.log(f"[{label}] {word} {nm} {r['code']} {side} {r['t']} {r['e']} 量第{rk}")
+                S[k] = {"rk": rk, "e": r["e"], "sd": r["sd"], **({"nw": 1} if r.get("nw") else {})}; self.log(f"[{label}] {word} {nm} {r['code']} {side} {r['t']} {r['e']} 量第{rk}")
         for k, it, r, rk, nm, side in pend:   # 改進版:本機通知檔都寫好了,才推雲端(手機)
             if self._send(it):
-                S[k] = {"rk": rk, "e": r["e"], "sd": r["sd"]}; self.log(f"[{label}] {word} {nm} {r['code']} {side} {r['t']} {r['e']} 量第{rk}")
+                S[k] = {"rk": rk, "e": r["e"], "sd": r["sd"], **({"nw": 1} if r.get("nw") else {})}; self.log(f"[{label}] {word} {nm} {r['code']} {side} {r['t']} {r['e']} 量第{rk}")
         self._save()
 
     def round(self, day, now_hm):
@@ -1349,10 +1352,20 @@ def _imp_pick(day, cand, TB, names):
     px = lambda c, m: ([r for r in (TB.get(c) or []) if r[0] <= m] or [[0, 0, 0, 0, 0]])[-1][4]
     xt_ = lambda x: x["xt"] or "99:99"
     sel, seen, stop_new, close_all, ci = [], set(), None, None, 0
+    ggs = set()   # 2026-12-20 IMP_GG_ADD:原空加碼新空每檔只試一次
     mins = sorted({r[0] for rows in TB.values() for r in rows if "09:15" <= r[0] <= IMP_EXIT_HM} | {x["t"] for x in cand})
     for m in mins:
         while ci < len(cand) and cand[ci]["t"] <= m:
             x = cand[ci]; ci += 1; k = (x["code"], x["sd"], bool(x.get("fast")))
+            if IMP_GG_ADD and x["sd"] < 0 and not x.get("fast") and not x.get("nw") and k in seen and k not in ggs:   # 2026-12-20 15:21 使用者「改」:新空抱著、同檔原空訊號來 → 加碼(出場照新空)
+                ggs.add(k)
+                _op = [o for o in sel if xt_(o) > x["t"]]
+                _sm = [o for o in _op if o["code"] == x["code"] and o["sd"] == x["sd"] and o.get("nw") and not o.get("fast") and not o.get("add") and not o.get("added")]
+                if _sm and not stop_new and not close_all and x["code"] in TB:
+                    o = _sm[0]; lots = NEW(x["e"]) or 1
+                    if sum(q["e"] * q["lots"] * 1000 for q in _op) + x["e"] * lots * 1000 <= 5e6:
+                        o["added"] = True; sel.append(dict(x, lots=lots, ov=False, add=True, gg_add=True, xt=o["xt"], xp=o["xp"], why=o["why"]))
+                continue
             if k in seen: continue
             seen.add(k)
             if stop_new or close_all or x["code"] not in TB: continue

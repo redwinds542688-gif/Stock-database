@@ -95,3 +95,16 @@ n = b.flush_local(day)
 assert n == 1 and got[0][0] == "10:10" and got[-1] == "寫檔", got      # 10:09 已送出、10:11 還沒走完
 assert b.sent == {"10:09"} and pushed == [], (b.sent, pushed)
 print("③ flush_local 只寫本機、不標已送出、不推雲端 OK")
+# 2026-12-20 15:21 使用者「改」(IMP_GG_ADD):新空推過,同檔原空訊號還能推一次(中繼拿去加碼新空);原空只算之前的原空;新空照舊一天一次
+recs = []; order.clear(); Z.imp_note = lambda d_, rec: (order.append(("寫", rec["code"])), recs.append(rec))
+zk3 = ZKLive0.__new__(ZKLive0); zk3.eng = Eng(); zk3.cfg = {}; zk3.st = {}; zk3.prevc = {}; zk3.log = lambda *a: None; zk3._save = lambda: None
+zk3.notify_sigs(day, "10:11", [dict(code="2303", sd=-1, t="10:10", e=49.0, nw=True)], "改進版", lambda c, t: 5, word="進場", cap=1)
+zk3.notify_sigs(day, "10:14", [dict(code="2303", sd=-1, t="10:13", e=48.8, nw=False)], "改進版", lambda c, t: 5, word="進場", cap=1)
+zk3.notify_sigs(day, "10:16", [dict(code="2303", sd=-1, t="10:15", e=48.7, nw=False)], "改進版", lambda c, t: 5, word="進場", cap=1)
+zk3.notify_sigs(day, "10:18", [dict(code="2303", sd=-1, t="10:17", e=48.6, nw=True)], "改進版", lambda c, t: 5, word="進場", cap=1)
+assert [(r["t"], r["nw"]) for r in recs] == [("10:10", True), ("10:13", False)], recs
+recs.clear(); zk4 = ZKLive0.__new__(ZKLive0); zk4.eng = Eng(); zk4.cfg = {}; zk4.st = {}; zk4.prevc = {}; zk4.log = lambda *a: None; zk4._save = lambda: None
+zk4.notify_sigs(day, "10:11", [dict(code="2330", sd=1, t="10:10", e=101.0, nw=True)], "改進版", lambda c, t: 5, word="進場", cap=1)
+zk4.notify_sigs(day, "10:14", [dict(code="2330", sd=1, t="10:13", e=101.5, nw=False)], "改進版", lambda c, t: 5, word="進場", cap=1)
+assert [r["t"] for r in recs] == ["10:10"], recs   # 做多不套
+print("GG 原空在新空之後還能推一次 OK")

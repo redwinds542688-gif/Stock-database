@@ -2824,6 +2824,7 @@ class Bridge:
         """2026-12-17 13:49 使用者「照主導 $. 解鎖 改」:引擎推出的改進版通知(engine_data/imp_log/<日>_notes.jsonl)→ 中繼照主導$ 自動進場。
            每則只處理一次(結果記 <日>_auto.jsonl,重開不重做);送出超過 IMP_AUTO_LATE 秒才讀到的不追;走 trader.force_enter(mode=imp),出場和手動拖單同一套"""
         from trader import IMP_AUTO, IMP_AUTO_BUDGET, IMP_AUTO_LATE
+        IMP_GG_ADD = True   # 2026-12-20 15:21 使用者「改」:新空抱著、同檔原空訊號來了也加碼(v1zk_live.IMP_GG_ADD)
         IMP_GEN_FAST_ADD = True   # 2026-12-19 00:20 使用者「B 改」:一般單抱著、速單來了也加碼(v1zk_live.IMP_GEN_FAST_ADD)
         IMP_FAST_CAP = 5   # 2026-12-18 改進版加速同時最多 5 檔(和 v1zk_live.IMP_FAST_CAP 一樣)
         t = self.trader
@@ -2844,8 +2845,8 @@ class Bridge:
         d = HERE / "engine_data" / "imp_log"; fn = d / f"{day}_notes.jsonl"; fa = d / f"{day}_auto.jsonl"
         if getattr(self, "_ia_pday", None) != day: self._ia_pday = day; self._ia_pend = {}
         for code_, q in list(self._ia_pend.items()):   # 2026-12-19 02:16 使用者「改」(隔壁找漏洞 4):等第一筆成交完的加碼
-            res = {"k": q["k"] + "|retry", "code": code_, "sd": q["sd"], "e": q["e"], "at": now_tw().strftime("%H:%M:%S"), "add": True, **({"fast": True} if q["fast"] else {})}
-            try: why, wait = self.imp_add_try(t, q["n"], code_, q["sd"], q["e"], q["fast"], res)
+            res = {"k": q["k"] + "|retry", "code": code_, "sd": q["sd"], "e": q["e"], "at": now_tw().strftime("%H:%M:%S"), "add": True, **({"fast": True} if q["fast"] else {}), **({"gg": True} if q.get("gg") else {})}
+            try: why, wait = self.imp_add_try(t, q["n"], code_, q["sd"], q["e"], q["fast"], res, gg=bool(q.get("gg")))
             except Exception as ex: why, wait = f"出錯 {ex!r}"[:120], False
             if wait and time.time() < q["until"]: continue
             self._ia_pend.pop(code_, None)
@@ -2863,7 +2864,7 @@ class Bridge:
             self._ia_day = day; self._ia_done = set(); self._ia_cd = set()
             try:
                 for l in fa.read_text(encoding="utf-8").splitlines():
-                    try: _j = json.loads(l); self._ia_done.add(_j["k"]); self._ia_cd.add(f"{_j.get('code')}|{_j.get('sd')}" + ("|F" if _j.get("fast") else ""))
+                    try: _j = json.loads(l); self._ia_done.add(_j["k"]); self._ia_cd.add(f"{_j.get('code')}|{_j.get('sd')}" + ("|F" if _j.get("fast") else "") + ("|GG" if _j.get("gg") else ""))
                     except Exception: pass
             except Exception: pass
         try: _ls = [l for l in fn.read_text(encoding="utf-8").splitlines() if l.strip()]
@@ -2880,15 +2881,18 @@ class Bridge:
             if k in self._ia_done: continue
             self._ia_done.add(k)
             _cd = f"{n.get('code')}|{n.get('sd')}" + ("|F" if fast else "")
-            if _cd in self._ia_cd:   # 2026-12-17 17:40 找漏洞:同一檔同方向一天只自動一次(回測一檔一方向只算第一則;引擎重開狀態沒接上可能再推一次)
+            _p0 = t.positions.get(str(n.get("code") or "")) or {}
+            _gg = bool(IMP_GG_ADD and not fast and not n.get("nw") and int(n.get("sd") or 0) < 0 and _cd in self._ia_cd and f"{_cd}|GG" not in self._ia_cd
+                       and _p0.get("dir") == -1 and _p0.get("impns") and _p0.get("imp") and not _p0.get("imp_fast") and not _p0.get("impx"))   # 2026-12-20 15:21 使用者「改」:新空抱著、同檔原空訊號來 → 加碼(v1zk_live.IMP_GG_ADD)
+            if _cd in self._ia_cd and not _gg:   # 2026-12-17 17:40 找漏洞:同一檔同方向一天只自動一次(回測一檔一方向只算第一則;引擎重開狀態沒接上可能再推一次)
                 log(f"[改進版自動] {n.get('code')} {'做多' if int(n.get('sd') or 0) > 0 else '做空'}:這檔這個方向今天已處理過 → 不再自動")
                 try:
                     with open(fa, "a", encoding="utf-8") as fh: fh.write(json.dumps({"k": k, "code": n.get("code"), "sd": n.get("sd"), "e": n.get("e"), "at": now_tw().strftime("%H:%M:%S"), "ok": False, "why": "這檔這個方向今天已處理過", **({"fast": True} if fast else {})}, ensure_ascii=False) + "\n")
                 except Exception: pass
                 continue
-            self._ia_cd.add(_cd)
+            self._ia_cd.add(_cd + ("|GG" if _gg else ""))
             code, sd, e = str(n.get("code") or ""), int(n.get("sd") or 0), float(n.get("e") or 0)
-            res = {"k": k, "code": code, "sd": sd, "e": e, "at": now_tw().strftime("%H:%M:%S"), **({"fast": True} if fast else {})}
+            res = {"k": k, "code": code, "sd": sd, "e": e, "at": now_tw().strftime("%H:%M:%S"), **({"fast": True} if fast else {}), **({"gg": True} if _gg else {})}
             why = ""
             try:
                 sent = str(n.get("sent") or n.get("t") or "")
@@ -2899,12 +2903,12 @@ class Bridge:
                 elif t.max_loss > 0 and (t.pnl + t.unreal_pnl()) <= -t.max_loss: why = f"已虧到停進線 {t.max_loss:,.0f}"   # 2026-12-17 漏洞:max_loss 0 = 不限,原寫法會一律擋
                 elif code in t.positions and t.positions[code].get("dir") == sd and hasattr(t, "imp_add") and (
                         (not fast and (t.positions[code] or {}).get("imp_fast")) or
-                        (IMP_GEN_FAST_ADD and fast and t.positions[code].get("imp") and not t.positions[code].get("imp_fast") and not t.positions[code].get("impx"))):
+                        (IMP_GEN_FAST_ADD and fast and t.positions[code].get("imp") and not t.positions[code].get("imp_fast") and not t.positions[code].get("impx")) or _gg):
                     # 2026-12-18 21:35 使用者「原多直接加碼進場」「加碼不能算超過 12 單」「週一就實盤加碼」:速單還抱著 → 同一筆加碼(不佔名額,500 萬照算)
                     # 2026-12-19 00:20 使用者「B 改」:反過來也加碼 —— 一般單(原多 / 新多 / 原空 / 新空)還抱著、同檔同方向速單訊號來了 → 同一筆加碼,出場改照速單規則(不佔名額、合併後算加速 5 檔)
-                    why, wait = self.imp_add_try(t, n, code, sd, e, fast, res)
+                    why, wait = self.imp_add_try(t, n, code, sd, e, fast, res, gg=_gg)
                     if wait:   # 2026-12-19 02:16 使用者「改」(隔壁找漏洞 4):第一筆還在成交中(同一分鐘兩則)→ 60 秒內第一筆成交完就補加碼
-                        self._ia_pend[code] = {"n": n, "k": k, "sd": sd, "e": e, "fast": fast, "until": time.time() + 60}
+                        self._ia_pend[code] = {"n": n, "k": k, "sd": sd, "e": e, "fast": fast, "gg": _gg, "until": time.time() + 60}
                         res.update(ok=False, pend=True, add=True, why="等第一筆成交完再加碼(60 秒內)"); log(f"[改進版自動] {code} 加碼:第一筆還在成交中 → 等成交完再加(60 秒內)"); why = ""
                 elif code in t.positions: why = "這檔已有部位"
                 elif code in (getattr(t, 'brk_block', None) or {}): why = f"元大今天拒絕過這檔({t.brk_block[code]})"
@@ -3063,7 +3067,7 @@ class Bridge:
                 try: t.save_state()
                 except Exception: pass
 
-    def imp_add_try(self, t, n, code, sd, e, fast, res):
+    def imp_add_try(self, t, n, code, sd, e, fast, res, gg=False):
         """改進版合併加碼(速單 ↔ 一般單)。回傳 (不加的原因, 要不要等):第一筆還在成交中 → ("", True) 等一下再試"""
         from trader import IMP_AUTO_BUDGET, HOLDING
         p = t.positions.get(code)
@@ -3076,9 +3080,9 @@ class Bridge:
         _px = lambda q: float(q.get("entry") or q.get("px_sig") or t.last_px.get(q.get("code")) or 0)
         used = sum(_px(q) * 1000 * int(q.get("qty") or 0) for q in ps)
         if used + e * 1000 * lots > IMP_AUTO_BUDGET: return f"超過總額 {IMP_AUTO_BUDGET:,.0f}(加碼)", False
-        ok, msg = t.imp_add(code, sd, lots, nl=1 if (sd > 0 and n.get("nw") and not fast) else None, sig=e, card=n.get("card"), fast=fast, sig_t=n.get("t"))
+        ok, msg = t.imp_add(code, sd, lots, nl=1 if (sd > 0 and n.get("nw") and not fast) else None, sig=e, card=n.get("card"), fast=fast, sig_t=n.get("t"), gg=gg)
         res.update(ok=ok, lots=lots, add=True, msg=msg)
-        if ok: log(f"[改進版自動] {code} {'做多' if sd > 0 else '做空'} {'一般單加碼速單' if fast else '速單加碼'} {lots} 張:{msg}"); return "", False
+        if ok: log(f"[改進版自動] {code} {'做多' if sd > 0 else '做空'} {'原空加碼新空' if gg else '一般單加碼速單' if fast else '速單加碼'} {lots} 張:{msg}"); return "", False
         return msg, False
 
     def card_post(self, it):
