@@ -293,3 +293,22 @@ ok(t21b.force_enter("3715", 1, 1, mode="imp", nl=1, sig_t="09:34")[0] is False)
 t21c, _ = _imp_mk([56.4] * 40, code="2374"); t21c.ref_of = lambda c: 53.8; t21c.on_tick("2374", 56.4)   # 原多 +4.8%,指定價 56.6 = +5.2%
 ok(t21c.force_enter("2374", 1, 1, mode="imp", sig_t="09:34")[0])
 print("A21 改進版指定價留追價 0.5% OK")
+
+# A22) 2026-12-20 21:00 使用者「你去處理就好」(回測 vs 實盤逐筆重播 12/02 2002):速空抱著、加的是新空 → 出場照新空(10 分警訊回本出、回到均價就出,不套 10 分轉強出);加的是原空 → 照舊速空
+t22, _ = _imp_mk([17.65] * 40, code="2002"); t22.ref_of = lambda c: 17.9; t22.on_tick("2002", 17.65)
+t22.force_enter("2002", -1, 3, mode="imp", fast=True, sig_t="09:15"); p22 = t22.positions["2002"]; t22.on_report(51, "A0001", 0, 3000, 17.65)
+ok(p22.get("imp_fast") and not p22.get("impns"), p22)
+at(9, 25); t22.on_tick("2002", 17.6)
+r22 = t22.imp_add("2002", -1, 3, nl=1, sig=17.6, sig_t="09:24"); ok(r22[0], r22)
+ok(p22.get("add_ns"), p22)
+t22.on_report(51, "A0002", 0, 3000, 17.6, basket=p22["add_tag"], code="2002")
+ok(p22["qty"] == 6 and p22.get("impns") and p22.get("nrv_chk") and p22.get("imp_t0") == "09:24", p22)   # 改照新空、轉強出不判、10 分從加碼訊號算
+p22["nwr_chk"] = True; p22["nwr_wf"] = True; p22["nwr_e"] = p22["entry"]
+at(9, 36); t22.on_tick("2002", 17.65); ok(p22["state"] == HOLDING)
+t22.on_tick("2002", 17.6); ok(p22["state"] == EXITING, p22["state"])
+t22b, _ = _imp_mk([17.65] * 40, code="2002"); t22b.ref_of = lambda c: 17.9; t22b.on_tick("2002", 17.65)
+t22b.force_enter("2002", -1, 3, mode="imp", fast=True, sig_t="09:15"); p22b = t22b.positions["2002"]; t22b.on_report(51, "A0001", 0, 3000, 17.65)
+at(9, 25); t22b.on_tick("2002", 17.6); ok(t22b.imp_add("2002", -1, 3, sig=17.6, sig_t="09:24")[0])   # 加的是原空(沒帶 nl)
+t22b.on_report(51, "A0002", 0, 3000, 17.6, basket=p22b["add_tag"], code="2002")
+ok(p22b["qty"] == 6 and not p22b.get("impns"), p22b)
+print("A22 速空加碼新空 出場照新空 OK")

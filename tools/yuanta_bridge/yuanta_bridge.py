@@ -2995,7 +2995,7 @@ class Bridge:
                 p = t.positions.get(c)
                 if not p or not p.get("impns") or p.get("nwr_chk"): continue
                 p["nwr_chk"] = True
-                if r[0] and r[1]: p["nwr_wf"] = True; p["nwr_e"] = float(r[1]); log(f"[改進版自動] {c} 新空 {t0} 進場後 10 分有警訊(比大盤強、OBV 賣壓沒出、Ob 往上)→ 回到 {r[1]} 就出場")
+                if r[0] and r[1]: p["nwr_wf"] = True; p["nwr_e"] = float(p["entry"]) if (p.get("add_ns") and p.get("entry")) else float(r[1]); log(f"[改進版自動] {c} 新空 {t0} 進場後 10 分有警訊(比大盤強、OBV 賣壓沒出、Ob 往上)→ 回到 {p['nwr_e']} 就出場")   # 2026-12-20 速空加碼新空:回到均價就出(同回測 e = 均價)
                 else: log(f"[改進版自動] {c} 新空 {t0} 進場後 10 分沒警訊,照原本出場")
                 try: t.save_state()
                 except Exception: pass
@@ -3149,7 +3149,8 @@ class Bridge:
         _px = lambda q: float(q.get("entry") or q.get("px_sig") or t.last_px.get(q.get("code")) or 0)
         used = sum(_px(q) * 1000 * int(q.get("qty") or 0) for q in ps)
         if used + e * 1000 * lots > IMP_AUTO_BUDGET: return f"超過總額 {IMP_AUTO_BUDGET:,.0f}(加碼)", False
-        ok, msg = t.imp_add(code, sd, lots, nl=1 if (sd > 0 and n.get("nw") and not fast) else None, sig=e, card=n.get("card"), fast=fast, sig_t=n.get("t"), gg=gg)
+        ok, msg = t.imp_add(code, sd, lots, nl=1 if (n.get("nw") and not fast) else None,   # 2026-12-20 做空也帶(速空加碼新空 → 出場照新空)
+                                 sig=e, card=n.get("card"), fast=fast, sig_t=n.get("t"), gg=gg)
         res.update(ok=ok, lots=lots, add=True, msg=msg)
         if ok: log(f"[改進版自動] {code} {'做多' if sd > 0 else '做空'} {'原空加碼新空' if gg else '一般單加碼速單' if fast else '速單加碼'} {lots} 張:{msg}"); return "", False
         return msg, False

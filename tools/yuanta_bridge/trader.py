@@ -2898,7 +2898,7 @@ class Trader:
             if why: return False, why
             lots = self.force_lots(code, d, lots, px, 2)
             self.seq = getattr(self, "seq", 0) + 1; tag = f"F{self.now().strftime('%H%M%S')}{self.seq:03d}"
-            p.update(add_tag=tag, add_want=lots * 1000, add_got=0, add_sigs=[], add_at=time.time(), add_nl=bool(nl and d > 0), add_fast=bool(fast), add_pb=bool(pb), add_gg=bool(gg), gg_e0=p.get("entry") if gg else None, add_card=card, add_done=False, add_sig_t=str(sig_t)[:5] if sig_t and re.match(r"^\d\d:\d\d", str(sig_t)) else None)
+            p.update(add_tag=tag, add_want=lots * 1000, add_got=0, add_sigs=[], add_at=time.time(), add_nl=bool(nl and d > 0), add_ns=bool(nl and d < 0 and not fast and not pb and not gg), add_fast=bool(fast), add_pb=bool(pb), add_gg=bool(gg), gg_e0=p.get("entry") if gg else None, add_card=card, add_done=False, add_sig_t=str(sig_t)[:5] if sig_t and re.match(r"^\d\d:\d\d", str(sig_t)) else None)
             self.log(f"[交易] {'新多回本加碼' if pb else '原空加碼新空' if gg else '一般單加碼(速單訊號)' if fast else '速單加碼'} {code} {'做多' if d > 0 else '做空'} {lots} 張 限價 {px:.2f}(現有 {p['qty']} 張 均價 {p['entry']:.2f})")
             no = self.gw.send(code, p["mkt"], "B" if d > 0 else "S", lots, px, p["typ"], "0", tag, " ")
             if no: p["add_no"] = str(no).strip()
@@ -2918,6 +2918,8 @@ class Trader:
         elif first:
             p["imp_st"] = {}; p["t0"] = self.hm(); p["imp_t0"] = p.get("add_sig_t") or self.hm(); p["be_on"] = False   # 2026-12-19 加碼後均價變了,保本重新算   # 2026-12-19 改進版時間類出場從加碼訊號那根算(和回測一樣);出場從加碼那一刻重新算(Kb 轉向 / 30 分未啟動 / 走 4% 回 1% 都從這裡起)
             if p.get("add_nl"): p["impn"] = True; p["tp_pct"], p["sl_pct"] = IMP_SHORT_TP, IMP_SHORT_SL   # 加的是新多 → 停損 3% / 停利 4% / 13:24
+            if p.get("add_ns") and p.get("dir", 1) < 0 and not p.get("impns"):   # 2026-12-20 21:00 使用者「你去處理就好」(回測 vs 實盤 2002 12/02):速空抱著、加的是新空 → 出場照新空(10 分警訊回本出,回到均價就出),同回測 _imp_pick(加碼後照加的那則訊號、不套 10 分轉強出)、同做多「加的是新多 → 照新多」
+                p["impns"] = True; p["nrv_chk"] = True; self.log(f"[交易] {p['code']} 速空加碼新空 → 出場改照新空(10 分警訊回本出)")
             if p.get("add_fast") and (p.get("impns") or p.get("impnsdl")):   # 2026-12-20 新空加碼速空 → 改照速單規則,10 分警訊回本出 / 等破低假跌破不套
                 for _nk in ("impns", "nwr_chk", "nwr_wf", "nwr_e", "impnsdl", "nfb_chk", "nfb_x", "nrv_chk", "nrv_x", "ndz_chk", "ndz_wf", "ndz_e"): p.pop(_nk, None)
             if p.get("add_fast") and p.get("impnlob"):   # 2026-12-20 突破開盤路新多加碼速多 → 改照速單規則,15 分轉弱不套
