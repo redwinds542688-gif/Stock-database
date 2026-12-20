@@ -1,0 +1,38 @@
+完成 e2e|2026-12-20 18:50:56|耗時 0.1 分|stock-logic main be1e7472|結果:桌面 bt_out/jobs/e2e/
+
+最後 150 行紀錄:
+工作 20261220_1900_e2e.json 開始 2026-12-20 18:50:50
+{
+ "name": "e2e",
+ "cwd": "backtest/tools",
+ "cmds": [
+  "cd ~/bt/Stock-database && git pull -q origin main; git log --oneline -1; python3 tools/wsl/imp_e2e.py ${BT_BRIDGE:-/mnt/c/Yuanta/bridge} 2026-12-16 2026-12-17 2026-12-18 2>&1 | tail -100"
+ ],
+ "outputs": [],
+ "timeout_min": 60,
+ "note": "使用者 12/20「測 新規則 進出場 訊號 速度 同步 顯示 是否正確」:回測 vs 中繼 trader 逐筆重播出場對照(暫存資料夾跑,只讀)"
+}
+
+stock-logic main be1e7472
+
+$ cd ~/bt/Stock-database && git pull -q origin main; git log --oneline -1; python3 tools/wsl/imp_e2e.py ${BT_BRIDGE:-/mnt/c/Yuanta/bridge} 2026-12-16 2026-12-17 2026-12-18 2>&1 | tail -100
+7a30ee63f 電腦工作 開始:e2e
+Traceback (most recent call last):
+  File "/home/redwi/bt/Stock-database/tools/wsl/imp_e2e.py", line 139, in <module>
+    for day in sys.argv[2:]: run_day(day)
+                             ~~~~~~~^^^^^
+  File "/home/redwi/bt/Stock-database/tools/wsl/imp_e2e.py", line 51, in run_day
+    g = GW(); t = T.Trader(cfg, g, lambda *a: LOG.append(" ".join(str(x) for x in a)), lambda: NOW[0]); g.t = t
+                  ~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/impe2e_ynbru74s/trader.py", line 447, in __init__
+    self.reset_day()
+    ~~~~~~~~~~~~~~^^
+  File "/tmp/impe2e_ynbru74s/trader.py", line 476, in reset_day
+    self.start_hm = self.hm()
+                    ~~~~~~~^^
+  File "/tmp/impe2e_ynbru74s/trader.py", line 525, in hm
+    return self.now().strftime("%H:%M")
+           ^^^^^^^^^^^^^^^^^^^
+AttributeError: 'NoneType' object has no attribute 'strftime'
+(結束碼 0,3 秒)
+
