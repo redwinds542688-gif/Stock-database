@@ -2842,7 +2842,7 @@ class Bridge:
         except Exception as ex: log(f"[改進版自動] 等破低新空 8 分判斷出錯 {ex!r}"[:160])
         try: self.imp_ns_rev_tick(day, t, hm)   # 2026-12-20 12:56 使用者「改」:馬上空新空 第 10 分 5 項全轉不利就出
         except Exception as ex: log(f"[改進版自動] 新空 10 分轉強判斷出錯 {ex!r}"[:160])
-        try: self.imp_pba_tick(t)   # 2026-12-20 13:32 使用者「改」:新多回本加碼
+        try: self.imp_pba_tick(t, day, hm)   # 2026-12-20 13:32 使用者「改」:新多回本加碼
         except Exception as ex: log(f"[改進版自動] 新多回本加碼出錯 {ex!r}"[:160])
         d = HERE / "engine_data" / "imp_log"; fn = d / f"{day}_notes.jsonl"; fa = d / f"{day}_auto.jsonl"
         if getattr(self, "_ia_pday", None) != day: self._ia_pday = day; self._ia_pend = {}
@@ -2998,7 +2998,7 @@ class Bridge:
                 try: t.save_state()
                 except Exception: pass
 
-    def imp_pba_tick(self, t):
+    def imp_pba_tick(self, t, day=None, hm=None):
         """2026-12-20 13:32 使用者「改」:trader 標了 p.pba_go(新多曾漲 ≥0.8% 後回到進場價)→ 加碼同張數(限價 ROD、60 秒沒成交取消剩下的;
            500 萬照算、每筆最多加碼一次、手動預掛 / 委託沒結束不加);每筆只試一次。出場照原單"""
         from trader import IMP_AUTO_BUDGET, HOLDING
@@ -3011,6 +3011,20 @@ class Bridge:
             if not p: continue
             if (t.prehang.get(c) or any(str(m.get('code')) == c and not m.get('end') for m in (getattr(t, 'man_cards', None) or {}).values())):
                 log(f"[改進版自動] {c} 新多回本加碼不做:這檔有手動預掛 / 委託還沒結束"); continue
+            if p.get("impnlob") and day and hm:   # 2026-12-20 17:40 使用者「改」:突破開盤路新多 回本那刻量價背離(OBV−Oc ≥ 3 均量)→ 不加碼、原單回本出
+                try:
+                    import v1zk_live as Z
+                    if getattr(Z, "IMP_PBA_OBV", None):
+                        _tb = (Z.read_bars(day, {}, upto=hm).get(c) or []); t0 = str(p.get("imp_t0") or "")[:5]
+                        _ov = Z.imp_pba_obv(_tb, Z._pbar(day, c), t0, _tb[-1][0]) if _tb else None
+                        if _ov is not None and _ov >= Z.IMP_PBA_OBV:
+                            with t.lock: p["pbo_x"] = True
+                            log(f"[改進版自動] {c} 突破開盤路新多 回到進場價時量價背離(OBV−Oc {_ov:.1f} 均量)→ 不加碼、回本出場")
+                            try: t.imp_log({"ev": "pbo", "code": c, "obv": round(_ov, 2)}); t.save_state()
+                            except Exception: pass
+                            continue
+                        log(f"[改進版自動] {c} 突破開盤路新多 回本時 OBV−Oc {_ov if _ov is None else round(_ov, 1)},照加碼")
+                except Exception as ex: log(f"[改進版自動] {c} 量價背離判斷出錯 {ex!r}"[:160])
             lots = int(p.get("qty") or 0); e = float(p.get("entry") or 0)
             ps = list(t.positions.values()); _px = lambda q: float(q.get("entry") or q.get("px_sig") or t.last_px.get(q.get("code")) or 0)
             used = sum(_px(q) * 1000 * int(q.get("qty") or 0) for q in ps)

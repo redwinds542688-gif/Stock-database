@@ -252,3 +252,14 @@ at(10, 12); p18["nzb_chk"] = True; p18["nzb_wf"] = True; p18["nzb_e"] = 50.0
 t18.on_tick("2317", 49.7); ok(p18["state"] == HOLDING)
 t18.on_tick("2317", 50.0); ok(p18["state"] == EXITING, p18["state"])
 print("A18 寬度路新多 10 分沒漲回本出 OK")
+
+# A19) 2026-12-20 17:40 使用者「改」:突破開盤路新多回本加碼那刻量價背離(OBV−Oc ≥ 3 均量)→ 不加碼、回本出
+_pbo = [[f"13:{k:02d}", 50, 50, 50, 50.0, 100] for k in range(40)]
+_tbo = [[f"10:{k:02d}", 50, 50, 50, 50.0, 100] for k in range(5)] + [[f"10:{5 + k:02d}", 50, 50.6, 50, 50.0 + 0.1 * (k + 1), 2000] for k in range(5)] + [["10:10", 50.4, 50.4, 50.0, 50.0, 100]]
+_ov = _VL.imp_pba_obv(_tbo, _pbo, "10:00", "10:10"); ok(_ov is not None and _ov > 3, _ov)
+ok(_VL.imp_pba_obv(_tbo, [], "10:00", "10:10") is None)   # 資料不夠
+t19, _ = _imp_mk([50.0] * 40, code="3704"); t19.ref_of = lambda c: 48.0; t19.on_tick("3704", 50.0)
+t19.force_enter("3704", 1, 2, mode="imp", nl=1, ob=1, sig_t="10:46"); p19 = t19.positions["3704"]; t19.on_report(51, "A0001", 0, 2000, 50.0)
+ok(p19.get("impnlob"), p19)
+p19["pbo_x"] = True; t19.on_tick("3704", 50.0); ok(p19["state"] == EXITING, p19["state"])
+print("A19 突破開盤路新多 量價背離回本出 OK")

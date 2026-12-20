@@ -146,3 +146,6 @@ import inspect
 _src = inspect.getsource(cls.imp_auto_tick); assert 'self.imp_nl_zb_tick(day, t, hm)' in _src
 _src = inspect.getsource(cls.imp_nl_zb_tick); assert 'not p.get("impnlob")' in _src and 'Z.imp_nl_zb(' in _src and 'p["nzb_wf"] = True' in _src
 print("寬度路新多 10 分沒漲 中繼判斷接上 OK")
+_src = inspect.getsource(cls.imp_pba_tick); assert 'p.get("impnlob")' in _src and 'Z.imp_pba_obv(' in _src and 'p["pbo_x"] = True' in _src
+assert 'self.imp_pba_tick(t, day, hm)' in inspect.getsource(cls.imp_auto_tick)
+print("量價背離回本出 中繼接上 OK")
