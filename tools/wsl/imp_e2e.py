@@ -11,7 +11,8 @@ for f in ("VERSION",):
     if os.path.exists(os.path.join(SRC, f)): shutil.copy(os.path.join(SRC, f), W)
 os.makedirs(os.path.join(W, "engine_data", "imp_log"))
 for d in ("bars_yuanta", "kline_futures"): os.symlink(os.path.join(B, d), os.path.join(W, d))
-os.symlink(os.path.join(B, "engine_data", "ix_live"), os.path.join(W, "engine_data", "ix_live"))
+for d in os.listdir(os.path.join(B, "engine_data")):   # 唯讀資料夾(歷史 K、加權…)連結;imp_log 不連(寫暫存)
+    if d != "imp_log" and os.path.isdir(os.path.join(B, "engine_data", d)): os.symlink(os.path.join(B, "engine_data", d), os.path.join(W, "engine_data", d))
 for f in glob.glob(os.path.join(B, "engine_data", "codes_*.json")) + glob.glob(os.path.join(B, "engine_data", "iron_flags.json")): os.symlink(f, os.path.join(W, "engine_data", os.path.basename(f)))
 sys.path.insert(0, W); os.chdir(W)
 TW = dt.timezone(dt.timedelta(hours=8)); NOW = [None]
@@ -45,7 +46,7 @@ def run_day(day):
     sel = r["sel"]; TB = Z.read_bars(day, {})
     try: Y = {c: Z._prev_close(day, c) for c in {o["code"] for o in sel}}
     except Exception: Y = {}
-    tmp = tempfile.mkdtemp(dir=W)
+    tmp = tempfile.mkdtemp(dir=W); setnow(day, 8 * 60 + 40)
     cfg = {"TRADE_ENABLE": "1", "TRADE_AUTO": "1", "TRADE_STOP_FILE": os.path.join(tmp, "STOP"), "TRADE_STATE_FILE": os.path.join(tmp, "st.json"),
            "TRADE_REALENT_FILE": os.path.join(tmp, "re.json"), "TRADE_BROKER_STOP": "0", "TRADE_CARRY_FILE": os.path.join(tmp, "carry.json"), "TRADE_MAX_LOSS": "0", "TRADE_KILL_LOSS": "0"}
     g = GW(); t = T.Trader(cfg, g, lambda *a: LOG.append(" ".join(str(x) for x in a)), lambda: NOW[0]); g.t = t
@@ -66,9 +67,9 @@ def run_day(day):
     def fill_new():
         for s_ in list(g.sent):
             if s_.get("filled") or "no" not in s_: continue
-            s_["filled"] = True; c = s_["code"]; p = t.positions.get(c)
-            try: t.on_report(51, s_["no"], 0, s_["lots"] * 1000, s_["price"] if s_["price"] else t.last_px.get(c), basket=s_["tag"], code=c)
-            except TypeError: t.on_report(51, s_["no"], 0, s_["lots"] * 1000, s_["price"] or t.last_px.get(c))
+            s_["filled"] = True; c = s_["code"]; lp = t.last_px.get(c) or s_["price"]   # 讓檔限價單 = 照現價成交(元大實際也是)
+            px = min(lp, s_["price"]) if (s_["side"] == "B" and s_["price"]) else max(lp, s_["price"]) if s_["price"] else lp
+            t.on_report(51, s_["no"], 0, s_["lots"] * 1000, px, basket=s_["tag"], code=c)
     def watch(c, why_hm):
         p = t.positions.get(c); L = live.setdefault(c, {"ex": [], "st": None})
         st = p["state"] if p else "gone"
@@ -87,12 +88,15 @@ def run_day(day):
         for o in ent.get(cur, []):
             c = o["code"]; t.on_tick(c, o["e"])
             if o.get("add"):
-                ok, msg = t.imp_add(c, o["sd"], o["lots"], nl=1 if (o["sd"] > 0 and o.get("nw") and not o.get("fast")) else None, sig=o["e"], fast=bool(o.get("fast")), sig_t=o["t"], **({"gg": True} if o.get("gg") else {})) if "gg" in T.Trader.imp_add.__code__.co_varnames else t.imp_add(c, o["sd"], o["lots"], nl=1 if (o["sd"] > 0 and o.get("nw") and not o.get("fast")) else None, sig=o["e"], fast=bool(o.get("fast")), sig_t=o["t"])
+                ok, msg = t.imp_add(c, o["sd"], o["lots"], nl=1 if (o["sd"] > 0 and o.get("nw") and not o.get("fast")) else None, sig=o["e"], fast=bool(o.get("fast")), sig_t=o["t"], gg=bool(o.get("gg_add")))
             else:
                 ok, msg = t.force_enter(c, o["sd"], o["lots"], None, None, None, f"e2e-{c}-{o['t']}", None, None, mode="imp", sig=o["e"], nl=1 if o.get("nw") else None, sig_t=o["t"], fast=True if o.get("fast") else None, ob=1 if (o["sd"] > 0 and o.get("ob")) else None, dly=1 if (o["sd"] < 0 and o.get("dly")) else None)
                 p = t.positions.get(c)
                 if p is not None and ok: p["imp_auto"] = True; p["imp_fast"] = bool(o.get("fast"))
             o["_live_ok"] = (ok, msg)
+            if not ok and o.get("add"):
+                p_ = t.positions.get(c) or {}
+                o["_live_ok"] = (ok, msg + f"(部位 state={p_.get('state')} dir={p_.get('dir')} qty={p_.get('qty')} imp={p_.get('imp')} imp_fast={p_.get('imp_fast')} impx={p_.get('impx')} impns={p_.get('impns')} impnsdl={p_.get('impnsdl')} add_tag={p_.get('add_tag')})")
             fill_new()
         for nm in ("imp_ns_warn_tick", "imp_nl_zb_tick", "imp_ns_rev_tick", "imp_ns_drs_tick", "imp_ns_fb_tick", "imp_nl_obw_tick"):
             f = getattr(S, nm, None)
@@ -127,10 +131,16 @@ def run_day(day):
         rows.append((okx, f"  {'  ' if okx else '!!'} {o['t']} {c} {'多' if o['sd'] > 0 else '空'}{'速' if o.get('fast') else '新' if o.get('nw') else '原'}{'(加碼過)' if o.get('added') else ''} 進 {o['e']} {o['lots']}張 | 回測 出 {o['xt']} {o['xp']} {o['why']} | trader 出 {lx[0]} {lx[1]} {lx[2][:50]}" + ("" if o.get('_live_ok', (True,))[0] else f" | 進場失敗 {o['_live_ok'][1]}")))
     print(f"\n==== {day} 回測 {len([o for o in sel if not o.get('add')])} 筆(加碼 {len([o for o in sel if o.get('add')])})· 出場一致(±1 分){n_ok} · 不一致 {n_bad}")
     for okx, s_ in rows:
-        if not okx: print(s_)
+        if not okx:
+            print(s_)
+            c_ = s_.split()[2] if s_.split()[1] != "!!" else s_.split()[3]
+            for l in [l for l in LOG if c_ in l and ("交易" in l or "改進版" in l)][:12]: print("       ·", l[:200])
     adds_bt = sorted((o["t"], o["code"], "回本" if o.get("pb_add") else "速單") for o in sel if o.get("add"))
-    adds_lv = sorted((l[:5] if False else l) for l in LOG if "加碼成交" in l)
+    adds_lv = [l for l in LOG if "加碼" in l and "成交" in l and "張 @" in l]
     print(f"  加碼:回測 {adds_bt}")
+    for o in sel:
+        if o.get("add") and not o.get("pb_add") and not o.get("_live_ok", (True,))[0]: print(f"   !! 加碼沒做 {o['t']} {o['code']}:{o['_live_ok'][1]}")
+    print("  額度:", [l[:120] for l in LOG if "額度" in l][:3])
     print(f"  加碼:trader {[re.sub(r'^.*?\\] ', '', l)[:70] for l in adds_lv]}")
     errs = [l for l in LOG if "出錯" in l or "Traceback" in l]
     if errs: print("  出錯:", errs[:5])
