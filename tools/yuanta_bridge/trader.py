@@ -547,7 +547,7 @@ class Trader:
         try:
             js = {"day": self.now().strftime("%Y-%m-%d"), "locked": sorted(self.locked),
                   "oco": {c: p["oco_no"] for c, p in self.positions.items() if p.get("oco_live") and p.get("oco_no")},   # 2026-11-10 15:16 使用者「改」:元大條件單查詢一直失敗(簽章不合)→ 掛著的條件單編號存檔,中繼重開接回時用它,不重複掛
-                  "forced": {c: {"tp_pct": p.get("tp_pct"), "sl_pct": p.get("sl_pct"), "imp": p.get("imp"), "impn": p.get("impn"), "imp_fast": p.get("imp_fast"), "added": bool(p.get("add_tag")), "imp_t0": p.get("imp_t0"), "be_on": p.get("be_on"), "impns": p.get("impns"), "nwr_chk": p.get("nwr_chk"), "nwr_wf": p.get("nwr_wf"), "nwr_e": p.get("nwr_e"), "impnlob": p.get("impnlob"), "nlw_chk": p.get("nlw_chk"), "nlw_x": p.get("nlw_x"), "impnsdl": p.get("impnsdl"), "nfb_chk": p.get("nfb_chk"), "nfb_x": p.get("nfb_x"), "nrv_chk": p.get("nrv_chk"), "nrv_x": p.get("nrv_x"), "pba_hi": p.get("pba_hi"), "pba_go": p.get("pba_go"), "pba_sent": p.get("pba_sent"), "add_gg": p.get("add_gg"), "gg_e0": p.get("gg_e0"), "add_fast": bool(p.get("add_fast") and p.get("add_got", 0) > 0)} for c, p in self.positions.items() if p.get("forced")}}   # 2026-12-18 加速也存(重開接回時同時上限照算)
+                  "forced": {c: {"tp_pct": p.get("tp_pct"), "sl_pct": p.get("sl_pct"), "imp": p.get("imp"), "impn": p.get("impn"), "imp_fast": p.get("imp_fast"), "added": bool(p.get("add_tag")), "imp_t0": p.get("imp_t0"), "be_on": p.get("be_on"), "impns": p.get("impns"), "nwr_chk": p.get("nwr_chk"), "nwr_wf": p.get("nwr_wf"), "nwr_e": p.get("nwr_e"), "impnlob": p.get("impnlob"), "nlw_chk": p.get("nlw_chk"), "nlw_x": p.get("nlw_x"), "impnsdl": p.get("impnsdl"), "nfb_chk": p.get("nfb_chk"), "nfb_x": p.get("nfb_x"), "nrv_chk": p.get("nrv_chk"), "nrv_x": p.get("nrv_x"), "pba_hi": p.get("pba_hi"), "pba_go": p.get("pba_go"), "pba_sent": p.get("pba_sent"), "nzb_chk": p.get("nzb_chk"), "nzb_wf": p.get("nzb_wf"), "nzb_e": p.get("nzb_e"), "add_gg": p.get("add_gg"), "gg_e0": p.get("gg_e0"), "add_fast": bool(p.get("add_fast") and p.get("add_got", 0) > 0)} for c, p in self.positions.items() if p.get("forced")}}   # 2026-12-18 加速也存(重開接回時同時上限照算)
             old = self.load_state()
             for c, v in (old.get("forced") or {}).items():
                 js["forced"].setdefault(c, v)                       # 已平倉的也留著(同一天程式重開接回時還找得到)
@@ -767,7 +767,7 @@ class Trader:
                     if m.get("added"): p["add_tag"], p["add_done"], p["add_fast"] = "(接回)", True, bool(m.get("add_fast"))   # 2026-12-19 已加碼過:接回後不再加碼、加速 5 檔照算
                     if m.get("imp_t0"): p["imp_t0"] = m["imp_t0"]   # 2026-12-19 找漏洞:接回時 t0 是空的 → 改進版 Kb 轉向 / 30 分 / 收盤離 Ka 出場整個不判;用存檔的訊號時間接回
                     if m.get("be_on"): p["be_on"] = True   # 2026-12-19 保本已啟動:接回後停損照成本(set_forced_tpsl 之後補)
-                    for _nk in ("impns", "nwr_chk", "nwr_wf", "nwr_e", "impnlob", "nlw_chk", "nlw_x", "impnsdl", "nfb_chk", "nfb_x", "nrv_chk", "nrv_x", "pba_hi", "pba_go", "pba_sent", "add_gg", "gg_e0"):   # 2026-12-20 新空 10 分警訊 / 突破開盤路新多 15 分轉弱:接回照舊
+                    for _nk in ("impns", "nwr_chk", "nwr_wf", "nwr_e", "impnlob", "nlw_chk", "nlw_x", "impnsdl", "nfb_chk", "nfb_x", "nrv_chk", "nrv_x", "pba_hi", "pba_go", "pba_sent", "add_gg", "gg_e0", "nzb_chk", "nzb_wf", "nzb_e"):   # 2026-12-20 新空 10 分警訊 / 突破開盤路新多 15 分轉弱:接回照舊
                         if m.get(_nk): p[_nk] = m[_nk]
                     p["order"] = {"no": w["no"], "tag": tg, "purpose": "進場", "side": w["bs"], "want": w["lots"] * 1000, "filled": 0, "cost": 0.0,
                                   "at": time.time(), "price": 0, "typ": w.get("typ", p["typ"]), "flag": "H" if d > 0 else "L", "tif": "0"}
@@ -811,7 +811,7 @@ class Trader:
                     if m.get("added"): p["add_tag"], p["add_done"], p["add_fast"] = "(接回)", True, bool(m.get("add_fast"))   # 2026-12-19 已加碼過:接回後不再加碼、加速 5 檔照算
                     if m.get("imp_t0"): p["imp_t0"] = m["imp_t0"]   # 2026-12-19 找漏洞:接回時 t0 是空的 → 改進版 Kb 轉向 / 30 分 / 收盤離 Ka 出場整個不判;用存檔的訊號時間接回
                     if m.get("be_on"): p["be_on"] = True   # 2026-12-19 保本已啟動:接回後停損照成本(set_forced_tpsl 之後補)
-                    for _nk in ("impns", "nwr_chk", "nwr_wf", "nwr_e", "impnlob", "nlw_chk", "nlw_x", "impnsdl", "nfb_chk", "nfb_x", "nrv_chk", "nrv_x", "pba_hi", "pba_go", "pba_sent", "add_gg", "gg_e0"):   # 2026-12-20 新空 10 分警訊 / 突破開盤路新多 15 分轉弱:接回照舊
+                    for _nk in ("impns", "nwr_chk", "nwr_wf", "nwr_e", "impnlob", "nlw_chk", "nlw_x", "impnsdl", "nfb_chk", "nfb_x", "nrv_chk", "nrv_x", "pba_hi", "pba_go", "pba_sent", "add_gg", "gg_e0", "nzb_chk", "nzb_wf", "nzb_e"):   # 2026-12-20 新空 10 分警訊 / 突破開盤路新多 15 分轉弱:接回照舊
                         if m.get(_nk): p[_nk] = m[_nk]
                     self.set_forced_tpsl(p, avg)
                 else:
@@ -1571,6 +1571,9 @@ class Trader:
             if p.get("nwr_wf") and d < 0 and p.get("nwr_e") and price <= float(p["nwr_e"]):   # 2026-12-20 00:17 使用者「改」:新空進場 10 分有警訊(比大盤強 ≥0.5%、OBV−Oc >−2、Ob 往上)→ 回到進場價就出
                 self.log(f"[交易] {code} 新空 10 分警訊後回到進場價 {p['nwr_e']}(現價 {price})→ 出場")
                 self.exit_pos(p, "改進版:10分警訊回本出", price); return
+            if p.get("nzb_wf") and d > 0 and p.get("nzb_e") and price >= float(p["nzb_e"]):   # 2026-12-20 16:15 使用者「改」:寬度路新多 10 分沒漲過且非強勢股 → 回到進場價就出
+                self.log(f"[交易] {code} 寬度路新多 10 分沒漲過,回到進場價 {p['nzb_e']}(現價 {price})→ 出場")
+                self.exit_pos(p, "改進版:新多沒漲回本出", price); return
             if p.get("nrv_x") and d < 0:   # 2026-12-20 12:56 使用者「改」:馬上空新空 第 10 分 5 項全轉不利(反彈、比大盤強、Kb 轉上、OBV 站上、加權漲)→ 馬上出
                 self.log(f"[交易] {code} 新空 10 分轉強(現價 {price})→ 出場")
                 self.exit_pos(p, "改進版:新空10分轉強出", price); return
@@ -2913,6 +2916,8 @@ class Trader:
                 for _nk in ("impns", "nwr_chk", "nwr_wf", "nwr_e", "impnsdl", "nfb_chk", "nfb_x", "nrv_chk", "nrv_x"): p.pop(_nk, None)
             if p.get("add_fast") and p.get("impnlob"):   # 2026-12-20 突破開盤路新多加碼速多 → 改照速單規則,15 分轉弱不套
                 for _nk in ("impnlob", "nlw_chk", "nlw_x"): p.pop(_nk, None)
+            if p.get("add_fast") and p.get("dir", 1) > 0:   # 2026-12-20 寬度路新多加碼速多 → 改照速單規則,10 分沒漲回本出不套
+                for _nk in ("nzb_chk", "nzb_wf", "nzb_e"): p.pop(_nk, None)
             if p.get("add_fast") and p.get("dir", 1) > 0 and p.get("impn"):   # 2026-12-19「B 改」:新多抱著加速多 → 改照速多(= 原多)出場:停利 4.5%、原多出場
                 p["impn"] = False; p["tp_pct"], p["sl_pct"] = IMP_LONG_TP, IMP_HARD_SL
             try: self.prot_save(p)

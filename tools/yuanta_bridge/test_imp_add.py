@@ -236,3 +236,19 @@ ok(t17.imp_add("2313", -1, 2, sig=49.5, gg=True)[0] is False)                 # 
 t17b, _ = _imp_mk([50.0] * 40, code="2313"); t17b.on_tick("2313", 50.0); t17b.force_enter("2313", -1, 2, mode="imp"); p17b = t17b.positions["2313"]; t17b.on_report(51, "A0001", 0, 2000, 50.0)
 ok(t17b.imp_add("2313", -1, 2, gg=True)[0] is False)                          # 原空抱著不做
 print("A17 原空加碼新空 OK")
+
+# A18) 2026-12-20 16:15 使用者「改」:寬度路新多第 10 根沒漲過且對昨收 < 3.5% → 回到進場價就出;突破開盤路 / 強勢股不套
+_tz = [[f"10:{k:02d}", 50.0, 50.0, 49.6, 49.7, 1000] for k in range(12)] + [[f"10:{12 + k:02d}", 49.8, 50.05, 49.7, 50.0, 1000] for k in range(5)]
+_tz[0] = ["10:00", 50.0, 50.0, 50.0, 50.0, 1000]
+ok(_VL.imp_nl_zb(_tz, "10:00", 49.0) == (True, 50.0), _VL.imp_nl_zb(_tz, "10:00", 49.0))   # +2.0%、沒漲過 → 判定
+ok(_VL.imp_nl_zb(_tz, "10:00", 48.0)[0] is False)                 # +4.2% 強勢股 → 不判
+ok(_VL.imp_nl_zb(_tz[:8], "10:00", 49.0) is None)                 # 第 10 根還沒收
+ok(_VL.imp_sim_fix(_tz, 0, 1, 50.0, 49.0, "2026-12-21")[1:] == (50.0, "新多沒漲回本出"), _VL.imp_sim_fix(_tz, 0, 1, 50.0, 49.0, "2026-12-21"))
+ok(_VL.imp_sim_fix(_tz, 0, 1, 50.0, 49.0, "2026-12-21", ob=True)[2] != "新多沒漲回本出")   # 突破開盤路不套
+ok(_VL.imp_sim_fix(_tz, 0, 1, 50.0, 49.0, "2026-12-21", zb=False)[2] != "新多沒漲回本出")
+t18, _ = _imp_mk([50.0] * 40, code="2317"); t18.ref_of = lambda c: 49.0; t18.on_tick("2317", 50.0)
+t18.force_enter("2317", 1, 2, mode="imp", nl=1, sig_t="10:00"); p18 = t18.positions["2317"]; t18.on_report(51, "A0001", 0, 2000, 50.0)
+at(10, 12); p18["nzb_chk"] = True; p18["nzb_wf"] = True; p18["nzb_e"] = 50.0
+t18.on_tick("2317", 49.7); ok(p18["state"] == HOLDING)
+t18.on_tick("2317", 50.0); ok(p18["state"] == EXITING, p18["state"])
+print("A18 寬度路新多 10 分沒漲回本出 OK")

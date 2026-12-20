@@ -2834,6 +2834,8 @@ class Bridge:
         self._ia_at = time.time()
         try: self.imp_ns_warn_tick(day, t, hm)   # 2026-12-20 00:17 使用者「改」:新空 10 分警訊(之後回到進場價就出,trader.on_tick 執行)
         except Exception as ex: log(f"[改進版自動] 新空 10 分警訊判斷出錯 {ex!r}"[:160])
+        try: self.imp_nl_zb_tick(day, t, hm)   # 2026-12-20 16:15 使用者「改」:寬度路新多 10 分沒漲過且非強勢股 → 回本就出
+        except Exception as ex: log(f"[改進版自動] 寬度路新多 10 分沒漲判斷出錯 {ex!r}"[:160])
         try: self.imp_nl_obw_tick(day, t, hm)   # 2026-12-20 10:33 使用者「改」:突破開盤路新多 15 分轉弱就出
         except Exception as ex: log(f"[改進版自動] 突破開盤路新多 15 分判斷出錯 {ex!r}"[:160])
         try: self.imp_ns_fb_tick(day, t, hm)   # 2026-12-20 11:50 使用者「改」:等破低新空 第 8 分反彈 ≥0.4% 就出
@@ -2945,6 +2947,32 @@ class Bridge:
                 d.mkdir(parents=True, exist_ok=True)
                 with open(fa, "a", encoding="utf-8") as fh: fh.write(json.dumps(res, ensure_ascii=False) + "\n")
             except Exception: pass
+
+    def imp_nl_zb_tick(self, day, t, hm):
+        """2026-12-20 16:15 使用者「改」:寬度路新多(trader p.impn 且不是突破開盤路 impnlob、非速多)進場那根後第 10 根收完 → 判一次 v1zk_live.imp_nl_zb
+           (進場後最高沒超過進場價 +0.1% 且對昨收 < 3.5%);成立 → p.nzb_wf / nzb_e(進場那根收盤),trader.on_tick 之後價格回到 nzb_e 就出場。每筆只判一次"""
+        import v1zk_live as Z
+        W = getattr(Z, "IMP_NL_ZB", None)
+        if not W or getattr(self, "_nzb_hm", None) == hm: return
+        self._nzb_hm = hm; todo = []
+        with t.lock:
+            for c, p in list(t.positions.items()):
+                t0 = str(p.get("imp_t0") or "")[:5]
+                if (p.get("dir") == 1 and p.get("impn") and p.get("imp") and not p.get("impnlob") and not p.get("imp_fast") and not p.get("impx") and not p.get("nzb_chk")
+                        and int(p.get("qty") or 0) > 0 and re.match(r"^\d\d:\d\d$", t0) and Z.mn(hm) - Z.mn(t0) >= W[0] + 1): todo.append((c, t0))
+        if not todo: return
+        TB = Z.read_bars(day, {}, upto=hm)
+        for c, t0 in todo:
+            r = Z.imp_nl_zb(TB.get(c) or [], t0, Z._prev_close(day, c))
+            if r is None: continue
+            with t.lock:
+                p = t.positions.get(c)
+                if not p or not p.get("impn") or p.get("impnlob") or p.get("nzb_chk"): continue
+                p["nzb_chk"] = True
+                if r[0] and r[1]: p["nzb_wf"] = True; p["nzb_e"] = float(r[1]); log(f"[改進版自動] {c} 寬度路新多 {t0} 進場後 10 分沒漲過(對昨收 < {W[2]:g}%)→ 回到 {r[1]} 就出場")
+                else: log(f"[改進版自動] {c} 寬度路新多 {t0} 進場後 10 分有漲過或是強勢股,照原本出場")
+                try: t.save_state()
+                except Exception: pass
 
     def imp_ns_warn_tick(self, day, t, hm):
         """2026-12-20 00:17 使用者「改」:新空(trader p.impns)進場那根後第 10 分收完 → 用今天 1 分 K + 加權判一次警訊(v1zk_live.imp_ns_warn,和回測同一套);

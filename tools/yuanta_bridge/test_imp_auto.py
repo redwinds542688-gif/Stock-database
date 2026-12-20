@@ -142,3 +142,7 @@ au = [json.loads(l) for l in (tmp/'engine_data'/'imp_log'/'2026-12-24_auto.jsonl
 assert B9.trader.adds == [('5001', -1, 3, None, 29.5, 'GG')], (B9.trader.adds, au)
 assert au[2].get('add') and au[2].get('gg') and '已處理過' in au[3]['why'] and '已處理過' in au[4]['why'], au
 print('原空加碼新空路由 OK')
+import inspect
+_src = inspect.getsource(cls.imp_auto_tick); assert 'self.imp_nl_zb_tick(day, t, hm)' in _src
+_src = inspect.getsource(cls.imp_nl_zb_tick); assert 'not p.get("impnlob")' in _src and 'Z.imp_nl_zb(' in _src and 'p["nzb_wf"] = True' in _src
+print("寬度路新多 10 分沒漲 中繼判斷接上 OK")
