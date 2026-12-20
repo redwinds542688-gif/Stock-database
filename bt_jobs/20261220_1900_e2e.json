@@ -1,0 +1,10 @@
+{
+  "name": "e2e",
+  "cwd": "backtest/tools",
+  "cmds": [
+    "cd ~/bt/Stock-database && git pull -q origin main; git log --oneline -1; python3 tools/wsl/imp_e2e.py ${BT_BRIDGE:-/mnt/c/Yuanta/bridge} 2026-12-16 2026-12-17 2026-12-18 2>&1 | tail -100"
+  ],
+  "outputs": [],
+  "timeout_min": 60,
+  "note": "使用者 12/20「測 新規則 進出場 訊號 速度 同步 顯示 是否正確」:回測 vs 中繼 trader 逐筆重播出場對照(暫存資料夾跑,只讀)"
+}
