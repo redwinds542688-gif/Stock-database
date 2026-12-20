@@ -1311,6 +1311,15 @@ IMP_NS_DLY = (4.0, 15, 10.0, 60)   # 2026-12-19 19:14 使用者「改」:新空 
 IMP_OS_KAUP = True   # 2026-12-19 15:28 使用者「改」(「這是合理的擋 Ka 向不利方向傾斜」):原空進場那根 Ka 斜率 > 0 → 不做(走平 = 0 照做);22 天 16 天 +779,544 → +786,138(11/30 +6,594),前 6 天 −1,366(11/24)
 IMP_FAST_SKS, IMP_FAST_SM10 = True, 2.0   # 2026-12-19 14:23 使用者「改」(速空輸單):確認那根 Ka 斜率 ≥ 0 或近 10 分已跌 ≥ 2% → 不做速空;22 天完整回測 16 天 +749,243 → +779,544(11/27 +6,969、12/02 +5,545、12/14 +4,536、12/18 +13,251,沒有一天變差;前 6 天速空只 1 筆無法驗證)
 IMP_GEN_FAST_ADD = True   # 2026-12-19 00:20 使用者「B 改」:一般單(原多 / 新多 / 原空 / 新空)抱著、同檔同方向速單訊號來了 → 合併加碼,出場改照速單規則
+IMP_FAST_SVR = 2.0   # 2026-12-21 00:24 使用者「改」(第 6 組 速空 35 筆 28 贏 7 輸,用參數不用時間):速空要開新倉時,進場那根量 ≥ 前 30 根均量 × 2(空在爆量那根 = 殺在恐慌量,容易反彈)→ 不做;速空當加碼(加到同檔一般空單)不套;贏單最大 1.64 倍、輸單 2.47 / 3.20 / 6.21 倍,門檻 1.7~2.4 結果相同;不限額(Python 3.12)16 天 +9,581(11/27 長榮航 2618 −4,344、華航 2610 −1,490、12/18 事欣科 4916 −3,747,0 誤砍);主導 +747(規則本身 +4,344、連鎖 −3,597:空出名額接到 11/27 華邦電 2344 新空停損);None = 關
+def imp_svr(tb, pb, t):
+    """進場那根量 ÷ 前 30 根均量(含昨天的 K);資料不夠回 None"""
+    try:
+        T = [r[0] for r in tb]
+        if t not in T or not pb or len(pb) + T.index(t) < 30: return None
+        v = [r[5] for r in pb] + [r[5] for r in tb]; j = len(pb) + T.index(t); a = sum(v[j - 30:j]) / 30
+        return v[j] / a if a > 0 else None
+    except Exception: return None
 IMP_FAST_CAP = 5      # 加速單同時最多 5 檔(12/07 名額被加速塞滿,原多啟碁 +8,550 進不去)
 
 
@@ -1476,6 +1485,9 @@ def _imp_pick(day, cand, TB, names):
                         sel.append(dict(x, lots=lots, ov=False, add=True, fast_add=True, xt=o["xt"], xp=o["xp"], why=o["why"]))
                 continue
             if x.get("fast") and sum(1 for o in op if o.get("fast")) >= IMP_FAST_CAP: continue
+            if IMP_FAST_SVR and x["sd"] < 0 and x.get("fast"):   # 2026-12-21 00:24 使用者「改」:速空開新倉那根爆量 ≥ 2 倍 → 不做(當加碼不套)
+                _sv = imp_svr(TB.get(x["code"]) or [], _pbar(day, x["code"]), x["t"])
+                if _sv is not None and _sv >= IMP_FAST_SVR: continue
             lots = NEW(x["e"]); ov = False
             if not lots:
                 if x["e"] * 1000 <= 400000 and len({q["code"] for q in op}) < 4 and not any(o["ov"] for o in op): lots, ov = 1, True

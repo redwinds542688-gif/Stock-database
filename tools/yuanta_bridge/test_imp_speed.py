@@ -108,3 +108,15 @@ zk4.notify_sigs(day, "10:11", [dict(code="2330", sd=1, t="10:10", e=101.0, nw=Tr
 zk4.notify_sigs(day, "10:14", [dict(code="2330", sd=1, t="10:13", e=101.5, nw=False)], "改進版", lambda c, t: 5, word="進場", cap=1)
 assert [r["t"] for r in recs] == ["10:10"], recs   # 做多不套
 print("GG 原空在新空之後還能推一次 OK")
+
+# 2026-12-21 00:24 速空開新倉那根爆量 ≥ 2 倍不做(IMP_FAST_SVR)
+import inspect as _ins2, v1zk_live as _V2, yuanta_bridge as _YB2
+assert _V2.IMP_FAST_SVR == 2.0
+_pb2 = [("13:%02d" % k, 10, 10, 10, 10.0, 100) for k in range(40)]
+_tb2 = [("09:%02d" % k, 10, 10, 10, 10.0, 100) for k in range(10)] + [("09:10", 10, 10, 10, 10.0, 250)]
+assert abs(_V2.imp_svr(_tb2, _pb2, "09:10") - 2.5) < 1e-9 and abs(_V2.imp_svr(_tb2, _pb2, "09:05") - 1.0) < 1e-9
+assert _V2.imp_svr(_tb2, [], "09:05") is None
+assert 'IMP_FAST_SVR and x["sd"] < 0 and x.get("fast")' in _ins2.getsource(_V2._imp_pick)
+_src2 = _ins2.getsource(_YB2.Bridge.imp_auto_tick) if hasattr(_YB2, "Bridge") else open(_YB2.__file__, encoding="utf-8").read()
+assert '_ZL.imp_svr(' in _src2 and "速空進場那根爆量" in _src2
+print("FAST_SVR ok")

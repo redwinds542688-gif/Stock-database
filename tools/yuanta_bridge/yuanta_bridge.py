@@ -2928,6 +2928,12 @@ class Bridge:
                         else: why = "超額不做(一張 > 20 萬且不符超額條件)"
                     if not why and len(ps) >= lim: why = f"名額滿({len(ps)} / {lim})"
                     if not why and fast and sum(1 for p in ps if p.get("imp_fast") or (p.get("add_fast") and (p.get("add_got", 0) > 0 or not p.get("add_done")))) >= IMP_FAST_CAP: why = f"加速已滿 {IMP_FAST_CAP} 檔"
+                    import v1zk_live as _ZL
+                    if not why and fast and sd < 0 and getattr(_ZL, "IMP_FAST_SVR", None):   # 2026-12-21 00:24 使用者「改」:速空開新倉那根量 ≥ 前 30 根均量 2 倍(爆量殺低)→ 不做;當加碼不套(上面加碼分支已處理)
+                        try:
+                            _tb = _ZL.read_bars(day, {}).get(code) or []; _sv = _ZL.imp_svr(_tb, _ZL._pbar(day, code), str(n.get("t") or "")[:5])
+                            if _sv is not None and _sv >= _ZL.IMP_FAST_SVR: why = f"速空進場那根爆量 {_sv:.1f} 倍(≥ {_ZL.IMP_FAST_SVR:g})不做"
+                        except Exception as ex: log(f"[改進版自動] {code} 速空爆量判斷出錯 {ex!r}"[:160])
                     used = sum(_px(p) * 1000 * int(p.get("qty") or 0) for p in ps)   # 2026-12-17 漏洞:還沒成交的(entry 空)用現價算
                     if not why and used + e * 1000 * lots > IMP_AUTO_BUDGET: why = f"超過總額 {IMP_AUTO_BUDGET:,.0f}"
                     if not why:
