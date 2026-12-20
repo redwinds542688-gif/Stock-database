@@ -611,7 +611,7 @@ def imp_day(day, cfg, upto="13:31", codes=None):
                 if sd < 0 and imp_opbrk(ix, t): continue   # 2026-12-16 21:01 使用者「改」:突破開盤(已開放新多)後不做新進場空(23 天主導$ +485,156 → +498,011)   # 2026-12-16 14:26 V 翻轉:加權離今低 ≥ 2.5 不做新進場空
                 if sd > 0 and not _up and t >= "09:15" and imp_opbrk(ix, t):   # 2026-12-16 16:08 突破開盤:寬度沒到 85% 也開放新進場多(不套 ±4%)
                     _d = imp_nl_dly(pb, tb, t, e)   # 2026-12-19 20:54 使用者「改」:新多 今高 ≥15 分前 + Kb 往下 → 等 1 根,Kb 與 Oc 都往下不做
-                    if _d and not imp_nl_txw(TX, ix, pb, tb, _d[0]): S.append(dict(code=code, sd=sd, t=_d[0], e=_d[1], sig=st, nw=True, mul=1, br=round(_b or 0, 3), ob=True, **({"dly": t} if _d[0] != t else {})))
+                    if _d and not imp_nl_txw(TX, ix, pb, tb, _d[0]) and not imp_nl_obk(ix, pb, tb, _d[0]): S.append(dict(code=code, sd=sd, t=_d[0], e=_d[1], sig=st, nw=True, mul=1, br=round(_b or 0, 3), ob=True, **({"dly": t} if _d[0] != t else {})))
                     continue
                 if sd > 0:   # 新進場多只在寬度 ≥ 85%(不套做多其他過濾);≥ 93% 個股對昨收要 ±3% 內
                     _pc = (e / pb[-1][4] - 1) * 100 if pb and pb[-1][4] else 99
@@ -1274,6 +1274,20 @@ def imp_nl_txw(tx, ix, pb, tb, t):
         T = [r[0] for r in tb]; c = [r[4] for r in pb] + [r[4] for r in tb[:T.index(t) + 1]]
         if len(c) < 28: return False
         return (sum(c[-10:]) / 10 / (sum(c[-28:]) / 28) - 1) * 100 < IMP_NL_TXW[1]
+    except Exception: return False
+IMP_NL_OBIX = -1.5   # 2026-12-20 22:xx 研究(第 2 組 突破開盤路新多 39 筆 22 贏 17 輸):進場那根加權漲跌 ≤ −1.5%(大盤已大跌、個股突破開盤是逆大盤做多)→ 不做;贏單加權最低 −1.15、輸單 −1.90,門檻 −1.2 ~ −1.8 結果相同;不限額 16 天 +13,465(只擋 12/15 台塑 1301、台玻 1802、華通 2313 ×2,0 誤擋);None = 關
+IMP_NL_OBVR = 4.0   # 同上:進場那根量 ≥ 前 30 根均量 × 4(突破那根爆量 = 追在爆量高點)→ 不做;贏單最大 2.54 倍、輸單 6.34 / 7.14 倍,門檻 2.6 ~ 6.3 結果相同;不限額 16 天 +1,345(12/16 世紀 5314、合勤控 3704,0 誤擋);None = 關
+def imp_nl_obk(ix, pb, tb, t):
+    """突破開盤路新多 進場擋單(IMP_NL_OBIX 加權大跌 / IMP_NL_OBVR 進場那根爆量):True = 不做這筆;缺資料 → False"""
+    try:
+        if IMP_NL_OBIX is not None and ix:
+            ts, m = ix; kk = [k for k in ts if k <= t]
+            if kk and m[kk[-1]] <= IMP_NL_OBIX: return True
+        if IMP_NL_OBVR is not None and pb and len(pb) >= 30:
+            T = [r[0] for r in tb]; v = [r[5] for r in pb] + [r[5] for r in tb]; j0 = len(pb) + T.index(t)
+            a30 = sum(v[j0 - 30:j0]) / 30
+            if a30 > 0 and v[j0] / a30 >= IMP_NL_OBVR: return True
+        return False
     except Exception: return False
 IMP_NL_DLY = 15   # 2026-12-19 20:54 使用者「改」(旺宏 2337 12/17「kb向下不合做多邏輯」「Obv28 下一根也往下」「是二種同時成立」「沒創新高不進場做多」):新多訊號時 今高已在 ≥15 分前 且 Kb 比前一根低 → 先不做,看下一根:Kb 與 Oc(OBV 28 均)都比前一根低 → 不做;否則在下一根收盤做多;22 天 16 天 +13,894(只靠 12/17 旺宏 +14,444,11/30 −350、12/01 −200),前 6 天 11/23 +3,453、11/26 −13,338(11/26 加權缺 09:00、資料不全);None = 關
 def imp_nl_dly(pb, tb, t, e):
