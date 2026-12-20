@@ -152,3 +152,10 @@ print("量價背離回本出 中繼接上 OK")
 assert 'self.imp_ns_drs_tick(day, t, hm)' in inspect.getsource(cls.imp_auto_tick)
 _src = inspect.getsource(cls.imp_ns_drs_tick); assert 'p.get("impnsdl")' in _src and 'Z.imp_ns_drs(' in _src and 'p["ndz_wf"] = True' in _src
 print("等破低新空 比大盤強 中繼接上 OK")
+
+# 2026-12-21 01:59 原空也套 10 分轉強出(IMP_OS_REV)
+import v1zk_live as _Z3
+assert _Z3.IMP_OS_REV is True
+_src3 = inspect.getsource(cls.imp_ns_rev_tick); assert 'IMP_OS_REV' in _src3 and 'p["nrv_os"]' in _src3
+assert 'osr=bool(' in inspect.getsource(_Z3._imp_exit)
+print("OS_REV ok")

@@ -3052,7 +3052,8 @@ class Bridge:
         with t.lock:
             for c, p in list(t.positions.items()):
                 t0 = str(p.get("imp_t0") or "")[:5]
-                if p.get("impns") and not p.get("impnsdl") and not p.get("nrv_chk") and int(p.get("qty") or 0) > 0 and re.match(r"^\d\d:\d\d$", t0) and Z.mn(hm) - Z.mn(t0) >= W[0] + 1: todo.append((c, t0))
+                _os = bool(getattr(Z, "IMP_OS_REV", None) and p.get("imp") and int(p.get("dir") or 0) < 0 and not p.get("impns") and not p.get("impnsdl") and not p.get("imp_fast") and not p.get("add_fast") and not p.get("impx"))   # 2026-12-21 01:59 原空也套
+                if ((p.get("impns") and not p.get("impnsdl")) or _os) and not p.get("nrv_chk") and int(p.get("qty") or 0) > 0 and re.match(r"^\d\d:\d\d$", t0) and Z.mn(hm) - Z.mn(t0) >= W[0] + 1: todo.append((c, t0))
         if not todo: return
         TB = Z.read_bars(day, {}, upto=hm); ix = Z.imp_ix(day)
         try: PB = Z.prev_bars(Z.prev_day(day, {}), [c for c, _ in todo])
@@ -3062,10 +3063,10 @@ class Bridge:
             if r is None: continue
             with t.lock:
                 p = t.positions.get(c)
-                if not p or not p.get("impns") or p.get("nrv_chk"): continue
-                p["nrv_chk"] = True
-                if r: p["nrv_x"] = True; log(f"[改進版自動] {c} 新空 {t0} 進場後 {W[0]} 分轉強(反彈、比大盤強、Kb 轉上、OBV 站上 Oc、加權漲)→ 出場")
-                else: log(f"[改進版自動] {c} 新空 {t0} 進場後 {W[0]} 分沒轉強,照原本出場")
+                if not p or p.get("nrv_chk") or int(p.get("dir") or 0) >= 0 or p.get("impnsdl") or not (p.get("impns") or (getattr(Z, "IMP_OS_REV", None) and p.get("imp") and not p.get("imp_fast") and not p.get("add_fast"))): continue
+                p["nrv_chk"] = True; _nm = "新空" if p.get("impns") else "原空"
+                if r: p["nrv_x"] = True; p["nrv_os"] = _nm == "原空"; log(f"[改進版自動] {c} {_nm} {t0} 進場後 {W[0]} 分轉強(反彈、比大盤強、Kb 轉上、OBV 站上 Oc、加權漲)→ 出場")
+                else: log(f"[改進版自動] {c} {_nm} {t0} 進場後 {W[0]} 分沒轉強,照原本出場")
                 try: t.save_state()
                 except Exception: pass
 

@@ -802,6 +802,7 @@ def imp_sim_fix(tb, i, d, e, y=None, day=None, ob=False, zb=True):
 
 
 IMP_NS_FB = (8, 0.4)   # 2026-12-20 11:50 使用者「改 8分鐘那個」(新空等破低 15 筆 4 輸 −17,607、平均 −4,402;輸單都是跌破後馬上被拉回 = 假跌破):等破低進場的新空(IMP_NS_DLY 延後那種),進場那根後第 8 分收盤比進場價反彈 ≥ 0.4% → 馬上出;只看那一根(不限時會砍到之後才反彈的贏單:不限時 0.4% −23,249);22 天 16 天 +7,367(12/15 +3,365、12/18 +4,002)、0 天變差、前 6 天 0;6~8 分、0.3~0.5% 都 +6,665~+10,867,4 分 −9,229、9 分 +3,565;None = 關
+IMP_OS_REV = True   # 2026-12-21 01:59 使用者「改」(「原空要不要試著套看看」):原空(開新倉;速單加碼併成的不套)也套「新空10分轉強出」(IMP_NS_REV 五項全中 → 第 10 分收盤出),出場原因「原空10分轉強出」;不限額 / 主導 16 天都只動 12/10 台玻 1802(−6,104 → −3,103,+3,001,0 誤砍);None / False = 關
 IMP_NS_DRS = (4, 0.4)   # 2026-12-20 17:58 使用者「改」(「再找同樣的方式 進場路徑 找出輸單」「再找解法」):等破低新空(馬上空 / 速空 / 原空不套)進場那根後第 4 根收完,個股從進場那根起的漲跌 − 加權漲跌 > 0.4%(跌破後反而比大盤強 = 不是大盤帶下去、賣壓沒跟)→ 註記,之後價格一回到進場價就出(沒回到照原本出場);等破低 9 筆:第 5 分比大盤贏單最高 0.19、輸單 華經 12/15 0.76 / 華通 12/18 0.80 / 華經 12/14 1.03,門檻 0.3~0.5、第 3~6 分都正;22 天 16 天 +5,901(華經 12/14 −4,712 → −311、華通 12/18 −1,905 → −405;規則本身、0 誤砍、無名額連鎖)、前 6 天 0;第 5 分直接出 −4,564(名額連鎖 −8,465)不採;None = 關
 def imp_ns_drs(tb, ix, t0):
     """等破低新空 跌破後比大盤強(IMP_NS_DRS):回 (要等回本出?, 進場那根收盤) / None(第 N 根還沒收完)"""
@@ -852,7 +853,7 @@ def imp_ns_rev(tb, pb, ix, t0):
         dix = m[b[-1]] - m[a[-1]]
         return pr > W[1] and pr - dix > W[2] and (KB(j) / KB(j - 5) - 1) * 100 > W[3] and (O[j] - OC) / a30 > W[4] and dix > W[5]
     except Exception: return False
-def imp_sim(tb, i, d, e, day=None, y=None, ns=False, dl=False, pbr=None):
+def imp_sim(tb, i, d, e, day=None, y=None, ns=False, dl=False, pbr=None, osr=False):
     """改進版出場(和 trader.imp_hit 同一套,用 1 分 K 模擬):回傳 (出場分鐘, 價, 原因)。Kb 只用今天的收盤(trader 的 _mc 也只有今天)"""
     T = [r[0] for r in tb]
     if d < 0:   # 2026-12-15 00:52 使用者「改這個」:做空只看停損 3%(碰到就出,不套無量暫緩)/ 固定停利 4% / 13:20(同 trader IMP_SHORT_SL / IMP_SHORT_TP)
@@ -867,7 +868,7 @@ def imp_sim(tb, i, d, e, day=None, y=None, ns=False, dl=False, pbr=None):
         for q in range(i + 1, len(T)):
             if T[q] >= IMP_EXIT_HM: return T[q], c_[q], IMP_EXIT_HM
             if h_[q] >= slx: return T[q], slx, swy
-            if ns and not dl and pbr and IMP_NS_REV and day and mn(T[q]) - mn(T[i]) == IMP_NS_REV[0] and imp_ns_rev(tb, pbr, imp_ix(day), T[i]): return T[q], c_[q], "新空10分轉強出"   # 2026-12-20 12:56 馬上空新空 第 10 分 5 項全轉不利 → 出
+            if ((ns and not dl) or osr) and pbr and IMP_NS_REV and day and mn(T[q]) - mn(T[i]) == IMP_NS_REV[0] and imp_ns_rev(tb, pbr, imp_ix(day), T[i]): return T[q], c_[q], ("原空10分轉強出" if osr else "新空10分轉強出")   # 2026-12-20 12:56 馬上空新空 第 10 分 5 項全轉不利 → 出
             if dl and IMP_NS_FB and mn(T[q]) - mn(T[i]) == IMP_NS_FB[0] and c_[q] >= e * (1 + IMP_NS_FB[1] / 100): return T[q], c_[q], "等破低假跌破出"   # 2026-12-20 11:50 等破低新空 第 8 分反彈 ≥0.4% → 出
             if ns and IMP_NS_WARN and day:   # 2026-12-20 00:17 使用者「改」:新空 10 分警訊 → 之後回到進場價就出(trader on_tick 同一套,警訊由中繼 imp_ns_warn_tick 判)
                 if _nwf is None and mn(T[q]) - mn(T[i]) == IMP_NS_WARN[0]:
@@ -1414,7 +1415,7 @@ def _imp_exit(day, TB, x):
     if x["t"] not in T: return None
     i = T.index(x["t"])
     y = _prev_close(day, x["code"])   # 2026-12-19 最終停損 ±9% 要昨收(也讓無量延後的 4% 硬停照 trader 收到跌停 + 3 檔)
-    xt, xp, why = imp_sim_fix(tb, i, 1, x["e"], y, day, bool(x.get("ob")), zb=not x.get("norev")) if (x["sd"] > 0 and x.get("nw")) else imp_sim(tb, i, x["sd"], x["e"], day, y, ns=bool(x["sd"] < 0 and x.get("nw") and not x.get("fast")), dl=bool(x["sd"] < 0 and x.get("nw") and x.get("dly") and not x.get("fast")), pbr=_pbar(day, x["code"]) if (IMP_NS_REV and x["sd"] < 0 and x.get("nw") and not x.get("dly") and not x.get("fast") and not x.get("norev")) else None)
+    xt, xp, why = imp_sim_fix(tb, i, 1, x["e"], y, day, bool(x.get("ob")), zb=not x.get("norev")) if (x["sd"] > 0 and x.get("nw")) else imp_sim(tb, i, x["sd"], x["e"], day, y, ns=bool(x["sd"] < 0 and x.get("nw") and not x.get("fast")), dl=bool(x["sd"] < 0 and x.get("nw") and x.get("dly") and not x.get("fast")), pbr=_pbar(day, x["code"]) if ((IMP_NS_REV and x["sd"] < 0 and x.get("nw") and not x.get("dly") and not x.get("fast") and not x.get("norev")) or (IMP_OS_REV and x["sd"] < 0 and not x.get("nw") and not x.get("fast") and not x.get("norev"))) else None, osr=bool(IMP_OS_REV and x["sd"] < 0 and not x.get("nw") and not x.get("fast") and not x.get("norev")))
     return (xt, xp, why) if (why != "收盤" or xt >= IMP_EXIT_HM) else None
 
 

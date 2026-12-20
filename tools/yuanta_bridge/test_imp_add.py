@@ -199,6 +199,8 @@ ok(_VL.imp_ns_rev(_tb[:40], _pb, _ixr, "09:31") is None, "第 10 分還沒收")
 _o = _VL.imp_ix; _VL.imp_ix = lambda day: _ixr
 ok(_VL.imp_sim(_tb, 31, -1, _tb[31][4], "2026-12-21", None, ns=True, pbr=_pb)[2] == "新空10分轉強出")
 ok(_VL.imp_sim(_tb, 31, -1, _tb[31][4], "2026-12-21", None, ns=True, dl=True, pbr=_pb)[2] != "新空10分轉強出")   # 等破低不套
+ok(_VL.imp_sim(_tb, 31, -1, _tb[31][4], "2026-12-21", None, osr=True, pbr=_pb)[2] == "原空10分轉強出")   # 2026-12-21 原空也套
+ok(_VL.imp_sim(_tb, 31, -1, _tb[31][4], "2026-12-21", None, pbr=_pb)[2] != "原空10分轉強出")   # 沒標 osr 不套
 _VL.imp_ix = _o
 print("A15 馬上空新空 10 分轉強出 OK")
 
