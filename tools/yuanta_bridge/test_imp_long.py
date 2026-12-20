@@ -232,3 +232,11 @@ assert _V.imp_nl_obk(_ixok, _pb, _tb2, "09:15") is True         # 進場那根 5
 _tb3 = _tb[:15] + [("09:15", 10, 10, 10, 10.0, 300)] + _tb[16:]
 assert _V.imp_nl_obk(_ixok, _pb, _tb3, "09:15") is False        # 3 倍量照做
 print("NL_OBK ok")
+
+# 2026-12-21 01:01 突破開盤路新多 開盤跳空 ≥ 2% 不做(IMP_NL_OBGAP)
+assert _V.IMP_NL_OBGAP == 2.0
+_tbg = [("09:00", 10.25, 10.3, 10.2, 10.25, 100)] + [("09:%02d" % k, 10.25, 10.3, 10.2, 10.25, 100) for k in range(1, 20)]
+assert _V.imp_nl_obk(_ixok, _pb, _tbg, "09:15") is True          # 開盤 +2.5% 不做
+_tbh = [("09:00", 10.15, 10.2, 10.1, 10.15, 100)] + [("09:%02d" % k, 10.15, 10.2, 10.1, 10.15, 100) for k in range(1, 20)]
+assert _V.imp_nl_obk(_ixok, _pb, _tbh, "09:15") is False         # 開盤 +1.5% 照做
+print("NL_OBGAP ok")
