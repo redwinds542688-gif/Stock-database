@@ -546,7 +546,7 @@ class Trader:
         try:
             js = {"day": self.now().strftime("%Y-%m-%d"), "locked": sorted(self.locked),
                   "oco": {c: p["oco_no"] for c, p in self.positions.items() if p.get("oco_live") and p.get("oco_no")},   # 2026-11-10 15:16 使用者「改」:元大條件單查詢一直失敗(簽章不合)→ 掛著的條件單編號存檔,中繼重開接回時用它,不重複掛
-                  "forced": {c: {"tp_pct": p.get("tp_pct"), "sl_pct": p.get("sl_pct"), "imp": p.get("imp"), "impn": p.get("impn"), "imp_fast": p.get("imp_fast"), "added": bool(p.get("add_tag")), "imp_t0": p.get("imp_t0"), "be_on": p.get("be_on"), "impns": p.get("impns"), "nwr_chk": p.get("nwr_chk"), "nwr_wf": p.get("nwr_wf"), "nwr_e": p.get("nwr_e"), "add_fast": bool(p.get("add_fast") and p.get("add_got", 0) > 0)} for c, p in self.positions.items() if p.get("forced")}}   # 2026-12-18 加速也存(重開接回時同時上限照算)
+                  "forced": {c: {"tp_pct": p.get("tp_pct"), "sl_pct": p.get("sl_pct"), "imp": p.get("imp"), "impn": p.get("impn"), "imp_fast": p.get("imp_fast"), "added": bool(p.get("add_tag")), "imp_t0": p.get("imp_t0"), "be_on": p.get("be_on"), "impns": p.get("impns"), "nwr_chk": p.get("nwr_chk"), "nwr_wf": p.get("nwr_wf"), "nwr_e": p.get("nwr_e"), "impnlob": p.get("impnlob"), "nlw_chk": p.get("nlw_chk"), "nlw_x": p.get("nlw_x"), "add_fast": bool(p.get("add_fast") and p.get("add_got", 0) > 0)} for c, p in self.positions.items() if p.get("forced")}}   # 2026-12-18 加速也存(重開接回時同時上限照算)
             old = self.load_state()
             for c, v in (old.get("forced") or {}).items():
                 js["forced"].setdefault(c, v)                       # 已平倉的也留著(同一天程式重開接回時還找得到)
@@ -766,7 +766,7 @@ class Trader:
                     if m.get("added"): p["add_tag"], p["add_done"], p["add_fast"] = "(接回)", True, bool(m.get("add_fast"))   # 2026-12-19 已加碼過:接回後不再加碼、加速 5 檔照算
                     if m.get("imp_t0"): p["imp_t0"] = m["imp_t0"]   # 2026-12-19 找漏洞:接回時 t0 是空的 → 改進版 Kb 轉向 / 30 分 / 收盤離 Ka 出場整個不判;用存檔的訊號時間接回
                     if m.get("be_on"): p["be_on"] = True   # 2026-12-19 保本已啟動:接回後停損照成本(set_forced_tpsl 之後補)
-                    for _nk in ("impns", "nwr_chk", "nwr_wf", "nwr_e"):   # 2026-12-20 新空 10 分警訊:接回照舊
+                    for _nk in ("impns", "nwr_chk", "nwr_wf", "nwr_e", "impnlob", "nlw_chk", "nlw_x"):   # 2026-12-20 新空 10 分警訊 / 突破開盤路新多 15 分轉弱:接回照舊
                         if m.get(_nk): p[_nk] = m[_nk]
                     p["order"] = {"no": w["no"], "tag": tg, "purpose": "進場", "side": w["bs"], "want": w["lots"] * 1000, "filled": 0, "cost": 0.0,
                                   "at": time.time(), "price": 0, "typ": w.get("typ", p["typ"]), "flag": "H" if d > 0 else "L", "tif": "0"}
@@ -810,7 +810,7 @@ class Trader:
                     if m.get("added"): p["add_tag"], p["add_done"], p["add_fast"] = "(接回)", True, bool(m.get("add_fast"))   # 2026-12-19 已加碼過:接回後不再加碼、加速 5 檔照算
                     if m.get("imp_t0"): p["imp_t0"] = m["imp_t0"]   # 2026-12-19 找漏洞:接回時 t0 是空的 → 改進版 Kb 轉向 / 30 分 / 收盤離 Ka 出場整個不判;用存檔的訊號時間接回
                     if m.get("be_on"): p["be_on"] = True   # 2026-12-19 保本已啟動:接回後停損照成本(set_forced_tpsl 之後補)
-                    for _nk in ("impns", "nwr_chk", "nwr_wf", "nwr_e"):   # 2026-12-20 新空 10 分警訊:接回照舊
+                    for _nk in ("impns", "nwr_chk", "nwr_wf", "nwr_e", "impnlob", "nlw_chk", "nlw_x"):   # 2026-12-20 新空 10 分警訊 / 突破開盤路新多 15 分轉弱:接回照舊
                         if m.get(_nk): p[_nk] = m[_nk]
                     self.set_forced_tpsl(p, avg)
                 else:
@@ -1570,6 +1570,9 @@ class Trader:
             if p.get("nwr_wf") and d < 0 and p.get("nwr_e") and price <= float(p["nwr_e"]):   # 2026-12-20 00:17 使用者「改」:新空進場 10 分有警訊(比大盤強 ≥0.5%、OBV−Oc >−2、Ob 往上)→ 回到進場價就出
                 self.log(f"[交易] {code} 新空 10 分警訊後回到進場價 {p['nwr_e']}(現價 {price})→ 出場")
                 self.exit_pos(p, "改進版:10分警訊回本出", price); return
+            if p.get("nlw_x") and d > 0:   # 2026-12-20 10:33 使用者「改」:突破開盤路新多 15 分比大盤弱 ≥1% 且 OBV−Oc <−1 → 馬上出
+                self.log(f"[交易] {code} 突破開盤路新多 15 分轉弱(現價 {price})→ 出場")
+                self.exit_pos(p, "改進版:新多15分轉弱出", price); return
             hit_tp = p["tp"] > 0 and ((price >= p["tp"]) if d > 0 else (price <= p["tp"]))
             hit_sl = p["sl"] > 0 and ((price <= p["sl"]) if d > 0 else (price >= p["sl"]))
             ref = self.ref_of(code) or p.get("ref") or 0             # 2026-11-11 22:35 使用者「改 1 2 3 4 5」 3:先用元大 / 電腦的昨收,手機帶來的只在電腦沒有時用(原:強三先用手機的)
@@ -2785,7 +2788,7 @@ class Trader:
             _be = round(math.floor(avg / tick_size(avg) + 1e-9) * tick_size(avg), 2)
             if not p["sl"] or _be < p["sl"]: p["sl"] = _be
 
-    def force_enter(self, code, d, lots, tp_pct=None, sl_pct=None, mkt=None, cmd_id=None, ref=None, px=None, mode=None, sig=None, nl=None, card=None, sig_t=None, fast=None):
+    def force_enter(self, code, d, lots, tp_pct=None, sl_pct=None, mkt=None, cmd_id=None, ref=None, px=None, mode=None, sig=None, nl=None, card=None, sig_t=None, fast=None, ob=None):
         """2026-10-28 強制進場:做多掛漲停買、做空掛跌停賣(ROD,一定成交);不佔 5 檔名額、不受虧損上限 / STOP 檔限制。回傳 (成功?, 訊息)"""
         with self.lock:
             if cmd_id and cmd_id in self.cmd_seen:
@@ -2825,6 +2828,7 @@ class Trader:
                     if fast: p["imp_fast"] = True   # 2026-12-19 速單一建立就標(成交後範圍檢查用速多 +6%)
                     p["imp"] = True; p["tp_pct"], p["sl_pct"] = (IMP_LONG_TP, IMP_HARD_SL) if d > 0 else (IMP_SHORT_TP_S, IMP_SHORT_SL)   # 2026-12-19 做空停利 6%   # 2026-12-15 00:52 做空:停利 4% / 停損 3%
                     if card: p["imp_card"] = card   # 2026-12-17 使用者「要元大確定已經成交 再發通知 監控區」:成交後才推
+                    if nl and d > 0 and ob and not fast: p["impnlob"] = True   # 2026-12-20 10:33 使用者「改」:突破開盤路新多標記,15 分轉弱就出(中繼 imp_ns_warn_tick 判)
                     if nl and d < 0 and not fast: p["impns"] = True   # 2026-12-20 00:17 使用者「改」:新空(非速空)標記,10 分警訊回本出只套新空
                     if nl and d > 0: p["impn"] = True; p["tp_pct"], p["sl_pct"] = IMP_SHORT_TP, IMP_SHORT_SL   # 2026-12-16 00:51 使用者「改」:改進版新進場多(寬度 ≥ 85%)停利 4% / 停損 3% / 13:20
                     self.imp_log({"ev": "enter", "code": code, "dir": d, "lots": lots, "px": px, "last": self.last_px.get(code), "id": cmd_id})   # 2026-12-12 17:06 使用者「改」:做 / 沒做紀錄
@@ -2890,6 +2894,8 @@ class Trader:
             if p.get("add_nl"): p["impn"] = True; p["tp_pct"], p["sl_pct"] = IMP_SHORT_TP, IMP_SHORT_SL   # 加的是新多 → 停損 3% / 停利 4% / 13:24
             if p.get("add_fast") and p.get("impns"):   # 2026-12-20 新空加碼速空 → 改照速單規則,10 分警訊回本出不套
                 for _nk in ("impns", "nwr_chk", "nwr_wf", "nwr_e"): p.pop(_nk, None)
+            if p.get("add_fast") and p.get("impnlob"):   # 2026-12-20 突破開盤路新多加碼速多 → 改照速單規則,15 分轉弱不套
+                for _nk in ("impnlob", "nlw_chk", "nlw_x"): p.pop(_nk, None)
             if p.get("add_fast") and p.get("dir", 1) > 0 and p.get("impn"):   # 2026-12-19「B 改」:新多抱著加速多 → 改照速多(= 原多)出場:停利 4.5%、原多出場
                 p["impn"] = False; p["tp_pct"], p["sl_pct"] = IMP_LONG_TP, IMP_HARD_SL
             try: self.prot_save(p)

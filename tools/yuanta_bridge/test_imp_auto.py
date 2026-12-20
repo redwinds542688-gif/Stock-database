@@ -11,7 +11,7 @@ class T:
     enabled=True; killed=False; pnl=0; max_loss=28000; max_pos=12
     def __init__(s): s.positions={}; s.calls=[]; s.last_px={}
     def unreal_pnl(s): return 0
-    def force_enter(s, code, d, lots, tp, sl, mkt, cid, ref, px, mode=None, sig=None, nl=None, card=None, sig_t=None, fast=None):
+    def force_enter(s, code, d, lots, tp, sl, mkt, cid, ref, px, mode=None, sig=None, nl=None, card=None, sig_t=None, fast=None, ob=None):
         s.calls.append((code,d,lots,mode,sig,nl)); s.positions[code]={"entry":sig,"qty":lots}; return True,"ok"
 B = types.SimpleNamespace(trader=T(), codes=[], pending_sub=[], mkt_of_code=lambda c:'TWSE')
 f = YB.Bridge.imp_auto_tick if hasattr(YB,'Bridge') else None
@@ -123,3 +123,8 @@ B8._ia_pend['4004']['until'] = 0; B8._ia_at = 0; cls.imp_auto_tick(B8, '2026-12-
 au = [json.loads(l) for l in (tmp/'engine_data'/'imp_log'/'2026-12-23_auto.jsonl').read_text().splitlines()]
 assert au[4]['k'].endswith('|retry') and au[4].get('ok') and '60 秒' in au[5]['why'] and not B8._ia_pend, au
 print('加碼:手動預掛 / 超額照加 / 等第一筆成交 OK')
+
+# 2026-12-20 10:4x 修:自動進場新空也帶 nl(trader 才會標 impns,新空 10 分警訊才會作用);突破開盤路新多帶 ob
+_src = open(__import__("pathlib").Path(__file__).with_name("yuanta_bridge.py"), encoding="utf-8").read()
+assert 'nl=1 if n.get("nw") else None, card=n.get("card"), sig_t=n.get("t"), fast=fast or None, ob=1 if (sd > 0 and n.get("ob")) else None)' in _src
+print("自動進場 nl / ob 帶入 OK")

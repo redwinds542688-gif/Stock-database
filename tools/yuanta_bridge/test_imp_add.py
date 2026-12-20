@@ -142,3 +142,27 @@ ok(_VL.imp_sim(_tb, 35, -1, _tb[35][4], "2026-12-21", None, ns=True)[2] == "10�
 ok(_VL.imp_sim(_tb, 35, -1, _tb[35][4], "2026-12-21", None, ns=False)[2] != "10分警訊回本出")
 _VL.imp_ix = _o
 print("A12 新空 10 分警訊回本出 OK")
+
+# A13) 2026-12-20 10:33 使用者「改」:突破開盤路新多 15 分比大盤弱 ≥1% 且 OBV−Oc <−1 → 馬上出;寬度路新多 / 速多 / 原多不套
+t13, _ = _imp_mk([59.3] * 40, code="1802"); t13.ref_of = lambda c: 58.0; t13.on_tick("1802", 59.3)
+t13.force_enter("1802", 1, 1, mode="imp", nl=1, ob=1, sig_t="09:23"); p13 = t13.positions["1802"]; t13.on_report(51, "A0001", 0, 1000, 59.3)
+ok(p13.get("impnlob") and p13.get("impn"), p13)
+t13b, _ = _imp_mk([59.3] * 40, code="1802"); t13b.force_enter("1802", 1, 1, mode="imp", nl=1); ok(not t13b.positions["1802"].get("impnlob"))   # 寬度路新多不標
+t13c, _ = _imp_mk([59.3] * 40, code="1802"); t13c.force_enter("1802", 1, 1, mode="imp", nl=1, ob=1, fast=True); ok(not t13c.positions["1802"].get("impnlob"))   # 速多不標
+t13d, _ = _imp_mk([59.3] * 40, code="1802"); t13d.force_enter("1802", 1, 1, mode="imp", ob=1); ok(not t13d.positions["1802"].get("impnlob"))   # 原多不標
+at(9, 40); t13.on_tick("1802", 59.0); ok(p13["state"] == HOLDING)
+p13["nlw_chk"] = True; p13["nlw_x"] = True; t13.on_tick("1802", 58.8); ok(p13["state"] == EXITING, p13["state"])
+_tb = []
+for k in range(60):
+    _p = 100.0 + 0.01 * k if k <= 35 else 100.35 - 0.12 * (k - 35)
+    _tb.append([f"09:{k:02d}", round(_p, 2), round(_p + 0.05, 2), round(_p - 0.05, 2), round(_p, 2), 1000 if k <= 35 else 3000])
+_ixu = ([f"09:{k:02d}" for k in range(60)], {f"09:{k:02d}": (0.0 if k <= 35 else 0.02 * (k - 35)) for k in range(60)})
+ok(_VL.imp_nl_obw(_tb, _ixu, "09:35") is True, "應轉弱")
+_ixd = ([f"09:{k:02d}" for k in range(60)], {f"09:{k:02d}": (0.0 if k <= 35 else -0.12 * (k - 35)) for k in range(60)})
+ok(_VL.imp_nl_obw(_tb, _ixd, "09:35") is False, "大盤一起跌 → 不算比大盤弱")
+ok(_VL.imp_nl_obw(_tb[:45], _ixu, "09:35") is None, "第 15 分還沒收")
+_o = _VL.imp_ix; _VL.imp_ix = lambda day: _ixu
+ok(_VL.imp_sim_fix(_tb, 35, 1, _tb[35][4], None, "2026-12-21", True)[2] == "新多15分轉弱出")
+ok(_VL.imp_sim_fix(_tb, 35, 1, _tb[35][4], None, "2026-12-21", False)[2] != "新多15分轉弱出")
+_VL.imp_ix = _o
+print("A13 突破開盤路新多 15 分轉弱出 OK")
