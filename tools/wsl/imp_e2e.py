@@ -22,7 +22,7 @@ T.AUTO_OFF_ALL = True
 T.Trader.elig_missing = lambda self: ""; T.Trader.pool_missing = lambda self: ""
 import yuanta_bridge as YB
 YB.log = lambda *a, **k: LOG.append(" ".join(str(x) for x in a))
-LOG = []
+LOG = []; BLK = {}
 src = __import__("inspect").getsource(Z._imp_pick).replace('return {"d": day,', 'return {"sel": sel, "d": day,', 1)
 exec(compile(src, "pick_sel", "exec"), Z.__dict__)
 
@@ -142,9 +142,16 @@ def run_day(day):
         if o.get("add") and not o.get("pb_add") and not o.get("_live_ok", (True,))[0]: print(f"   !! 加碼沒做 {o['t']} {o['code']}:{o['_live_ok'][1]}")
     print("  額度:", [l[:120] for l in LOG if "額度" in l][:3])
     print(f"  加碼:trader {[re.sub(r'^.*?\\] ', '', l)[:70] for l in adds_lv]}")
+    for o in sel:   # 回測有、trader 進場被擋的單 → 回測損益(依擋的原因分)
+        ok_ = o.get("_live_ok", (True,))
+        if not ok_[0] and o.get("xt") and not o.get("pb_add"):
+            k_ = "鐵律⑤500萬" if "500 萬" in str(ok_[1]) else "指定價範圍" if "指定價" in str(ok_[1]) else str(ok_[1])[:20]
+            v_ = Z.vnet(o["sd"], o["e"], o["xp"], o["lots"]); BLK.setdefault(k_, [0, 0]); BLK[k_][0] += 1; BLK[k_][1] += v_
+            print(f"  擋掉 {k_} {o['t']} {o['code']} {'加碼' if o.get('add') else '進場'} 回測 {v_:+,}")
     errs = [l for l in LOG if "出錯" in l or "Traceback" in l]
     if errs: print("  出錯:", errs[:5])
     LOG.clear()
 
 for day in sys.argv[2:]: run_day(day)
+print("\n合計 擋掉:", {k: f"{v[0]} 筆 回測 {v[1]:+,}" for k, v in BLK.items()})
 shutil.rmtree(W, ignore_errors=True)
