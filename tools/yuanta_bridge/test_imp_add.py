@@ -282,3 +282,14 @@ at(9, 41); p20["ndz_chk"] = True; p20["ndz_wf"] = True; p20["ndz_e"] = 50.0
 t20.on_tick("2468", 50.3); ok(p20["state"] == HOLDING)
 t20.on_tick("2468", 50.0); ok(p20["state"] == EXITING, p20["state"])
 print("A20 等破低新空 比大盤強回本出 OK")
+
+# A21) 2026-12-20 19:44 使用者「開放」:改進版指定價(現價 + 追價 2 檔)多留 0.5%;現價本身照舊要在範圍內
+t21, _ = _imp_mk([128.5] * 40, code="1815"); t21.ref_of = lambda c: 120.5; t21.on_tick("1815", 128.5)   # 新多 +6.6%,指定價 129.5 = +7.47%(12/03 富喬)
+r21 = t21.force_enter("1815", 1, 1, mode="imp", nl=1, sig_t="10:14"); ok(r21[0], r21)
+t21d, _ = _imp_mk([170.5] * 40, code="3715"); t21d.ref_of = lambda c: 159.5; t21d.on_tick("3715", 170.5)   # +6.9%,指定價 171.5 = +7.52% → 超過 +7.5% 照擋
+ok(t21d.force_enter("3715", 1, 1, mode="imp", nl=1, sig_t="09:34")[0] is False)
+t21b, _ = _imp_mk([171.0] * 40, code="3715"); t21b.ref_of = lambda c: 159.5; t21b.on_tick("3715", 171.0)   # 現價 +7.2% → 照舊不行
+ok(t21b.force_enter("3715", 1, 1, mode="imp", nl=1, sig_t="09:34")[0] is False)
+t21c, _ = _imp_mk([56.4] * 40, code="2374"); t21c.ref_of = lambda c: 53.8; t21c.on_tick("2374", 56.4)   # 原多 +4.8%,指定價 56.6 = +5.2%
+ok(t21c.force_enter("2374", 1, 1, mode="imp", sig_t="09:34")[0])
+print("A21 改進版指定價留追價 0.5% OK")

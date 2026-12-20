@@ -3010,7 +3010,10 @@ class Trader:
         if _bad(ch): return f"現價 {last} 離昨收 {ch:+.1f}%({_tx})"
         try: lp = float(px) if px not in (None, "") else 0.0
         except Exception: lp = 0.0
-        if lp > 0 and _bad((lp / y - 1) * 100): return f"指定價 {lp} 離昨收 {(lp / y - 1) * 100:+.1f}%({_tx})"   # 2026-11-11 22:20 指定限價也要在範圍內
+        _badp = _bad
+        if mode == "imp":   # 2026-12-20 19:44 使用者「開放」:改進版指定價(現價 + 追價 2 檔)兩邊各多留追價 0.5%(和成交後檢查同一套;回測只看進場價,貼近上下限的單原本實盤會被擋 —— 22 天 12 筆,回測 16 天約 +32,000)
+            _badp = lambda r: not ((IMP_LONG_LOW - 0.5 <= r <= _hi + 0.5) if d > 0 else (IMP_SHORT_LOW - 0.5 <= r <= IMP_SHORT_HIGH + 0.5))
+        if lp > 0 and _badp((lp / y - 1) * 100): return f"指定價 {lp} 離昨收 {(lp / y - 1) * 100:+.1f}%({_tx},含追價 0.5%)"   # 2026-11-11 22:20 指定限價也要在範圍內
         return ""
 
     def force_close(self, code, cmd_id=None):
