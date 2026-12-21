@@ -147,6 +147,7 @@ _src = inspect.getsource(cls.imp_auto_tick); assert 'self.imp_nl_zb_tick(day, t,
 _src = inspect.getsource(cls.imp_nl_zb_tick); assert 'not p.get("impnlob")' in _src and 'Z.imp_nl_zb(' in _src and 'p["nzb_wf"] = True' in _src
 print("寬度路新多 10 分沒漲 中繼判斷接上 OK")
 _src = inspect.getsource(cls.imp_pba_tick); assert 'p.get("impnlob")' in _src and 'Z.imp_pba_obv(' in _src and 'p["pbo_x"] = True' in _src
+assert 'IMP_PBA_OBV_X' in _src and '原單照抱' in _src ; import v1zk_live as _ZX; assert _ZX.IMP_PBA_OBV_X is False   # 2026-12-21 15:49 只不加碼
 assert 'self.imp_pba_tick(t, day, hm)' in inspect.getsource(cls.imp_auto_tick)
 print("量價背離回本出 中繼接上 OK")
 assert 'self.imp_ns_drs_tick(day, t, hm)' in inspect.getsource(cls.imp_auto_tick)

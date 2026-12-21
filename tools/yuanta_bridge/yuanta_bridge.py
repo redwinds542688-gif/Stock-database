@@ -3021,16 +3021,18 @@ class Bridge:
             if not p: continue
             if (t.prehang.get(c) or any(str(m.get('code')) == c and not m.get('end') for m in (getattr(t, 'man_cards', None) or {}).values())):
                 log(f"[改進版自動] {c} 新多回本加碼不做:這檔有手動預掛 / 委託還沒結束"); continue
-            if p.get("impnlob") and day and hm:   # 2026-12-20 17:40 使用者「改」:突破開盤路新多 回本那刻量價背離(OBV−Oc ≥ 3 均量)→ 不加碼、原單回本出
+            if p.get("impnlob") and day and hm:   # 2026-12-20 17:40 使用者「改」:突破開盤路新多 回本那刻量價背離(OBV−Oc ≥ 3 均量)→ 不加碼(12/21 15:49 起原單照抱,IMP_PBA_OBV_X = False)
                 try:
                     import v1zk_live as Z
                     if getattr(Z, "IMP_PBA_OBV", None):
                         _tb = (Z.read_bars(day, {}, upto=hm).get(c) or []); t0 = str(p.get("imp_t0") or "")[:5]
                         _ov = Z.imp_pba_obv(_tb, Z._pbar(day, c), t0, _tb[-1][0]) if _tb else None
                         if _ov is not None and _ov >= Z.IMP_PBA_OBV:
-                            with t.lock: p["pbo_x"] = True
-                            log(f"[改進版自動] {c} 突破開盤路新多 回到進場價時量價背離(OBV−Oc {_ov:.1f} 均量)→ 不加碼、回本出場")
-                            try: t.imp_log({"ev": "pbo", "code": c, "obv": round(_ov, 2)}); t.save_state()
+                            if getattr(Z, "IMP_PBA_OBV_X", True):
+                                with t.lock: p["pbo_x"] = True
+                                log(f"[改進版自動] {c} 突破開盤路新多 回到進場價時量價背離(OBV−Oc {_ov:.1f} 均量)→ 不加碼、回本出場")
+                            else: log(f"[改進版自動] {c} 突破開盤路新多 回到進場價時量價背離(OBV−Oc {_ov:.1f} 均量)→ 不加碼,原單照抱")   # 2026-12-21 15:49 使用者「改」:只不加碼
+                            try: t.imp_log({"ev": "pbo", "code": c, "obv": round(_ov, 2), "exit": bool(getattr(Z, "IMP_PBA_OBV_X", True))}); t.save_state()
                             except Exception: pass
                             continue
                         log(f"[改進版自動] {c} 突破開盤路新多 回本時 OBV−Oc {_ov if _ov is None else round(_ov, 1)},照加碼")
