@@ -884,6 +884,24 @@ def imp_ns_rev(tb, pb, ix, t0):
         dix = m[b[-1]] - m[a[-1]]
         return pr > W[1] and pr - dix > W[2] and (KB(j) / KB(j - 5) - 1) * 100 > W[3] and (O[j] - OC) / a30 > W[4] and dix > W[5]
     except Exception: return False
+IMP_NS_CS = (20, 0.25, 0.0, -0.65)   # 2026-12-21 18:13 使用者「門檻設0.65% 以後如今有問題再調整」(「看一下 贏跟輸差別變化」→「測」):新空馬上空 追空(進場前 30 根已跌)第 20 根 收盤離 Kb < 0.25%(對空單有利方向)且 Ka 5 根斜率 < 0(拐頭向上)且 個股比大盤(從進場起)強 > 0.65% → 註記,之後價格回到進場那根收盤就出(註記時在成本上方 = 跌回成本出;在成本下方 = 漲回成本出);17 天追空第 20 根符合前兩項的 比大盤強:華邦電 11/27 1.03 輸 / 合勤控 12/14 0.93 輸 / 長榮航 12/15 0.90 輸 / 台塑化 12/15 0.67 輸 / 合勤控 12/18 0.40 贏 / 敬鵬 12/09 0.38 贏;不限額 +15,168(合勤控 −4,179→−277 再接做多 +3,464、長榮航含加碼 −7,915→−113)、主導 +3,902、0 誤砍;None = 關
+def imp_ns_cs(tb, pb, ix, t0):
+    """IMP_NS_CS 追空轉弱:回 (要等回本出?, 進場那根收盤, 註記時在成本上方?) / None(第 N 根還沒收完)"""
+    try:
+        W = IMP_NS_CS
+        if not W: return (False, None, False)
+        T = [r[0] for r in tb]; i = T.index(t0); q = i + W[0]
+        if q >= len(tb): return None
+        R = list(pb or []) + list(tb); cl = [r[4] for r in R]; n0 = len(pb or []); j0 = n0 + i; j = n0 + q; e = tb[i][4]
+        if j0 < 30 or j < 28 or not (cl[j0] < cl[j0 - 30]): return (False, e, False)   # 不是追空(前 30 根沒跌)
+        KA = lambda x: sum(cl[x - 9:x + 1]) / 10; KB = lambda x: sum(cl[x - 27:x + 1]) / 28
+        kb = -(cl[j] / KB(j) - 1) * 100; kas = -(KA(j) / KA(j - 5) - 1) * 100
+        if not ix: return (False, e, False)
+        a = [x for x in ix[0] if x <= T[i]]; b = [x for x in ix[0] if x <= T[q]]
+        if not (a and b): return (False, e, False)
+        rs = -((cl[j] / e - 1) * 100 - (ix[1][b[-1]] - ix[1][a[-1]]))
+        return (kb < W[1] and kas < W[2] and rs < W[3], e, cl[j] > e)
+    except Exception: return (False, None, False)
 def imp_sim(tb, i, d, e, day=None, y=None, ns=False, dl=False, pbr=None, osr=False):
     """改進版出場(和 trader.imp_hit 同一套,用 1 分 K 模擬):回傳 (出場分鐘, 價, 原因)。Kb 只用今天的收盤(trader 的 _mc 也只有今天)"""
     T = [r[0] for r in tb]
@@ -893,7 +911,7 @@ def imp_sim(tb, i, d, e, day=None, y=None, ns=False, dl=False, pbr=None, osr=Fal
         slx = ptx(e * (1 + IMP_SSL / 100), True); tpx = ptx(e * (1 - IMP_STP_S / 100), False); swy = f"停損{IMP_SSL:g}%"   # 2026-12-19 做空停利 6%
         lt = imp_lim_tp(y, -1)
         if lt: tpx = max(tpx, lt)   # 2026-12-19 停利最遠到跌停 + 1 檔
-        bst = e; _nwf = None; _dzq = None; bex = round(math.floor(e / tick(e) + 1e-9) * tick(e), 2)   # 2026-12-19 保本價(成本往下取到升降單位,碰到 = 不賠)
+        bst = e; _nwf = None; _dzq = None; _csq = None; _csup = False; bex = round(math.floor(e / tick(e) + 1e-9) * tick(e), 2)   # 2026-12-19 保本價(成本往下取到升降單位,碰到 = 不賠)
         fp = imp_final_px(y, -1)
         if fp and fp < slx: slx, swy = fp, f"最終停損{IMP_FINAL_SL:g}%"   # 2026-12-19 最終停損 +9%
         for q in range(i + 1, len(T)):
@@ -907,6 +925,12 @@ def imp_sim(tb, i, d, e, day=None, y=None, ns=False, dl=False, pbr=None, osr=Fal
                     _r = imp_ns_warn(tb, _ixc(day), T[i]); _nwf = bool(_r and _r[0])
                 elif _nwf and not IMP_NS_WARN_GAIN and l_[q] <= e: return T[q], min(e, tb[q][1]), "10分警訊回本出"
                 elif _nwf and IMP_NS_WARN_GAIN and (1 - bst / e) * 100 >= IMP_NS_WARN_GAIN and h_[q] >= e: return T[q], max(e, tb[q][1]), "10分警訊回本出"   # 2026-12-21 10:55 使用者「改」:有警訊且曾浮贏 ≥ 1% 後漲回進場價才出(保本式);沒賺到 1% 照原本出場
+            if ns and not dl and not osr and pbr and IMP_NS_CS and day:   # 2026-12-21 18:13 使用者「改」:追空 第 20 根轉弱(貼 Kb、Ka 拐頭、比大盤強 > 0.65%)→ 之後回到進場價就出
+                if _csq is None and q == i + IMP_NS_CS[0]:
+                    _r = imp_ns_cs(tb, pbr, _ixc(day), T[i]); _csq = q if (_r and _r[0]) else -1; _csup = bool(_r and _r[2])
+                elif _csq is not None and _csq >= 0 and q > _csq:
+                    if _csup and l_[q] <= e: return T[q], min(e, tb[q][1]), "追空轉弱回本出"
+                    if not _csup and h_[q] >= e: return T[q], max(e, tb[q][1]), "追空轉弱回本出"
             if IMP_BE_S and (1 - bst / e) * 100 >= IMP_BE_S and h_[q] >= bex: return T[q], bex, "保本"   # 2026-12-19 曾賺到 4% 後回到成本 → 出
             if l_[q] <= tpx: return T[q], tpx, f"停利{IMP_STP_S:g}%"
             if dl and IMP_NS_DRS and day:   # 2026-12-20 17:58 使用者「改」:等破低新空 第 4 根比大盤強 > 0.4% → 之後回到進場價就出

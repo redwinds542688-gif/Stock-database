@@ -345,3 +345,17 @@ _tbF = [list(r) for r in _tbL]
 for r in _tbF[1:]: r[4] = 100.9
 ok(_VL.imp_l_p30x(_tbF, _pbL, "09:30") is False)   # 只跌 0.1% → 不套
 print("A24 開高走低 前 30 根跌不做多 OK")
+
+# A25) 2026-12-21 18:13 使用者「改」:追空 第 20 根轉弱(貼 Kb、Ka 拐頭向上、比大盤強 > 0.65%)→ 之後回到進場價就出
+_pbC = [[f"13:{k:02d}", 101, 101, 101, 101.0, 1000] for k in range(30)]
+_tbC = [[f"09:{k:02d}", 100.5, 100.6, 100.4, 100.5 - 0.02 * k, 1000] for k in range(30)] + [[f"09:{30 + k:02d}", 100, 101, 99.9, 99.9 + 0.04 * k, 1000] for k in range(25)]
+_ixC = ([f"09:{k:02d}" for k in range(55)], {f"09:{k:02d}": 0.0 for k in range(55)})
+_rC = _VL.imp_ns_cs(_tbC, _pbC, _ixC, "09:30"); ok(_rC[0] is True, _rC)
+ok(_VL.imp_ns_cs(_tbC[:45], _pbC, _ixC, "09:30") is None)   # 第 20 根還沒收
+_ixU = ([f"09:{k:02d}" for k in range(55)], {f"09:{k:02d}": (0.0 if k <= 30 else 1.0) for k in range(55)})
+ok(_VL.imp_ns_cs(_tbC, _pbC, _ixU, "09:30")[0] is False)   # 大盤也漲 → 不算比大盤強
+t25, _ = _imp_mk([100.0] * 40, code="3704"); t25.ref_of = lambda c: 101.0; t25.on_tick("3704", 100.0)
+t25.force_enter("3704", -1, 1, mode="imp", nl=1, sig_t="09:30"); p25 = t25.positions["3704"]; t25.on_report(51, "A0001", 0, 1000, 100.0)
+p25.update(ncs_chk=True, ncs_wf=True, ncs_e=100.0, ncs_up=True); at(9, 55); t25.on_tick("3704", 100.4); ok(p25["state"] == HOLDING)
+t25.on_tick("3704", 100.0); ok(p25["state"] == EXITING, p25["state"])
+print("A25 追空轉弱回本出 OK")

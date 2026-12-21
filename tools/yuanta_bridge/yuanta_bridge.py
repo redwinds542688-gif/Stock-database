@@ -2842,6 +2842,8 @@ class Bridge:
         except Exception as ex: log(f"[改進版自動] 等破低新空 8 分判斷出錯 {ex!r}"[:160])
         try: self.imp_ns_drs_tick(day, t, hm)   # 2026-12-20 17:58 使用者「改」:等破低新空 第 4 根比大盤強 → 回本就出
         except Exception as ex: log(f"[改進版自動] 等破低新空 比大盤強判斷出錯 {ex!r}"[:160])
+        try: self.imp_ns_cs_tick(day, t, hm)   # 2026-12-21 18:13 使用者「改」:追空 第 20 根轉弱 → 回本就出
+        except Exception as ex: log(f"[改進版自動] 追空轉弱判斷出錯 {ex!r}"[:160])
         try: self.imp_ns_rev_tick(day, t, hm)   # 2026-12-20 12:56 使用者「改」:馬上空新空 第 10 分 5 項全轉不利就出
         except Exception as ex: log(f"[改進版自動] 新空 10 分轉強判斷出錯 {ex!r}"[:160])
         try: self.imp_ns_mkt_tick(day, t, hm)   # 2026-12-21 12:56 使用者「改」:馬上空新空 進場後大盤 + 台指期馬上一起轉強 → 第 15 分出
@@ -3104,6 +3106,31 @@ class Bridge:
                 p["nrv_chk"] = True; _nm = "新空" if p.get("impns") else "原空"
                 if r: p["nrv_x"] = True; p["nrv_os"] = _nm == "原空"; log(f"[改進版自動] {c} {_nm} {t0} 進場後 {W[0]} 分轉強(反彈、比大盤強、Kb 轉上、OBV 站上 Oc、加權漲)→ 出場")
                 else: log(f"[改進版自動] {c} {_nm} {t0} 進場後 {W[0]} 分沒轉強,照原本出場")
+                try: t.save_state()
+                except Exception: pass
+
+    def imp_ns_cs_tick(self, day, t, hm):
+        """2026-12-21 18:13 使用者「改」:馬上空新空(p.impns 且不是 impnsdl;速單加碼併成的沒有 impns)進場那根後第 20 根收完 → 判一次 v1zk_live.imp_ns_cs
+           (追空 + 貼 Kb + Ka 拐頭 + 比大盤強 > 0.65%);成立 → p.ncs_wf / ncs_e / ncs_up,trader.on_tick 之後價格回到 ncs_e 就出場。每筆只判一次"""
+        import v1zk_live as Z
+        W = getattr(Z, "IMP_NS_CS", None)
+        if not W or getattr(self, "_ncs_hm", None) == hm: return
+        self._ncs_hm = hm; todo = []
+        with t.lock:
+            for c, p in list(t.positions.items()):
+                t0 = str(p.get("imp_t0") or "")[:5]
+                if p.get("impns") and not p.get("impnsdl") and not p.get("ncs_chk") and int(p.get("qty") or 0) > 0 and re.match(r"^\d\d:\d\d$", t0) and Z.mn(hm) - Z.mn(t0) >= W[0] + 1: todo.append((c, t0))
+        if not todo: return
+        TB = Z.read_bars(day, {}, upto=hm); ix = Z.imp_ix(day)
+        for c, t0 in todo:
+            r = Z.imp_ns_cs(TB.get(c) or [], Z._pbar(day, c), ix, t0)
+            if r is None: continue
+            with t.lock:
+                p = t.positions.get(c)
+                if not p or not p.get("impns") or p.get("ncs_chk"): continue
+                p["ncs_chk"] = True
+                if r[0] and r[1]: p["ncs_wf"] = True; p["ncs_e"] = float(r[1]); p["ncs_up"] = bool(r[2]); log(f"[改進版自動] {c} 新空 {t0} 追空第 {W[0]} 根轉弱(貼 Kb、Ka 拐頭、比大盤強 > {abs(W[3]):g}%)→ 回到 {r[1]} 就出場")
+                else: log(f"[改進版自動] {c} 新空 {t0} 第 {W[0]} 根追空轉弱不成立,照原本出場")
                 try: t.save_state()
                 except Exception: pass
 
