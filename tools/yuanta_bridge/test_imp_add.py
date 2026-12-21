@@ -406,6 +406,10 @@ _BRf = {f"09:{k:02d}": 0.5 for k in range(30)}
 ok(_VL.imp_nl_obbr(_BRf, _pbB, _tbB, "09:25") is False)   # 寬度沒暴衝 → 照做
 _ixG = ([f"09:{k:02d}" for k in range(40)], {f"09:{k:02d}": 0.04 * k for k in range(40)})
 ok(_VL.imp_nl_obgo(_ixG, "09:36") is True)   # 加權 15 分 +0.6 → 放行
+_tbS = [[f"09:{k:02d}", 100, 101, 99, 100.0 + (0.25 * (k - 21) if k > 21 else 0), 1000] for k in range(40)]
+ok(_VL.imp_nl_obgo(_ixG, "09:36", _pbB, _tbS) is True)   # 個股 15 分 +3.75% − 加權 0.6 > 2 → 放行
+_tbW2 = [[f"09:{k:02d}", 100, 101, 99, 100.0 + 0.05 * k, 1000] for k in range(40)]
+ok(_VL.imp_nl_obgo(_ixG, "09:36", _pbB, _tbW2) is False)   # 個股只跟大盤 → 不放行
 _ixS = ([f"09:{k:02d}" for k in range(40)], {f"09:{k:02d}": 0.5 for k in range(40)})
 ok(_VL.imp_nl_obgo(_ixS, "09:36") is False)   # 大盤停了 → 不放行
 print("A28 寬度暴衝追高不做多 OK")
