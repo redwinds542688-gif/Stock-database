@@ -687,6 +687,22 @@ def imp_ns_low(tb, pb, t, e):
         return j >= 10 and cl[j - 10] > 0 and (e / pb[-1][4] - 1) * 100 < IMP_NS_LOW[0] and (cl[j] / cl[j - 10] - 1) * 100 > IMP_NS_LOW[1]
     except Exception: return False
 
+IMP_NS_DLB = (0.1, -3.5)   # 2026-12-21 23:40 使用者「改 只要0誤砍 邏輯合理」(究極檢討 進場好壞 ④):等破低新空開新倉時 加權(對昨收)> +0.1% 且 跌破那根 (OBV − Oc) ÷ 前 30 根均量 > −3.5(大盤往上、跌破沒帶量 = 假跌破)→ 不做,這檔當天不再開新的做空倉(和 IMP_NS_LOW 共用;速空不套、加碼不受影響);17 天等破低 14 筆擋 5 筆全輸 −5,013(3 天)、0 誤砍;門檻 加權 +0.05~+0.15、OBV −2.6~−3.75 一樣;不限額 +1,137,775 → +1,142,788(+5,013)、主導 +899,787 → +914,080(+14,293:規則本身 +4,759、連鎖 +9,534);None = 關
+def imp_ns_dlb(ix, tb, pb, t):
+    """IMP_NS_DLB:t 那刻 加權 > IMP_NS_DLB[0] 且 (OBV − Oc) ÷ 前 30 根均量 > IMP_NS_DLB[1] → True(假跌破,這檔當天不再開新的做空倉)"""
+    try:
+        if IMP_NS_DLB is None or not ix or not pb or not tb: return False
+        ks = [k for k in ix[0] if k <= t]
+        if not ks or ix[1][ks[-1]] <= IMP_NS_DLB[0]: return False
+        T = [r[0] for r in tb]
+        if t not in T or len(pb) < 30: return False
+        R = pb + tb; j = len(pb) + T.index(t); cl = [r[4] for r in R]; v = [r[5] for r in R]
+        O = [0.0]
+        for k in range(1, len(R)): O.append(O[-1] + (v[k] if cl[k] > cl[k - 1] else -v[k] if cl[k] < cl[k - 1] else 0))
+        a30 = sum(v[j - 30:j]) / 30 or 1
+        return (O[j] - sum(O[j - 27:j + 1]) / 28) / a30 > IMP_NS_DLB[1]
+    except Exception: return False
+
 IMP_L_P30 = -1.2   # 2026-12-21 16:30 使用者「改1.2」(「只要做多第一次出現超過的 再出現做多訊息就不再理會 只能理會做反向的訊號」「尤其是 開高走低不做多」):做多訊號(原多 / 新多;速多不套)出現時 今天開盤 > 昨收(開高)且 前 30 根(含昨天 K)收盤跌 ≥ 1.2% → 這筆不做,這檔當天之後不再開新的做多倉(速多也不開),只理做空;16:45 使用者「改」:已經抱著速多時來的新多照常當加碼(11/23 世紀 5314 / 台塑化 6505 加碼被擋 −5,140 才加這個例外);17 天只擋 12/21 盟立 2464 突破開盤路新多(−1.74%、開高 +0.76% 衝到 +5.8% 後急殺,停損 −6,426),不限額 +6,426、主導 0、0 誤砍;最近的贏單 11/30 華經 寬度路 −1.07%;速多不套(12/07 宏致 −4.45% 開低、12/14 資拓宏宇 −1.37% 都是抓急跌反彈的贏單);只 1 筆樣本(保險型)
 def imp_l_p30x(tb, pb, t):
     """IMP_L_P30:今天開高(開盤 > 昨收)且 t 那根收盤比 30 根前跌 ≥ |IMP_L_P30|% → True(這檔當天不再開新的做多倉)"""
@@ -1582,7 +1598,7 @@ def _imp_pick(day, cand, TB, names):
        同檔不同時持有、12 檔(有超額扣 1)、分級張數、超額 ≤40 萬且 <4 檔且同時 1 筆、500 萬、加速同時 ≤ IMP_FAST_CAP;
        已平倉 + 帳面 ≤ −28,000 不再進場、≤ −40,000 全平。回傳 {d, log, bt, stop_new, close_all}"""
     _lblk = set()   # IMP_L_P30 當天不再做多的股票
-    _sblk = set()   # IMP_NS_LOW 當天不再做空的股票
+    _sblk = set(); _dix = None   # IMP_NS_LOW / IMP_NS_DLB 當天不再做空的股票;加權(等破低假跌破用,用到才讀)
     cand = sorted(cand, key=lambda x: (x["t"], not NEW(x["e"]), x["code"]))
     px = lambda c, m: ([r for r in (TB.get(c) or []) if r[0] <= m] or [[0, 0, 0, 0, 0]])[-1][4]
     xt_ = lambda x: x["xt"] or "99:99"
@@ -1654,9 +1670,12 @@ def _imp_pick(day, cand, TB, names):
             if IMP_L_P30 is not None and x["sd"] > 0:   # 2026-12-21 16:30 / 16:45 使用者「改」:開高走低 前 30 根跌 ≥ 1.2% 的原多 / 新多 → 這檔當天不再開新的做多倉(抱著速多來的新多照常加碼,上面已處理)
                 if x["code"] in _lblk: continue
                 if not x.get("fast") and imp_l_p30x(TB.get(x["code"]) or [], _pbar(day, x["code"]), x["t"]): _lblk.add(x["code"]); continue
-            if IMP_NS_LOW is not None and x["sd"] < 0 and not x.get("fast"):   # 2026-12-21 23:15 使用者「改」:馬上空新空 對昨收已跌 > 2% 但近 10 根跌不到 0.6%(空在低點)→ 這檔當天不再開新的做空倉
+            if (IMP_NS_LOW is not None or IMP_NS_DLB is not None) and x["sd"] < 0 and not x.get("fast"):   # 2026-12-21 23:15 使用者「改」:馬上空新空 對昨收已跌 > 2% 但近 10 根跌不到 0.6%(空在低點)/ 23:40 等破低新空 大盤漲 + 跌破沒量(假跌破)→ 這檔當天不再開新的做空倉
                 if x["code"] in _sblk: continue
-                if x.get("nw") and not x.get("dly") and imp_ns_low(TB.get(x["code"]) or [], _pbar(day, x["code"]), x["t"], x["e"]): _sblk.add(x["code"]); continue
+                if IMP_NS_LOW is not None and x.get("nw") and not x.get("dly") and imp_ns_low(TB.get(x["code"]) or [], _pbar(day, x["code"]), x["t"], x["e"]): _sblk.add(x["code"]); continue
+                if IMP_NS_DLB is not None and x.get("nw") and x.get("dly"):
+                    if _dix is None: _dix = imp_ix(day) or ()
+                    if imp_ns_dlb(_dix, TB.get(x["code"]) or [], _pbar(day, x["code"]), x["t"]): _sblk.add(x["code"]); continue
             lots = NEW(x["e"]); ov = False
             if not lots:
                 if x["e"] * 1000 <= 400000 and len({q["code"] for q in op}) < 4 and not any(o["ov"] for o in op): lots, ov = 1, True

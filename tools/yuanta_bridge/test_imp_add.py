@@ -424,3 +424,16 @@ for k, r in enumerate(_tbS3): r[4] = 99.0 - 0.1 * k
 ok(_VL.imp_ns_low(_tbS3, _pbS, "09:30", 96.0) is False)   # 近 10 根還在跌 ~1% → 不擋
 _sv = _VL.IMP_NS_LOW; _VL.IMP_NS_LOW = None; ok(_VL.imp_ns_low(_tbS2, _pbS, "09:30", 97.0) is False); _VL.IMP_NS_LOW = _sv
 print("A29 空在低點不空 OK")
+
+# A30) 2026-12-21 23:40 使用者「改」:等破低新空 大盤漲 > 0.1% 且 跌破沒帶量(OBV − Oc ÷ 均量 > −3.5)→ 假跌破,不做
+_pbD = [[f"13:{k:02d}", 100, 100, 100, 100.0, 1000] for k in range(30)]
+_tbD = [[f"09:{k:02d}", 99, 99, 99, 99.0, 1000] for k in range(30)]
+_ixU = ([f"09:{k:02d}" for k in range(30)], {f"09:{k:02d}": 0.5 for k in range(30)})
+_ixDn = ([f"09:{k:02d}" for k in range(30)], {f"09:{k:02d}": -0.5 for k in range(30)})
+ok(_VL.imp_ns_dlb(_ixU, _tbD, _pbD, "09:20") is True)   # 大盤 +0.5、量平(OBV−Oc ≈ 0)→ 擋
+ok(_VL.imp_ns_dlb(_ixDn, _tbD, _pbD, "09:20") is False)   # 大盤跌 → 不擋
+_tbV = [list(r) for r in _tbD]
+for k in range(15, 21): _tbV[k][4] = 99.0 - 0.2 * (k - 14); _tbV[k][5] = 5000
+ok(_VL.imp_ns_dlb(_ixU, _tbV, _pbD, "09:20") is False)   # 帶量跌破(OBV 遠低於 Oc)→ 不擋
+_sv = _VL.IMP_NS_DLB; _VL.IMP_NS_DLB = None; ok(_VL.imp_ns_dlb(_ixU, _tbD, _pbD, "09:20") is False); _VL.IMP_NS_DLB = _sv
+print("A30 等破低假跌破不空 OK")

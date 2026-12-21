@@ -2952,15 +2952,19 @@ class Bridge:
                                 if _ZL.imp_l_p30x(_tb, _ZL._pbar(day, code), str(n.get("t") or "")[:5]):
                                     _lb[1].add(code); why = f"開高走低、前 30 根跌 ≥ {abs(_ZL.IMP_L_P30):g}%,這檔今天不再做多"
                         except Exception as ex: log(f"[改進版自動] {code} 開高走低判斷出錯 {ex!r}"[:160])
-                    if not why and sd < 0 and not fast and getattr(_ZL, "IMP_NS_LOW", None) is not None:   # 2026-12-21 23:15 使用者「改」:馬上空新空 對昨收已跌 > 2% 但近 10 根跌不到 0.6%(空在低點)→ 這檔當天不再開新的做空倉(速空不套;加碼在上面加碼分支,不受影響)
+                    if not why and sd < 0 and not fast and (getattr(_ZL, "IMP_NS_LOW", None) is not None or getattr(_ZL, "IMP_NS_DLB", None) is not None):   # 2026-12-21 23:15 使用者「改」:馬上空新空 對昨收已跌 > 2% 但近 10 根跌不到 0.6%(空在低點)→ 這檔當天不再開新的做空倉(速空不套;加碼在上面加碼分支,不受影響)
                         try:
                             _sb = getattr(self, "_nslo", None)
                             if not _sb or _sb[0] != day: self._nslo = _sb = (day, set())
-                            if code in _sb[1]: why = "這檔今天空在低點被擋過,不再做空"
-                            elif n.get("nw") and not n.get("dly"):
+                            if code in _sb[1]: why = "這檔今天做空被擋過(空在低點 / 等破低假跌破),不再做空"
+                            elif n.get("nw") and not n.get("dly") and getattr(_ZL, "IMP_NS_LOW", None) is not None:
                                 _tb = _ZL.read_bars(day, {}).get(code) or []
                                 if _ZL.imp_ns_low(_tb, _ZL._pbar(day, code), str(n.get("t") or "")[:5], float(n.get("e") or e)):
                                     _sb[1].add(code); why = f"空在低點(對昨收已跌 > {abs(_ZL.IMP_NS_LOW[0]):g}%、近 10 根跌不到 {abs(_ZL.IMP_NS_LOW[1]):g}%),這檔今天不再做空"
+                            elif n.get("nw") and n.get("dly") and getattr(_ZL, "IMP_NS_DLB", None) is not None:   # 2026-12-21 23:40 使用者「改」:等破低新空 大盤漲 + 跌破沒量(假跌破)→ 不做,這檔今天不再做空
+                                _tb = _ZL.read_bars(day, {}).get(code) or []
+                                if _ZL.imp_ns_dlb(_ZL.imp_ix(day), _tb, _ZL._pbar(day, code), str(n.get("t") or "")[:5]):
+                                    _sb[1].add(code); why = f"等破低假跌破(大盤漲 > {_ZL.IMP_NS_DLB[0]:g}%、跌破沒帶量 OBV−Oc > {_ZL.IMP_NS_DLB[1]:g}),這檔今天不再做空"
                         except Exception as ex: log(f"[改進版自動] {code} 空在低點判斷出錯 {ex!r}"[:160])
                     used = sum(_px(p) * 1000 * int(p.get("qty") or 0) for p in ps)   # 2026-12-17 漏洞:還沒成交的(entry 空)用現價算
                     if not why and used + e * 1000 * lots > IMP_AUTO_BUDGET: why = f"超過總額 {IMP_AUTO_BUDGET:,.0f}"
