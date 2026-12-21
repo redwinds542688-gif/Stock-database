@@ -350,10 +350,13 @@ print("A24 開高走低 前 30 根跌不做多 OK")
 _pbC = [[f"13:{k:02d}", 101, 101, 101, 101.0, 1000] for k in range(30)]
 _tbC = [[f"09:{k:02d}", 100.5, 100.6, 100.4, 100.5 - 0.02 * k, 1000] for k in range(30)] + [[f"09:{30 + k:02d}", 100, 101, 99.9, 99.9 + 0.04 * k, 1000] for k in range(25)]
 _ixC = ([f"09:{k:02d}" for k in range(55)], {f"09:{k:02d}": 0.0 for k in range(55)})
+ok(_VL.IMP_NS_CS is None)   # 2026-12-21 18:36 撤掉,下面用原設定測函式本身
+_csv = _VL.IMP_NS_CS; _VL.IMP_NS_CS = (20, 0.25, 0.0, -0.65)
 _rC = _VL.imp_ns_cs(_tbC, _pbC, _ixC, "09:30"); ok(_rC[0] is True, _rC)
 ok(_VL.imp_ns_cs(_tbC[:45], _pbC, _ixC, "09:30") is None)   # 第 20 根還沒收
 _ixU = ([f"09:{k:02d}" for k in range(55)], {f"09:{k:02d}": (0.0 if k <= 30 else 1.0) for k in range(55)})
 ok(_VL.imp_ns_cs(_tbC, _pbC, _ixU, "09:30")[0] is False)   # 大盤也漲 → 不算比大盤強
+_VL.IMP_NS_CS = _csv
 t25, _ = _imp_mk([100.0] * 40, code="3704"); t25.ref_of = lambda c: 101.0; t25.on_tick("3704", 100.0)
 t25.force_enter("3704", -1, 1, mode="imp", nl=1, sig_t="09:30"); p25 = t25.positions["3704"]; t25.on_report(51, "A0001", 0, 1000, 100.0)
 p25.update(ncs_chk=True, ncs_wf=True, ncs_e=100.0, ncs_up=True); at(9, 55); t25.on_tick("3704", 100.4); ok(p25["state"] == HOLDING)
