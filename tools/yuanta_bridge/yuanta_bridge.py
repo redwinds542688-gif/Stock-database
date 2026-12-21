@@ -2844,6 +2844,8 @@ class Bridge:
         except Exception as ex: log(f"[改進版自動] 等破低新空 比大盤強判斷出錯 {ex!r}"[:160])
         try: self.imp_ns_rev_tick(day, t, hm)   # 2026-12-20 12:56 使用者「改」:馬上空新空 第 10 分 5 項全轉不利就出
         except Exception as ex: log(f"[改進版自動] 新空 10 分轉強判斷出錯 {ex!r}"[:160])
+        try: self.imp_ns_mkt_tick(day, t, hm)   # 2026-12-21 12:56 使用者「改」:馬上空新空 進場後大盤 + 台指期馬上一起轉強 → 第 15 分出
+        except Exception as ex: log(f"[改進版自動] 新空 大盤轉強判斷出錯 {ex!r}"[:160])
         try: self.imp_pba_tick(t, day, hm)   # 2026-12-20 13:32 使用者「改」:新多回本加碼
         except Exception as ex: log(f"[改進版自動] 新多回本加碼出錯 {ex!r}"[:160])
         d = HERE / "engine_data" / "imp_log"; fn = d / f"{day}_notes.jsonl"; fa = d / f"{day}_auto.jsonl"
@@ -3042,6 +3044,29 @@ class Bridge:
             log(f"[改進版自動] {c} 新多回本加碼 {lots} 張:{msg}")
             try: t.imp_log({"ev": "pba", "code": c, "lots": lots, "e": e, "ok": ok, "msg": msg})
             except Exception: pass
+
+    def imp_ns_mkt_tick(self, day, t, hm):
+        """2026-12-21 12:56 使用者「改」:馬上空新空(trader p.impns 且不是 impnsdl;速單加碼併成的沒有 impns)進場後第 15 分收完 → 判一次 v1zk_live.imp_ns_mkt
+           (第 5 分加權比進場漲 > 0.2、第 15 分台指期比進場漲 > 0.3);成立 → p.nmk_x,trader.on_tick 下一筆報價就出場。每筆只判一次"""
+        import v1zk_live as Z
+        W = getattr(Z, "IMP_NS_MKT", None)
+        if not W or getattr(self, "_nmk_hm", None) == hm: return
+        self._nmk_hm = hm; todo = []
+        with t.lock:
+            for c, p in list(t.positions.items()):
+                t0 = str(p.get("imp_t0") or "")[:5]
+                if p.get("impns") and not p.get("impnsdl") and not p.get("add_ns") and not p.get("nmk_chk") and int(p.get("qty") or 0) > 0 and re.match(r"^\d\d:\d\d$", t0) and Z.mn(hm) - Z.mn(t0) >= W[2] + 1: todo.append((c, t0))
+        for c, t0 in todo:
+            r = Z.imp_ns_mkt(day, t0)
+            if r is None: continue
+            with t.lock:
+                p = t.positions.get(c)
+                if not p or not p.get("impns") or p.get("nmk_chk"): continue
+                p["nmk_chk"] = True
+                if r: p["nmk_x"] = True; log(f"[改進版自動] {c} 新空 {t0} 進場後大盤轉強(第 {W[0]} 分加權漲 > {W[1]}%、第 {W[2]} 分台指期漲 > {W[3]}%)→ 出場")
+                else: log(f"[改進版自動] {c} 新空 {t0} 進場後大盤沒同時轉強,照原本出場")
+                try: t.save_state()
+                except Exception: pass
 
     def imp_ns_rev_tick(self, day, t, hm):
         """2026-12-20 12:56 使用者「改」:馬上空新空(trader p.impns 且不是 impnsdl)進場那根後第 10 分收完 → 判一次 v1zk_live.imp_ns_rev
