@@ -180,8 +180,8 @@
 },
 {
 "code": "2323",
-"name": "2323",
-"market": "",
+"name": "中環",
+"market": "twse",
 "close": 10.25,
 "prev": 10.25,
 "date": ""
@@ -252,16 +252,16 @@
 },
 {
 "code": "2359",
-"name": "2359",
-"market": "",
+"name": "所羅門",
+"market": "twse",
 "close": 116.0,
 "prev": 116.0,
 "date": ""
 },
 {
 "code": "2365",
-"name": "2365",
-"market": "",
+"name": "昆盈",
+"market": "twse",
 "close": 25.4,
 "prev": 25.4,
 "date": ""
@@ -276,8 +276,8 @@
 },
 {
 "code": "2371",
-"name": "2371",
-"market": "",
+"name": "大同",
+"market": "twse",
 "close": 25.1,
 "prev": 25.1,
 "date": ""
@@ -516,8 +516,8 @@
 },
 {
 "code": "3051",
-"name": "3051",
-"market": "",
+"name": "力特",
+"market": "twse",
 "close": 28.5,
 "prev": 28.5,
 "date": ""
