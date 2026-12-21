@@ -5,6 +5,8 @@
   自己的 App 用 owner 鑰匙經 Worker 載入 judge.js;看盤版(viewer.html)沒有。交接先讀 交接說明.md。
   ★ 2026-11-03 20:01 使用者「現在所有圖完善 鎖定 不可修改」:K 線圖 / 指標二 / 乖離圖 / 壓力圖 / 漲跌圖 / 轉折圖(含價格刻度、十字線、資訊列、縮放、切換箭頭、線色)全部鎖定,使用者明確說「解鎖」或「改」才可以動;改別的功能也不可以影響到圖(交接說明.md 規矩 8)。
   變更紀錄(2026-10-29 搬家以後,只寫畫面 / 功能,規則細節寫在 Stock-logic):
+  · 2026-12-21 09:30 今天真的進場過的股票(手動 / 強制 / 判別式真的下單,平倉了也算)監控區標「監控中」;只是訊號、未進場的照舊不標(使用者「手動進場台玻 已經平倉 … 應該出現 監控中」)
+  · 2026-12-21 08:55 App 本身沒改,版本戳對齊中繼 202612210205(使用者「二個編號要一樣」;12/20~21 改的是中繼 / 回測規則和虛擬資料)
   · 2026-12-18 11:00 價格 / 燈號 / 漲跌同步:每次報價進來(5 秒一次)監控區、當沖頁(現價 / 帳面 / 總輸贏 / 當沖鍵燈)、逐筆頁(現價 / 漲跌 / 持倉輸贏)同一刻一起換(原本當沖頁最慢 5 秒、逐筆頁 60 秒;使用者「價格 燈號 漲跌 都要同步」)
   · 2026-12-18 10:52 部位一變(新進場 / 平掉 / 張數 / 狀態)不管停在哪一頁都馬上重畫:監控區做空中 / 做多中、輸贏燈、當沖鍵的燈不再等下一則通知(使用者「檢查一下 還有什麼顯示 是 沒有同步的」)
   · 2026-12-18 10:44 改進版自動進場通知的字改成「自動」(使用者「改進版自動 改成 自動」)
@@ -955,7 +957,7 @@ try{ if (localStorage.getItem('mysh.rw') !== '20261130v'){ ['mysh.backfill', 'my
   }catch(_){}
 }catch(e){} })();
 </script>
-  <meta name="app-build" content="202612210205">   <!-- 網頁版本戳(年月日時分);App 用它判斷下載的網頁是不是比內建的舊 -->
+  <meta name="app-build" content="202612210930">   <!-- 網頁版本戳(年月日時分);App 用它判斷下載的網頁是不是比內建的舊 -->
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="theme-color" content="#12151C">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -10061,7 +10063,7 @@ window.bgTick = bgTick; window.BG = BG;
     // 2026-10-30 00:23 使用者「原本那8檔 還會顯示監控中 現在沒有了」「到明天8.45 才會消失」:過了半夜今天(10/30)還沒有通知 → 清單照舊用上一個有紀錄的日子排序、標「監控中」,
     //   交易日 08:45 以後才換成今天(和明細的「這一天」同一套規則)
     /* 2026-12-17 09:50 使用者「目前我已經 禁用 判一到判十 照理來自這些判別式的訊號 不該被理會」:關掉的判別式發的卡片不算「有訊號」(不標監控中、不排前面);手上有部位的照舊排最上面 */
-    const rsLive_ = o => { const m_ = /^判([一二三四五六七八九十])$/.exec(o.rs || ''); try{ if (window.__openSide && __openSide.has(String(o.code))) return true; return false; /* 2026-12-18 09:41 使用者「能標的 只有 改進版訊號」:卡片(判別式 / 元三 / 強三 / 轉折)一律不算有訊號,只有手上有部位的照排最上面;改進版進場另外算 */ if (o.type === 'turn' || o.rs === '轉折') return false; if (/未進場/.test(((o.x && o.x.title) || '') + ' ' + ((o.x && o.x.body) || ''))) return false;   /* 2026-12-18 09:37 使用者「這些 我都沒有看到他們進場 為什麼 顯示監控中」(康舒 / 元晶 / GIS / 台虹 / 南茂:判一 / 判十 封存、自動進場關閉 → 推「做空未進場」):沒真的進場的不算 */ return !m_ || !window.rsOn || rsOn(m_[1]); }catch(e){ return true; } };   // 09:56 使用者「轉折也不用」:轉折卡也不算有訊號
+    const rsLive_ = o => { const m_ = /^判([一二三四五六七八九十])$/.exec(o.rs || ''); try{ if (window.__openSide && __openSide.has(String(o.code))) return true; { const tt_ = ((o.x && o.x.title) || ''), bb_ = ((o.x && o.x.body) || ''); if (o.type === 'entry' && !o.phNew && !o.over && /進場/.test(tt_) && !/未進場/.test(tt_ + ' ' + bb_)) return true; } return false;   /* 2026-12-21 09:30 使用者「手動進場台玻 已經平倉 … 監控區的台玻 應該出現 監控中 表示今天這檔已經進場過」:今天真的進場過的(手動 / 強制 / 判別式真的下單,平倉了也算)要標;只是訊號沒進場的照舊不標 */ /* 2026-12-18 09:41 使用者「能標的 只有 改進版訊號」:卡片(判別式 / 元三 / 強三 / 轉折)一律不算有訊號,只有手上有部位的照排最上面;改進版進場另外算 */ if (o.type === 'turn' || o.rs === '轉折') return false; if (/未進場/.test(((o.x && o.x.title) || '') + ' ' + ((o.x && o.x.body) || ''))) return false;   /* 2026-12-18 09:37 使用者「這些 我都沒有看到他們進場 為什麼 顯示監控中」(康舒 / 元晶 / GIS / 台虹 / 南茂:判一 / 判十 封存、自動進場關閉 → 推「做空未進場」):沒真的進場的不算 */ return !m_ || !window.rsOn || rsOn(m_[1]); }catch(e){ return true; } };   // 09:56 使用者「轉折也不用」:轉折卡也不算有訊號
     let shownCodes = cards.filter(rsLive_).map(o => o.code);
     if (d === today && !shownCodes.length){ try{ const n_ = new Date(Date.now() + 8 * 3600000), hm_ = n_.getUTCHours() * 60 + n_.getUTCMinutes(), wd_ = n_.getUTCDay();
       const hol_ = (window.TW_HOL && TW_HOL.has(n_.toISOString().slice(0, 10)));   // 00:25 使用者「關盤後一直到下一個有交易當天開盤前15分鐘 再消失」:休市日也留著
