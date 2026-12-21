@@ -1,5 +1,5 @@
 {
- "at": "2026-12-21 07:20",
+ "at": "2026-12-21 13:14",
  "month": "2026-12",
  "period": [
   "2026-12-01",
@@ -11,17 +11,17 @@
  "rule": "只記錄不動作(使用者 12/04「程式全部正常使用」;超過額度自動計費)。參考等級:推估 ≥90% 或已用 ≥60% → 1;已用 ≥85% → 2;≥97% → 3",
  "usage": {
   "worker": {
-   "used": 931134,
+   "used": 969817,
    "proj": 1598782,
    "quota": 10000000,
-   "used_pct": 9.3,
+   "used_pct": 9.7,
    "proj_pct": 16.0
   },
   "do": {
-   "used": 636273,
+   "used": 664138,
    "proj": 1078473,
    "quota": 1000000,
-   "used_pct": 63.6,
+   "used_pct": 66.4,
    "proj_pct": 107.8
   }
  },
@@ -30,159 +30,247 @@
  "action": "",
  "top": {
   "2026-12-21": {
-   "tot": 12592,
+   "tot": 72142,
    "top": [
     [
+     "key|codes",
+     12068
+    ],
+    [
      "do|log=get",
-     3797
+     10297
     ],
     [
      "key|log=get",
-     3640
+     9131
     ],
     [
      "key|trade=pos",
-     1481
+     2903
     ],
     [
      "key|trade=fills",
-     814
+     2070
     ],
     [
-     "key|cap=get",
-     438
+     "do|breadth",
+     1783
+    ],
+    [
+     "key|fbars",
+     1563
+    ],
+    [
+     "key|breadth",
+     1499
+    ],
+    [
+     "do|codes",
+     1417
+    ],
+    [
+     "key|bars",
+     1306
+    ],
+    [
+     "key|ybars",
+     1290
     ],
     [
      "do|engine=get",
-     418
+     1177
+    ],
+    [
+     "do|bars",
+     1121
+    ],
+    [
+     "do|fbars",
+     1074
+    ],
+    [
+     "do|ybars",
+     1033
     ],
     [
      "key|engine=get",
-     348
+     990
     ],
     [
-     "key|extra=get",
-     219
+     "key|codes=t00",
+     958
+    ],
+    [
+     "do|ixbars",
+     938
+    ],
+    [
+     "do|log=wait",
+     879
+    ],
+    [
+     "key|ixbars",
+     868
+    ],
+    [
+     "pc|log=wait",
+     758
+    ],
+    [
+     "none|codes",
+     741
     ],
     [
      "do|extra=get",
-     216
+     699
     ],
     [
-     "do|cap=get",
-     159
+     "do|tflow=get",
+     695
     ],
     [
-     "pc|gh:",
-     127
+     "do|log=add",
+     680
     ],
     [
-     "do|yref",
-     118
+     "key|extra=get",
+     663
     ],
     [
      "do|trade=pos",
-     110
+     638
+    ],
+    [
+     "pc|log=get",
+     618
+    ],
+    [
+     "do|quota=get",
+     596
+    ],
+    [
+     "key|tflow=get",
+     592
+    ],
+    [
+     "key|cap=get",
+     571
+    ],
+    [
+     "key|quota=get",
+     460
+    ],
+    [
+     "none|/icon-192.png",
+     391
     ],
     [
      "do|review=get",
-     106
-    ],
-    [
-     "key|review=get",
-     88
-    ],
-    [
-     "key|yref",
-     88
-    ],
-    [
-     "key|usmkt=get",
-     88
-    ],
-    [
-     "do|usmkt=get",
-     87
+     362
     ],
     [
      "do|trade=fills",
-     50
+     362
     ],
     [
-     "key|log=days",
-     44
+     "do|engine=push",
+     319
     ],
     [
-     "do|log=days",
-     44
+     "do|yref",
+     317
     ],
     [
-     "key|keys=me",
-     26
+     "do|cap=get",
+     315
     ],
     [
-     "do|keys=me",
-     15
+     "do|pcbk=put",
+     315
     ],
     [
-     "key|gh:judge.js",
-     14
+     "do|fbars=push",
+     307
     ],
     [
-     "pc|gh:tools/yuanta_bridge",
-     13
+     "do|usmkt=get",
+     295
     ],
     [
-     "pc|gh:交接紀錄.md",
-     9
+     "none|breadth",
+     293
     ],
     [
-     "pc|gh:判別式任務.md",
-     9
+     "do|tflow=push",
+     284
     ],
     [
-     "do|gh:judge.js",
-     7
+     "do|ybars=push",
+     284
     ],
     [
-     "pc|gh:app/bt_fill.json",
-     3
+     "key|yref",
+     279
     ],
     [
-     "pc|gh:app/log_backfill.json",
-     3
+     "pc|pcbk=put",
+     277
     ],
     [
-     "pc|yquote=register",
-     3
+     "key|review=get",
+     276
     ],
     [
-     "do|yquote=register",
-     3
+     "do|breadth=push",
+     276
     ],
     [
-     "do|gh:",
-     2
+     "key|usmkt=get",
+     274
     ],
     [
-     "do|gh:判別式任務.md",
-     1
+     "pc|engine=push",
+     265
     ],
     [
-     "do|gh:交接紀錄.md",
-     1
+     "do|ixbars=push",
+     263
     ],
     [
-     "pc|gh:Cloudflare用量.md",
-     1
+     "pc|fbars=push",
+     262
     ],
     [
-     "pc|gh:app/cf_usage.json",
-     1
+     "none|ixbars",
+     250
     ],
     [
-     "pc|gh:cf_guard.json",
-     1
+     "pc|ybars=push",
+     249
+    ],
+    [
+     "pc|tflow=push",
+     247
+    ],
+    [
+     "none|ybars",
+     247
+    ],
+    [
+     "pc|ixbars=push",
+     246
+    ],
+    [
+     "pc|breadth=push",
+     240
+    ],
+    [
+     "pc|gh:",
+     232
+    ],
+    [
+     "do|elig=get",
+     198
     ]
    ]
   },
@@ -433,7 +521,7 @@
   }
  },
  "github": {
-  "repo_mb": 295.9,
+  "repo_mb": 297.3,
   "private": false,
   "warn": ""
  }
