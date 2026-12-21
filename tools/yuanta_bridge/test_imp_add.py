@@ -394,3 +394,18 @@ t27.force_enter("2337", 1, 1, mode="imp", sig_t="09:30", fast=True); p27 = t27.p
 p27.update(fwk_wf=True, fwk_e=100.0, fwk_up=True); at(9, 45); t27.on_tick("2337", 99.5); ok(p27["state"] == HOLDING)
 t27.on_tick("2337", 100.0); ok(p27["state"] == EXITING, p27["state"])
 print("A27 速多轉弱回本出 OK")
+
+# A28) 2026-12-21 21:15 使用者「改」:突破開盤路新多 寬度近 15 分暴衝 ≥ 28 點 且 前 10 根漲 ≥ 0.9% → 不做;之後加權近 15 分 > 0.45 才放行
+_BRb = {f"09:{k:02d}": (0.30 if k <= 10 else 0.70) for k in range(30)}
+_pbB = [[f"13:{k:02d}", 100, 100, 100, 100.0, 1000] for k in range(30)]
+_tbB = [[f"09:{k:02d}", 100, 101, 99, 100.0 + 0.15 * k, 1000] for k in range(30)]
+ok(_VL.imp_nl_obbr(_BRb, _pbB, _tbB, "09:25") is True)
+_tbC2 = [[f"09:{k:02d}", 100, 101, 99, 100.0 + 0.02 * k, 1000] for k in range(30)]
+ok(_VL.imp_nl_obbr(_BRb, _pbB, _tbC2, "09:25") is False)   # 個股前 10 根沒急拉 → 照做
+_BRf = {f"09:{k:02d}": 0.5 for k in range(30)}
+ok(_VL.imp_nl_obbr(_BRf, _pbB, _tbB, "09:25") is False)   # 寬度沒暴衝 → 照做
+_ixG = ([f"09:{k:02d}" for k in range(40)], {f"09:{k:02d}": 0.04 * k for k in range(40)})
+ok(_VL.imp_nl_obgo(_ixG, "09:36") is True)   # 加權 15 分 +0.6 → 放行
+_ixS = ([f"09:{k:02d}" for k in range(40)], {f"09:{k:02d}": 0.5 for k in range(40)})
+ok(_VL.imp_nl_obgo(_ixS, "09:36") is False)   # 大盤停了 → 不放行
+print("A28 寬度暴衝追高不做多 OK")

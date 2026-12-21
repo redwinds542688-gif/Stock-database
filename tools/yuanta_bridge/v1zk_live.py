@@ -609,9 +609,11 @@ def imp_day(day, cfg, upto="13:31", codes=None):
     try: EQOFF = imp_eqoff(tb_all, {c: (_pba.get(c) or [[0] * 5])[-1][4] for c in tb_all})   # 2026-12-16 14:01 開高沒再往上 → 09:15 起不套寬度切換
     except Exception: EQOFF = False
     brd = lambda t: (lambda ks: BR[max(ks)] if ks else None)([k for k in BR if k <= t])
+    _obbs = set()   # IMP_NL_OBBR 擋過的股票
     for code in codes:
         tb = tb_all.get(code) or []; pb = pb_all.get(code) or []; sblk = lblk = False
         for sd, t, e, st in imp_sigs(pb, tb):
+            if sd > 0 and code in _obbs and not imp_nl_obgo(ix, t): continue   # 2026-12-21 21:15 IMP_NL_OBBR 擋過的股票:加權近 15 分仍漲 > 0.45 才放行做多
             nw = str(st).startswith("N"); st = st[1:] if nw else st   # 2026-12-15 22:42 做空新進場(Ka 轉下黑 K 碰 Ka、Oa < Ob / Oc):不看量加速;其他過濾不過只跳過這次、不封這檔當天之後的空
             if t >= (IMP_END_NS if (sd < 0 and nw) else IMP_END): continue   # 2026-12-17 04:46 11:30 以後不做新進場;19:08 使用者「先改新空 可以進場」:新空延到 12:00
             _pc0 = (e / pb[-1][4] - 1) * 100 if pb and pb[-1][4] else None
@@ -627,7 +629,9 @@ def imp_day(day, cfg, upto="13:31", codes=None):
                 if sd < 0 and imp_opbrk(ix, t): continue   # 2026-12-16 21:01 使用者「改」:突破開盤(已開放新多)後不做新進場空(23 天主導$ +485,156 → +498,011)   # 2026-12-16 14:26 V 翻轉:加權離今低 ≥ 2.5 不做新進場空
                 if sd > 0 and not _up and t >= "09:15" and imp_opbrk(ix, t):   # 2026-12-16 16:08 突破開盤:寬度沒到 85% 也開放新進場多(不套 ±4%)
                     _d = imp_nl_dly(pb, tb, t, e)   # 2026-12-19 20:54 使用者「改」:新多 今高 ≥15 分前 + Kb 往下 → 等 1 根,Kb 與 Oc 都往下不做
-                    if _d and not imp_nl_txw(TX, ix, pb, tb, _d[0]) and not imp_nl_obk(ix, pb, tb, _d[0]): S.append(dict(code=code, sd=sd, t=_d[0], e=_d[1], sig=st, nw=True, mul=1, br=round(_b or 0, 3), ob=True, **({"dly": t} if _d[0] != t else {})))
+                    if _d and not imp_nl_txw(TX, ix, pb, tb, _d[0]) and not imp_nl_obk(ix, pb, tb, _d[0]):
+                        if imp_nl_obbr(BR, pb, tb, _d[0]): _obbs.add(code)   # 2026-12-21 21:15 寬度暴衝追高 → 不做,這檔之後做多要大盤還在推才放行
+                        else: S.append(dict(code=code, sd=sd, t=_d[0], e=_d[1], sig=st, nw=True, mul=1, br=round(_b or 0, 3), ob=True, **({"dly": t} if _d[0] != t else {})))
                     continue
                 if sd > 0:   # 新進場多只在寬度 ≥ 85%(不套做多其他過濾);≥ 93% 個股對昨收要 ±3% 內
                     _pc = (e / pb[-1][4] - 1) * 100 if pb and pb[-1][4] else 99
@@ -1362,6 +1366,25 @@ def imp_nl_txw(tx, ix, pb, tb, t):
 IMP_NL_OBIX = -1.5   # 2026-12-20 22:49 使用者「好 改」(第 2 組 突破開盤路新多 39 筆 22 贏 17 輸):進場那根加權漲跌 ≤ −1.5%(大盤已大跌、個股突破開盤是逆大盤做多)→ 不做;贏單加權最低 −1.15、輸單 −1.90,門檻 −1.2 ~ −1.8 結果相同;不限額 16 天 +13,465(只擋 12/15 台塑 1301、台玻 1802、華通 2313 ×2,0 誤擋);主導(Python 3.12)規則本身 +419、連鎖 −1,255(空出名額接到台塑化 6505 新空輸)= −836;None = 關
 IMP_NL_OBVR = 4.0   # 2026-12-20 22:49 使用者「好 改」:進場那根量 ≥ 前 30 根均量 × 4(突破那根爆量 = 追在爆量高點)→ 不做;贏單最大 2.54 倍、輸單 6.34 / 7.14 倍,門檻 2.6 ~ 6.3 結果相同;不限額 16 天 +1,345(12/16 世紀 5314、合勤控 3704,0 誤擋);主導(Python 3.12)+3,327;None = 關
 IMP_NL_OBGAP = 2.0   # 2026-12-21 01:01 使用者「改」(第 2 組重找):突破開盤路新多 開盤跳空 ≥ 2%(今天開盤 ÷ 昨收,已大幅跳空還追突破開盤價 = 追高)→ 不做;贏單最大 1.86%、輸單 2.81 / 3.45 / 3.83%,門檻 2.0~2.8 中間沒有單;不限額(Python 3.12)16 天 +7,945(11/27 燿華 2367、12/09 大眾控 3701、12/16 世紀 5314,0 誤砍)、主導 +1,075;None = 關
+IMP_NL_OBBR = (28.0, 0.9, 0.45)   # 2026-12-21 21:15 使用者「改」(「12/8那就是進場錯誤 比較這天 跟其他天相同進場 把進場正確跟錯誤分離出來 用參數」「10.00之後 輸單一樣有訊號 包含贏單環科也有」):突破開盤路新多 進場那刻 寬度近 15 分暴衝 ≥ 28 點 且 個股前 10 根已漲 ≥ 0.9%(追全市場急拉的 V 反彈)→ 不做;這檔之後的做多訊號(原多 / 新多)只有 加權近 15 分仍漲 > 0.45% 才放行(大盤還在推);12/08 09:23~09:25 寬度 +32.8~+37.1:輸單 前 10 根漲 1.02~2.81、同時間贏單 欣興 / 晶技 / 鈺創 只 0.29~0.76;被擋後再出現的訊號 環科 09:36 加權 15 分 +0.59(贏 +6,506)、華邦電 / 敬鵬 10:00 −0.06、定穎 10:16 −0.01、富喬 11:08 +0.13、華邦電 10:08 +0.32(輸);寬度 25~32 × 前 10 根 0.8~1.0、放行 0.33~0.58 結果都一樣;不限額 17 天 +16,997(全在 12/08;定穎 10:37 加權 +0.86 仍放行 −4,818 擋不住)、主導 +3,684;其他 16 天沒有寬度 15 分暴衝 ≥28;None = 關
+def imp_nl_obbr(BR, pb, tb, t):
+    """IMP_NL_OBBR:寬度近 15 分暴衝 ≥ W[0] 點 且 個股前 10 根漲 ≥ W[1]% → True(不做)"""
+    try:
+        W = IMP_NL_OBBR
+        if not W or not BR: return False
+        ks = [k for k in BR if k <= t]; ks0 = [k for k in BR if k <= "%02d:%02d" % divmod(mn(t) - 15, 60)]
+        if not ks or not ks0 or (BR[max(ks)] - BR[max(ks0)]) * 100 < W[0]: return False
+        T = [r[0] for r in tb]; cl = [r[4] for r in (pb or [])] + [r[4] for r in tb]; j = len(pb or []) + T.index(t)
+        return j >= 10 and (cl[j] / cl[j - 10] - 1) * 100 >= W[1]
+    except Exception: return False
+def imp_nl_obgo(ix, t):
+    """IMP_NL_OBBR 擋過的股票:加權近 15 分仍漲 > W[2] → True(放行)"""
+    try:
+        W = IMP_NL_OBBR
+        if not W or not ix: return True
+        k1 = [x for x in ix[0] if x <= t]; k0 = [x for x in ix[0] if x <= "%02d:%02d" % divmod(mn(t) - 15, 60)]
+        return bool(k1 and k0) and ix[1][k1[-1]] - ix[1][k0[-1]] > W[2]
+    except Exception: return False
 def imp_nl_obk(ix, pb, tb, t):
     """突破開盤路新多 進場擋單(IMP_NL_OBGAP 開盤跳空 / IMP_NL_OBIX 加權大跌 / IMP_NL_OBVR 進場那根爆量):True = 不做這筆;缺資料 → False"""
     try:
