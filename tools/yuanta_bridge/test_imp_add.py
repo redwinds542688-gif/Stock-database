@@ -381,3 +381,16 @@ t26.force_enter("1802", -1, 1, mode="imp", nl=1, sig_t="09:30"); p26 = t26.posit
 p26.update(npu_wf=True, npu_e=100.0, npu_up=True); at(9, 45); t26.on_tick("1802", 100.8); ok(p26["state"] == HOLDING)
 t26.on_tick("1802", 100.0); ok(p26["state"] == EXITING, p26["state"])
 print("A26 追空帶量轉強回本出 OK")
+
+# A27) 2026-12-21 20:22 使用者「改」:速多 跌回 Kb 下 + OBV 在 Oc 下 + 台指從進場跌 > 0.1% 連 3 根 → 回到進場價就出
+_pbW = [[f"13:{k:02d}", 99, 99, 99, 99.0, 1000] for k in range(30)]
+_tbW = [[f"09:{k:02d}", 100, 100.2, 99.8, 100.0 + 0.02 * k, 1000] for k in range(31)] + [[f"09:{31 + k:02d}", 100, 100.1, 98.5, 100.0 - 0.1 * k, 3000] for k in range(15)]
+_txW = (20000.0, {f"09:{k:02d}": (20200.0 if k <= 30 else 20200.0 - 10 * (k - 30)) for k in range(46)})
+ok(_VL.imp_fast_wk(_tbW, _pbW, _txW, "09:30", 40) is True, "速多轉弱")
+_txF = (20000.0, {f"09:{k:02d}": 20200.0 for k in range(46)})
+ok(_VL.imp_fast_wk(_tbW, _pbW, _txF, "09:30", 40) is False, "台指沒跌 → 不算")
+t27, _ = _imp_mk([100.0] * 40, code="2337"); t27.ref_of = lambda c: 99.0; t27.on_tick("2337", 100.0)
+t27.force_enter("2337", 1, 1, mode="imp", sig_t="09:30", fast=True); p27 = t27.positions["2337"]; t27.on_report(51, "A0001", 0, 1000, 100.0)
+p27.update(fwk_wf=True, fwk_e=100.0, fwk_up=True); at(9, 45); t27.on_tick("2337", 99.5); ok(p27["state"] == HOLDING)
+t27.on_tick("2337", 100.0); ok(p27["state"] == EXITING, p27["state"])
+print("A27 速多轉弱回本出 OK")

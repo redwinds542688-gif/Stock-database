@@ -1492,7 +1492,7 @@ PUSH = None   # engine.py 啟動時設成 lambda q, data: http(worker_url(q), da
 _VIMP = {"d": "", "sig": ""}
 
 
-def _imp_exit(day, TB, x):
+def _imp_exit0(day, TB, x):
     """一筆改進版的出場(用 TB 裡有的 K;還沒碰到出場條件 = None)"""
     tb = TB.get(x["code"]) or []; T = [r[0] for r in tb]
     if x["t"] not in T: return None
@@ -1502,6 +1502,42 @@ def _imp_exit(day, TB, x):
     return (xt, xp, why) if (why != "收盤" or xt >= IMP_EXIT_HM) else None
 
 
+IMP_FAST_WK = (0.1, 3, 0.0, 0.0)   # 2026-12-21 20:22 使用者「改」:速多(開新倉;加碼併成的不套)進場後 連續 3 根 同時:收盤跌到 Kb 下、OBV 在 Oc 下、台指期從進場跌 > 0.1% → 註記,之後回到進場價就出(反彈失敗 + 大盤轉弱);17 天 不限額 +3,744(全在 12/07:旺宏 −1,096→−297、群創 −671→−221、緯創 −1,848→−351、台塑化 −1,380→−382、友達 −163 不變)、主導 0、0 誤砍;台指 0.3 / 連 2 / 連 5 也 0 誤砍;只有 12/07 一天觸發(使用者知道,仍要上);None = 關
+def imp_fast_wk(tb, pb, tx, t0, q):
+    """IMP_FAST_WK 第 q 根速多轉弱:True / False"""
+    try:
+        W = IMP_FAST_WK
+        if not W or not tx or not pb: return False
+        T = [z[0] for z in tb]; i = T.index(t0)
+        R = list(pb) + list(tb); cl = [z[4] for z in R]; v = [z[5] for z in R]; n0 = len(pb); j0 = n0 + i; j = n0 + q
+        if j < 28 or j0 < 30: return False
+        O = [0.0]
+        for k in range(1, j + 1): O.append(O[-1] + (v[k] if cl[k] > cl[k - 1] else -v[k] if cl[k] < cl[k - 1] else 0))
+        a30 = sum(v[j0 - 30:j0]) / 30 or 1; KB = sum(cl[j - 27:j + 1]) / 28; OC = sum(O[j - 27:j + 1]) / 28
+        txv = lambda t: (lambda k: (tx[1][max(k)] / tx[0] - 1) * 100 if k else None)([z for z in tx[1] if z <= t])
+        x0, x1 = txv(T[i]), txv(T[q])
+        return (KB - cl[j]) / KB * 100 > W[2] and (OC - O[j]) / a30 > W[3] and x0 is not None and x1 is not None and (x0 - x1) > W[0]
+    except Exception: return False
+def _imp_exit(day, TB, x):
+    """_imp_exit0 + IMP_FAST_WK(速多轉弱回本出)"""
+    r = _imp_exit0(day, TB, x)
+    if not IMP_FAST_WK or not x.get("fast") or x["sd"] < 0 or x.get("add"): return r
+    try:
+        tb = TB.get(x["code"]) or []; T = [z[0] for z in tb]; i = T.index(x["t"]); e = x["e"]; pb = _pbar(day, x["code"]); tx = imp_txf(day)
+        if not pb or not tx: return r
+        xt = r[0] if r else "99:99"; run = 0; m = None
+        for q in range(i + 1, len(tb)):
+            if T[q] >= xt: break
+            run = run + 1 if imp_fast_wk(tb, pb, tx, x["t"], q) else 0
+            if run >= IMP_FAST_WK[1]: m = q; break
+        if m is None: return r
+        bad = tb[m][4] < e
+        for q in range(m + 1, len(tb)):
+            if T[q] >= xt: break
+            if bad and tb[q][2] >= e: return T[q], max(e, tb[q][1]), "速多轉弱回本出"
+            if not bad and tb[q][3] <= e: return T[q], min(e, tb[q][1]), "速多轉弱回本出"
+        return r
+    except Exception: return r
 def _imp_pick(day, cand, TB, names):
     """主導$ 照時間一筆一筆選(和中繼自動進場同一套):每檔每方向每組(一般 / 加速)只處理第一則,被擋也算處理過;
        同檔不同時持有、12 檔(有超額扣 1)、分級張數、超額 ≤40 萬且 <4 檔且同時 1 筆、500 萬、加速同時 ≤ IMP_FAST_CAP;

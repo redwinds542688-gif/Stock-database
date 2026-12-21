@@ -2842,6 +2842,8 @@ class Bridge:
         except Exception as ex: log(f"[改進版自動] 等破低新空 8 分判斷出錯 {ex!r}"[:160])
         try: self.imp_ns_drs_tick(day, t, hm)   # 2026-12-20 17:58 使用者「改」:等破低新空 第 4 根比大盤強 → 回本就出
         except Exception as ex: log(f"[改進版自動] 等破低新空 比大盤強判斷出錯 {ex!r}"[:160])
+        try: self.imp_fast_wk_tick(day, t, hm)   # 2026-12-21 20:22 使用者「改」:速多 反彈失敗 + 台指轉弱 連 3 根 → 回本就出
+        except Exception as ex: log(f"[改進版自動] 速多轉弱判斷出錯 {ex!r}"[:160])
         try: self.imp_ns_pu_tick(day, t, hm)   # 2026-12-21 19:29 使用者「改」:追空 大盤漲 + 個股帶量自己往上推 連 2 根 → 回本就出
         except Exception as ex: log(f"[改進版自動] 追空帶量轉強判斷出錯 {ex!r}"[:160])
         try: self.imp_ns_cs_tick(day, t, hm)   # 2026-12-21 18:13 使用者「改」:追空 第 20 根轉弱 → 回本就出
@@ -3110,6 +3112,40 @@ class Bridge:
                 else: log(f"[改進版自動] {c} {_nm} {t0} 進場後 {W[0]} 分沒轉強,照原本出場")
                 try: t.save_state()
                 except Exception: pass
+
+    def imp_fast_wk_tick(self, day, t, hm):
+        """2026-12-21 20:22 使用者「改」:速多開新倉(p.imp_fast、做多、還沒被加碼併成一般單)每根收完 → v1zk_live.imp_fast_wk(跌到 Kb 下 + OBV 在 Oc 下 + 台指從進場跌 > 0.1%)
+           連續 IMP_FAST_WK[1] 根 → p.fwk_wf / fwk_e(進場那根收盤)/ fwk_up(註記時在成本下方 = 漲回成本出),trader.on_tick 之後價格回到 fwk_e 就出場"""
+        import v1zk_live as Z
+        W = getattr(Z, "IMP_FAST_WK", None)
+        if not W or getattr(self, "_fwk_hm", None) == hm: return
+        self._fwk_hm = hm; todo = []
+        with t.lock:
+            for c, p in list(t.positions.items()):
+                t0 = str(p.get("imp_t0") or "")[:5]
+                if p.get("imp_fast") and int(p.get("dir") or 0) > 0 and not p.get("add_tag") and not p.get("fwk_wf") and int(p.get("qty") or 0) > 0 and re.match(r"^\d\d:\d\d$", t0) and Z.mn(hm) - Z.mn(t0) >= 2: todo.append((c, t0))
+        if not todo: return
+        TB = Z.read_bars(day, {}, upto=hm); tx = Z.imp_txf(day)
+        for c, t0 in todo:
+            tb = TB.get(c) or []; T = [r[0] for r in tb]
+            if t0 not in T: continue
+            i = T.index(t0); pb = Z._pbar(day, c)
+            with t.lock:
+                p = t.positions.get(c)
+                if not p: continue
+                q0 = max(i + 1, int(p.get("fwk_q") or 0) + 1); n = int(p.get("fwk_n") or 0)
+            for q in range(q0, len(tb)):
+                if T[q] >= hm: break
+                r = Z.imp_fast_wk(tb, pb, tx, t0, q)
+                with t.lock:
+                    p = t.positions.get(c)
+                    if not p: break
+                    n = n + 1 if r else 0; p["fwk_n"] = n; p["fwk_q"] = q
+                    if n >= W[1]:
+                        e0 = tb[i][4]; p["fwk_wf"] = True; p["fwk_e"] = float(e0); p["fwk_up"] = bool(tb[q][4] < e0)
+                        log(f"[改進版自動] {c} 速多 {t0} 跌回 Kb 下 + OBV 轉弱 + 台指轉弱 連 {W[1]} 根({T[q]})→ 回到 {e0} 就出場"); break
+            try: t.save_state()
+            except Exception: pass
 
     def imp_ns_pu_tick(self, day, t, hm):
         """2026-12-21 19:29 使用者「改」:馬上空新空(p.impns 且不是 impnsdl)每根收完 → v1zk_live.imp_ns_pu(追空 + 加權漲 + 帶量上漲 + 站上 Kb + 比大盤多漲)

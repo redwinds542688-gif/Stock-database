@@ -158,7 +158,7 @@ print("等破低新空 比大盤強 中繼接上 OK")
 import v1zk_live as _Z3
 assert _Z3.IMP_OS_REV is True
 _src3 = inspect.getsource(cls.imp_ns_rev_tick); assert 'IMP_OS_REV' in _src3 and 'p["nrv_os"]' in _src3
-assert 'osr=bool(' in inspect.getsource(_Z3._imp_exit)
+assert 'osr=bool(' in inspect.getsource(_Z3._imp_exit0)
 print("OS_REV ok")
 
 _src2 = inspect.getsource(cls.imp_auto_tick); assert 'imp_l_p30x(' in _src2 and '不再做多' in _src2   # 2026-12-21 16:45 開高走低不做多
@@ -170,3 +170,6 @@ print("追空轉弱 中繼有接 OK")
 assert 'self.imp_ns_pu_tick(day, t, hm)' in inspect.getsource(cls.imp_auto_tick)
 _src5 = inspect.getsource(cls.imp_ns_pu_tick); assert 'Z.imp_ns_pu(' in _src5 and 'p["npu_wf"] = True' in _src5 and 'p.get("impnsdl")' in _src5
 print("追空帶量轉強 中繼有接 OK")
+assert 'self.imp_fast_wk_tick(day, t, hm)' in inspect.getsource(cls.imp_auto_tick)
+_src6 = inspect.getsource(cls.imp_fast_wk_tick); assert 'Z.imp_fast_wk(' in _src6 and 'p["fwk_wf"] = True' in _src6 and 'p.get("add_tag")' in _src6
+print("速多轉弱 中繼有接 OK")
