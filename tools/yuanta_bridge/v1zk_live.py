@@ -669,7 +669,27 @@ def imp_day(day, cfg, upto="13:31", codes=None):
                     if _hit is None: continue
                     S.append(dict(code=code, sd=sd, t=_hit[0], e=_hit[4], sig=st, mul=smul, pkb=pkb, nw=nw, dly=t, **({"grade": g[0], "gkb": g[1], "gobv": g[2]} if g else {}))); continue
             S.append(dict(code=code, sd=sd, t=t, e=e, sig=st, mul=smul if sd < 0 else 1, pkb=pkb, nw=nw, **({"grade": g[0], "gkb": g[1], "gobv": g[2]} if g else {})))   # 2026-12-14 22:43 做空 ×2
+    if IMP_L_P30 is not None: S = imp_l_p30(S, tb_all, pb_all)   # 2026-12-21 16:30 開高走低 前 30 根還在跌 → 這檔當天不再做多
     return S
+
+
+IMP_L_P30 = -1.2   # 2026-12-21 16:30 使用者「改1.2」(「只要做多第一次出現超過的 再出現做多訊息就不再理會 只能理會做反向的訊號」「尤其是 開高走低不做多」):做多訊號(原多 / 新多;速多不套)出現時 今天開盤 > 昨收(開高)且 前 30 根(含昨天 K)收盤跌 ≥ 1.2% → 這筆不做,這檔當天之後的原多 / 新多訊號都不理,只理做空;17 天只擋 12/21 盟立 2464 突破開盤路新多(−1.74%、開高 +0.76% 衝到 +5.8% 後急殺,停損 −6,426),不限額 +6,426、主導 0、0 誤砍;最近的贏單 11/30 華經 寬度路 −1.07%;速多不套(12/07 宏致 −4.45% 開低、12/14 資拓宏宇 −1.37% 都是抓急跌反彈的贏單);只 1 筆樣本(保險型)
+def imp_l_p30(S, tb_all, pb_all):
+    """IMP_L_P30:開高走低、前 30 根還在跌的做多訊號 → 這檔當天之後的原多 / 新多都不理(做空照常)"""
+    blk = set(); out = []
+    for x in sorted(S, key=lambda x: x["t"]):
+        c = x["code"]
+        if x["sd"] > 0:
+            if c in blk: continue
+            try:
+                tb = tb_all.get(c) or []; pb = pb_all.get(c) or []; T = [r[0] for r in tb]
+                if pb and tb and x["t"] in T and tb[0][1] > pb[-1][4]:
+                    cl = [r[4] for r in pb] + [r[4] for r in tb]; j = len(pb) + T.index(x["t"])
+                    if j >= 30 and cl[j - 30] and (cl[j] / cl[j - 30] - 1) * 100 <= IMP_L_P30: blk.add(c); continue
+            except Exception: pass
+        out.append(x)
+    return out
+
 
 
 def imp_note(day, rec):
