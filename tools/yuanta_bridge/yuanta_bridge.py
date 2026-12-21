@@ -2846,6 +2846,8 @@ class Bridge:
         except Exception as ex: log(f"[改進版自動] 速多轉弱判斷出錯 {ex!r}"[:160])
         try: self.imp_ns_pu_tick(day, t, hm)   # 2026-12-21 19:29 使用者「改」:追空 大盤漲 + 個股帶量自己往上推 連 2 根 → 回本就出
         except Exception as ex: log(f"[改進版自動] 追空帶量轉強判斷出錯 {ex!r}"[:160])
+        try: self.imp_ns_up2_tick(day, t, hm)   # 2026-12-22 00:30 使用者「改」:馬上空 Ka 拐頭往上 + OBV 站上 Oc + 加權漲 連 5 根 → 回本就出
+        except Exception as ex: log(f"[改進版自動] 新空逆勢轉強判斷出錯 {ex!r}"[:160])
         try: self.imp_ns_cs_tick(day, t, hm)   # 2026-12-21 18:13 使用者「改」:追空 第 20 根轉弱 → 回本就出
         except Exception as ex: log(f"[改進版自動] 追空轉弱判斷出錯 {ex!r}"[:160])
         try: self.imp_ns_rev_tick(day, t, hm)   # 2026-12-20 12:56 使用者「改」:馬上空新空 第 10 分 5 項全轉不利就出
@@ -3203,6 +3205,40 @@ class Bridge:
                     if n >= W[4]:
                         e0 = tb[i][4]; p["npu_wf"] = True; p["npu_e"] = float(e0); p["npu_up"] = bool(tb[q][4] > e0)
                         log(f"[改進版自動] {c} 新空 {t0} 追空:加權漲 + 帶量上漲 + 站上 Kb + 比大盤多漲 連 {W[4]} 根({T[q]})→ 回到 {e0} 就出場"); break
+            try: t.save_state()
+            except Exception: pass
+
+    def imp_ns_up2_tick(self, day, t, hm):
+        """2026-12-22 00:30 使用者「改」:馬上空新空(p.impns 且不是 impnsdl)每根收完 → v1zk_live.imp_ns_up2(Ka 拐頭往上 + OBV 站上 Oc + 加權從進場漲)
+           連續 IMP_NS_UP2[3] 根成立 → p.npu_wf / npu_e(進場那根收盤)/ npu_up / npu_why「新空逆勢轉強回本出」,trader.on_tick 之後價格回到 npu_e 就出場(和追空帶量轉強共用,先成立的那個算)"""
+        import v1zk_live as Z
+        W = getattr(Z, "IMP_NS_UP2", None)
+        if not W or getattr(self, "_nu2_hm", None) == hm: return
+        self._nu2_hm = hm; todo = []
+        with t.lock:
+            for c, p in list(t.positions.items()):
+                t0 = str(p.get("imp_t0") or "")[:5]
+                if p.get("impns") and not p.get("impnsdl") and not p.get("npu_wf") and int(p.get("qty") or 0) > 0 and re.match(r"^\d\d:\d\d$", t0) and Z.mn(hm) - Z.mn(t0) >= 2: todo.append((c, t0))
+        if not todo: return
+        TB = Z.read_bars(day, {}, upto=hm); ix = Z.imp_ix(day)
+        for c, t0 in todo:
+            tb = TB.get(c) or []; T = [r[0] for r in tb]
+            if t0 not in T: continue
+            i = T.index(t0); pb = Z._pbar(day, c)
+            with t.lock:
+                p = t.positions.get(c)
+                if not p: continue
+                q0 = max(i + 1, int(p.get("nu2_q") or 0) + 1); n = int(p.get("nu2_n") or 0)
+            for q in range(q0, len(tb)):
+                if T[q] >= hm: break   # 只看收完的根
+                r = Z.imp_ns_up2(tb, pb, ix, t0, q)
+                with t.lock:
+                    p = t.positions.get(c)
+                    if not p or p.get("npu_wf"): break
+                    n = n + 1 if r else 0; p["nu2_n"] = n; p["nu2_q"] = q
+                    if n >= W[3]:
+                        e0 = tb[i][4]; p["npu_wf"] = True; p["npu_e"] = float(e0); p["npu_up"] = bool(tb[q][4] > e0); p["npu_why"] = "新空逆勢轉強回本出"
+                        log(f"[改進版自動] {c} 新空 {t0}:Ka 拐頭往上 + OBV 站上 Oc + 加權漲 連 {W[3]} 根({T[q]})→ 回到 {e0} 就出場"); break
             try: t.save_state()
             except Exception: pass
 

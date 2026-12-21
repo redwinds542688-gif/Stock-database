@@ -449,3 +449,15 @@ _tbR = [[f"09:{k:02d}", 100, 100, 100, 100.0 + (0.1 * (k - 15) if k > 15 else 0)
 ok(_VL.imp_ol_weak(_ixW, _pbW, _tbR, "09:30") is False)   # 近 15 分漲 1.5% 比加權強 → 不擋
 _sv = _VL.IMP_OL_WEAK; _VL.IMP_OL_WEAK = None; ok(_VL.imp_ol_weak(_ixW, _pbW, _tbW, "09:30") is False); _VL.IMP_OL_WEAK = _sv
 print("A31 原多沒力道不做 OK")
+
+# A32) 2026-12-22 00:30 使用者「改」:馬上空 Ka 拐頭往上 + OBV 站上 Oc + 加權從進場漲 連 5 根 → 回到進場價就出
+_pbU = [[f"13:{k:02d}", 100, 100, 100, 100.0, 1000] for k in range(30)]
+_tbU = [[f"09:{k:02d}", 100, 100, 100, 100.0, 1000] for k in range(10)] + [[f"09:{k:02d}", 100, 101, 100, 100.0 + 0.1 * (k - 9), 3000] for k in range(10, 40)]
+_ixU2 = ([f"09:{k:02d}" for k in range(40)], {f"09:{k:02d}": 0.05 * k for k in range(40)})
+ok(_VL.imp_ns_up2(_tbU, _pbU, _ixU2, "09:05", 30) is True)   # Ka 往上、帶量上漲、加權 +1.25 → 成立
+_ixF = ([f"09:{k:02d}" for k in range(40)], {f"09:{k:02d}": 0.0 for k in range(40)})
+ok(_VL.imp_ns_up2(_tbU, _pbU, _ixF, "09:05", 30) is False)   # 大盤沒漲 → 不成立
+_tbD2 = [[f"09:{k:02d}", 100, 100, 99, 100.0 - 0.05 * k, 1000] for k in range(40)]
+ok(_VL.imp_ns_up2(_tbD2, _pbU, _ixU2, "09:05", 30) is False)   # 個股往下 → 不成立
+_sv = _VL.IMP_NS_UP2; _VL.IMP_NS_UP2 = None; ok(_VL.imp_ns_up2(_tbU, _pbU, _ixU2, "09:05", 30) is False); _VL.IMP_NS_UP2 = _sv
+print("A32 新空逆勢轉強回本出 OK")
