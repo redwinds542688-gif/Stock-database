@@ -3013,16 +3013,16 @@ class Bridge:
                 if (p.get("dir") == 1 and p.get("impn") and p.get("imp") and not p.get("impnlob") and not p.get("imp_fast") and not p.get("impx") and not p.get("nzb_chk")
                         and int(p.get("qty") or 0) > 0 and re.match(r"^\d\d:\d\d$", t0) and Z.mn(hm) - Z.mn(t0) >= W[0] + 1): todo.append((c, t0))
         if not todo: return
-        TB = Z.read_bars(day, {}, upto=hm)
+        TB = Z.read_bars(day, {}, upto=hm); _zix = Z.imp_ix(day) if getattr(Z, "IMP_NL_ZB_GO", None) else None
         for c, t0 in todo:
-            r = Z.imp_nl_zb(TB.get(c) or [], t0, Z._prev_close(day, c))
+            r = Z.imp_nl_zb(TB.get(c) or [], t0, Z._prev_close(day, c), Z._pbar(day, c), _zix)   # 2026-12-22 IMP_NL_ZB_GO:大盤還在推 + Ka 往上 → 不判
             if r is None: continue
             with t.lock:
                 p = t.positions.get(c)
                 if not p or not p.get("impn") or p.get("impnlob") or p.get("nzb_chk"): continue
                 p["nzb_chk"] = True
                 if r[0] and r[1]: p["nzb_wf"] = True; p["nzb_e"] = float(r[1]); log(f"[改進版自動] {c} 寬度路新多 {t0} 進場後 10 分沒漲過(對昨收 < {W[2]:g}%)→ 回到 {r[1]} 就出場")
-                else: log(f"[改進版自動] {c} 寬度路新多 {t0} 進場後 10 分有漲過或是強勢股,照原本出場")
+                else: log(f"[改進版自動] {c} 寬度路新多 {t0} 進場後 10 分有漲過、是強勢股或大盤還在推且 Ka 往上,照原本出場")
                 try: t.save_state()
                 except Exception: pass
 

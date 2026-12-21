@@ -461,3 +461,14 @@ _tbD2 = [[f"09:{k:02d}", 100, 100, 99, 100.0 - 0.05 * k, 1000] for k in range(40
 ok(_VL.imp_ns_up2(_tbD2, _pbU, _ixU2, "09:05", 30) is False)   # 個股往下 → 不成立
 _sv = _VL.IMP_NS_UP2; _VL.IMP_NS_UP2 = None; ok(_VL.imp_ns_up2(_tbU, _pbU, _ixU2, "09:05", 30) is False); _VL.IMP_NS_UP2 = _sv
 print("A32 新空逆勢轉強回本出 OK")
+
+# A33) 2026-12-22 07:34 使用者「改」:沒漲回本出 第 10 根 加權從進場漲 > 0 且 Ka 往上 → 不判
+_pbZ = [[f"13:{k:02d}", 100, 100, 100, 99.0 + 0.02 * k, 1000] for k in range(30)]
+_tbZ = [[f"10:{k:02d}", 100, 100, 99.9, 100.0, 1000] for k in range(20)]
+_ixZu = ([f"10:{k:02d}" for k in range(20)], {f"10:{k:02d}": 1.0 + 0.03 * k for k in range(20)})
+_ixZd = ([f"10:{k:02d}" for k in range(20)], {f"10:{k:02d}": 1.0 - 0.03 * k for k in range(20)})
+ok(_VL.imp_nl_zb(_tbZ, "10:02", 98.0) == (True, 100.0))   # 沒給 pb / 加權 → 照舊判
+ok(_VL.imp_nl_zb(_tbZ, "10:02", 98.0, _pbZ, _ixZd) == (True, 100.0))   # 大盤跌 → 照舊判
+ok(_VL.imp_nl_zb(_tbZ, "10:02", 98.0, _pbZ, _ixZu) == (False, 100.0))   # 大盤漲 + Ka 往上(昨天 K 往上墊)→ 不判
+_sv = _VL.IMP_NL_ZB_GO; _VL.IMP_NL_ZB_GO = None; ok(_VL.imp_nl_zb(_tbZ, "10:02", 98.0, _pbZ, _ixZu) == (True, 100.0)); _VL.IMP_NL_ZB_GO = _sv
+print("A33 沒漲回本出 大盤還在推不判 OK")

@@ -824,8 +824,9 @@ def imp_pba_obv(tb, pb, t0, ta):
 IMP_GG_ADD = True   # 2026-12-20 15:21 使用者「改」(「訊號重疊加碼機制 原空沒有吃到嗎」):新空(非速單)還抱著、同檔原空訊號來了 → 加碼一次(原本一般 + 一般不加、同檔同方向第二則直接跳過);加碼單出場照新空(同一筆、xt / xp 跟新空),不另佔名額、500 萬照算、每筆最多加碼一次(和速單 / 回本加碼合計);只做空(原多 → 新多 16 天多 +2,592 但壞天 2 → 4 不做);22 天 16 天 +15,256(7 好 2 壞)、前 6 天 +902;改原空規則均價出場 +16,257 / −3,600 不採;None = 關
 IMP_NL_OBW = (15, 1.0, -1.0)   # 2026-12-20 10:33 使用者「改」(12/08 台玻、11/23 華經 vs 11/30 華通「15 分鐘版只套突破開盤路:華通照賺,台玻、華經少輸」):突破開盤路的新多(寬度 < 85% 靠突破開盤進的),進場那根後第 15 分(要今天第 30 根以後)比大盤弱 ≥1.0%(個股漲幅 − 加權漲幅,從進場那根起)且 (OBV − Oc) ÷ 進場前 30 根均量 < −1 → 那根收盤馬上出;寬度路新多不套;22 天 16 天 +6,502(12/08)、前 6 天 +2,539(11/23),0 天變差(門檻 0.8~1.2、OBV <0 / <−1 結果相同);None = 關
 IMP_NL_ZB = (10, 0.1, 3.5)   # 2026-12-20 16:15 使用者「改」(「假設一檔 10分鐘 出現 判定可能是輸單 那麼我們就等 等到一回本價就立刻出」):寬度路新多(突破開盤路不套、速多 / 原多不套),進場那根後第 10 根收完時,從進場那根起最高價沒超過進場價 +0.1%(進場後一次都沒漲過)且進場價對昨收 < 3.5%(不是強勢股)→ 判定可能輸,之後價格一回到進場價就出(沒回到就照原本出場);邏輯:漲 4% 以上的強勢股先回是洗盤(11/30 2344、3701、12/03 1815 都先跌再大漲),漲不到 3% 的又站不上進場價 = 買盤沒跟;22 天 16 天 +3,819(規則本身 +2,944:鴻海 11/30 −2,993 → −498、世紀 12/17 −589 → −140;名額連鎖 +875)、前 6 天 0,0 天變差,門檻 3 / 3.5 / 4% 結果相同;第 10 分直接出 +23,472 但規則本身只 +549(其餘名額連鎖)不採;None = 關
-def imp_nl_zb(tb, t0, y):
-    """寬度路新多 10 分沒漲(IMP_NL_ZB):回 (要等回本出?, 進場那根收盤) / None(第 N 根還沒收完)"""
+IMP_NL_ZB_GO = (0.0, 0.0)   # 2026-12-22 07:34 使用者「改」(「有沒有那種 進場沒多久 就會被莫名的條件平倉出去的」→ 究極檢討):第 10 根沒漲時,如果 加權從進場起漲 > [0]% 且 Ka(10)比 5 根前漲 > [1]%(大盤還在推、Ka 還往上 = 只是橫盤整理)→ 不做沒漲回本出,照原本出場;17 天 6 筆沒漲回本出:出錯 台塑 11/30(加權 +0.36、Ka +0.02,−408 → 不出 +1,388)、華邦電 12/17(+0.07、+0.05,−230 → 不出 +1,267 + 回本加碼 +1,267),出對 鴻海 11/30(−0.54、−0.49)、世紀 12/17(−0.38、−0.10)、友達 12/17(−0.33、−0.22),緯創 12/17(+0.04、−0.07)兩種結果一樣;樣本 6 筆 2 天、空隙窄(Ka +0.02 vs −0.07);None = 關
+def imp_nl_zb(tb, t0, y, pb=None, ix=None):
+    """寬度路新多 10 分沒漲(IMP_NL_ZB):回 (要等回本出?, 進場那根收盤) / None(第 N 根還沒收完);IMP_NL_ZB_GO:大盤還在推且 Ka 往上 → 不判"""
     try:
         W = IMP_NL_ZB
         if not W or not y or y <= 0: return (False, None)
@@ -833,7 +834,12 @@ def imp_nl_zb(tb, t0, y):
         if q >= len(tb): return None
         e = tb[i][4]
         mfe = (max(r[2] for r in tb[i:q + 1]) / e - 1) * 100
-        return (mfe <= W[1] and (e / y - 1) * 100 < W[2], e)
+        hit = mfe <= W[1] and (e / y - 1) * 100 < W[2]
+        if hit and IMP_NL_ZB_GO and ix and pb is not None:
+            a = [x for x in ix[0] if x <= T[i]]; b = [x for x in ix[0] if x <= T[q]]
+            c = [r[4] for r in pb] + [r[4] for r in tb]; j = len(pb) + q
+            if a and b and j >= 14 and ix[1][b[-1]] - ix[1][a[-1]] > IMP_NL_ZB_GO[0] and (sum(c[j - 9:j + 1]) / sum(c[j - 14:j - 4]) - 1) * 100 > IMP_NL_ZB_GO[1]: hit = False
+        return (hit, e)
     except Exception: return (False, None)
 def imp_nl_obw(tb, ix, t0):
     """突破開盤路新多 15 分轉弱(IMP_NL_OBW):回 True(要出)/ False(不用)/ None(那根還沒收完)"""
@@ -852,7 +858,7 @@ def imp_nl_obw(tb, ix, t0):
         rs = (c[q] / e - 1) * 100 - (m[b[-1]] - m[a[-1]])
         return rs <= -W[1] and wob < W[2]
     except Exception: return False
-def imp_sim_fix(tb, i, d, e, y=None, day=None, ob=False, zb=True):
+def imp_sim_fix(tb, i, d, e, y=None, day=None, ob=False, zb=True, pb=None):
     """2026-12-16 新進場多(和做空同一套):停損 IMP_SSL% / 停利 IMP_STP% / 13:20;2026-12-19 停損不超過最終停損 ±9%"""
     T = [r[0] for r in tb]; h_ = [r[2] for r in tb]; l_ = [r[3] for r in tb]; c_ = [r[4] for r in tb]
     ptx = lambda p, up: round((math.ceil(p / tick(p) - 1e-9) if up else math.floor(p / tick(p) + 1e-9)) * tick(p), 2)
@@ -866,7 +872,7 @@ def imp_sim_fix(tb, i, d, e, y=None, day=None, ob=False, zb=True):
         wq = next((k for k in range(i + 1, len(T)) if mn(T[k]) - mn(T[i]) == IMP_NL_OBW[0]), None)
     zq = None   # 2026-12-20 16:15 IMP_NL_ZB:寬度路新多第 10 根沒漲過且對昨收 < 3.5% → 之後回到進場價就出
     if zb and not ob and d > 0 and IMP_NL_ZB and y:
-        _z = imp_nl_zb(tb, T[i], y)
+        _z = imp_nl_zb(tb, T[i], y, pb, imp_ix(day) if (day and IMP_NL_ZB_GO) else None)   # 2026-12-22 IMP_NL_ZB_GO 大盤還在推 + Ka 往上 → 不判
         if _z and _z[0]: zq = i + IMP_NL_ZB[0]
     for q in range(i + 1, len(T)):
         if T[q] >= IMP_EXIT_HM: return T[q], c_[q], IMP_EXIT_HM
@@ -1094,7 +1100,7 @@ def imp_review(day, cfg=None):
     for nt in notes:
         code, d, e = nt["code"], int(nt["sd"]), float(nt["e"]); tb = TB.get(code) or []
         T = [r[0] for r in tb]; sim = None
-        if nt["t"] in T: xt, x, why = imp_sim_fix(tb, T.index(nt["t"]), d, e, (PC.get(code) or [[0] * 5])[-1][4] if PC else None, day, bool(nt.get("ob"))) if (nt.get("nw") and d > 0) else imp_sim(tb, T.index(nt["t"]), d, e, day, (PC.get(code) or [[0] * 5])[-1][4] if PC else None, ns=bool(d < 0 and nt.get("nw") and not nt.get("fast")), dl=bool(d < 0 and nt.get("nw") and nt.get("dly") and not nt.get("fast")), pbr=(PC.get(code) if PC else None) if (d < 0 and nt.get("nw") and not nt.get("dly") and not nt.get("fast")) else None); n = (NEW(e) or 1) * max(1, int(nt.get("mul", 1) or 1)); sim = dict(xt=xt, x=x, why=why, lots=n, net=vnet(d, e, x, n))
+        if nt["t"] in T: xt, x, why = imp_sim_fix(tb, T.index(nt["t"]), d, e, (PC.get(code) or [[0] * 5])[-1][4] if PC else None, day, bool(nt.get("ob")), pb=PC.get(code) if PC else None) if (nt.get("nw") and d > 0) else imp_sim(tb, T.index(nt["t"]), d, e, day, (PC.get(code) or [[0] * 5])[-1][4] if PC else None, ns=bool(d < 0 and nt.get("nw") and not nt.get("fast")), dl=bool(d < 0 and nt.get("nw") and nt.get("dly") and not nt.get("fast")), pbr=(PC.get(code) if PC else None) if (d < 0 and nt.get("nw") and not nt.get("dly") and not nt.get("fast")) else None); n = (NEW(e) or 1) * max(1, int(nt.get("mul", 1) or 1)); sim = dict(xt=xt, x=x, why=why, lots=n, net=vnet(d, e, x, n))
         en = next((j for j, x in enumerate(tr) if j not in used and x.get("ev") == "enter" and x.get("code") == code and int(x.get("dir") or 0) == d and str(x.get("at", "")) >= nt["sent"]), None)
         real = None
         if en is not None:
@@ -1599,7 +1605,7 @@ def _imp_exit0(day, TB, x):
     if x["t"] not in T: return None
     i = T.index(x["t"])
     y = _prev_close(day, x["code"])   # 2026-12-19 最終停損 ±9% 要昨收(也讓無量延後的 4% 硬停照 trader 收到跌停 + 3 檔)
-    xt, xp, why = imp_sim_fix(tb, i, 1, x["e"], y, day, bool(x.get("ob")), zb=not x.get("norev")) if (x["sd"] > 0 and x.get("nw")) else imp_sim(tb, i, x["sd"], x["e"], day, y, ns=bool(x["sd"] < 0 and x.get("nw") and not x.get("fast")), dl=bool(x["sd"] < 0 and x.get("nw") and x.get("dly") and not x.get("fast")), pbr=_pbar(day, x["code"]) if ((IMP_NS_REV and x["sd"] < 0 and x.get("nw") and not x.get("dly") and not x.get("fast") and not x.get("norev")) or (IMP_OS_REV and x["sd"] < 0 and not x.get("nw") and not x.get("fast") and not x.get("norev"))) else None, osr=bool(IMP_OS_REV and x["sd"] < 0 and not x.get("nw") and not x.get("fast") and not x.get("norev")))
+    xt, xp, why = imp_sim_fix(tb, i, 1, x["e"], y, day, bool(x.get("ob")), zb=not x.get("norev"), pb=_pbar(day, x["code"])) if (x["sd"] > 0 and x.get("nw")) else imp_sim(tb, i, x["sd"], x["e"], day, y, ns=bool(x["sd"] < 0 and x.get("nw") and not x.get("fast")), dl=bool(x["sd"] < 0 and x.get("nw") and x.get("dly") and not x.get("fast")), pbr=_pbar(day, x["code"]) if ((IMP_NS_REV and x["sd"] < 0 and x.get("nw") and not x.get("dly") and not x.get("fast") and not x.get("norev")) or (IMP_OS_REV and x["sd"] < 0 and not x.get("nw") and not x.get("fast") and not x.get("norev"))) else None, osr=bool(IMP_OS_REV and x["sd"] < 0 and not x.get("nw") and not x.get("fast") and not x.get("norev")))
     return (xt, xp, why) if (why != "收盤" or xt >= IMP_EXIT_HM) else None
 
 
