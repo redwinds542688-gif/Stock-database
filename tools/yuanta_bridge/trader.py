@@ -25,6 +25,7 @@ IMP_LONG_TP = 4.5   # 2026-12-17 15:16 使用者「解鎖 改」:原多(改進�
 IMP_PART_S = 30.0   # 2026-12-15 01:53 改進版進場單部分成交幾秒後取消剩下的
 IMP_NL_PBA = 0.8   # 2026-12-20 13:32 使用者「改」:新多曾漲 ≥0.8% 後回到進場價 → 回本加碼(同 v1zk_live.IMP_NL_PBA;None = 關)
 IMP_BE_S = 4.0   # 2026-12-19 12:16 使用者「要保本 改」:改進版做空曾賺到 4% 後,停損移到成本(程式盯 + 元大條件單一起改;同 v1zk_live.IMP_BE_S)
+IMP_NS_WARN_GAIN = 1.0   # 2026-12-21 10:55 使用者「改」:新空 10 分警訊回本出 要曾浮贏 ≥ 1% 之後漲回進場價才出(同 v1zk_live.IMP_NS_WARN_GAIN);None = 舊版(跌回進場價就出)
 IMP_SHORT_TP_S = 6.0   # 2026-12-19 12:13 使用者「照建議」:改進版做空(原空 / 新空 / 速空)停利 4% → 6%(新多、元三 / 強三照 IMP_SHORT_TP 4%;同 v1zk_live.IMP_STP_S)
 IMP_SHORT_SL, IMP_SHORT_TP = 3.0, 4.0   # 2026-12-15 00:52 使用者「改這個」:改進版做空出場改成「停損 3%、固定停利 4%、其他抱到 13:20」(Kb 轉向 / 10 分 Kb / 30 分未啟動 / 收盤離 Ka / 走 4% 回 1% 全拿掉;停損不套無量暫緩)。120 筆空單 14 天 +48,884 → +182,972
 IMP_LONG_HIGH = 5.0   # 2026-12-14 23:41 使用者「解鎖改 我們現在只有針對改進版」:改進版做多上限 +7% → +5%(同 v1zk_live.IMP_LHI;14 天 +5%~+7% 做多 15 筆 4 贏 −20,339)
@@ -547,7 +548,7 @@ class Trader:
         try:
             js = {"day": self.now().strftime("%Y-%m-%d"), "locked": sorted(self.locked),
                   "oco": {c: p["oco_no"] for c, p in self.positions.items() if p.get("oco_live") and p.get("oco_no")},   # 2026-11-10 15:16 使用者「改」:元大條件單查詢一直失敗(簽章不合)→ 掛著的條件單編號存檔,中繼重開接回時用它,不重複掛
-                  "forced": {c: {"tp_pct": p.get("tp_pct"), "sl_pct": p.get("sl_pct"), "imp": p.get("imp"), "impn": p.get("impn"), "imp_fast": p.get("imp_fast"), "added": bool(p.get("add_tag")), "imp_t0": p.get("imp_t0"), "be_on": p.get("be_on"), "impns": p.get("impns"), "nwr_chk": p.get("nwr_chk"), "nwr_wf": p.get("nwr_wf"), "nwr_e": p.get("nwr_e"), "impnlob": p.get("impnlob"), "nlw_chk": p.get("nlw_chk"), "nlw_x": p.get("nlw_x"), "impnsdl": p.get("impnsdl"), "nfb_chk": p.get("nfb_chk"), "nfb_x": p.get("nfb_x"), "nrv_chk": p.get("nrv_chk"), "nrv_x": p.get("nrv_x"), "nrv_os": p.get("nrv_os"), "pba_hi": p.get("pba_hi"), "pba_go": p.get("pba_go"), "pba_sent": p.get("pba_sent"), "nzb_chk": p.get("nzb_chk"), "nzb_wf": p.get("nzb_wf"), "nzb_e": p.get("nzb_e"), "pbo_x": p.get("pbo_x"), "ndz_chk": p.get("ndz_chk"), "ndz_wf": p.get("ndz_wf"), "ndz_e": p.get("ndz_e"), "add_gg": p.get("add_gg"), "gg_e0": p.get("gg_e0"), "add_fast": bool(p.get("add_fast") and p.get("add_got", 0) > 0)} for c, p in self.positions.items() if p.get("forced")}}   # 2026-12-18 加速也存(重開接回時同時上限照算)
+                  "forced": {c: {"tp_pct": p.get("tp_pct"), "sl_pct": p.get("sl_pct"), "imp": p.get("imp"), "impn": p.get("impn"), "imp_fast": p.get("imp_fast"), "added": bool(p.get("add_tag")), "imp_t0": p.get("imp_t0"), "be_on": p.get("be_on"), "impns": p.get("impns"), "nwr_chk": p.get("nwr_chk"), "nwr_wf": p.get("nwr_wf"), "nwr_e": p.get("nwr_e"), "nwr_lo": p.get("nwr_lo"), "impnlob": p.get("impnlob"), "nlw_chk": p.get("nlw_chk"), "nlw_x": p.get("nlw_x"), "impnsdl": p.get("impnsdl"), "nfb_chk": p.get("nfb_chk"), "nfb_x": p.get("nfb_x"), "nrv_chk": p.get("nrv_chk"), "nrv_x": p.get("nrv_x"), "nrv_os": p.get("nrv_os"), "pba_hi": p.get("pba_hi"), "pba_go": p.get("pba_go"), "pba_sent": p.get("pba_sent"), "nzb_chk": p.get("nzb_chk"), "nzb_wf": p.get("nzb_wf"), "nzb_e": p.get("nzb_e"), "pbo_x": p.get("pbo_x"), "ndz_chk": p.get("ndz_chk"), "ndz_wf": p.get("ndz_wf"), "ndz_e": p.get("ndz_e"), "add_gg": p.get("add_gg"), "gg_e0": p.get("gg_e0"), "add_fast": bool(p.get("add_fast") and p.get("add_got", 0) > 0)} for c, p in self.positions.items() if p.get("forced")}}   # 2026-12-18 加速也存(重開接回時同時上限照算)
             old = self.load_state()
             for c, v in (old.get("forced") or {}).items():
                 js["forced"].setdefault(c, v)                       # 已平倉的也留著(同一天程式重開接回時還找得到)
@@ -767,7 +768,7 @@ class Trader:
                     if m.get("added"): p["add_tag"], p["add_done"], p["add_fast"] = "(接回)", True, bool(m.get("add_fast"))   # 2026-12-19 已加碼過:接回後不再加碼、加速 5 檔照算
                     if m.get("imp_t0"): p["imp_t0"] = m["imp_t0"]   # 2026-12-19 找漏洞:接回時 t0 是空的 → 改進版 Kb 轉向 / 30 分 / 收盤離 Ka 出場整個不判;用存檔的訊號時間接回
                     if m.get("be_on"): p["be_on"] = True   # 2026-12-19 保本已啟動:接回後停損照成本(set_forced_tpsl 之後補)
-                    for _nk in ("impns", "nwr_chk", "nwr_wf", "nwr_e", "impnlob", "nlw_chk", "nlw_x", "impnsdl", "nfb_chk", "nfb_x", "nrv_chk", "nrv_x", "nrv_os", "pba_hi", "pba_go", "pba_sent", "add_gg", "gg_e0", "nzb_chk", "nzb_wf", "nzb_e", "pbo_x", "ndz_chk", "ndz_wf", "ndz_e"):   # 2026-12-20 新空 10 分警訊 / 突破開盤路新多 15 分轉弱:接回照舊
+                    for _nk in ("impns", "nwr_chk", "nwr_wf", "nwr_e", "nwr_lo", "impnlob", "nlw_chk", "nlw_x", "impnsdl", "nfb_chk", "nfb_x", "nrv_chk", "nrv_x", "nrv_os", "pba_hi", "pba_go", "pba_sent", "add_gg", "gg_e0", "nzb_chk", "nzb_wf", "nzb_e", "pbo_x", "ndz_chk", "ndz_wf", "ndz_e"):   # 2026-12-20 新空 10 分警訊 / 突破開盤路新多 15 分轉弱:接回照舊
                         if m.get(_nk): p[_nk] = m[_nk]
                     p["order"] = {"no": w["no"], "tag": tg, "purpose": "進場", "side": w["bs"], "want": w["lots"] * 1000, "filled": 0, "cost": 0.0,
                                   "at": time.time(), "price": 0, "typ": w.get("typ", p["typ"]), "flag": "H" if d > 0 else "L", "tif": "0"}
@@ -811,7 +812,7 @@ class Trader:
                     if m.get("added"): p["add_tag"], p["add_done"], p["add_fast"] = "(接回)", True, bool(m.get("add_fast"))   # 2026-12-19 已加碼過:接回後不再加碼、加速 5 檔照算
                     if m.get("imp_t0"): p["imp_t0"] = m["imp_t0"]   # 2026-12-19 找漏洞:接回時 t0 是空的 → 改進版 Kb 轉向 / 30 分 / 收盤離 Ka 出場整個不判;用存檔的訊號時間接回
                     if m.get("be_on"): p["be_on"] = True   # 2026-12-19 保本已啟動:接回後停損照成本(set_forced_tpsl 之後補)
-                    for _nk in ("impns", "nwr_chk", "nwr_wf", "nwr_e", "impnlob", "nlw_chk", "nlw_x", "impnsdl", "nfb_chk", "nfb_x", "nrv_chk", "nrv_x", "nrv_os", "pba_hi", "pba_go", "pba_sent", "add_gg", "gg_e0", "nzb_chk", "nzb_wf", "nzb_e", "pbo_x", "ndz_chk", "ndz_wf", "ndz_e"):   # 2026-12-20 新空 10 分警訊 / 突破開盤路新多 15 分轉弱:接回照舊
+                    for _nk in ("impns", "nwr_chk", "nwr_wf", "nwr_e", "nwr_lo", "impnlob", "nlw_chk", "nlw_x", "impnsdl", "nfb_chk", "nfb_x", "nrv_chk", "nrv_x", "nrv_os", "pba_hi", "pba_go", "pba_sent", "add_gg", "gg_e0", "nzb_chk", "nzb_wf", "nzb_e", "pbo_x", "ndz_chk", "ndz_wf", "ndz_e"):   # 2026-12-20 新空 10 分警訊 / 突破開盤路新多 15 分轉弱:接回照舊
                         if m.get(_nk): p[_nk] = m[_nk]
                     self.set_forced_tpsl(p, avg)
                 else:
@@ -1568,8 +1569,9 @@ class Trader:
                     p["sl"] = _be; p["be_on"] = True; self.log(f"[交易] {code} 做空已賺 {IMP_BE_S:g}%(現價 {price})→ 停損移到成本 {_be}(保本)")
                     try: self.oco_refresh(p, "保本"); self.save_state()
                     except Exception as e: self.log("保本改條件單失敗", e)
-            if p.get("nwr_wf") and d < 0 and p.get("nwr_e") and price <= float(p["nwr_e"]):   # 2026-12-20 00:17 使用者「改」:新空進場 10 分有警訊(比大盤強 ≥0.5%、OBV−Oc >−2、Ob 往上)→ 回到進場價就出
-                self.log(f"[交易] {code} 新空 10 分警訊後回到進場價 {p['nwr_e']}(現價 {price})→ 出場")
+            if p.get("impns") and d < 0 and price > 0: p["nwr_lo"] = min(float(p.get("nwr_lo") or price), price)   # 2026-12-21 新空進場後最低價(算曾浮贏幾 %)
+            if p.get("nwr_wf") and d < 0 and p.get("nwr_e") and ((not IMP_NS_WARN_GAIN and price <= float(p["nwr_e"])) or (IMP_NS_WARN_GAIN and (1 - float(p.get("nwr_lo") or price) / float(p["nwr_e"])) * 100 >= IMP_NS_WARN_GAIN and price >= float(p["nwr_e"]))):   # 2026-12-21 10:55 使用者「改」:有警訊且曾浮贏 ≥ 1% 後漲回進場價才出(保本式)   # 2026-12-20 00:17 使用者「改」:新空進場 10 分有警訊(比大盤強 ≥0.5%、OBV−Oc >−2、Ob 往上)→ 回到進場價就出
+                self.log(f"[交易] {code} 新空 10 分警訊、曾浮贏 ≥ {IMP_NS_WARN_GAIN}%(最低 {p.get('nwr_lo')})後漲回進場價 {p['nwr_e']}(現價 {price})→ 出場")
                 self.exit_pos(p, "改進版:10分警訊回本出", price); return
             if p.get("ndz_wf") and d < 0 and p.get("ndz_e") and price <= float(p["ndz_e"]):   # 2026-12-20 17:58 使用者「改」:等破低新空 第 4 根比大盤強 → 回到進場價就出
                 self.log(f"[交易] {code} 等破低新空 跌破後比大盤強,回到進場價 {p['ndz_e']}(現價 {price})→ 出場")
