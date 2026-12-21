@@ -167,3 +167,6 @@ print("開高走低不做多 中繼 / 回測都有接 OK")
 assert 'self.imp_ns_cs_tick(day, t, hm)' in inspect.getsource(cls.imp_auto_tick)
 _src4 = inspect.getsource(cls.imp_ns_cs_tick); assert 'p.get("impnsdl")' in _src4 and 'Z.imp_ns_cs(' in _src4 and 'p["ncs_wf"] = True' in _src4
 print("追空轉弱 中繼有接 OK")
+assert 'self.imp_ns_pu_tick(day, t, hm)' in inspect.getsource(cls.imp_auto_tick)
+_src5 = inspect.getsource(cls.imp_ns_pu_tick); assert 'Z.imp_ns_pu(' in _src5 and 'p["npu_wf"] = True' in _src5 and 'p.get("impnsdl")' in _src5
+print("追空帶量轉強 中繼有接 OK")

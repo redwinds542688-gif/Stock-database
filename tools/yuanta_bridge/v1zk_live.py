@@ -884,6 +884,21 @@ def imp_ns_rev(tb, pb, ix, t0):
         dix = m[b[-1]] - m[a[-1]]
         return pr > W[1] and pr - dix > W[2] and (KB(j) / KB(j - 5) - 1) * 100 > W[3] and (O[j] - OC) / a30 > W[4] and dix > W[5]
     except Exception: return False
+IMP_NS_PU = (0.2, 1.0, 0.3, True, 2)   # 2026-12-21 19:29 使用者「改」(「大盤 台指期 寬度 量能 都加上去」「你有比較贏單跟輸單嗎」「這樣不是分開了嗎」):新空馬上空 追空(進場前 30 根已跌)進場後 連續 2 根 同時:加權從進場漲 > 0.2、近 5 根均量 > 進場前 30 根均量 1.0 倍且收盤比 5 根前高(帶量上漲)、收盤站上 Kb、個股從進場起比大盤多漲 > 0.3% → 註記,之後回到進場那根收盤就出(註記時在成本上方 = 跌回成本出);台塑 12/14(贏)觸發那根比大盤 −0.04、離 Kb +0.16、Ka 平、OBV−Oc −4 = 只是跟著大盤漂,三筆輸單比大盤 +0.32~+0.84、離 Kb +0.57~+1.32、Ka 急拉;不限額 17 天 +16,188(台玻 12/09 含加碼 −11,568→−382、零壹 12/21 −5,359→−357)、主導 +11,766(含連鎖 12/10 台玻做多 +8,276)、0 誤砍;量門檻 ≥1.0 倍才 0 誤砍(0.8 會砍富喬 12/09),零壹觸發那根量 1.01 倍 / 連 3 根就抓不到(勉強);None = 關
+def imp_ns_pu(tb, pb, ix, t0, q):
+    """IMP_NS_PU 第 q 根是否「大盤漲 + 個股帶量自己往上推」:True / False;不是追空回 None(之後不用再看)"""
+    try:
+        W = IMP_NS_PU
+        if not W or not ix: return False
+        T = [r[0] for r in tb]; i = T.index(t0)
+        if q >= len(tb) or q <= i: return False
+        R = list(pb or []) + list(tb); cl = [r[4] for r in R]; v = [r[5] for r in R]; n0 = len(pb or []); j0 = n0 + i; j = n0 + q; e = tb[i][4]
+        if j0 < 30 or not cl[j0] < cl[j0 - 30]: return None
+        a = [x for x in ix[0] if x <= T[i]]; b = [x for x in ix[0] if x <= T[q]]
+        if not (a and b) or j < 28: return False
+        di = ix[1][b[-1]] - ix[1][a[-1]]; a30 = sum(v[j0 - 30:j0]) / 30 or 1; KB = sum(cl[j - 27:j + 1]) / 28
+        return di > W[0] and sum(v[j - 4:j + 1]) / 5 / a30 > W[1] and cl[j] > cl[j - 5] and (cl[j] / e - 1) * 100 - di > W[2] and (cl[j] > KB or not W[3])
+    except Exception: return False
 IMP_NS_CS = None   # 2026-12-21 18:36 使用者「改」撤掉(「第二十根 這種時間差的 有很大可能是巧合」:同條件第 8 / 10 / 15 / 30 根抓到的單完全不同、第 10 / 30 根還誤砍 1 / 3 贏 → 第 20 根 4 輸 0 贏是剛好切到,不穩);原設定 (20, 0.25, 0.0, -0.65)。原註: 2026-12-21 18:13 使用者「門檻設0.65% 以後如今有問題再調整」(「看一下 贏跟輸差別變化」→「測」):新空馬上空 追空(進場前 30 根已跌)第 20 根 收盤離 Kb < 0.25%(對空單有利方向)且 Ka 5 根斜率 < 0(拐頭向上)且 個股比大盤(從進場起)強 > 0.65% → 註記,之後價格回到進場那根收盤就出(註記時在成本上方 = 跌回成本出;在成本下方 = 漲回成本出);17 天追空第 20 根符合前兩項的 比大盤強:華邦電 11/27 1.03 輸 / 合勤控 12/14 0.93 輸 / 長榮航 12/15 0.90 輸 / 台塑化 12/15 0.67 輸 / 合勤控 12/18 0.40 贏 / 敬鵬 12/09 0.38 贏;不限額 +15,168(合勤控 −4,179→−277 再接做多 +3,464、長榮航含加碼 −7,915→−113)、主導 +3,902、0 誤砍;None = 關
 def imp_ns_cs(tb, pb, ix, t0):
     """IMP_NS_CS 追空轉弱:回 (要等回本出?, 進場那根收盤, 註記時在成本上方?) / None(第 N 根還沒收完)"""
@@ -911,7 +926,7 @@ def imp_sim(tb, i, d, e, day=None, y=None, ns=False, dl=False, pbr=None, osr=Fal
         slx = ptx(e * (1 + IMP_SSL / 100), True); tpx = ptx(e * (1 - IMP_STP_S / 100), False); swy = f"停損{IMP_SSL:g}%"   # 2026-12-19 做空停利 6%
         lt = imp_lim_tp(y, -1)
         if lt: tpx = max(tpx, lt)   # 2026-12-19 停利最遠到跌停 + 1 檔
-        bst = e; _nwf = None; _dzq = None; _csq = None; _csup = False; bex = round(math.floor(e / tick(e) + 1e-9) * tick(e), 2)   # 2026-12-19 保本價(成本往下取到升降單位,碰到 = 不賠)
+        bst = e; _nwf = None; _dzq = None; _csq = None; _csup = False; _puq = None; _pun = 0; _puup = False; bex = round(math.floor(e / tick(e) + 1e-9) * tick(e), 2)   # 2026-12-19 保本價(成本往下取到升降單位,碰到 = 不賠)
         fp = imp_final_px(y, -1)
         if fp and fp < slx: slx, swy = fp, f"最終停損{IMP_FINAL_SL:g}%"   # 2026-12-19 最終停損 +9%
         for q in range(i + 1, len(T)):
@@ -925,6 +940,15 @@ def imp_sim(tb, i, d, e, day=None, y=None, ns=False, dl=False, pbr=None, osr=Fal
                     _r = imp_ns_warn(tb, _ixc(day), T[i]); _nwf = bool(_r and _r[0])
                 elif _nwf and not IMP_NS_WARN_GAIN and l_[q] <= e: return T[q], min(e, tb[q][1]), "10分警訊回本出"
                 elif _nwf and IMP_NS_WARN_GAIN and (1 - bst / e) * 100 >= IMP_NS_WARN_GAIN and h_[q] >= e: return T[q], max(e, tb[q][1]), "10分警訊回本出"   # 2026-12-21 10:55 使用者「改」:有警訊且曾浮贏 ≥ 1% 後漲回進場價才出(保本式);沒賺到 1% 照原本出場
+            if ns and not dl and not osr and pbr and IMP_NS_PU and day:   # 2026-12-21 19:29 使用者「改」:追空 大盤漲 + 個股帶量自己往上推 連 2 根 → 之後回到進場價就出
+                if _puq is None:
+                    _pr = imp_ns_pu(tb, pbr, _ixc(day), T[i], q)
+                    _pun = _pun + 1 if _pr else 0
+                    if _pr is None: _puq = -1
+                    elif _pun >= IMP_NS_PU[4]: _puq = q; _puup = c_[q] > tb[i][4]
+                elif _puq >= 0 and q > _puq:
+                    if _puup and l_[q] <= e: return T[q], min(e, tb[q][1]), "追空帶量轉強回本出"
+                    if not _puup and h_[q] >= e: return T[q], max(e, tb[q][1]), "追空帶量轉強回本出"
             if ns and not dl and not osr and pbr and IMP_NS_CS and day:   # 2026-12-21 18:13 使用者「改」:追空 第 20 根轉弱(貼 Kb、Ka 拐頭、比大盤強 > 0.65%)→ 之後回到進場價就出
                 if _csq is None and q == i + IMP_NS_CS[0]:
                     _r = imp_ns_cs(tb, pbr, _ixc(day), T[i]); _csq = q if (_r and _r[0]) else -1; _csup = bool(_r and _r[2])

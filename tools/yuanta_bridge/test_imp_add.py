@@ -199,7 +199,9 @@ _ixf = ([f"09:{k:02d}" for k in range(46)], {f"09:{k:02d}": 0.0 for k in range(4
 ok(_VL.imp_ns_rev(_tb, _pb, _ixf, "09:31") is False, "加權沒漲 → 不算")
 ok(_VL.imp_ns_rev(_tb[:40], _pb, _ixr, "09:31") is None, "第 10 分還沒收")
 _o = _VL.imp_ix; _VL.imp_ix = lambda day: _ixr
+_pu0 = _VL.IMP_NS_PU; _VL.IMP_NS_PU = None   # 這題只測 10 分轉強出
 ok(_VL.imp_sim(_tb, 31, -1, _tb[31][4], "2026-12-21", None, ns=True, pbr=_pb)[2] == "新空10分轉強出")
+_VL.IMP_NS_PU = _pu0
 ok(_VL.imp_sim(_tb, 31, -1, _tb[31][4], "2026-12-21", None, ns=True, dl=True, pbr=_pb)[2] != "新空10分轉強出")   # 等破低不套
 ok(_VL.imp_sim(_tb, 31, -1, _tb[31][4], "2026-12-21", None, osr=True, pbr=_pb)[2] == "原空10分轉強出")   # 2026-12-21 原空也套
 ok(_VL.imp_sim(_tb, 31, -1, _tb[31][4], "2026-12-21", None, pbr=_pb)[2] != "原空10分轉強出")   # 沒標 osr 不套
@@ -362,3 +364,20 @@ t25.force_enter("3704", -1, 1, mode="imp", nl=1, sig_t="09:30"); p25 = t25.posit
 p25.update(ncs_chk=True, ncs_wf=True, ncs_e=100.0, ncs_up=True); at(9, 55); t25.on_tick("3704", 100.4); ok(p25["state"] == HOLDING)
 t25.on_tick("3704", 100.0); ok(p25["state"] == EXITING, p25["state"])
 print("A25 追空轉弱回本出 OK")
+
+# A26) 2026-12-21 19:29 使用者「改」:追空 大盤漲 + 個股帶量自己往上推 連 2 根 → 回到進場價就出
+_pbP = [[f"13:{k:02d}", 101, 101, 101, 101.0, 1000] for k in range(30)]
+_tbP = [[f"09:{k:02d}", 100.5, 100.6, 100.4, 100.5 - 0.02 * k, 1000] for k in range(31)] + [[f"09:{31 + k:02d}", 100, 101.5, 99.9, 99.9 + 0.15 * k, 3000] for k in range(10)]
+_ixP = ([f"09:{k:02d}" for k in range(41)], {f"09:{k:02d}": (0.0 if k <= 30 else 0.3) for k in range(41)})
+ok(_VL.imp_ns_pu(_tbP, _pbP, _ixP, "09:30", 38) is True, _VL.imp_ns_pu(_tbP, _pbP, _ixP, "09:30", 38))
+_ixP0 = ([f"09:{k:02d}" for k in range(41)], {f"09:{k:02d}": 0.0 for k in range(41)})
+ok(_VL.imp_ns_pu(_tbP, _pbP, _ixP0, "09:30", 38) is False)   # 加權沒漲 → 不算
+_pbN = [[f"13:{k:02d}", 99, 99, 99, 99.0, 1000] for k in range(30)]
+_tbN = [list(r) for r in _tbP]
+for r in _tbN[:31]: r[4] = 99.0
+ok(_VL.imp_ns_pu(_tbN, _pbN, _ixP, "09:30", 38) is None)   # 進場前 30 根沒跌 → 不是追空
+t26, _ = _imp_mk([100.0] * 40, code="1802"); t26.ref_of = lambda c: 101.0; t26.on_tick("1802", 100.0)
+t26.force_enter("1802", -1, 1, mode="imp", nl=1, sig_t="09:30"); p26 = t26.positions["1802"]; t26.on_report(51, "A0001", 0, 1000, 100.0)
+p26.update(npu_wf=True, npu_e=100.0, npu_up=True); at(9, 45); t26.on_tick("1802", 100.8); ok(p26["state"] == HOLDING)
+t26.on_tick("1802", 100.0); ok(p26["state"] == EXITING, p26["state"])
+print("A26 追空帶量轉強回本出 OK")
