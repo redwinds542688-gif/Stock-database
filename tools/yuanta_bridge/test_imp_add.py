@@ -129,7 +129,8 @@ t12b, _ = _imp_mk([86.6] * 40, code="6269"); t12b.force_enter("6269", -1, 1, mod
 t12c, _ = _imp_mk([86.6] * 40, code="6269"); t12c.force_enter("6269", -1, 1, mode="imp"); ok(not t12c.positions["6269"].get("impns"))   # 原空不標
 at(10, 11); t12.on_tick("6269", 86.5); ok(p12["state"] == HOLDING)   # 沒警訊:回到進場價不出
 p12["nwr_chk"] = True; p12["nwr_wf"] = True; p12["nwr_e"] = 86.0
-t12.on_tick("6269", 86.3); ok(p12["state"] == HOLDING); t12.on_tick("6269", 86.0); ok(p12["state"] == EXITING, p12["state"])   # 有警訊:回到 86.0 → 出
+t12.on_tick("6269", 86.3); ok(p12["state"] == HOLDING); t12.on_tick("6269", 86.0); ok(p12["state"] == HOLDING, p12["state"])   # 2026-12-21:有警訊但沒浮贏過 1% → 回到 86.0 不出
+t12.on_tick("6269", 85.1); ok(p12["state"] == HOLDING); t12.on_tick("6269", 85.8); ok(p12["state"] == HOLDING); t12.on_tick("6269", 86.0); ok(p12["state"] == EXITING, p12["state"])   # 曾到 85.1(浮贏 1.05%)後漲回 86.0 → 出
 _tb = []
 for k in range(60):
     _p = 100.5 - 0.015 * k if k <= 35 else (99.98 + 0.08 * (k - 35) if k <= 45 else 100.78 - 0.08 * (k - 45))
@@ -138,7 +139,8 @@ _ix = ([f"09:{k:02d}" for k in range(60)], {f"09:{k:02d}": 0.0 for k in range(60
 _w = _VL.imp_ns_warn(_tb, _ix, "09:35"); ok(_w and _w[0] and _w[1] == _tb[35][4], _w)
 _ix2 = ([f"09:{k:02d}" for k in range(60)], {f"09:{k:02d}": (0.0 if k <= 35 else 1.0) for k in range(60)}); ok(not _VL.imp_ns_warn(_tb, _ix2, "09:35")[0])   # 大盤一起漲 → 不算比大盤強
 _o = _VL.imp_ix; _VL.imp_ix = lambda day: _ix
-ok(_VL.imp_sim(_tb, 35, -1, _tb[35][4], "2026-12-21", None, ns=True)[2] == "10分警訊回本出")
+_g0 = _VL.IMP_NS_WARN_GAIN; _VL.IMP_NS_WARN_GAIN = None; ok(_VL.imp_sim(_tb, 35, -1, _tb[35][4], "2026-12-21", None, ns=True)[2] == "10分警訊回本出"); _VL.IMP_NS_WARN_GAIN = _g0   # 舊版:跌回進場價就出
+ok(_VL.imp_sim(_tb, 35, -1, _tb[35][4], "2026-12-21", None, ns=True)[2] != "10分警訊回本出")   # 2026-12-21:沒浮贏過 1% → 不回本出
 ok(_VL.imp_sim(_tb, 35, -1, _tb[35][4], "2026-12-21", None, ns=False)[2] != "10分警訊回本出")
 _VL.imp_ix = _o
 print("A12 新空 10 分警訊回本出 OK")
@@ -307,7 +309,8 @@ t22.on_report(51, "A0002", 0, 3000, 17.6, basket=p22["add_tag"], code="2002")
 ok(p22["qty"] == 6 and p22.get("impns") and p22.get("nrv_chk") and p22.get("imp_t0") == "09:24", p22)   # 改照新空、轉強出不判、10 分從加碼訊號算
 p22["nwr_chk"] = True; p22["nwr_wf"] = True; p22["nwr_e"] = p22["entry"]
 at(9, 36); t22.on_tick("2002", 17.65); ok(p22["state"] == HOLDING)
-t22.on_tick("2002", 17.6); ok(p22["state"] == EXITING, p22["state"])
+t22.on_tick("2002", 17.6); ok(p22["state"] == HOLDING, p22["state"])   # 2026-12-21:沒浮贏過 1% → 跌回均價不出
+t22.on_tick("2002", 17.4); ok(p22["state"] == HOLDING); t22.on_tick("2002", 17.63); ok(p22["state"] == EXITING, p22["state"])   # 曾到 17.4(浮贏 > 1%)後漲回均價 → 出
 t22b, _ = _imp_mk([17.65] * 40, code="2002"); t22b.ref_of = lambda c: 17.9; t22b.on_tick("2002", 17.65)
 t22b.force_enter("2002", -1, 3, mode="imp", fast=True, sig_t="09:15"); p22b = t22b.positions["2002"]; t22b.on_report(51, "A0001", 0, 3000, 17.65)
 at(9, 25); t22b.on_tick("2002", 17.6); ok(t22b.imp_add("2002", -1, 3, sig=17.6, sig_t="09:24")[0])   # 加的是原空(沒帶 nl)
