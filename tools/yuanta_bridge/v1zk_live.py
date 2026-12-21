@@ -703,6 +703,21 @@ def imp_ns_dlb(ix, tb, pb, t):
         return (O[j] - sum(O[j - 27:j + 1]) / 28) / a30 > IMP_NS_DLB[1]
     except Exception: return False
 
+IMP_OL_WEAK = (1.3, 0.62)   # 2026-12-22 00:01 使用者「改」(究極檢討 進場好壞 ⑧;0 誤砍 + 邏輯合理):原多(新多 / 速多 / 加碼不套)開新倉時 前 30 根(含昨天 K)收盤漲 < 1.3% 且 個股近 15 分漲跌 − 加權近 15 分漲跌 < 0.62%(沒有自己的力道、只跟大盤漂)→ 不做,這檔當天不再開新的原多倉;17 天原多 20 筆擋 3 筆全輸 −4,340(12/08 緯創、12/11 康霈、12/21 華經,3 天)、0 誤砍;前 30 根 1.0~1.65 一樣,比大盤只能在 0.59~0.66(康霈 0.57 輸 / 群創 12/21 0.70 贏)→ 取中間 0.62;不限額 +1,147,128 → +1,151,468(+4,340)、主導 +914,080 → +915,247(+1,167,無連鎖);None = 關
+def imp_ol_weak(ix, pb, tb, t):
+    """IMP_OL_WEAK:前 30 根漲 < [0]% 且 個股近 15 分 − 加權近 15 分 < [1]% → True(原多沒力道,這檔當天不再開新的原多倉)"""
+    try:
+        if IMP_OL_WEAK is None or not ix or not pb or not tb: return False
+        T = [r[0] for r in tb]
+        if t not in T or len(pb) < 30: return False
+        R = pb + tb; j = len(pb) + T.index(t); cl = [r[4] for r in R]
+        m = int(t[:2]) * 60 + int(t[3:5]) - 15; t15 = "%02d:%02d" % divmod(m, 60)
+        k1 = [x for x in ix[0] if x <= t]; k0 = [x for x in ix[0] if x <= t15]
+        if not k1 or not k0 or cl[j - 30] <= 0 or cl[j - 15] <= 0: return False
+        rs = (cl[j] / cl[j - 15] - 1) * 100 - (ix[1][k1[-1]] - ix[1][k0[-1]])
+        return (cl[j] / cl[j - 30] - 1) * 100 < IMP_OL_WEAK[0] and rs < IMP_OL_WEAK[1]
+    except Exception: return False
+
 IMP_L_P30 = -1.2   # 2026-12-21 16:30 使用者「改1.2」(「只要做多第一次出現超過的 再出現做多訊息就不再理會 只能理會做反向的訊號」「尤其是 開高走低不做多」):做多訊號(原多 / 新多;速多不套)出現時 今天開盤 > 昨收(開高)且 前 30 根(含昨天 K)收盤跌 ≥ 1.2% → 這筆不做,這檔當天之後不再開新的做多倉(速多也不開),只理做空;16:45 使用者「改」:已經抱著速多時來的新多照常當加碼(11/23 世紀 5314 / 台塑化 6505 加碼被擋 −5,140 才加這個例外);17 天只擋 12/21 盟立 2464 突破開盤路新多(−1.74%、開高 +0.76% 衝到 +5.8% 後急殺,停損 −6,426),不限額 +6,426、主導 0、0 誤砍;最近的贏單 11/30 華經 寬度路 −1.07%;速多不套(12/07 宏致 −4.45% 開低、12/14 資拓宏宇 −1.37% 都是抓急跌反彈的贏單);只 1 筆樣本(保險型)
 def imp_l_p30x(tb, pb, t):
     """IMP_L_P30:今天開高(開盤 > 昨收)且 t 那根收盤比 30 根前跌 ≥ |IMP_L_P30|% → True(這檔當天不再開新的做多倉)"""
@@ -1599,6 +1614,7 @@ def _imp_pick(day, cand, TB, names):
        已平倉 + 帳面 ≤ −28,000 不再進場、≤ −40,000 全平。回傳 {d, log, bt, stop_new, close_all}"""
     _lblk = set()   # IMP_L_P30 當天不再做多的股票
     _sblk = set(); _dix = None   # IMP_NS_LOW / IMP_NS_DLB 當天不再做空的股票;加權(等破低假跌破用,用到才讀)
+    _olw = set()   # IMP_OL_WEAK 當天不再開原多的股票
     cand = sorted(cand, key=lambda x: (x["t"], not NEW(x["e"]), x["code"]))
     px = lambda c, m: ([r for r in (TB.get(c) or []) if r[0] <= m] or [[0, 0, 0, 0, 0]])[-1][4]
     xt_ = lambda x: x["xt"] or "99:99"
@@ -1676,6 +1692,10 @@ def _imp_pick(day, cand, TB, names):
                 if IMP_NS_DLB is not None and x.get("nw") and x.get("dly"):
                     if _dix is None: _dix = imp_ix(day) or ()
                     if imp_ns_dlb(_dix, TB.get(x["code"]) or [], _pbar(day, x["code"]), x["t"]): _sblk.add(x["code"]); continue
+            if IMP_OL_WEAK is not None and x["sd"] > 0 and not x.get("fast") and not x.get("nw"):   # 2026-12-22 00:01 使用者「改」:原多 前 30 根漲 < 1.3% 且 近 15 分比加權 < 0.62%(沒力道)→ 這檔當天不再開新的原多倉
+                if x["code"] in _olw: continue
+                if _dix is None: _dix = imp_ix(day) or ()
+                if imp_ol_weak(_dix, _pbar(day, x["code"]), TB.get(x["code"]) or [], x["t"]): _olw.add(x["code"]); continue
             lots = NEW(x["e"]); ov = False
             if not lots:
                 if x["e"] * 1000 <= 400000 and len({q["code"] for q in op}) < 4 and not any(o["ov"] for o in op): lots, ov = 1, True

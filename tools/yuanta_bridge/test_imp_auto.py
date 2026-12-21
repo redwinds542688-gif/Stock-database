@@ -168,6 +168,8 @@ assert 'imp_ns_low(' in _src2 and '不再做空' in _src2 and 'imp_ns_low(' in _
 print("空在低點不空 中繼 / 回測都有接 OK")
 assert 'imp_ns_dlb(' in _src2 and 'imp_ns_dlb(' in _src3   # 2026-12-21 23:40 等破低假跌破不空
 print("等破低假跌破不空 中繼 / 回測都有接 OK")
+assert 'imp_ol_weak(' in _src2 and 'imp_ol_weak(' in _src3   # 2026-12-22 00:01 原多沒力道不做
+print("原多沒力道不做 中繼 / 回測都有接 OK")
 assert 'self.imp_ns_cs_tick(day, t, hm)' in inspect.getsource(cls.imp_auto_tick)
 _src4 = inspect.getsource(cls.imp_ns_cs_tick); assert 'p.get("impnsdl")' in _src4 and 'Z.imp_ns_cs(' in _src4 and 'p["ncs_wf"] = True' in _src4
 print("追空轉弱 中繼有接 OK")

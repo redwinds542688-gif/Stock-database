@@ -437,3 +437,15 @@ for k in range(15, 21): _tbV[k][4] = 99.0 - 0.2 * (k - 14); _tbV[k][5] = 5000
 ok(_VL.imp_ns_dlb(_ixU, _tbV, _pbD, "09:20") is False)   # 帶量跌破(OBV 遠低於 Oc)→ 不擋
 _sv = _VL.IMP_NS_DLB; _VL.IMP_NS_DLB = None; ok(_VL.imp_ns_dlb(_ixU, _tbD, _pbD, "09:20") is False); _VL.IMP_NS_DLB = _sv
 print("A30 等破低假跌破不空 OK")
+
+# A31) 2026-12-22 00:01 使用者「改」:原多 前 30 根漲 < 1.3% 且 近 15 分比加權 < 0.62% → 沒力道,不做
+_pbW = [[f"13:{k:02d}", 100, 100, 100, 100.0, 1000] for k in range(30)]
+_tbW = [[f"09:{k:02d}", 100, 100, 100, 100.0 + 0.02 * k, 1000] for k in range(40)]
+_ixW = ([f"09:{k:02d}" for k in range(40)], {f"09:{k:02d}": 0.02 * k for k in range(40)})
+ok(_VL.imp_ol_weak(_ixW, _pbW, _tbW, "09:30") is True)   # 前 30 根 +0.6%、跟大盤一樣 → 擋
+_tbK = [[f"09:{k:02d}", 100, 100, 100, 100.0 + 0.1 * k, 1000] for k in range(40)]
+ok(_VL.imp_ol_weak(_ixW, _pbW, _tbK, "09:30") is False)   # 前 30 根 +3% → 有力道
+_tbR = [[f"09:{k:02d}", 100, 100, 100, 100.0 + (0.1 * (k - 15) if k > 15 else 0), 1000] for k in range(40)]
+ok(_VL.imp_ol_weak(_ixW, _pbW, _tbR, "09:30") is False)   # 近 15 分漲 1.5% 比加權強 → 不擋
+_sv = _VL.IMP_OL_WEAK; _VL.IMP_OL_WEAK = None; ok(_VL.imp_ol_weak(_ixW, _pbW, _tbW, "09:30") is False); _VL.IMP_OL_WEAK = _sv
+print("A31 原多沒力道不做 OK")
