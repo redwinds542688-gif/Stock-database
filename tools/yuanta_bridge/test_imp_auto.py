@@ -164,6 +164,8 @@ print("OS_REV ok")
 _src2 = inspect.getsource(cls.imp_auto_tick); assert 'imp_l_p30x(' in _src2 and '不再做多' in _src2   # 2026-12-21 16:45 開高走低不做多
 _src3 = inspect.getsource(_ZX._imp_pick); assert 'imp_l_p30x(' in _src3 and '_lblk' in _src3
 print("開高走低不做多 中繼 / 回測都有接 OK")
+assert 'imp_ns_low(' in _src2 and '不再做空' in _src2 and 'imp_ns_low(' in _src3 and '_sblk' in _src3   # 2026-12-21 23:15 空在低點不空
+print("空在低點不空 中繼 / 回測都有接 OK")
 assert 'self.imp_ns_cs_tick(day, t, hm)' in inspect.getsource(cls.imp_auto_tick)
 _src4 = inspect.getsource(cls.imp_ns_cs_tick); assert 'p.get("impnsdl")' in _src4 and 'Z.imp_ns_cs(' in _src4 and 'p["ncs_wf"] = True' in _src4
 print("追空轉弱 中繼有接 OK")

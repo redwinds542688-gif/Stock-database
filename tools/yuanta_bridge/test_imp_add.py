@@ -413,3 +413,14 @@ ok(_VL.imp_nl_obgo(_ixG, "09:36", _pbB, _tbW2) is False)   # 個股只跟大盤 
 _ixS = ([f"09:{k:02d}" for k in range(40)], {f"09:{k:02d}": 0.5 for k in range(40)})
 ok(_VL.imp_nl_obgo(_ixS, "09:36") is False)   # 大盤停了 → 不放行
 print("A28 寬度暴衝追高不做多 OK")
+
+# A29) 2026-12-21 23:15 使用者「改」:馬上空新空 對昨收已跌 > 2% 但近 10 根跌不到 0.6% → 空在低點,不做
+_pbS = [[f"13:{k:02d}", 100, 100, 100, 100.0, 1000] for k in range(30)]
+_tbS2 = [[f"09:{k:02d}", 97, 97, 96, 97.0, 1000] for k in range(40)]
+ok(_VL.imp_ns_low(_tbS2, _pbS, "09:30", 97.0) is True)   # 對昨收 −3%、近 10 根 0% → 擋
+ok(_VL.imp_ns_low(_tbS2, _pbS, "09:30", 98.5) is False)   # 對昨收只跌 1.5% → 不擋
+_tbS3 = [list(r) for r in _tbS2]
+for k, r in enumerate(_tbS3): r[4] = 99.0 - 0.1 * k
+ok(_VL.imp_ns_low(_tbS3, _pbS, "09:30", 96.0) is False)   # 近 10 根還在跌 ~1% → 不擋
+_sv = _VL.IMP_NS_LOW; _VL.IMP_NS_LOW = None; ok(_VL.imp_ns_low(_tbS2, _pbS, "09:30", 97.0) is False); _VL.IMP_NS_LOW = _sv
+print("A29 空在低點不空 OK")
