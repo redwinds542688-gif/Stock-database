@@ -317,3 +317,20 @@ at(9, 25); t22b.on_tick("2002", 17.6); ok(t22b.imp_add("2002", -1, 3, sig=17.6, 
 t22b.on_report(51, "A0002", 0, 3000, 17.6, basket=p22b["add_tag"], code="2002")
 ok(p22b["qty"] == 6 and not p22b.get("impns"), p22b)
 print("A22 速空加碼新空 出場照新空 OK")
+
+# A23) 2026-12-21 12:56 使用者「改」:馬上空新空 進場後第 5 分加權漲 > 0.2 且 第 15 分台指期漲 > 0.3 → 第 15 分出
+t23, _ = _imp_mk([47.5] * 40, code="6770"); t23.ref_of = lambda c: 46.0; t23.on_tick("6770", 47.5)
+t23.force_enter("6770", -1, 1, mode="imp", nl=1, sig_t="09:29"); p23 = t23.positions["6770"]; t23.on_report(51, "A0001", 0, 1000, 47.5)
+ok(p23.get("impns") and not p23.get("impnsdl"), p23)
+at(9, 40); t23.on_tick("6770", 47.8); ok(p23["state"] == HOLDING)
+p23["nmk_chk"] = True; p23["nmk_x"] = True; t23.on_tick("6770", 47.8); ok(p23["state"] == EXITING, p23["state"])
+_sv = (_VL.imp_ix, _VL.imp_txf)
+_VL.imp_ix = lambda d: ([f"09:{k:02d}" for k in range(60)], {f"09:{k:02d}": 1.0 + (0.05 * (k - 29) if k > 29 else 0) for k in range(60)})
+_VL.imp_txf = lambda d: (20000.0, {f"09:{k:02d}": 20200.0 + (20 * (k - 29) if k > 29 else 0) for k in range(60)})
+ok(_VL.imp_ns_mkt("2026-12-21", "09:29") is True, "加權 5 分 +0.25、台指期 15 分 +1.5% → 出")
+_VL.imp_txf = lambda d: (20000.0, {f"09:{k:02d}": 20200.0 for k in range(60)})
+ok(_VL.imp_ns_mkt("2026-12-21", "09:29") is False, "台指期沒漲 → 不出")
+ok(_VL.imp_ns_mkt("2026-12-21", "09:29", upto="09:40") is None, "還沒到第 15 分")
+_VL.imp_txf = lambda d: None; ok(_VL.imp_ns_mkt("2026-12-21", "09:29") is None, "沒台指期資料")
+_VL.imp_ix, _VL.imp_txf = _sv
+print("A23 新空大盤轉強出 OK")
