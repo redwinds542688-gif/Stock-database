@@ -335,3 +335,13 @@ ok(_VL.imp_ns_mkt("2026-12-21", "09:29", upto="09:40") is None, "還沒到第 15
 _VL.imp_txf = lambda d: None; ok(_VL.imp_ns_mkt("2026-12-21", "09:29") is None, "沒台指期資料")
 _VL.imp_ix, _VL.imp_txf = _sv
 print("A23 新空大盤轉強出 OK")
+
+# A24) 2026-12-21 16:30 / 16:45 使用者「改」:開高走低 前 30 根跌 ≥ 1.2% → 這檔當天不再開新的做多倉;開低不套
+_pbL = [[f"13:{k:02d}", 100, 100, 100, 100.0, 1000] for k in range(30)]
+_tbL = [["09:00", 101.0, 101, 101, 101.0, 1000]] + [[f"09:{k:02d}", 100, 100, 98, 99.0 - 0.05 * k, 1000] for k in range(1, 40)]
+ok(_VL.imp_l_p30x(_tbL, _pbL, "09:30") is True)
+_tbO = [list(r) for r in _tbL]; _tbO[0][1] = 99.0; ok(_VL.imp_l_p30x(_tbO, _pbL, "09:30") is False)   # 開低 → 不套
+_tbF = [list(r) for r in _tbL]
+for r in _tbF[1:]: r[4] = 100.9
+ok(_VL.imp_l_p30x(_tbF, _pbL, "09:30") is False)   # 只跌 0.1% → 不套
+print("A24 開高走低 前 30 根跌不做多 OK")

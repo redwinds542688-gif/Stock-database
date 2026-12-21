@@ -160,3 +160,7 @@ assert _Z3.IMP_OS_REV is True
 _src3 = inspect.getsource(cls.imp_ns_rev_tick); assert 'IMP_OS_REV' in _src3 and 'p["nrv_os"]' in _src3
 assert 'osr=bool(' in inspect.getsource(_Z3._imp_exit)
 print("OS_REV ok")
+
+_src2 = inspect.getsource(cls.imp_auto_tick); assert 'imp_l_p30x(' in _src2 and '不再做多' in _src2   # 2026-12-21 16:45 開高走低不做多
+_src3 = inspect.getsource(_ZX._imp_pick); assert 'imp_l_p30x(' in _src3 and '_lblk' in _src3
+print("開高走低不做多 中繼 / 回測都有接 OK")

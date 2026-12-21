@@ -2936,6 +2936,16 @@ class Bridge:
                             _tb = _ZL.read_bars(day, {}).get(code) or []; _sv = _ZL.imp_svr(_tb, _ZL._pbar(day, code), str(n.get("t") or "")[:5])
                             if _sv is not None and _sv >= _ZL.IMP_FAST_SVR: why = f"速空進場那根爆量 {_sv:.1f} 倍(≥ {_ZL.IMP_FAST_SVR:g})不做"
                         except Exception as ex: log(f"[改進版自動] {code} 速空爆量判斷出錯 {ex!r}"[:160])
+                    if not why and sd > 0 and getattr(_ZL, "IMP_L_P30", None) is not None:   # 2026-12-21 16:30 / 16:45 使用者「改」:開高走低 前 30 根跌 ≥ 1.2% 的原多 / 新多 → 這檔當天不再開新的做多倉(抱著速多時的新多加碼在上面加碼分支,不受影響)
+                        try:
+                            _lb = getattr(self, "_lp30", None)
+                            if not _lb or _lb[0] != day: self._lp30 = _lb = (day, set())
+                            if code in _lb[1]: why = "這檔今天開高走低被擋過,不再做多"
+                            elif not fast:
+                                _tb = _ZL.read_bars(day, {}).get(code) or []
+                                if _ZL.imp_l_p30x(_tb, _ZL._pbar(day, code), str(n.get("t") or "")[:5]):
+                                    _lb[1].add(code); why = f"開高走低、前 30 根跌 ≥ {abs(_ZL.IMP_L_P30):g}%,這檔今天不再做多"
+                        except Exception as ex: log(f"[改進版自動] {code} 開高走低判斷出錯 {ex!r}"[:160])
                     used = sum(_px(p) * 1000 * int(p.get("qty") or 0) for p in ps)   # 2026-12-17 漏洞:還沒成交的(entry 空)用現價算
                     if not why and used + e * 1000 * lots > IMP_AUTO_BUDGET: why = f"超過總額 {IMP_AUTO_BUDGET:,.0f}"
                     if not why:
