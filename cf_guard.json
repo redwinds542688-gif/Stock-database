@@ -1,5 +1,5 @@
 {
- "at": "2026-12-21 22:54",
+ "at": "2026-12-22 06:29",
  "month": "2026-12",
  "period": [
   "2026-12-01",
@@ -11,30 +11,275 @@
  "rule": "只記錄不動作(使用者 12/04「程式全部正常使用」;超過額度自動計費)。參考等級:推估 ≥90% 或已用 ≥60% → 1;已用 ≥85% → 2;≥97% → 3",
  "usage": {
   "worker": {
-   "used": 978577,
-   "proj": 1581873,
+   "used": 994341,
+   "proj": 1584146,
    "quota": 10000000,
-   "used_pct": 9.8,
+   "used_pct": 9.9,
    "proj_pct": 15.8
   },
   "do": {
-   "used": 671568,
-   "proj": 1071636,
+   "used": 682379,
+   "proj": 1073253,
    "quota": 1000000,
-   "used_pct": 67.2,
-   "proj_pct": 107.2
+   "used_pct": 68.2,
+   "proj_pct": 107.3
   }
  },
  "subdomain_off": false,
  "subdomain_enabled_now": true,
  "action": "",
  "top": {
-  "2026-12-21": {
-   "tot": 85462,
+  "2026-12-22": {
+   "tot": 22101,
    "top": [
     [
      "do|log=get",
-     12283
+     6625
+    ],
+    [
+     "key|log=get",
+     6471
+    ],
+    [
+     "key|trade=pos",
+     2566
+    ],
+    [
+     "key|trade=fills",
+     1416
+    ],
+    [
+     "key|cap=get",
+     770
+    ],
+    [
+     "do|engine=get",
+     618
+    ],
+    [
+     "key|engine=get",
+     535
+    ],
+    [
+     "do|cap=get",
+     407
+    ],
+    [
+     "do|extra=get",
+     390
+    ],
+    [
+     "key|extra=get",
+     385
+    ],
+    [
+     "do|trade=pos",
+     199
+    ],
+    [
+     "do|review=get",
+     186
+    ],
+    [
+     "do|usmkt=get",
+     160
+    ],
+    [
+     "do|yref",
+     160
+    ],
+    [
+     "key|usmkt=get",
+     154
+    ],
+    [
+     "key|yref",
+     154
+    ],
+    [
+     "key|review=get",
+     153
+    ],
+    [
+     "pc|gh:",
+     120
+    ],
+    [
+     "do|trade=fills",
+     108
+    ],
+    [
+     "do|log=days",
+     79
+    ],
+    [
+     "key|log=days",
+     75
+    ],
+    [
+     "key|keys=me",
+     48
+    ],
+    [
+     "key|gh:judge.js",
+     23
+    ],
+    [
+     "do|keys=me",
+     14
+    ],
+    [
+     "pc|gh:tools/yuanta_bridge",
+     11
+    ],
+    [
+     "key|codes",
+     5
+    ],
+    [
+     "pc|gh:kline/index.json",
+     4
+    ],
+    [
+     "pc|gh:kline_rev/*",
+     4
+    ],
+    [
+     "pc|gh:pool.js",
+     4
+    ],
+    [
+     "pc|gh:app/apk",
+     4
+    ],
+    [
+     "pc|gh:pool.json",
+     4
+    ],
+    [
+     "do|gh:judge.js",
+     4
+    ],
+    [
+     "pc|gh:android/app",
+     3
+    ],
+    [
+     "pc|gh:app/log_backfill.json",
+     3
+    ],
+    [
+     "pc|gh:交接紀錄.md",
+     3
+    ],
+    [
+     "pc|gh:app/app.html",
+     2
+    ],
+    [
+     "pc|yquote=register",
+     2
+    ],
+    [
+     "do|yquote=register",
+     2
+    ],
+    [
+     "do|gh:app/apk",
+     2
+    ],
+    [
+     "pc|gh:app/viewer.html",
+     2
+    ],
+    [
+     "pc|gh:app/bt_fill.json",
+     2
+    ],
+    [
+     "pc|gh:kline/2471",
+     2
+    ],
+    [
+     "pc|gh:判別式任務.md",
+     2
+    ],
+    [
+     "pc|gh:kline/1303",
+     2
+    ],
+    [
+     "pc|gh:kline/1326",
+     2
+    ],
+    [
+     "pc|gh:kline/1528",
+     2
+    ],
+    [
+     "pc|gh:kline/1605",
+     2
+    ],
+    [
+     "pc|gh:kline/2027",
+     2
+    ],
+    [
+     "pc|gh:kline/2049",
+     2
+    ],
+    [
+     "pc|gh:kline/2303",
+     2
+    ],
+    [
+     "pc|gh:kline/2305",
+     2
+    ],
+    [
+     "pc|gh:kline/2328",
+     2
+    ],
+    [
+     "pc|gh:kline/2332",
+     2
+    ],
+    [
+     "pc|gh:kline/2337",
+     2
+    ],
+    [
+     "pc|gh:kline/2352",
+     2
+    ],
+    [
+     "pc|gh:kline/2355",
+     2
+    ],
+    [
+     "pc|gh:kline/2365",
+     2
+    ],
+    [
+     "pc|gh:kline/2374",
+     2
+    ],
+    [
+     "pc|gh:kline/2382",
+     2
+    ],
+    [
+     "pc|gh:kline/2408",
+     2
+    ]
+   ]
+  },
+  "2026-12-21": {
+   "tot": 88992,
+   "top": [
+    [
+     "do|log=get",
+     13364
     ],
     [
      "key|codes",
@@ -42,15 +287,15 @@
     ],
     [
      "key|log=get",
-     10986
+     12028
     ],
     [
      "key|trade=pos",
-     3461
+     3860
     ],
     [
      "key|trade=fills",
-     2521
+     2747
     ],
     [
      "do|breadth",
@@ -77,6 +322,10 @@
      1588
     ],
     [
+     "do|engine=get",
+     1468
+    ],
+    [
      "key|bars",
      1398
     ],
@@ -85,8 +334,8 @@
      1380
     ],
     [
-     "do|engine=get",
-     1367
+     "key|engine=get",
+     1233
     ],
     [
      "do|bars",
@@ -95,10 +344,6 @@
     [
      "do|fbars",
      1158
-    ],
-    [
-     "key|engine=get",
-     1150
     ],
     [
      "do|ybars",
@@ -121,12 +366,20 @@
      951
     ],
     [
+     "do|extra=get",
+     896
+    ],
+    [
+     "key|cap=get",
+     872
+    ],
+    [
      "pc|log=wait",
      856
     ],
     [
-     "do|extra=get",
-     827
+     "key|extra=get",
+     845
     ],
     [
      "none|codes",
@@ -137,16 +390,8 @@
      803
     ],
     [
-     "key|extra=get",
-     785
-    ],
-    [
-     "key|cap=get",
-     750
-    ],
-    [
      "do|trade=pos",
-     744
+     780
     ],
     [
      "do|tflow=get",
@@ -166,39 +411,51 @@
     ],
     [
      "do|trade=fills",
-     566
+     581
+    ],
+    [
+     "do|cap=get",
+     517
     ],
     [
      "key|quota=get",
      487
     ],
     [
-     "do|cap=get",
-     460
+     "do|review=get",
+     453
     ],
     [
      "none|/icon-192.png",
      441
     ],
     [
-     "do|review=get",
-     421
+     "do|yref",
+     395
     ],
     [
-     "do|yref",
-     371
+     "do|usmkt=get",
+     377
     ],
     [
      "pc|gh:",
-     357
+     372
     ],
     [
      "do|fbars=push",
      356
     ],
     [
-     "do|usmkt=get",
-     351
+     "key|yref",
+     355
+    ],
+    [
+     "key|review=get",
+     353
+    ],
+    [
+     "key|usmkt=get",
+     349
     ],
     [
      "do|pcbk=put",
@@ -207,18 +464,6 @@
     [
      "do|engine=push",
      348
-    ],
-    [
-     "key|yref",
-     331
-    ],
-    [
-     "key|review=get",
-     328
-    ],
-    [
-     "key|usmkt=get",
-     327
     ],
     [
      "none|breadth",
@@ -273,255 +518,10 @@
      228
     ]
    ]
-  },
-  "2026-12-20": {
-   "tot": 2869,
-   "top": [
-    [
-     "do|log=get",
-     688
-    ],
-    [
-     "key|log=get",
-     623
-    ],
-    [
-     "pc|gh:",
-     338
-    ],
-    [
-     "key|trade=pos",
-     249
-    ],
-    [
-     "key|trade=fills",
-     139
-    ],
-    [
-     "do|gh:",
-     122
-    ],
-    [
-     "key|cap=get",
-     75
-    ],
-    [
-     "do|engine=get",
-     67
-    ],
-    [
-     "key|engine=get",
-     59
-    ],
-    [
-     "pc|gh:tools/yuanta_bridge",
-     45
-    ],
-    [
-     "pc|gh:交接紀錄.md",
-     42
-    ],
-    [
-     "key|extra=get",
-     37
-    ],
-    [
-     "do|extra=get",
-     37
-    ],
-    [
-     "do|cap=get",
-     36
-    ],
-    [
-     "pc|gh:判別式任務.md",
-     33
-    ],
-    [
-     "do|trade=pos",
-     18
-    ],
-    [
-     "do|yquote=register",
-     17
-    ],
-    [
-     "key|review=get",
-     15
-    ],
-    [
-     "key|usmkt=get",
-     15
-    ],
-    [
-     "key|yref",
-     15
-    ],
-    [
-     "pc|gh:app/bt_fill.json",
-     13
-    ],
-    [
-     "do|review=get",
-     13
-    ],
-    [
-     "do|usmkt=get",
-     13
-    ],
-    [
-     "do|yref",
-     13
-    ],
-    [
-     "do|gh:交接紀錄.md",
-     11
-    ],
-    [
-     "do|gh:tools/yuanta_bridge",
-     11
-    ],
-    [
-     "pc|gh:app/log_backfill.json",
-     11
-    ],
-    [
-     "do|log=days",
-     11
-    ],
-    [
-     "do|gh:判別式任務.md",
-     9
-    ],
-    [
-     "pc|yquote=register",
-     9
-    ],
-    [
-     "do|trade=fills",
-     8
-    ],
-    [
-     "do|gh:app/bt_fill.json",
-     7
-    ],
-    [
-     "key|log=days",
-     7
-    ],
-    [
-     "pc|gh:bt_jobs/running.txt",
-     6
-    ],
-    [
-     "pc|gh:bt_jobs/done",
-     6
-    ],
-    [
-     "pc|gh:cf_guard.json",
-     5
-    ],
-    [
-     "pc|db=q",
-     5
-    ],
-    [
-     "pc|gh:Cloudflare用量.md",
-     4
-    ],
-    [
-     "do|gh:bt_jobs/running.txt",
-     4
-    ],
-    [
-     "key|keys=me",
-     4
-    ],
-    [
-     "pc|gh:tools/wsl",
-     3
-    ],
-    [
-     "do|gh:bt_jobs/done",
-     3
-    ],
-    [
-     "do|gh:app/log_backfill.json",
-     2
-    ],
-    [
-     "do|db=q",
-     2
-    ],
-    [
-     "do|push=sub",
-     2
-    ],
-    [
-     "key|gh:judge.js",
-     2
-    ],
-    [
-     "do|gh:Cloudflare用量.md",
-     1
-    ],
-    [
-     "pc|gh:app/cf_usage.json",
-     1
-    ],
-    [
-     "do|gh:cf_guard.json",
-     1
-    ],
-    [
-     "pc|gh:bt_jobs/20261220_1935_sigchk.json",
-     1
-    ],
-    [
-     "pc|gh:bt_jobs/20261220_1905_e2e2.json",
-     1
-    ],
-    [
-     "pc|gh:bt_jobs/20261220_2010_e2e3.json",
-     1
-    ],
-    [
-     "do|gh:bt_jobs/20261220_1935_sigchk.json",
-     1
-    ],
-    [
-     "do|gh:bt_jobs/20261220_2010_e2e3.json",
-     1
-    ],
-    [
-     "do|gh:tools/wsl",
-     1
-    ],
-    [
-     "pc|gh:bt_jobs/20261220_2010_e2e3_b.json",
-     1
-    ],
-    [
-     "do|gh:bt_jobs/20261220_2010_e2e3_b.json",
-     1
-    ],
-    [
-     "key|push=sub",
-     1
-    ],
-    [
-     "key|bug=put",
-     1
-    ],
-    [
-     "do|bug=put",
-     1
-    ]
-   ]
   }
  },
  "github": {
-  "repo_mb": 311.6,
+  "repo_mb": 314.1,
   "private": false,
   "warn": ""
  }
