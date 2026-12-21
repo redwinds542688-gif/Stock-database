@@ -572,8 +572,8 @@
 },
 {
 "code": "3374",
-"name": "3374",
-"market": "",
+"name": "精材",
+"market": "tpex",
 "close": 272.5,
 "prev": 272.5,
 "date": ""
@@ -924,8 +924,8 @@
 },
 {
 "code": "6221",
-"name": "6221",
-"market": "",
+"name": "晉泰",
+"market": "tpex",
 "close": 46.5,
 "prev": 46.5,
 "date": ""
@@ -1132,8 +1132,8 @@
 },
 {
 "code": "8234",
-"name": "8234",
-"market": "",
+"name": "新漢",
+"market": "tpex",
 "close": 78.4,
 "prev": 78.4,
 "date": ""

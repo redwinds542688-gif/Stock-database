@@ -49,13 +49,13 @@
 "code": "3481",
 "name": "群創",
 "market": "twse",
-"lots": 67911
+"lots": 68511
 },
 {
 "code": "2344",
 "name": "華邦電",
 "market": "twse",
-"lots": 67340
+"lots": 67490
 },
 {
 "code": "2313",
@@ -100,6 +100,12 @@
 "lots": 43453
 },
 {
+"code": "2535",
+"name": "達欣工",
+"market": "twse",
+"lots": 41218
+},
+{
 "code": "6505",
 "name": "台塑化",
 "market": "twse",
@@ -115,7 +121,7 @@
 "code": "2317",
 "name": "鴻海",
 "market": "twse",
-"lots": 33284
+"lots": 33359
 },
 {
 "code": "2610",
@@ -298,22 +304,28 @@
 "lots": 15612
 },
 {
+"code": "2609",
+"name": "陽明",
+"market": "twse",
+"lots": 15366
+},
+{
 "code": "2301",
 "name": "光寶科",
 "market": "twse",
 "lots": 15130
 },
 {
-"code": "2609",
-"name": "陽明",
-"market": "twse",
-"lots": 15031
-},
-{
 "code": "6116",
 "name": "彩晶",
 "market": "twse",
 "lots": 14970
+},
+{
+"code": "8069",
+"name": "元太",
+"market": "tpex",
+"lots": 14760
 },
 {
 "code": "1409",
@@ -334,6 +346,12 @@
 "lots": 13844
 },
 {
+"code": "2615",
+"name": "萬海",
+"market": "twse",
+"lots": 13320
+},
+{
 "code": "2312",
 "name": "金寶",
 "market": "twse",
@@ -344,12 +362,6 @@
 "name": "合晶",
 "market": "tpex",
 "lots": 12773
-},
-{
-"code": "2615",
-"name": "萬海",
-"market": "twse",
-"lots": 12370
 },
 {
 "code": "2465",
@@ -458,12 +470,6 @@
 "name": "材料*-KY",
 "market": "twse",
 "lots": 9301
-},
-{
-"code": "8069",
-"name": "元太",
-"market": "tpex",
-"lots": 9260
 },
 {
 "code": "8358",
@@ -598,6 +604,12 @@
 "lots": 6990
 },
 {
+"code": "3374",
+"name": "精材",
+"market": "tpex",
+"lots": 6832
+},
+{
 "code": "2365",
 "name": "昆盈",
 "market": "twse",
@@ -608,12 +620,6 @@
 "name": "廣宇",
 "market": "twse",
 "lots": 6740
-},
-{
-"code": "3374",
-"name": "精材",
-"market": "tpex",
-"lots": 6702
 },
 {
 "code": "2405",
@@ -764,6 +770,195 @@
 "name": "環科",
 "market": "twse",
 "lots": 5047
+},
+{
+"code": "2327",
+"name": "國巨*",
+"market": "twse",
+"lots": 20637,
+"from_prev": true
+},
+{
+"code": "5314",
+"name": "世紀*",
+"market": "tpex",
+"lots": 13003,
+"from_prev": true
+},
+{
+"code": "2027",
+"name": "大成鋼",
+"market": "twse",
+"lots": 11068,
+"from_prev": true
+},
+{
+"code": "2376",
+"name": "技嘉",
+"market": "twse",
+"lots": 13775,
+"from_prev": true
+},
+{
+"code": "1605",
+"name": "華新",
+"market": "twse",
+"lots": 11173,
+"from_prev": true
+},
+{
+"code": "5475",
+"name": "德宏",
+"market": "tpex",
+"lots": 4833,
+"from_prev": true
+},
+{
+"code": "3264",
+"name": "欣銓",
+"market": "tpex",
+"lots": 4664,
+"from_prev": true
+},
+{
+"code": "3576",
+"name": "聯合再生",
+"market": "twse",
+"lots": 4902,
+"from_prev": true
+},
+{
+"code": "8150",
+"name": "南茂",
+"market": "twse",
+"lots": 4487,
+"from_prev": true
+},
+{
+"code": "5351",
+"name": "鈺創",
+"market": "tpex",
+"lots": 4969,
+"from_prev": true
+},
+{
+"code": "4510",
+"name": "高鋒",
+"market": "tpex",
+"lots": 2969,
+"from_prev": true
+},
+{
+"code": "3006",
+"name": "晶豪科",
+"market": "twse",
+"lots": 4626,
+"from_prev": true
+},
+{
+"code": "2489",
+"name": "瑞軒",
+"market": "twse",
+"lots": 4516,
+"from_prev": true
+},
+{
+"code": "2455",
+"name": "全新",
+"market": "twse",
+"lots": 4157,
+"from_prev": true
+},
+{
+"code": "8039",
+"name": "台虹",
+"market": "twse",
+"lots": 3837,
+"from_prev": true
+},
+{
+"code": "8021",
+"name": "尖點",
+"market": "twse",
+"lots": 4832,
+"from_prev": true
+},
+{
+"code": "6456",
+"name": "GIS-KY",
+"market": "twse",
+"lots": 3984,
+"from_prev": true
+},
+{
+"code": "6278",
+"name": "台表科",
+"market": "twse",
+"lots": 3844,
+"from_prev": true
+},
+{
+"code": "1528",
+"name": "恩德",
+"market": "twse",
+"lots": 4119,
+"from_prev": true
+},
+{
+"code": "6150",
+"name": "撼訊",
+"market": "tpex",
+"lots": 2817,
+"from_prev": true
+},
+{
+"code": "6190",
+"name": "萬泰科",
+"market": "tpex",
+"lots": 2908,
+"from_prev": true
+},
+{
+"code": "6834",
+"name": "天二科技",
+"market": "twse",
+"lots": 3332,
+"from_prev": true
+},
+{
+"code": "2426",
+"name": "鼎元",
+"market": "twse",
+"lots": 2864,
+"from_prev": true
+},
+{
+"code": "4960",
+"name": "誠美材",
+"market": "twse",
+"lots": 1934,
+"from_prev": true
+},
+{
+"code": "6112",
+"name": "邁達特",
+"market": "twse",
+"lots": 4793,
+"from_prev": true
+},
+{
+"code": "2305",
+"name": "全友",
+"market": "twse",
+"lots": 3833,
+"from_prev": true
+},
+{
+"code": "4927",
+"name": "泰鼎-KY",
+"market": "twse",
+"lots": 3095,
+"from_prev": true
 }
 ]
 }
