@@ -275,6 +275,7 @@ ok(_VL.imp_ns_drs(_tq, _ixq, "09:36") == (True, 50.0), _VL.imp_ns_drs(_tq, _ixq,
 ok(_VL.imp_ns_drs(_tq[:3], _ixq, "09:36") is None)
 _ixu = ([f"09:{k:02d}" for k in range(36, 43)], {f"09:{k:02d}": (0.0 if k == 36 else 0.5) for k in range(36, 43)})
 ok(_VL.imp_ns_drs(_tq, _ixu, "09:36")[0] is False)   # 大盤也漲 → 不算比大盤強
+_tq5 = [list(r) for r in _tq]; _tq5[4][4] = 50.25; ok(_VL.imp_ns_drs(_tq5, _ixq, "09:36")[0] is False, "比大盤強 0.5% < 0.55 → 不註記")   # 2026-12-21 14:40 0.4 → 0.55
 _o = _VL._ixc; _VL._ixc = lambda day: _ixq
 ok(_VL.imp_sim(_tq, 0, -1, 50.0, "2026-12-21", None, ns=True, dl=True)[1:] == (50.0, "等破低比大盤強回本出"), _VL.imp_sim(_tq, 0, -1, 50.0, "2026-12-21", None, ns=True, dl=True))
 ok(_VL.imp_sim(_tq, 0, -1, 50.0, "2026-12-21", None, ns=True, dl=False)[2] != "等破低比大盤強回本出")   # 馬上空不套

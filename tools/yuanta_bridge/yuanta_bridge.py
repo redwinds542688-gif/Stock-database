@@ -3096,7 +3096,7 @@ class Bridge:
                 except Exception: pass
 
     def imp_ns_drs_tick(self, day, t, hm):
-        """2026-12-20 17:58 使用者「改」:等破低新空(trader p.impnsdl)進場那根後第 4 根收完 → 判一次 v1zk_live.imp_ns_drs(比大盤強 > 0.4%);
+        """2026-12-20 17:58 使用者「改」:等破低新空(trader p.impnsdl)進場那根後第 4 根收完 → 判一次 v1zk_live.imp_ns_drs(比大盤強 > IMP_NS_DRS[1]%,12/21 起 0.55);
            成立 → p.ndz_wf / ndz_e(進場那根收盤),trader.on_tick 之後價格回到 ndz_e 就出場。每筆只判一次"""
         import v1zk_live as Z
         W = getattr(Z, "IMP_NS_DRS", None)
