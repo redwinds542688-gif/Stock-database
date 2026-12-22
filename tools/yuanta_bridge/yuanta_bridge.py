@@ -3100,15 +3100,16 @@ class Bridge:
             for c, p in list(t.positions.items()):
                 t0 = str(p.get("imp_t0") or "")[:5]
                 if p.get("impns") and not p.get("impnsdl") and not p.get("add_ns") and not p.get("nmk_chk") and int(p.get("qty") or 0) > 0 and re.match(r"^\d\d:\d\d$", t0) and Z.mn(hm) - Z.mn(t0) >= W[2] + 1: todo.append((c, t0))
+        TB = Z.read_bars(day, {}, upto=hm) if (todo and getattr(Z, "IMP_NS_MKT_RS", None) is not None) else {}
         for c, t0 in todo:
-            r = Z.imp_ns_mkt(day, t0)
+            r = Z.imp_ns_mkt(day, t0, tb=TB.get(c))   # 2026-12-22 10:03 使用者「改」:還要個股比大盤強(IMP_NS_MKT_RS)才出
             if r is None: continue
             with t.lock:
                 p = t.positions.get(c)
                 if not p or not p.get("impns") or p.get("nmk_chk"): continue
                 p["nmk_chk"] = True
                 if r: p["nmk_x"] = True; log(f"[改進版自動] {c} 新空 {t0} 進場後大盤轉強(第 {W[0]} 分加權漲 > {W[1]}%、第 {W[2]} 分台指期漲 > {W[3]}%)→ 出場")
-                else: log(f"[改進版自動] {c} 新空 {t0} 進場後大盤沒同時轉強,照原本出場")
+                else: log(f"[改進版自動] {c} 新空 {t0} 進場後大盤沒同時轉強、或個股沒比大盤強,照原本出場")
                 try: t.save_state()
                 except Exception: pass
 

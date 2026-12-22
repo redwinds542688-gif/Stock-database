@@ -483,3 +483,15 @@ _tx2 = (100.0, {f"10:{k:02d}": 100.0 - 0.02 * k for k in range(30)})
 ok(_VL.imp_add_wk(_tbW2, _pbW2, _ixW2, _tx2, "10:05", 99.5, 15, _VL.IMP_PBA_WK, 'pba') is True)   # 台指也跌 → 成立
 ok(_VL.imp_add_wk(_tbW2, _pbW2, _ixW2, (100.0, {f"10:{k:02d}": 100.0 for k in range(30)}), "10:05", 99.5, 15, _VL.IMP_PBA_WK, 'pba') is False)   # 台指沒跌 → 不成立
 print("A34 加碼後轉弱 OK")
+
+# A35) 2026-12-22 10:03 使用者「改」:新空大盤轉強出 還要個股比大盤強才出
+_svf = (_VL.imp_ix, _VL.imp_txf)
+_VL.imp_ix = lambda d: ([f"09:{k:02d}" for k in range(60)], {f"09:{k:02d}": -0.7 + 0.05 * k for k in range(60)})
+_VL.imp_txf = lambda d: (100.0, {f"09:{k:02d}": 99.3 + 0.05 * k for k in range(60)})
+_tbS = [[f"09:{k:02d}", 72.4, 72.4, 72.4, 72.4 + (0.001 * (k - 37) if k > 37 else 0), 1000] for k in range(60)]   # 個股幾乎沒漲,大盤漲 0.75
+_tbB = [[f"09:{k:02d}", 72.4, 72.4, 72.4, 72.4 * (1 + 0.001 * max(0, k - 37)), 1000] for k in range(60)]   # 個股漲 ~1.5%
+ok(_VL.imp_ns_mkt("2026-12-22", "09:37") is True)   # 沒給 K 線 → 只看大盤(舊)
+ok(_VL.imp_ns_mkt("2026-12-22", "09:37", tb=_tbS) is False)   # 個股比大盤弱 → 不出
+ok(_VL.imp_ns_mkt("2026-12-22", "09:37", tb=_tbB) is True)   # 個股比大盤強 → 出
+_VL.imp_ix, _VL.imp_txf = _svf
+print("A35 新空大盤轉強出 個股比大盤強才出 OK")
