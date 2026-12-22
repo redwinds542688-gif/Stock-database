@@ -2817,9 +2817,9 @@ class Bridge:
 
     @staticmethod
     def imp_auto_lots(px):
-        """主導$ 張數:2026-12-22 19:31 使用者「我改」改照 App 多空上限 25 萬 不分級 —— 25 萬 ÷ 一張 能買幾張就買幾張;> 25 萬回 0(超額另判)(原 20 萬分級 3/2/1)"""
+        """主導$ 張數:20 萬分級 —— 一張 ≤6.6 萬 3 張、≤10 萬 2 張、≤20 萬 1 張;> 20 萬回 0(超額另判)(2026-12-22 21:37 使用者「先改20萬分級」)"""
         a = float(px) * 1000
-        return 0 if a <= 0 or a > 250000 else max(1, int(250000 // a))
+        return 0 if a <= 0 or a > 200000 else 3 if a * 3 <= 200000 else 2 if a * 2 <= 200000 else 1   # 2026-12-22 21:37 使用者「先改20萬分級」(時時監控版實盤;19:43 曾改 25 萬能買幾張)
 
     def imp_auto_tick(self, day):
         """2026-12-17 13:49 使用者「照主導 $. 解鎖 改」:引擎推出的改進版通知(engine_data/imp_log/<日>_notes.jsonl)→ 中繼照主導$ 自動進場。
@@ -2933,7 +2933,7 @@ class Bridge:
                 else:
                     ps = list(t.positions.values())
                     _px = lambda p: float(p.get("entry") or p.get("px_sig") or t.last_px.get(p.get("code")) or 0)
-                    ov_open = any(p.get("imp_ov") or _px(p) * 1000 > 250000 for p in ps)   # 2026-12-22 19:43 超額改 25 萬   # 2026-12-17 漏洞:中繼重開後 imp_ov 標記不見 → 也用價格判斷超額
+                    ov_open = any(p.get("imp_ov") or _px(p) * 1000 > 200000 for p in ps)   # 2026-12-22 21:37 超額回 20 萬   # 2026-12-17 漏洞:中繼重開後 imp_ov 標記不見 → 也用價格判斷超額
                     lim = (t.max_pos or 12) - (1 if ov_open else 0)
                     lots = self.imp_auto_lots(e); ov = False
                     if not lots:
@@ -3399,7 +3399,7 @@ class Bridge:
 
     def ssm_auto_tick(self, day):
         """2026-12-22 20:00 使用者「明天上線的是時時監控版」「直接自動下單」:引擎 ssm_live 每分鐘寫的指令 → 自動下單。
-           <日>_notes.jsonl = 新進場(主導$:25 萬能買幾張、超額 ≤ 40 萬 1 張且 < 4 檔且同時 1 檔、名額照 App 進場檔數、速單同時 ≤ 5、500 萬、停進 / 全平照 trader);
+           <日>_notes.jsonl = 新進場(主導$:20 萬分級、超額 ≤ 40 萬 1 張且 < 4 檔且同時 1 檔、名額照 App 進場檔數、速單同時 ≤ 5、500 萬、停進 / 全平照 trader);
            <日>_acts.jsonl = 條件出場(標 ssm_x,trader 下一筆成交價出)/ 加碼(同張數,13:10 前);每則只處理一次,結果記 <日>_auto.jsonl"""
         from trader import SSM_AUTO, IMP_AUTO_BUDGET, IMP_AUTO_LATE
         t = self.trader
@@ -3482,12 +3482,12 @@ class Bridge:
             elif any(str(m.get("code")) == code and not m.get("end") for m in (getattr(t, "man_cards", None) or {}).values()): why = "這檔有手動委託 / 預掛還沒結束"
             else:
                 ps = list(t.positions.values()); _px = lambda q: float(q.get("entry") or q.get("px_sig") or t.last_px.get(q.get("code")) or 0)
-                ov_open = any(q.get("imp_ov") or _px(q) * 1000 > 250000 for q in ps)
+                ov_open = any(q.get("imp_ov") or _px(q) * 1000 > 200000 for q in ps)
                 lim = (t.max_pos or 12) - (1 if ov_open else 0)
                 lots = self.imp_auto_lots(e); ov = False
                 if not lots:
                     if e * 1000 <= 400000 and len(ps) < 4 and not ov_open: lots, ov = 1, True
-                    else: why = "超額不做(一張 > 25 萬,要 ≤ 40 萬、持股 < 4 檔、沒有其他超額)"
+                    else: why = "超額不做(一張 > 20 萬,要 ≤ 40 萬、持股 < 4 檔、沒有其他超額)"
                 if not why and len(ps) >= lim: why = f"名額滿({len(ps)} / {lim})"
                 if not why and fast and sum(1 for q in ps if q.get("imp_fast")) >= 5: why = "速單已滿 5 檔"
                 if not why and sum(_px(q) * 1000 * int(q.get("qty") or 0) for q in ps) + e * 1000 * lots > IMP_AUTO_BUDGET: why = f"超過總額 {IMP_AUTO_BUDGET:,.0f}"

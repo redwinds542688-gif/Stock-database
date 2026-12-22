@@ -26,7 +26,7 @@ cls.imp_auto_tick(B, '2026-12-17')
 
 print((tmp/'engine_data'/'imp_log'/'2026-12-17_auto.jsonl').read_text())
 B._ia_at=0; NOW[0]=dt.datetime(2026,12,17,10,0,40); n0=len(B.trader.calls); cls.imp_auto_tick(B,'2026-12-17'); assert len(B.trader.calls)==n0, '重複處理'
-assert B.trader.calls[0]==('2313',1,1,'imp',180.0,1) and B.trader.calls[1][:3]==('4958',1,1) and len(B.trader.calls)==3 and B.trader.calls[2][:3]==('1605',-1,8) and B.trader.calls[2][5] is None
+assert B.trader.calls[0]==('2313',1,1,'imp',180.0,1) and B.trader.calls[1][:3]==('4958',1,1) and len(B.trader.calls)==3 and B.trader.calls[2][:3]==('1605',-1,3) and B.trader.calls[2][5] is None
 assert B.trader.positions['4958'].get('imp_ov') and not B.trader.positions['2313'].get('imp_ov')
 print('OK')
 
@@ -37,7 +37,7 @@ B2.trader.max_loss = 0; B2.trader.pnl = -99999
 B2.trader.man_cards = {"M1": {"code": "2618", "end": False}}
 B2.trader.positions = {"3008": {"code": "3008", "entry": 330.0, "qty": 1}}   # 重開接回的超額單(沒有 imp_ov)
 (tmp/'engine_data'/'imp_log'/'2026-12-18_notes.jsonl').write_text('\n'.join(json.dumps(n) for n in [
-  dict(t='10:04',sent='10:05',code='2603',sd=1,e=260.0,nw=True), dict(t='10:04',sent='10:05',code='2618',sd=1,e=44.0,nw=True), dict(t='10:04',sent='10:05',code='1301',sd=1,e=56.0,nw=False)]))
+  dict(t='10:04',sent='10:05',code='2603',sd=1,e=250.0,nw=True), dict(t='10:04',sent='10:05',code='2618',sd=1,e=44.0,nw=True), dict(t='10:04',sent='10:05',code='1301',sd=1,e=56.0,nw=False)]))
 cls.imp_auto_tick(B2, '2026-12-18')
 c2 = [c[0] for c in B2.trader.calls]
 assert c2 == ['1301'], (c2, logs)   # 2603 第二筆超額不做、2618 有手動委託在等、1301 照進(max_loss 0 不擋)
@@ -91,7 +91,7 @@ B6.trader.positions = {'2001': {'code': '2001', 'entry': 30.0, 'qty': 3, 'dir': 
 nl6 = [dict(t='10:39',sent='10:40',code='2001',sd=1,e=31.0,nw=True), dict(t='10:39',sent='10:40',code='2002',sd=1,e=31.0,nw=False), dict(t='10:39',sent='10:40',code='2003',sd=1,e=31.0,nw=False)]
 (tmp/'engine_data'/'imp_log'/'2026-12-21_notes.jsonl').write_text('\n'.join(json.dumps(n) for n in nl6))
 cls.imp_auto_tick(B6, '2026-12-21')
-assert B6.trader.adds == [('2001', 1, 8, 1, 31.0)], (B6.trader.adds, logs)   # 2001 加碼(名額滿也照加、新多帶 nl);2002 反方向不加;2003 名額滿
+assert B6.trader.adds == [('2001', 1, 3, 1, 31.0)], (B6.trader.adds, logs)   # 2001 加碼(名額滿也照加、新多帶 nl);2002 反方向不加;2003 名額滿
 au = [json.loads(l) for l in (tmp/'engine_data'/'imp_log'/'2026-12-21_auto.jsonl').read_text().splitlines()]
 assert au[0].get('add') and au[1]['why'] == '這檔已有部位' and '名額滿' in au[2]['why'], au
 print('速單加碼路由 OK')
@@ -102,7 +102,7 @@ B7.trader.positions = {'3001': {'code': '3001', 'entry': 30.0, 'qty': 3, 'dir': 
 nl7 = [dict(t='10:39',sent='10:40',code='3001',sd=1,e=31.0,nw=False,fast=True), dict(t='10:39',sent='10:40',code='3002',sd=-1,e=31.0,nw=False,fast=True)]
 (tmp/'engine_data'/'imp_log'/'2026-12-22_notes.jsonl').write_text('\n'.join(json.dumps(n) for n in nl7))
 cls.imp_auto_tick(B7, '2026-12-22')
-assert B7.trader.adds == [('3001', 1, 8, None, 31.0, 'F')], (B7.trader.adds, logs)
+assert B7.trader.adds == [('3001', 1, 3, None, 31.0, 'F')], (B7.trader.adds, logs)
 au = [json.loads(l) for l in (tmp/'engine_data'/'imp_log'/'2026-12-22_auto.jsonl').read_text().splitlines()]
 assert au[0].get('add') and au[1]['why'] == '這檔已有部位', au
 print('一般單加碼速單路由 OK')
@@ -119,7 +119,7 @@ cls.imp_auto_tick(B8, '2026-12-23')
 au = [json.loads(l) for l in (tmp/'engine_data'/'imp_log'/'2026-12-23_auto.jsonl').read_text().splitlines()]
 assert B8.trader.adds == [('4002', -1, 1, None, 250.0, 'F')] and '手動預掛' in au[0]['why'] and au[1].get('add') and au[2].get('pend') and au[3].get('pend'), au   # 超額照加 1 張
 B8.trader.positions['4003'].update(state='持倉中', qty=3); B8._ia_at = 0; NOW[0] = dt.datetime(2026,12,17,10,40,50)
-cls.imp_auto_tick(B8, '2026-12-23'); assert B8.trader.adds[1:] == [('4003', -1, 8, None, 30.0, 'F')], B8.trader.adds
+cls.imp_auto_tick(B8, '2026-12-23'); assert B8.trader.adds[1:] == [('4003', -1, 3, None, 30.0, 'F')], B8.trader.adds
 B8._ia_pend['4004']['until'] = 0; B8._ia_at = 0; cls.imp_auto_tick(B8, '2026-12-23')
 au = [json.loads(l) for l in (tmp/'engine_data'/'imp_log'/'2026-12-23_auto.jsonl').read_text().splitlines()]
 assert au[4]['k'].endswith('|retry') and au[4].get('ok') and '60 秒' in au[5]['why'] and not B8._ia_pend, au
@@ -140,7 +140,7 @@ nl9 = [dict(t='10:20',sent='10:40',code='5001',sd=-1,e=30.0,nw=True), dict(t='10
 (tmp/'engine_data'/'imp_log'/'2026-12-24_notes.jsonl').write_text('\n'.join(json.dumps(n) for n in nl9))
 cls.imp_auto_tick(B9, '2026-12-24')
 au = [json.loads(l) for l in (tmp/'engine_data'/'imp_log'/'2026-12-24_auto.jsonl').read_text().splitlines()]
-assert B9.trader.adds == [('5001', -1, 8, None, 29.5, 'GG')], (B9.trader.adds, au)
+assert B9.trader.adds == [('5001', -1, 3, None, 29.5, 'GG')], (B9.trader.adds, au)
 assert au[2].get('add') and au[2].get('gg') and '已處理過' in au[3]['why'] and '已處理過' in au[4]['why'], au
 print('原空加碼新空路由 OK')
 import inspect

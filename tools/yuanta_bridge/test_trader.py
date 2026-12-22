@@ -2435,8 +2435,7 @@ _IL15 = Trader.IRON_LOTS; Trader.IRON_LOTS = True
 def _n15(px, lots):
     t_, _ = _imp_mk([px * (1 - 0.0005 * i) for i in range(40)]); t_.cap = 250000; t_.lot_mode = 0
     return t_.force_lots("6269", -1, lots, None, 2)
-ok(_n15(60.0, 99) == 8 and _n15(60.0, 3) == 3 and _n15(90.0, 99) == 4 and _n15(150.0, 99) == 2 and _n15(220.0, 99) == 2,   # 2026-12-22 19:43 改 25 萬不分級(原 20 萬分級 6/4/2/1)
-   [_n15(x, 99) for x in (60.0, 90.0, 150.0, 220.0)])
+ok(_n15(60.0, 99) == 6 and _n15(60.0, 3) == 3 and _n15(90.0, 99) == 4 and _n15(150.0, 99) == 2 and _n15(220.0, 99) == 1, [_n15(x, 99) for x in (60.0, 90.0, 150.0, 220.0)])
 Trader.IRON_LOTS = _IL15
 print("改進版 I15 張數固定分級縮 20 萬 OK")
 # I16) 2026-12-14 01:33 改進版拖曳進場成交後的鐵律檢查照改進版範圍(做多 −9.5%~+7%、做空 ±7%),不照 ① ±5% 平掉
@@ -2566,7 +2565,7 @@ for _c, _p in (("2313", 180.0), ("4958", 300.0), ("1605", 28.8)): _ta.on_tick(_c
 _B = _ty.SimpleNamespace(trader=_ta, codes=[("2313", "TWSE"), ("4958", "TWSE"), ("1605", "TWSE")], pending_sub=[], mkt_of_code=lambda c: "TWSE", imp_auto_lots=_cls.imp_auto_lots)
 _cls.imp_auto_tick(_B, "2026-10-22")
 _sent = [x for x in _ga.sent if x[0] in ("2313", "4958", "1605")]
-ok([x[:3] for x in _sent] == [("2313", "B", 1), ("4958", "B", 1), ("1605", "S", 8)], _sent)
+ok([x[:3] for x in _sent] == [("2313", "B", 1), ("4958", "B", 1), ("1605", "S", 3)], _sent)
 _p1 = _ta.positions["2313"]; ok(_p1.get("imp") and _p1.get("impn") and _p1["tp_pct"] == 4.0 and _p1["sl_pct"] == 3.0 and _p1.get("imp_auto"))
 _p3 = _ta.positions["1605"]; ok(_p3.get("imp") and not _p3.get("impn") and _p3["tp_pct"] == 6.0 and _p3["sl_pct"] == 3.0)   # 2026-12-19 做空停利 6%
 ok(_ta.positions["4958"].get("imp_ov"))

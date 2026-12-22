@@ -19,16 +19,16 @@ cls = [v for v in vars(YB).values() if isinstance(v, type) and hasattr(v, 'ssm_a
 B = types.SimpleNamespace(trader=T(), codes=[], pending_sub=[], mkt_of_code=lambda c: 'TWSE', imp_auto_lots=cls.imp_auto_lots)
 fn = tmp / 'engine_data' / 'ssm_log' / '2026-12-23_notes.jsonl'; fa = tmp / 'engine_data' / 'ssm_log' / '2026-12-23_acts.jsonl'
 fn.write_text('\n'.join(json.dumps(n, ensure_ascii=False) for n in [
-    dict(t='09:59', sent='10:00', code='2303', sd=-1, e=30.0, typ='新空'),     # 25 萬 ÷ 30 元 = 8 張
-    dict(t='09:59', sent='10:00', code='2408', sd=1, e=300.0, typ='原多'),     # 超額 1 張
+    dict(t='09:59', sent='10:00', code='2303', sd=-1, e=30.0, typ='新空'),     # 20 萬分級:30 元 3 張
+    dict(t='09:59', sent='10:00', code='2408', sd=1, e=300.0, typ='原多'),     # 超額 1 張(> 20 萬)
     dict(t='09:59', sent='10:00', code='2330', sd=1, e=380.0, typ='原多'),     # 第二筆超額 → 不做
     dict(t='09:59', sent='10:00', code='2303', sd=-1, e=30.0, typ='速空'),     # 同檔已有部位 → 不做
     dict(t='09:50', sent='09:51', code='6770', sd=1, e=47.0, typ='速多'),      # 太晚 → 不追
     dict(t='09:59', sent='10:00', code='1301', sd=1, e=56.0, typ='XX')]) + '\n', encoding='utf-8')
 cls.ssm_auto_tick(B, '2026-12-23'); c = B.trader.calls
-assert [x[:3] for x in c] == [('2303', -1, 8), ('2408', 1, 1)], (c, logs)
+assert [x[:3] for x in c] == [('2303', -1, 3), ('2408', 1, 1)], (c, logs)
 assert c[0][4] == 1 and c[0][6] == '2303|-1|09:59|新空' and c[0][7] == '新空' and c[1][4] is None, c
-assert B.trader.positions['2408'].get('imp_ov') and B.trader.positions['2303']['ssm_lots'] == 8
+assert B.trader.positions['2408'].get('imp_ov') and B.trader.positions['2303']['ssm_lots'] == 3
 B._ss_at = 0; cls.ssm_auto_tick(B, '2026-12-23'); assert len(B.trader.calls) == 2, '重複處理'
 # 出場 / 加碼
 NOW[0] = dt.datetime(2026, 12, 23, 10, 6, 10)
@@ -37,7 +37,7 @@ fa.write_text('\n'.join(json.dumps(a, ensure_ascii=False) for a in [
     dict(kind='exit', code='2408', sd=1, t0='09:59', typ='原多', at='10:05', px=298.0, why='原多進場錯誤早出', sent='10:06'),
     dict(kind='exit', code='9999', sd=1, t0='09:59', typ='原多', at='10:05', px=1.0, why='x', sent='10:06')]) + '\n', encoding='utf-8')
 B._ss_at = 0; cls.ssm_auto_tick(B, '2026-12-23')
-assert B.trader.adds == [('2303', -1, 8, True)], (B.trader.adds, logs)
+assert B.trader.adds == [('2303', -1, 3, True)], (B.trader.adds, logs)
 assert B.trader.positions['2408'].get('ssm_x') == '原多進場錯誤早出', B.trader.positions['2408']
 au = [json.loads(l) for l in (tmp / 'engine_data' / 'ssm_log' / '2026-12-23_auto.jsonl').read_text(encoding='utf-8').splitlines()]
 assert any(a['k'].startswith('exit|9999') and not a['ok'] for a in au), au
