@@ -472,3 +472,14 @@ ok(_VL.imp_nl_zb(_tbZ, "10:02", 98.0, _pbZ, _ixZd) == (True, 100.0))   # 大盤�
 ok(_VL.imp_nl_zb(_tbZ, "10:02", 98.0, _pbZ, _ixZu) == (False, 100.0))   # 大盤漲 + Ka 往上(昨天 K 往上墊)→ 不判
 _sv = _VL.IMP_NL_ZB_GO; _VL.IMP_NL_ZB_GO = None; ok(_VL.imp_nl_zb(_tbZ, "10:02", 98.0, _pbZ, _ixZu) == (True, 100.0)); _VL.IMP_NL_ZB_GO = _sv
 print("A33 沒漲回本出 大盤還在推不判 OK")
+
+# A34) 2026-12-22 08:09 使用者「改」:加碼後轉弱(速多加碼原多 / 突破開盤路回本加碼)
+_pbW2 = [[f"13:{k:02d}", 100, 100, 100, 100.0, 1000] for k in range(30)]
+_tbW2 = [[f"10:{k:02d}", 100, 100, 99, 100.0 - 0.1 * k, 1000] for k in range(30)]
+_ixW2 = ([f"10:{k:02d}" for k in range(30)], {f"10:{k:02d}": 0.0 for k in range(30)})
+ok(_VL.imp_add_wk(_tbW2, _pbW2, _ixW2, None, "10:05", 99.5, 15, _VL.IMP_FA_WK, 'fa') is True)   # 跌破 Kb、Ka 往下、比加權弱 → 成立
+ok(_VL.imp_add_wk(_tbW2, _pbW2, _ixW2, None, "10:05", 99.5, 15, None, 'fa') is False)
+_tx2 = (100.0, {f"10:{k:02d}": 100.0 - 0.02 * k for k in range(30)})
+ok(_VL.imp_add_wk(_tbW2, _pbW2, _ixW2, _tx2, "10:05", 99.5, 15, _VL.IMP_PBA_WK, 'pba') is True)   # 台指也跌 → 成立
+ok(_VL.imp_add_wk(_tbW2, _pbW2, _ixW2, (100.0, {f"10:{k:02d}": 100.0 for k in range(30)}), "10:05", 99.5, 15, _VL.IMP_PBA_WK, 'pba') is False)   # 台指沒跌 → 不成立
+print("A34 加碼後轉弱 OK")

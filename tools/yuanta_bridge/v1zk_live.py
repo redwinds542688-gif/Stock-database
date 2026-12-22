@@ -1599,6 +1599,48 @@ PUSH = None   # engine.py 啟動時設成 lambda q, data: http(worker_url(q), da
 _VIMP = {"d": "", "sig": ""}
 
 
+IMP_FA_WK = (0.3, 0.15, 0.3, 3)   # 2026-12-22 08:09 使用者「剛剛這二個都改」(究極檢討 出場 ⑦):速多抱著、原多訊號加碼進來後(一般訊號加碼到速單,整筆改照一般單出場),從加碼那根起 連續 3 根 同時:收盤在 Kb 下 > 0.3%、Ka 比 5 根前跌 > 0.15%、個股從加碼起比加權弱 > 0.3% → 那根收盤整筆出(「加碼原多轉弱出」);不限額加碼份 11 筆 7 贏 4 輸:救 12/08 友達 2409 +900、台塑化 6505 +400(9 項不利參數網格 0 誤砍、鄰近 6/8 也 0 誤砍);⚠ 只 12/08 同一天;None = 關
+IMP_PBA_WK = (0.3, 0.3, 0.1, 5)   # 2026-12-22 08:09 使用者「剛剛這二個都改」(究極檢討 出場 ⑧):突破開盤路新多回本加碼後,從加碼那根起 連續 5 根 同時:Ka 比 5 根前跌 > 0.3%、個股從加碼起比加權弱 > 0.3%、台指期從加碼起跌 > 0.1% → 註記,之後回到進場價(= 加碼價)就整筆出(「回本加碼轉弱回本出」);不限額加碼份 21 筆 18 贏 3 輸:救 12/08 華經 2468 +4,400、資通 2471 +3,000(0 誤砍、鄰近 3/5 也 0 誤砍);⚠ 只 12/08 同一天;None = 關
+def imp_add_wk(tb, pb, ix, tx, t0, e, q, W, kind):
+    """加碼後第 q 根是否轉弱:kind='fa' 用 (離 Kb 下 > W[0]、Ka 跌 > W[1]、比加權弱 > W[2]);kind='pba' 用 (Ka 跌 > W[0]、比加權弱 > W[1]、台指期跌 > W[2])"""
+    try:
+        if not W or not ix: return False
+        T = [r[0] for r in tb]; i = T.index(t0)
+        if q <= i or q >= len(tb): return False
+        c = [r[4] for r in (pb or [])] + [r[4] for r in tb]; j = len(pb or []) + q
+        if j < 28: return False
+        KA = sum(c[j - 9:j + 1]) / 10; KA5 = sum(c[j - 14:j - 4]) / 10; KB = sum(c[j - 27:j + 1]) / 28
+        a = [x for x in ix[0] if x <= T[i]]; b = [x for x in ix[0] if x <= T[q]]
+        if not (a and b): return False
+        rs = (c[j] / e - 1) * 100 - (ix[1][b[-1]] - ix[1][a[-1]]); kas = (KA / KA5 - 1) * 100
+        if kind == 'fa': return (c[j] / KB - 1) * 100 < -W[0] and kas < -W[1] and rs < -W[2]
+        if not tx: return False
+        xa = [x for x in tx[1] if x <= T[i]]; xb = [x for x in tx[1] if x <= T[q]]
+        if not (xa and xb): return False
+        dx = (tx[1][max(xb)] - tx[1][max(xa)]) / tx[0] * 100
+        return kas < -W[0] and rs < -W[1] and dx < -W[2]
+    except Exception: return False
+def imp_add_wk_exit(day, code, tb, t0, e, xt0, kind):
+    """加碼後轉弱(回測):回 (出場時間, 價, 原因) / None;kind='fa' 連 W[3] 根那根收盤整筆出;kind='pba' 連 W[3] 根後回到 e 才整筆出;xt0 = 原本出場時間(之前沒觸發就不動)"""
+    W = IMP_FA_WK if kind == 'fa' else IMP_PBA_WK
+    if not W or not day: return None
+    try:
+        T = [r[0] for r in tb]; i = T.index(t0); pb = _pbar(day, code); ix = imp_ix(day); tx = imp_txf(day) if kind == 'pba' else None
+        run = 0; n = None
+        for q in range(i + 1, len(tb)):
+            if T[q] >= (xt0 or IMP_EXIT_HM) or T[q] >= IMP_EXIT_HM: return None
+            run = run + 1 if imp_add_wk(tb, pb, ix, tx, t0, e, q, W, kind) else 0
+            if run >= W[3]: n = q; break
+        if n is None: return None
+        if kind == 'fa': return T[n], tb[n][4], "加碼原多轉弱出"
+        up = tb[n][4] > e
+        for q in range(n + 1, len(tb)):
+            if T[q] >= (xt0 or IMP_EXIT_HM) or T[q] >= IMP_EXIT_HM: return None
+            if up and tb[q][3] <= e: return T[q], min(e, tb[q][1]), "回本加碼轉弱回本出"
+            if not up and tb[q][2] >= e: return T[q], max(e, tb[q][1]), "回本加碼轉弱回本出"
+        return None
+    except Exception: return None
+
 def _imp_exit0(day, TB, x):
     """一筆改進版的出場(用 TB 裡有的 K;還沒碰到出場條件 = None)"""
     tb = TB.get(x["code"]) or []; T = [r[0] for r in tb]
@@ -1714,6 +1756,9 @@ def _imp_pick(day, cand, TB, names):
                     if (lots >= 1) if IMP_BT_AMT else (lots >= 1 and sum(q["e"] * q["lots"] * 1000 for q in op) + x["e"] * lots * 1000 <= 5e6):
                         avg = (o["e"] * o["lots"] + x["e"] * lots) / (o["lots"] + lots); r_ = _imp_exit(day, TB, dict(x, e=avg, ob=False, dly=None, norev=True))
                         o.update(added=True, xt=r_[0] if r_ else None, xp=r_[1] if r_ else None, why=r_[2] if r_ else None)
+                        if IMP_FA_WK and o.get("fast") and not x.get("fast") and not x.get("nw") and x["sd"] > 0:   # 2026-12-22 08:09 使用者「改」:速多加碼原多後 連 3 根 跌破 Kb + Ka 往下 + 比加權弱 → 整筆出
+                            _w = imp_add_wk_exit(day, x["code"], TB[x["code"]], x["t"], x["e"], o["xt"], 'fa')
+                            if _w: o.update(xt=_w[0], xp=_w[1], why=_w[2])
                         sel.append(dict(x, lots=lots, ov=False, add=True, fast_add=True, xt=o["xt"], xp=o["xp"], why=o["why"]))
                 continue
             if x.get("fast") and sum(1 for o in op if o.get("fast")) >= IMP_FAST_CAP: continue
@@ -1778,7 +1823,11 @@ def _imp_pick(day, cand, TB, names):
                 if _la < 1: continue
             elif sum(q["e"] * q["lots"] * 1000 for q in opn) + o["e"] * o["lots"] * 1000 > 5e6: continue
             if stop_new and stop_new <= ta: continue
-            o["added"] = True; sel.append(dict(o, t=ta, add=True, pb_add=True, lots=_la))
+            o["added"] = True
+            if IMP_PBA_WK and o.get("ob"):   # 2026-12-22 08:09 使用者「改」:突破開盤路回本加碼後 連 5 根 Ka 往下 + 比加權弱 + 台指轉弱 → 回到進場價整筆出
+                _w = imp_add_wk_exit(day, o["code"], TB.get(o["code"]) or [], ta, o["e"], o["xt"], 'pba')
+                if _w: o.update(xt=_w[0], xp=_w[1], why=_w[2])
+            sel.append(dict(o, t=ta, add=True, pb_add=True, lots=_la))
     ent, ex = [], []
     for o in sel:
         nm = str(names.get(o["code"], o["code"])).rstrip("*"); side = "做多" if o["sd"] > 0 else "做空"
