@@ -494,4 +494,10 @@ ok(_VL.imp_ns_mkt("2026-12-22", "09:37") is True)   # 沒給 K 線 → 只看大
 ok(_VL.imp_ns_mkt("2026-12-22", "09:37", tb=_tbS) is False)   # 個股比大盤弱 → 不出
 ok(_VL.imp_ns_mkt("2026-12-22", "09:37", tb=_tbB) is True)   # 個股比大盤強 → 出
 _VL.imp_ix, _VL.imp_txf = _svf
+_tbK = [[f"09:{k:02d}", 72.4, 72.4, 72.4, (72.4 * (1 + 0.001 * max(0, k - 37))) if k <= 50 else 72.4 * 1.013 - 0.05 * (k - 50), 1000] for k in range(60)]   # 漲上去但最後幾根往下拉、Ka 轉下
+_VL.imp_ix = lambda d: ([f"09:{k:02d}" for k in range(60)], {f"09:{k:02d}": -0.7 + 0.05 * k for k in range(60)})
+_VL.imp_txf = lambda d: (100.0, {f"09:{k:02d}": 99.3 + 0.05 * k for k in range(60)})
+ok(_VL.imp_ns_mkt("2026-12-22", "09:37", tb=_tbB) is True)   # 比大盤強 + Ka 往上 → 出
+_svk = _VL.IMP_NS_MKT_KA; _VL.IMP_NS_MKT_KA = 0.5; ok(_VL.imp_ns_mkt("2026-12-22", "09:37", tb=_tbB) is False); _VL.IMP_NS_MKT_KA = _svk   # Ka 不夠往上 → 不出
+_VL.imp_ix, _VL.imp_txf = _svf
 print("A35 新空大盤轉強出 個股比大盤強才出 OK")

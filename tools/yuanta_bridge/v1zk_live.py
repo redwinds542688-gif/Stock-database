@@ -397,6 +397,7 @@ def imp_txf(day):
         return (float(prev[-1]["close"]), cur) if prev and cur else None
     except Exception: return None
 IMP_NS_MKT = (5, 0.2, 15, 0.3)   # 2026-12-21 12:56 使用者「改」(「沒有把大盤台指期寬度算進來嗎」):馬上空新空(等破低 / 速空 / 原空 / 速單加碼併成的不套)進場後第 5 分 加權(對昨收 %)比進場那刻漲 > 0.2 且 第 15 分 台指期比進場那刻漲 > 0.3 → 第 15 分收盤出(空下去大盤和期貨馬上一起轉強);馬上空 99 筆(16 天 + 12/21)符合的 4 筆全是輸單(11/27 元晶 6443、12/10 資通 2471、12/21 力積電 6770、台玻 1802),門檻 加權 0.17~0.2 / 台指期 0.25~0.3 結果相同;不限額 16 天 +11,399(規則本身 +4,751、連鎖 +6,648,0 誤砍)、主導 16 天 0;不綁時間的版本(任何時候都漲過門檻)誤砍 17~44 筆不採;None = 關
+IMP_NS_MKT_KA = 0.0   # 2026-12-22 10:12 使用者「改」(「我一直在強調要合邏輯 這種ka向下的 做空是對的 這種平倉怎麼有合邏輯」):新空大盤轉強出 第 15 分還要 Ka(10)比 5 根前漲 > 0(個股自己轉強)才出;17 天 4 筆該出的 Ka 斜 +0.27~+0.58,華經 12/22 −0.04;0 誤砍、門檻 −0.04~+0.27 之間一樣;None = 關
 IMP_NS_MKT_RS = 0.0   # 2026-12-22 10:03 使用者「改」(華經 2468 12/22 09:53 被大盤轉強出 72.6,之後跌回 72.1):新空大盤轉強出 第 15 分還要 個股從進場起漲跌 − 加權從進場起漲跌 > 0(個股自己比大盤強)才出;大盤拉、個股沒跟上(比大盤弱)= 空單還對 → 照原本出場;17 天 4 筆大盤轉強出 比大盤 +0.33~+0.88(元晶 11/27、資通 12/10、力積電 12/21、台玻 12/21,照出)、華經 12/22 −0.38(不出);0 誤砍,門檻 −0.3~+0.3 一樣;None = 關(只看大盤)
 def imp_ns_mkt(day, t0, upto=None, tb=None):
     """IMP_NS_MKT:True(要出)/ False(不用)/ None(資料不夠或還沒到第 15 分);給 tb 時再看 IMP_NS_MKT_RS(個股比大盤強才出)"""
@@ -415,6 +416,7 @@ def imp_ns_mkt(day, t0, upto=None, tb=None):
         if IMP_NS_MKT_RS is not None and tb:
             c0 = [r[4] for r in tb if r[0] <= t0]; c1 = [r[4] for r in tb if r[0] <= t15]; a15 = ixv(t15)
             if c0 and c1 and c0[-1] > 0 and a15 is not None and (c1[-1] / c0[-1] - 1) * 100 - (a15 - a0) <= IMP_NS_MKT_RS: return False
+            if IMP_NS_MKT_KA is not None and len(c1) >= 15 and (sum(c1[-10:]) / sum(c1[-15:-5]) - 1) * 100 <= IMP_NS_MKT_KA: return False   # 2026-12-22 10:12 Ka 還往下 = 空方趨勢沒變 → 不出
         return True
     except Exception: return None
 def imp_txstrong(tx, ix, BR, t):
