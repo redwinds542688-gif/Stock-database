@@ -1,0 +1,98 @@
+# 時時監控版 完整回測 v1(研究):原始訊號 → 進場組合(軌跡檔已含)→ 範圍 → 85% 進場篩選 → 逐根出場 / 加碼 → 主導$ 張數 / 名額 / 額度 / 費稅
+import json, glob, collections, sys
+U = 'u/時時監控版/'
+RK = json.load(open('時時監控版/全逐根排名.json', encoding='utf-8'))
+MG = {}
+for typ in ('原多', '原空', '新多', '新空', '速多', '速空'):
+    for r in json.load(open(U + f'全合併_{typ}.json', encoding='utf-8')): MG[(r['d'], r['code'], r['t'], typ)] = r
+def P(r, k, d=None): v = r['P'].get(k); return d if v is None else v
+def R(r, k, d=None): v = r['R'].get(k); return d if v is None else v
+FILT = {
+ '原多': [lambda r: R(r, '前走勢加權回檔', -9) > 0.58 and R(r, '前走勢寬度加速', -9) > -0.81,
+          lambda r: R(r, '前走勢寬度反彈', -9) > 25.0 and R(r, '相對前30', 9) < 0.88,
+          lambda r: R(r, '相對變15OBV減Oc', -9) > 0.27 and R(r, '相對變15區間位置', 9) < 0.14],
+ '新多': [lambda r: P(r, '比加權15', -9) > 0.40 and P(r, '盤寬度近15', -99) > 3.23,
+          lambda r: P(r, 'OBV減Ob', -99) > 0.58 and R(r, '相對對昨收', -9) > 0.85,
+          lambda r: R(r, '減中位Ka離Kb', 9) < 0.04 and R(r, '相對變5量倍5', -9) > -0.0],
+ '新空': [lambda r: P(r, 'OBV減Oc', 99) < 0.92 and P(r, '盤寬度', 99) < 23.16,
+          lambda r: R(r, '前走勢台指減加權', 9) < -0.02 and R(r, '自比Kb斜', -9) > 1.96,
+          lambda r: R(r, '前走勢寬度位置', 9) < 0.29 and R(r, '自比Ka斜', -9) > 0.95],
+ '速多': [lambda r: R(r, '相對變15OBV減Ob', 9) < 0.18 and P(r, '量倍5', -9) > 1.22],
+ '原空': [], '速空': []}
+USE_F = '--nofilt' not in sys.argv; USE_X = '--noexit' not in sys.argv; USE_A = '--noadd' not in sys.argv
+def bar_ok(typ, x, rk, rk5):
+    F = x['F']; g = lambda k, d: F.get(k) if F.get(k) is not None else d
+    if typ == '原多':
+        if g('盤寬度Ka離Kb', -99) >= 2.03 and g('離VWAP', 99) <= -0.36 and g('盤加權', -99) >= -0.74: return '大盤普漲跌破VWAP出'
+        if g('對昨收', -99) >= 6.38 and rk.get('離VWAP', 0) >= 0.93 and g('Ka離Kb', 99) <= 0.57: return '強到極端鎖利'
+    if typ == '新多':
+        if rk.get('離VWAP', 0) >= 0.92 and rk.get('前10', 0) - rk5.get('前10', 0) <= -0.26 and x.get('離今高x', g('離今高', 99)) <= 1.44: return '極端排名轉弱出'
+    return None
+def add_ok(typ, x):
+    F = x['F']; g = lambda k, d: F.get(k) if F.get(k) is not None else d
+    return typ == '原空' and g('Ka斜', -9) >= 0.06 and g('OBV減Ob', -99) >= 1.95
+def trade(t):
+    """回傳 (出場時間, 出場價, 原因, 加碼時間, 加碼價)"""
+    e = t['e']; sd = t['sd']; P_ = t['軌跡']; key = f"{t['d']}|{t['code']}|{t['t']}|{t['typ']}"; rr = RK.get(key, [])
+    run = 0; arun = 0; add = None
+    for i, b in enumerate(P_):
+        if b['最不利'] <= -3: return b['t'], e * (1 - 0.03 * sd), '停損3%', add
+        rk = rr[i][1] if i < len(rr) else {}; rk5 = rr[max(0, i - 5)][1] if rr else {}
+        if USE_X:
+            why = bar_ok(t['typ'], b, rk, rk5); run = run + 1 if why else 0
+            if run >= 2: return b['t'], b['c'], why, add
+        if USE_A and add is None:
+            arun = arun + 1 if add_ok(t['typ'], b) else 0
+            if arun >= 2 and b['t'] < '13:10': add = (b['t'], b['c'])
+    b = P_[-1]; return b['t'], b['c'], '13:24', add
+def lots_of(px):
+    v = px * 1000
+    return 3 if v <= 66000 else 2 if v <= 100000 else 1 if v <= 200000 else (1 if v <= 400000 else 0)
+def cost(px_in, px_out, lots, sd):
+    buy, sell = (px_in, px_out) if sd > 0 else (px_out, px_in)
+    return (buy + sell) * 1000 * lots * 0.001425 * 0.25 + sell * 1000 * lots * 0.0015
+days = sorted({f.split('_')[-1][:-5] for f in glob.glob('時時監控版/全軌跡_2026-*.json')})
+FIRST = '--first' in sys.argv
+GT = 0; rows = []; why_c = collections.Counter(); by_typ = collections.defaultdict(lambda: [0, 0, 0])
+for d in days:
+    T = json.load(open(f'時時監控版/全軌跡_{d}.json', encoding='utf-8'))
+    cands = []; cands0 = []
+    for t in T:
+        r = MG.get((t['d'], t['code'], t['t'], t['typ']))
+        if r is None: continue  # 範圍外
+        if FIRST and any(c[0]['typ'] == t['typ'] and c[0]['code'] == t['code'] for c in cands0): continue
+        cands0.append((t, r))
+        if USE_F and any(f(r) for f in FILT[t['typ']]): continue
+        cands.append((t, r))
+    cands.sort(key=lambda z: z[0]['t'])
+    openp = []; used = 0.0; dayp = 0
+    for t, r in cands:
+        xt, xp, why, add = trade(t)
+        openp = [o for o in openp if o['xt'] > t['t']]
+        fast = t['typ'] in ('速多', '速空')
+        if any(o['code'] == t['code'] for o in openp): continue
+        over = t['e'] * 1000 > 200000
+        cap = 11 if any(o['over'] for o in openp) else 12
+        if len(openp) >= cap: continue
+        if fast and sum(1 for o in openp if o['fast']) >= 5: continue
+        if over and (any(o['over'] for o in openp) or len(openp) >= 4): continue
+        n = lots_of(t['e'])
+        if n == 0: continue
+        prev = t['e'] / (1 + t['進場參數']['對昨收'] * t['sd'] / 100); up = prev * 1.1
+        res = sum(o['lots'] * o['up'] * 1000 for o in openp)
+        while n > 0 and used + res + (t['e'] + up) * 1000 * n > 5_000_000: n -= 1
+        if n == 0: continue
+        pnl = (xp - t['e']) * t['sd'] * 1000 * n - cost(t['e'], xp, n, t['sd'])
+        used += (t['e'] + xp) * 1000 * n
+        if add:
+            an = n
+            if used + res + (add[1] + up) * 1000 * an <= 5_000_000:
+                pnl += (xp - add[1]) * t['sd'] * 1000 * an - cost(add[1], xp, an, t['sd']); used += (add[1] + xp) * 1000 * an; why_c['原空加碼'] += 1
+        openp.append(dict(code=t['code'], xt=xt, lots=n, up=up, over=over, fast=fast))
+        dayp += pnl; why_c[why] += 1; bt = by_typ[t['typ']]; bt[0] += 1; bt[1] += pnl > 0; bt[2] += pnl
+        rows.append((d, t['t'], t['typ'], t['nm'], n, round(pnl), why, xt))
+    GT += dayp; print(d, f'{dayp:+,.0f}')
+print('合計', f'{GT:+,.0f}', '(17 天不含 12/22:', f'{GT - sum(r[5] for r in rows if r[0] == "2026-12-22"):+,.0f})')
+for k, (n, w, p) in by_typ.items(): print(f'  {k} {n} 筆 贏 {w}({w/n:.0%}) {p:+,.0f}')
+print(' 出場原因', dict(why_c))
+json.dump(rows, open('ssv2_rows.json', 'w', encoding='utf-8'), ensure_ascii=False)
