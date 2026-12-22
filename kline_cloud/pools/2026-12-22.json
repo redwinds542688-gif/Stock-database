@@ -28,8 +28,8 @@
 },
 {
 "code": "1409",
-"name": "1409",
-"market": "",
+"name": "新纖",
+"market": "twse",
 "close": 22.0,
 "prev": 22.0,
 "date": ""
@@ -500,8 +500,8 @@
 },
 {
 "code": "3019",
-"name": "3019",
-"market": "",
+"name": "亞光",
+"market": "twse",
 "close": 123.5,
 "prev": 123.5,
 "date": ""
@@ -772,8 +772,8 @@
 },
 {
 "code": "4906",
-"name": "4906",
-"market": "",
+"name": "正文",
+"market": "twse",
 "close": 36.1,
 "prev": 36.1,
 "date": ""
@@ -988,8 +988,8 @@
 },
 {
 "code": "6166",
-"name": "6166",
-"market": "",
+"name": "凌華",
+"market": "twse",
 "close": 139.5,
 "prev": 139.5,
 "date": ""
