@@ -2817,9 +2817,9 @@ class Bridge:
 
     @staticmethod
     def imp_auto_lots(px):
-        """主導$ 張數:一張 ≤6.6 萬 3 張、≤10 萬 2 張、≤20 萬 1 張;> 20 萬回 0(超額另判)"""
+        """主導$ 張數:2026-12-22 19:31 使用者「我改」改照 App 多空上限 25 萬 不分級 —— 25 萬 ÷ 一張 能買幾張就買幾張;> 25 萬回 0(超額另判)(原 20 萬分級 3/2/1)"""
         a = float(px) * 1000
-        return 0 if a > 200000 else 3 if a * 3 <= 200000 else 2 if a * 2 <= 200000 else 1
+        return 0 if a <= 0 or a > 250000 else max(1, int(250000 // a))
 
     def imp_auto_tick(self, day):
         """2026-12-17 13:49 使用者「照主導 $. 解鎖 改」:引擎推出的改進版通知(engine_data/imp_log/<日>_notes.jsonl)→ 中繼照主導$ 自動進場。
@@ -2933,7 +2933,7 @@ class Bridge:
                 else:
                     ps = list(t.positions.values())
                     _px = lambda p: float(p.get("entry") or p.get("px_sig") or t.last_px.get(p.get("code")) or 0)
-                    ov_open = any(p.get("imp_ov") or _px(p) * 1000 > 200000 for p in ps)   # 2026-12-17 漏洞:中繼重開後 imp_ov 標記不見 → 也用價格判斷超額
+                    ov_open = any(p.get("imp_ov") or _px(p) * 1000 > 250000 for p in ps)   # 2026-12-22 19:43 超額改 25 萬   # 2026-12-17 漏洞:中繼重開後 imp_ov 標記不見 → 也用價格判斷超額
                     lim = (t.max_pos or 12) - (1 if ov_open else 0)
                     lots = self.imp_auto_lots(e); ov = False
                     if not lots:

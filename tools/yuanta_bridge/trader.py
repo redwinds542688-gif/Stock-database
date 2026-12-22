@@ -34,7 +34,7 @@ IMP_FAST_LONG_HIGH = 6.0   # 2026-12-19 10:54 使用者「改這樣」:速多上
 IMP_NEW_LONG_HIGH = 7.0   # 2026-12-19 09:28 新多上限 +7%(回測 v1zk_live 新多本來就到 ±7%;原本實盤一律擋 +5% → 對齊回測)
 IMP_SHORT_LOW, IMP_SHORT_HIGH = -7.0, 6.5   # 2026-12-19 09:28 做空 −7%~+6.5%(同 v1zk_live.IMP_SHORT_MAX)
 # 2026-12-13 15:27 改進版做多最低到昨收 −9.5%(同 v1zk_live.IMP_LLOW;±7% 外只認爆量紅 K,由通知端判)
-IMP_LOT_CAP = 200000   # 2026-12-13 19:08 使用者「解鎖改」:改進版張數固定分級縮 20 萬(≤ 66.6 元 3 張、≤ 100 元 2 張、≤ 200 元 1 張、> 200 元超額 1 張)
+IMP_LOT_CAP = 250000   # 2026-12-22 19:31 使用者「我改」:改進版張數改 25 萬不分級(能買幾張就幾張;一張 > 25 萬 = 超額 1 張),同 App 主導$ 多空上限 25 萬   # 原 200000: 2026-12-13 19:08 使用者「解鎖改」:改進版張數固定分級縮 20 萬(≤ 66.6 元 3 張、≤ 100 元 2 張、≤ 200 元 1 張、> 200 元超額 1 張)
 IMP_FILL_WAIT = 60   # 2026-12-17 14:13 使用者「好 就60秒」「改」:改進版進場單(自動 / 拖曳)送出 60 秒還沒成交完 → 取消剩下的(已成交的照常接手);逐筆模擬 11/27~12/16 全部 347 筆 60 秒內成交,擋「掛著很久才突然成交」
 IMP_CHASE = 0.5   # 2026-12-13 18:48 使用者「改」(找漏洞 1):改進版拖曳下單現價比訊號價不利超過 0.5% 就不追
 IMP_PT, IMP_PP, IMP_ACT, IMP_KBN = 4.0, 1.0, 0.5, 10   # 走 4% 回 1%、啟動 +0.5%、Kb 沒轉 10 分鐘
@@ -3004,7 +3004,7 @@ class Trader:
         if pr <= 0: return lots
         n = min(int(lots), (max(1, tier321(pr, self.cap_lim())) if getattr(self, "lot_mode", 0) == 3 and self.cap > 0 else lot_tier_qty(pr, self.cap_lim())) * max(1, int(mul)) if Trader.IRON_LOTS else int(lots))   # 2026-11-30 分級縮 = 15 萬分級
         if Trader.IRON_LOTS and int(mul) >= 2:   # 2026-12-13 19:08 使用者「解鎖改」(找漏洞 6):改進版張數固定照「分級縮・多空上限 20 萬」(跟回測 NEW 同一套,不管主導機的張數模式 / 多空上限);加單到 2 倍;超額(一張 > 20 萬)下 1 張、不加單(17:32「解鎖改 1」);剩餘 500 萬額度照樣檢查
-            b_ = tier321(pr, IMP_LOT_CAP); n = min(int(lots), b_ * max(1, int(mul))) if b_ >= 1 else min(int(lots), 1)
+            b_ = 0 if pr * 1000 > IMP_LOT_CAP else max(1, int(IMP_LOT_CAP // (pr * 1000))); n = min(int(lots), b_ * max(1, int(mul))) if b_ >= 1 else min(int(lots), 1)   # 2026-12-22 19:31 25 萬不分級(原 tier321 20 萬分級)
         if self.max_amount > 0 and Trader.IRON_LOTS:
             room = self.max_amount - self.amount_today - self.hold_reserve() - self.pend_reserve(); lu = self.lu_of(code, pr)
             n = min(n, int(room // ((pr + lu) * 1000)))
