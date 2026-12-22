@@ -27,8 +27,7 @@ def tick(p): return 0.01 if p < 10 else 0.05 if p < 50 else 0.1 if p < 100 else 
 def ceil_tick(p):
     t = tick(p); return round(math.ceil(p / t - 1e-9) * t, 2)
 def mn(t): return int(t[:2]) * 60 + int(t[3:5])
-IMP_LOT_AMT = 250000   # 2026-12-22 19:31 使用者「我改」:改進版張數改照 App 主導$「多空上限 25 萬 不分級」—— 每筆 25 萬 ÷ 一張 能買幾張就買幾張;一張 > 25 萬 = 超額(另外 1 張);原 20 萬分級 3/2/1
-def NEW(e): return 0 if e * 1000 > IMP_LOT_AMT else max(1, int(IMP_LOT_AMT // (e * 1000)))   # 原:0 if e*1000 > 200000 else 3 if e*3000 <= 200000 else 2 if e*2000 <= 200000 else 1
+def NEW(e): return 0 if e * 1000 > 200000 else 3 if e * 3000 <= 200000 else 2 if e * 2000 <= 200000 else 1   # 2026-12-22 20:21 使用者「虛擬改進版 還是一樣20萬 分級」:回測 / App 虛擬(改進版)維持 20 萬分級;實盤時時監控版張數在中繼 imp_auto_lots(25 萬能買幾張)
 
 
 def _bars_dir(cfg): return Path(cfg.get("BARS_DIR") or (HERE / "bars_yuanta"))
