@@ -1,0 +1,10 @@
+{
+  "name": "ssme2e",
+  "cwd": "backtest/tools",
+  "cmds": [
+    "cd ~/bt/Stock-database && git pull -q origin main; git log --oneline -1; python3 tools/wsl/ssm_e2e.py ${BT_BRIDGE:-/mnt/c/Yuanta/bridge} 2026-12-22 2026-12-21 2026-12-18 2026-12-17 2>&1 | cut -c1-250 | tail -140"
+  ],
+  "outputs": [],
+  "timeout_min": 120,
+  "note": "使用者 12/22「時時監控版 你模擬開盤 測試看看」「順便看看進出場有沒有漏洞」:引擎 ssm_round → 中繼 ssm_auto_tick → trader 逐分鐘重播(只讀)"
+}
