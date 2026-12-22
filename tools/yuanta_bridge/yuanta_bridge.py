@@ -1217,9 +1217,10 @@ class Bridge:
             day = now_tw().strftime("%Y-%m-%d")
             if getattr(self, "_tf_day", None) != day: self._tf_day = day; self._tf = {}; self._tf_dirty = set(); self._tf_sent = set()
             row = self._tf.setdefault(mm, {}); a = row.get(code)
-            if a is None: a = row[code] = [0, 0, 0, 0, px, px, px, px, 0, []]
-            if sd > 0: a[0] += vol
-            elif sd < 0: a[1] += vol
+            if a is None: a = row[code] = [0, 0, 0, 0, px, px, px, px, 0, [], 0.0, 0.0]
+            if len(a) < 12: a.extend([0.0, 0.0][len(a) - 10:])
+            if sd > 0: a[0] += vol; a[10] += px * vol   # 2026-12-22 12:09 使用者「買的位置顯示買的價格 賣的位置顯示賣的價格」:主動買 / 主動賣各自的成交金額 → 手機算均價
+            elif sd < 0: a[1] += vol; a[11] += px * vol
             if vol >= self.TF_BIG and sd: a[2 if sd > 0 else 3] += 1
             if vol >= self.TF_LIST and sd: a[9].append([int(sec), px, int(vol), sd])
             a[5] = max(a[5], px); a[6] = min(a[6], px); a[7] = px; a[8] += vol
@@ -1237,7 +1238,7 @@ class Bridge:
             if not day: return
             mins = sorted(x for x in getattr(self, "_tf_dirty", set()) if x < cur or cur > "13:31")
             if not mins: return
-            snap = [(x, {c: list(v[:9]) + [list(v[9])] for c, v in self._tf.get(x, {}).items()}) for x in mins]
+            snap = [(x, {c: list(v[:9]) + [list(v[9])] + [round(v[10], 2) if len(v) > 10 else 0, round(v[11], 2) if len(v) > 11 else 0] for c, v in self._tf.get(x, {}).items()}) for x in mins]
             for x in mins: self._tf_dirty.discard(x)
         def run():
             bad = []
