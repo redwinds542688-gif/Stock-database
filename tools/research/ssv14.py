@@ -79,9 +79,9 @@ def trade(t):
             if arun >= 2 and b['t'] < '13:10': add = (b['t'], b['c'])
     b = P_[-1]; return b['t'], b['c'], '13:24', add
 BUD = None
-X3 = set()
+X3 = {'fx', 'fs', 'os'}   # 2026-12-22 19:22 使用者「都加」:速多 大盤強個股落後出、速空 賺3%台指反彈出、原空 OBV排名轉弱出(--x3= 空字串關)
 for a in sys.argv:
-    if a.startswith('--x3='): X3 = set(a[5:].split(','))
+    if a.startswith('--x3='): X3 = set(x for x in a[5:].split(',') if x)
 for a in sys.argv:
     if a.startswith('--bud='): BUD = float(a[6:]) * 10000
 def lots_of(px):
