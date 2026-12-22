@@ -41,7 +41,7 @@ def run_day(day):
     for f in glob.glob(os.path.join(W, "engine_data", "ssm_log", "*")): os.remove(f)
     tmp = tempfile.mkdtemp(dir=W); setnow(day, 8 * 60 + 40)
     cfg = {"TRADE_ENABLE": "1", "TRADE_AUTO": "1", "TRADE_STOP_FILE": os.path.join(tmp, "STOP"), "TRADE_STATE_FILE": os.path.join(tmp, "st.json"),
-           "TRADE_REALENT_FILE": os.path.join(tmp, "re.json"), "TRADE_BROKER_STOP": "0", "TRADE_CARRY_FILE": os.path.join(tmp, "carry.json")}
+           "TRADE_REALENT_FILE": os.path.join(tmp, "re.json"), "TRADE_BROKER_STOP": "0", "TRADE_CARRY_FILE": os.path.join(tmp, "carry.json"), "TRADE_MAX_LOSS": "35000", "TRADE_KILL_LOSS": "50000", "TRADE_MAX_POS": "12"}
     g = GW(); t = T.Trader(cfg, g, lambda *a: LOG.append(" ".join(str(x) for x in a)), lambda: NOW[0]); g.t = t
     CARDS = []; t.post = lambda *a, **k: None; t.alert = lambda *a, **k: None; t.post_card = lambda it: CARDS.append((t.hm(), it))
     Y = {}
