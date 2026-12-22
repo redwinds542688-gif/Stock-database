@@ -68,7 +68,7 @@ def run_day(day):
             t.on_report(51, s_["no"], 0, s_["lots"] * 1000, px, basket=s_["tag"], code=c)
     bar = lambda c, tm: next((r for r in TB.get(c) or [] if r[0] == tm), None)
     SEC = []; ent = {}; ex = {}; seen = set()
-    for m in range(mi("09:01"), mi(os.environ.get("SSM_E2E_END", "13:27"))):
+    for m in range(mi("09:01"), mi(os.environ.get("SSM_E2E_END", "13:31"))):
         cur = hm(m); setnow(day, m, 0)
         if cur <= "13:25":
             t0 = time.time()
@@ -134,6 +134,11 @@ def run_day(day):
     print(f"  進出場:實際進場 {len(ent)} 筆 · 出場對不上 {nb}")
     fills = sum(1 for _, it in CARDS if "時時監控版" in str(it.get("title", "")))
     print(f"  推卡:時時監控版進場卡 {fills} 張(實際進場 {len(ent)})" + ("" if fills == len(ent) else "  !! 張數不同"))
+    J = list(getattr(t, "journal", []) or [])
+    print(f"  損益:trader 今天淨 {t.pnl:+,.0f} · 平倉 {len(J)} 筆 · 收盤還沒平 {sum(1 for p in t.positions.values() if int(p.get('qty') or 0) > 0)} 檔")
+    for j in J: print(f"     {j.get('code')} {'多' if j.get('dir', 1) > 0 else '空'} {j.get('lots')}張 進 {j.get('entry'):.2f} 出 {j.get('exit'):.2f} 淨 {j.get('net'):+,} {str(j.get('why') or '')[:30]}")
+    for c, p in t.positions.items():
+        if int(p.get("qty") or 0) > 0: print(f"     !! 收盤還有部位 {c} {p.get('state')} {p.get('qty')}張")
     errs = [l for l in LOG if "出錯" in l or "Traceback" in l]
     if errs: print("  出錯:", errs[:6])
 
