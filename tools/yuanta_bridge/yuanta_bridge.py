@@ -2845,6 +2845,8 @@ class Bridge:
         except Exception as ex: log(f"[改進版自動] 等破低新空 比大盤強判斷出錯 {ex!r}"[:160])
         try: self.imp_fast_wk_tick(day, t, hm)   # 2026-12-21 20:22 使用者「改」:速多 反彈失敗 + 台指轉弱 連 3 根 → 回本就出
         except Exception as ex: log(f"[改進版自動] 速多轉弱判斷出錯 {ex!r}"[:160])
+        try: self.imp_add_wk_tick(day, t, hm)   # 2026-12-22 15:33 使用者「改」:加碼後轉弱(速多加碼原多 連 3 根 → 整筆出;突破開盤路回本加碼 連 5 根 → 回本整筆出)
+        except Exception as ex: log(f"[改進版自動] 加碼後轉弱判斷出錯 {ex!r}"[:160])
         try: self.imp_ns_pu_tick(day, t, hm)   # 2026-12-21 19:29 使用者「改」:追空 大盤漲 + 個股帶量自己往上推 連 2 根 → 回本就出
         except Exception as ex: log(f"[改進版自動] 追空帶量轉強判斷出錯 {ex!r}"[:160])
         try: self.imp_ns_up2_tick(day, t, hm)   # 2026-12-22 00:30 使用者「改」:馬上空 Ka 拐頭往上 + OBV 站上 Oc + 加權漲 連 5 根 → 回本就出
@@ -3178,6 +3180,53 @@ class Bridge:
                     if n >= W[1]:
                         e0 = tb[i][4]; p["fwk_wf"] = True; p["fwk_e"] = float(e0); p["fwk_up"] = bool(tb[q][4] < e0)
                         log(f"[改進版自動] {c} 速多 {t0} 跌回 Kb 下 + OBV 轉弱 + 台指轉弱 連 {W[1]} 根({T[q]})→ 回到 {e0} 就出場"); break
+            try: t.save_state()
+            except Exception: pass
+
+    def imp_add_wk_tick(self, day, t, hm):
+        """2026-12-22 15:33 使用者「改」:和回測 v1zk_live.imp_add_wk_exit 同一套。每根收完判:
+           fa  = 速多(p.imp_fast、做多)被原多訊號加碼(不是新多 / 速單 / 回本 / 原空加碼)且加碼已成交:從加碼訊號那根(add_sig_t、加碼訊號價 add_sig)起
+                 連續 IMP_FA_WK[3] 根(跌破 Kb > [0]%、Ka 比 5 根前跌 > [1]%、比加權弱 > [2]%)→ p.fawk_x,trader 下一筆報價整筆出
+           pba = 突破開盤路新多(p.impnlob)回本加碼已成交:從加碼成交那根(add_hm、原進場價 pb_e0)起 連續 IMP_PBA_WK[3] 根(Ka 跌 > [0]%、比加權弱 > [1]%、台指期跌 > [2]%)
+                 → p.pbwk_wf / pbwk_e / pbwk_up,trader 之後回到進場價就整筆出"""
+        import v1zk_live as Z
+        FA = getattr(Z, "IMP_FA_WK", None); PA = getattr(Z, "IMP_PBA_WK", None)
+        if not (FA or PA) or getattr(self, "_awk_hm", None) == hm: return
+        self._awk_hm = hm; todo = []
+        with t.lock:
+            for c, p in list(t.positions.items()):
+                if int(p.get("dir") or 0) <= 0 or int(p.get("qty") or 0) <= 0 or not p.get("add_filled") or p.get("fawk_x") or p.get("pbwk_wf"): continue
+                if FA and p.get("imp_fast") and not p.get("add_nl") and not p.get("add_fast") and not p.get("add_pb") and not p.get("add_gg"):
+                    t0 = str(p.get("add_sig_t") or "")[:5]; e = float(p.get("add_sig") or p.get("entry") or 0)
+                    if re.match(r"^\d\d:\d\d$", t0) and e: todo.append((c, 'fa', t0, e, FA))
+                elif PA and p.get("impnlob") and p.get("add_pb"):
+                    t0 = str(p.get("add_hm") or "")[:5]; e = float(p.get("pb_e0") or p.get("entry") or 0)
+                    if re.match(r"^\d\d:\d\d$", t0) and e: todo.append((c, 'pba', t0, e, PA))
+        if not todo: return
+        TB = Z.read_bars(day, {}, upto=hm); ix = Z.imp_ix(day); tx = None
+        for c, kind, t0, e, W in todo:
+            tb = TB.get(c) or []; T = [r[0] for r in tb]
+            if t0 not in T: continue
+            i = T.index(t0); pb = Z._pbar(day, c)
+            if kind == 'pba' and tx is None: tx = Z.imp_txf(day)
+            with t.lock:
+                p = t.positions.get(c)
+                if not p: continue
+                q0 = max(i + 1, int(p.get("awk_q") or 0) + 1); n = int(p.get("awk_n") or 0)
+            for q in range(q0, len(tb)):
+                if T[q] >= hm: break   # 只看收完的根
+                r = Z.imp_add_wk(tb, pb, ix, tx, t0, e, q, W, kind)
+                with t.lock:
+                    p = t.positions.get(c)
+                    if not p: break
+                    n = n + 1 if r else 0; p["awk_n"] = n; p["awk_q"] = q
+                    if n >= W[3]:
+                        if kind == 'fa':
+                            p["fawk_x"] = True; log(f"[改進版自動] {c} 速多加碼原多({t0} 加碼)後 跌破 Kb + Ka 往下 + 比加權弱 連 {W[3]} 根({T[q]})→ 整筆出場")
+                        else:
+                            p["pbwk_wf"] = True; p["pbwk_e"] = float(e); p["pbwk_up"] = bool(tb[q][4] > e)
+                            log(f"[改進版自動] {c} 突破開盤路回本加碼({t0} 成交)後 Ka 往下 + 比加權弱 + 台指轉弱 連 {W[3]} 根({T[q]})→ 回到 {e} 就整筆出場")
+                        break
             try: t.save_state()
             except Exception: pass
 

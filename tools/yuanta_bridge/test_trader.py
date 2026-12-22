@@ -280,6 +280,12 @@ tr2, gr2 = mk(); tr2.name_of = lambda c: "全球傳動"; tr2.on_tick("6269", 86.
 pr2["nwr_e"] = 86.1; pr2["nwr_wf"] = True; pr2["npu_e"] = 86.1
 tr2.on_report(51, "M901", 0, 2000, 86.4, basket="", code="6269", bs="S")
 ok(abs(pr2["entry"] - 86.3) < 1e-9 and abs(pr2["nwr_e"] - 86.3) < 1e-6 and abs(pr2["npu_e"] - 86.3) < 1e-6 and not pr2.get("nzb_e"), pr2)
+# Y1b3) 2026-12-22 15:33 使用者「改」:加碼後轉弱出(IMP_FA_WK 整筆出 / IMP_PBA_WK 回到進場價整筆出)
+for _fl, _px, _want in ((dict(fawk_x=True), 86.0, True), (dict(pbwk_wf=True, pbwk_e=86.1, pbwk_up=True), 86.3, False), (dict(pbwk_wf=True, pbwk_e=86.1, pbwk_up=True), 86.1, True), (dict(pbwk_wf=True, pbwk_e=86.1, pbwk_up=False), 86.1, True)):
+    tw_, gw_ = mk(); tw_.name_of = lambda c: "友達"; tw_.on_tick("6269", 86.2); tw_.step([ENT]); tw_.on_report(51, "A0001", 0, 1000, 86.1); pw_ = tw_.positions["6269"]
+    pw_["dir"] = 1; pw_["tp"], pw_["sl"] = 99.0, 80.0; pw_.update(_fl); _lg = []; tw_.log = lambda *a: _lg.append(" ".join(str(x) for x in a))
+    tw_.on_tick("6269", _px)
+    ok((pw_["state"] == EXITING) == _want and (any("加碼" in x and "轉弱" in x for x in _lg) == _want), (_fl, _px, pw_["state"], _lg[-3:]))
 # Y1c) 2026-11-02 程式進場單還在送(ENTERING)時手動同方向成交 2 張 @86.4 → 進場單成交 1 張 @86.1 → 併成 3 張 均價 86.3,停利停損照 % 重算
 tn, gn = mk(); tn.name_of = lambda c: "台郡"; tn.on_tick("6269", 86.2); tn.step([ENT]); pn = tn.positions["6269"]
 tn.on_report(51, "M901", 0, 2000, 86.4, basket="", code="6269", bs="S"); ok(pn["state"] == ENTERING and pn["man_lots"] == 2, pn)

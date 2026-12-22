@@ -182,3 +182,9 @@ print("追空帶量轉強 中繼有接 OK")
 assert 'self.imp_fast_wk_tick(day, t, hm)' in inspect.getsource(cls.imp_auto_tick)
 _src6 = inspect.getsource(cls.imp_fast_wk_tick); assert 'Z.imp_fast_wk(' in _src6 and 'p["fwk_wf"] = True' in _src6 and 'p.get("add_tag")' in _src6
 print("速多轉弱 中繼有接 OK")
+assert 'self.imp_add_wk_tick(day, t, hm)' in inspect.getsource(cls.imp_auto_tick)   # 2026-12-22 15:33 加碼後轉弱出
+_src7 = inspect.getsource(cls.imp_add_wk_tick); assert 'Z.imp_add_wk(' in _src7 and 'p["fawk_x"] = True' in _src7 and 'p["pbwk_wf"] = True' in _src7 and 'p.get("add_pb")' in _src7 and 'p.get("impnlob")' in _src7
+import trader as _TRw
+_srcT = inspect.getsource(_TRw.Trader.on_tick) if hasattr(_TRw.Trader, 'on_tick') else open(_TRw.__file__, encoding='utf-8').read()
+assert '改進版:加碼原多轉弱出' in _srcT and '改進版:回本加碼轉弱回本出' in _srcT and 'p["add_hm"] = self.hm()' in open(_TRw.__file__, encoding='utf-8').read()
+print("加碼後轉弱 中繼 / trader 有接 OK")

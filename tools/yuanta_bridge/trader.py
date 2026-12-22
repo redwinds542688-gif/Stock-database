@@ -1591,6 +1591,12 @@ class Trader:
             if p.get("nzb_wf") and d > 0 and p.get("nzb_e") and price >= float(p["nzb_e"]):   # 2026-12-20 16:15 使用者「改」:寬度路新多 10 分沒漲過且非強勢股 → 回到進場價就出
                 self.log(f"[交易] {code} 寬度路新多 10 分沒漲過,回到進場價 {p['nzb_e']}(現價 {price})→ 出場")
                 self.exit_pos(p, "改進版:新多沒漲回本出", price); return
+            if p.get("fawk_x") and d > 0:   # 2026-12-22 15:33 使用者「改」(IMP_FA_WK):速多加碼原多後 連 3 根 跌破 Kb + Ka 往下 + 比加權弱 → 整筆出
+                self.log(f"[交易] {code} 速多加碼原多後轉弱(跌破 Kb、Ka 往下、比加權弱 連 3 根)(現價 {price})→ 整筆出場")
+                self.exit_pos(p, "改進版:加碼原多轉弱出", price); return
+            if p.get("pbwk_wf") and d > 0 and p.get("pbwk_e") and ((p.get("pbwk_up") and price <= float(p["pbwk_e"])) or (not p.get("pbwk_up") and price >= float(p["pbwk_e"]))):   # 2026-12-22 15:33 使用者「改」(IMP_PBA_WK):突破開盤路回本加碼後 連 5 根轉弱 → 回到進場價整筆出
+                self.log(f"[交易] {code} 回本加碼後轉弱(Ka 往下、比加權弱、台指轉弱 連 5 根),回到進場價 {p['pbwk_e']}(現價 {price})→ 整筆出場")
+                self.exit_pos(p, "改進版:回本加碼轉弱回本出", price); return
             if p.get("nmk_x") and d < 0:   # 2026-12-21 12:56 使用者「改」:馬上空新空 進場後大盤 + 台指期馬上一起轉強 → 出
                 self.log(f"[交易] {code} 新空 進場後大盤轉強(現價 {price})→ 出場")
                 self.exit_pos(p, "改進版:新空大盤轉強出", price); return
@@ -2917,7 +2923,7 @@ class Trader:
             if why: return False, why
             lots = self.force_lots(code, d, lots, px, 2)
             self.seq = getattr(self, "seq", 0) + 1; tag = f"F{self.now().strftime('%H%M%S')}{self.seq:03d}"
-            p.update(add_tag=tag, add_want=lots * 1000, add_got=0, add_sigs=[], add_at=time.time(), add_nl=bool(nl and d > 0), add_ns=bool(nl and d < 0 and not fast and not pb and not gg), add_fast=bool(fast), add_pb=bool(pb), add_gg=bool(gg), gg_e0=p.get("entry") if gg else None, add_card=card, add_done=False, add_sig_t=str(sig_t)[:5] if sig_t and re.match(r"^\d\d:\d\d", str(sig_t)) else None)
+            p.update(add_tag=tag, add_want=lots * 1000, add_got=0, add_sigs=[], add_at=time.time(), add_nl=bool(nl and d > 0), add_ns=bool(nl and d < 0 and not fast and not pb and not gg), add_fast=bool(fast), add_pb=bool(pb), add_gg=bool(gg), gg_e0=p.get("entry") if gg else None, add_card=card, add_done=False, add_sig_t=str(sig_t)[:5] if sig_t and re.match(r"^\d\d:\d\d", str(sig_t)) else None, add_sig=float(sig) if sig else None, pb_e0=p.get("entry") if pb else None)   # 2026-12-22 15:33 add_sig / pb_e0 給 加碼後轉弱出(IMP_FA_WK / IMP_PBA_WK)用
             self.log(f"[交易] {'新多回本加碼' if pb else '原空加碼新空' if gg else '一般單加碼(速單訊號)' if fast else '速單加碼'} {code} {'做多' if d > 0 else '做空'} {lots} 張 限價 {px:.2f}(現有 {p['qty']} 張 均價 {p['entry']:.2f})")
             no = self.gw.send(code, p["mkt"], "B" if d > 0 else "S", lots, px, p["typ"], "0", tag, " ")
             if no: p["add_no"] = str(no).strip()
@@ -2931,6 +2937,7 @@ class Trader:
         tot = p["qty"] + lots; p["entry"] = (p["entry"] * p["qty"] + price * lots) / tot if tot else p["entry"]; p["qty"] = tot
         self.amount_today += price * lots * 1000
         first = not p.get("add_filled"); p["add_filled"] = p.get("add_filled", 0) + lots
+        if first: p["add_hm"] = self.hm()   # 2026-12-22 15:33 第一筆加碼成交的分鐘(回本加碼轉弱從這根算)
         if first and (p.get("add_pb") or p.get("add_gg")):   # 2026-12-20 15:21 原空加碼新空:同新多回本加碼,出場照原單(新空)、時間不重算   # 2026-12-20 13:32 新多回本加碼:出場照原單(停利 4% / 停損 3% / 13:24 以均價算;均價 ≈ 原進場價),時間不重算
             try: self.prot_save(p)
             except Exception: pass
