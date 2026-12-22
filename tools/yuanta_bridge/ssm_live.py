@@ -114,6 +114,12 @@ ENTRY = {'原多': [('比加權15', '>=', 0.60), ('契合度30', '>=', 0.41), ('
          '速空': [('開盤跳空', '<=', -0.16), ('Kb斜', '>=', 0.16), ('前30', '>=', 0.58)]}
 _ok = lambda F, cs: all(F.get(k) is not None and (F[k] >= v if op == '>=' else F[k] <= v) for k, op, v in cs)
 RANGE = {'原多': 5.0, '原空': 6.5, '新空': 6.5}   # ⑥ 範圍:進場時對昨收(原始方向)不超過(原多 = IMP_LHI、空 = IMP_SHORT_MAX)
+# 2026-12-23 00:35 使用者「改」:原多 ⑥ 超過 +5% 時,最近 15 分鐘比加權多漲 ≤ 3%(不是急拉上來的)就放行;18 天主導 +11,581(規則本身 +26,739、連鎖 −15,158),0 誤砍,門檻 2~5 結果一樣
+#   None = 關(回到舊的 +5% 一律擋)
+SSM_OL_R6_B15 = 3.0
+def range_ok_x(typ, F0):
+    b = F0.get('比加權15')
+    return typ == '原多' and SSM_OL_R6_B15 is not None and isinstance(b, (int, float)) and b <= SSM_OL_R6_B15
 
 # ---------- 進場前走勢 / 相對(= research/rtpre_v2.py、rtrel_v3.py)----------
 def _shape(ys):
@@ -323,7 +329,7 @@ def _one(s, S, M, U, TB, PB, day):
         if not tb or not pb: return None
         F0 = feat(x, M.get(s['t']) or {}, sd); F0['開盤跳空'] = (tb[0][1] / pb[-1][4] - 1) * 100 * sd
         if not _ok(F0, ENTRY[s['typ']]): return None
-        if s['typ'] in RANGE and F0['對昨收'] is not None and F0['對昨收'] * sd > RANGE[s['typ']]: return None
+        if s['typ'] in RANGE and F0['對昨收'] is not None and F0['對昨收'] * sd > RANGE[s['typ']] and not range_ok_x(s['typ'], F0): return None
         r = dict(P=F0, R={**pre_feats(S, M, s['code'], s['t'], sd), **rel_feats(S, U, s['code'], s['t'], sd)})
         if any(f(r) for f in FILT[s['typ']]): return None
         e = s['e']; path = []; rr = []

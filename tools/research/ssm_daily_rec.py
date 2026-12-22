@@ -85,7 +85,7 @@ def run(day):
                     F0 = L.feat(x, M.get(s['t']) or {}, s['sd']); F0['開盤跳空'] = (tb[0][1] / pb[-1][4] - 1) * 100 * s['sd']
                     if fate == '進場':
                         if not L._ok(F0, L.ENTRY[s['typ']]): fate, why = '擋', '進場組合不符'
-                        elif s['typ'] in L.RANGE and F0['對昨收'] is not None and F0['對昨收'] * s['sd'] > L.RANGE[s['typ']]: fate, why = '擋', f"⑥ 範圍(對昨收 {F0['對昨收'] * s['sd']:+.2f}% > {L.RANGE[s['typ']]}%)"
+                        elif s['typ'] in L.RANGE and F0['對昨收'] is not None and F0['對昨收'] * s['sd'] > L.RANGE[s['typ']] and not (getattr(L, 'range_ok_x', None) and L.range_ok_x(s['typ'], F0)): fate, why = '擋', f"⑥ 範圍(對昨收 {F0['對昨收'] * s['sd']:+.2f}% > {L.RANGE[s['typ']]}%)"
                         else:
                             R = {**L.pre_feats(S, M, s['code'], s['t'], s['sd']), **L.rel_feats(S, U, s['code'], s['t'], s['sd'])}
                             hit = [i + 1 for i, f in enumerate(L.FILT[s['typ']]) if f(dict(P=F0, R=R))]

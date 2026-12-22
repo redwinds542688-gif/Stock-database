@@ -61,3 +61,9 @@ assert [(a['kind'], a['code']) for a in A] == [('add', '1301')], A   # 2408 沒�
 L.ssm_round('2026-12-25', '10:05', {}, log=lambda *a: None)
 assert len((tmp / 'engine_data' / 'ssm_log' / '2026-12-25_notes.jsonl').read_text(encoding='utf-8').splitlines()) == 2
 print('時時監控版 引擎指令 OK')
+# 2026-12-23 00:35 使用者「改」:原多 ⑥ 超過 +5% 時,最近 15 分鐘比加權多漲 ≤ 3% 放行
+import ssm_live as _SL
+assert _SL.range_ok_x('原多', {'比加權15': 1.8}) and _SL.range_ok_x('原多', {'比加權15': 3.0})
+assert not _SL.range_ok_x('原多', {'比加權15': 5.83}) and not _SL.range_ok_x('原多', {}) and not _SL.range_ok_x('新空', {'比加權15': 0.5})
+_sv = _SL.SSM_OL_R6_B15; _SL.SSM_OL_R6_B15 = None; assert not _SL.range_ok_x('原多', {'比加權15': 1.0}); _SL.SSM_OL_R6_B15 = _sv
+print("原多 ⑥ 放寬(非急拉)OK")
