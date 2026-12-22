@@ -1913,6 +1913,10 @@ class Trader:
             mt0 = p.get("mt_px"); p["mt_px"] = p["entry"]; p.pop("mt_a", None); self.prot_save(p)
             self.log(f"[交易] {code} 手動加碼 → 移平重算:最有利價 {mt0 if mt0 is not None else '—'} → 新均價 {p['entry']:.2f}(鐵律 ⑥)")
             p["y3_lots"] = max(p.get("y3_lots") or 0, tot); p["y3_px"] = p["entry"]
+            _rb = [k for k in ("nwr_e", "nzb_e", "npu_e", "ndz_e", "fwk_e", "ncs_e") if p.get(k)]   # 2026-12-22 10:45 使用者「手動加碼 加上原有的部位 平均之後 再統一由程式接管 平倉部位要重算」:各種回本出的「進場價」改成新均價
+            if _rb:
+                self.log(f"[交易] {code} 手動加碼 → 回本出的進場價改成新均價 {p['entry']:.2f}(" + "、".join(f"{k} {p[k]}" for k in _rb) + ")")
+                for k in _rb: p[k] = round(float(p["entry"]), 4)
             if False and p.get("judge") not in (MANUAL, FORCED):   # 2026-11-30 17:54 🔓→🔒 使用者「判七2做空 加碼判七2的股票 則加碼也受判七2管束而非判三 手動進場是沒有部位時進場才受判三管束」→「改」:
                 #   判別式部位被手動加碼 → 照原判別式管(停利 / 停損照原本 % 從新均價重算、移平照鐵律 ⑥ 重設),不再改元三;沒部位時的手動進場才是元三
                 # (舊)2026-11-11 16:49 使用者「手動進場或加碼 … 都受判三管轄」:判別式部位被手動加碼 → 整個部位改由判三管(記「元三」,停利 / 停損照判三 % 從新均價算)
