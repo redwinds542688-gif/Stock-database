@@ -33,6 +33,9 @@ object Alert {
     /** 2026-11-05 電腦提醒(額度、對帳、13:20 未沖銷、保留預掛…):一般震動 + 三連嗶一次 */
     fun buzzPc(ctx: Context) { h.post { vibrate(ctx, false); soundTimes(ctx, R.raw.mysh_pc, 1) } }
     /** 2026-11-05 14:36 使用者「B改A5」:超額訊號(程式沒下單)用低沉嗡 */
+    /** 2026-12-22 21:55 使用者「時時監控在程式裡面已經出現了進場部位 當沖裡面可以看到了 這時候才發出聲音 通知只要震動就好」→「改」:
+     *  時時監控版進場(元大成交後才推)= 一般震動 + 叮兩聲,這支手機按了靜音也照響;其他通知照靜音鍵(靜音 = 只震動) */
+    fun buzzSsmEntry(ctx: Context) { h.post { vibrate(ctx, false); soundTimes(ctx, R.raw.mysh_notify, 2, 600L, true) } }
     fun buzzOver(ctx: Context) { h.post { vibrate(ctx, false); soundTimes(ctx, R.raw.mysh_over, 1) } }
 
     fun buzz(ctx: Context, danger: Boolean) {
@@ -61,8 +64,8 @@ object Alert {
         h.post { vibratePattern(ctx, pattern); soundTimes(ctx, R.raw.mysh_win, lv.coerceIn(1, 5), 1300L) }
     }
     /** 同一個內建聲音連響 n 次(每次間隔 0.7 秒) */
-    private fun soundTimes(ctx: Context, res: Int, n: Int, gap: Long = 700L) {
-        if (muted(ctx)) return
+    private fun soundTimes(ctx: Context, res: Int, n: Int, gap: Long = 700L, force: Boolean = false) {
+        if (!force && muted(ctx)) return
         try { rt?.stop() } catch (e: Exception) {}
         val uri = try { Uri.parse("android.resource://" + ctx.packageName + "/" + res) } catch (e: Exception) { null } ?: return
         for (i in 0 until n) h.postDelayed({

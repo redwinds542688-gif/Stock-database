@@ -2623,4 +2623,10 @@ ok(not p2_.get("impns") and p2_["tp_pct"] is None and p2_["sl_pct"] == 3.0, p2_)
 ts2.on_report(51, "A0001", 0, 3000, 49.6); at(10, 1); ts2.on_tick("6269", 49.5)
 ra_ = ts2.imp_add("6269", -1, 3, sig=49.5, ssm=True); ok(ra_[0] and p2_.get("add_ssm") and not p2_.get("add_ns"), ra_, p2_)
 ok(not ts2.imp_add("6269", -1, 3, sig=49.5)[0])   # 沒帶 ssm 的一般加碼不收
+# 2026-12-22 21:55 使用者「改」:時時監控版元大成交後才推進場卡(App 認「時時監控版進場」靜音也響)
+_ts9, _ = _imp_mk([50 - i * 0.01 for i in range(40)]); _c9 = []; _ts9.post_card = _c9.append
+_k9 = {"d": "2026-10-22", "t": "09:59", "kind": "sig", "key": "時時監控版|6269|09:59|進場", "title": "台郡 6269 時時監控版進場 做空 49.60", "body": "09:59 空 · 新空 · 時時監控版進場"}
+ok(_ts9.force_enter("6269", -1, 1, None, None, mode="imp", sig=49.6, nl=1, ssm="6269|-1|09:59|新空", ssm_typ="新空", card=_k9)[0]); ok(_c9 == [], _c9)
+_ts9.on_report(51, "A0001", 0, 1000, 49.55)
+ok(len(_c9) == 1 and _c9[0]["title"] == "台郡 6269 時時監控版進場 做空 49.55" and "時時監控版進場" in _c9[0]["body"] and _c9[0]["body"].startswith("元大成交 1 張"), _c9)
 print("時時監控版 trader OK")

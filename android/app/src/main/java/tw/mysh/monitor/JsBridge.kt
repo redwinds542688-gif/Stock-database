@@ -63,7 +63,7 @@ open class JsBridge(private val ctx: Context, private val tag: String, private v
 
     /** 2026-10-31 這版 App 會的功能(網頁用來判斷):lv = 虧損分級通知、win = 賺錢慶祝通知 */
     @JavascriptInterface
-    fun caps(): String = "lv,win"
+    fun caps(): String = "lv,win,ssm"
 
     /** 2026-10-24 使用者:「照這樣的排版 改 判一二三 的訊息 跟 轉折第一則訊息」「安卓系統的通知 也一樣」
      *  lay = {t:[上列 3 欄], b:[下列 3 欄], c:上列顏色, bg:turn/add/alert/long/short/profit/loss}:畫成一張圖放進通知(兩列、三欄「·」上下對齊、字放到最大、底色網紋)。
@@ -117,7 +117,8 @@ open class JsBridge(private val ctx: Context, private val tag: String, private v
             val xp = if (kind == "exit") Regex("([+\\-−])\\s*(\\d+(?:\\.\\d+)?)%").find(title ?: "")?.let { mm -> val v = mm.groupValues[2].toDoubleOrNull() ?: 0.0; if (v == 0.0) 0 else if (mm.groupValues[1] == "+") 1 else -1 } ?: 0 else 0
             val profit = kind == "profit" || (kind == "exit" && ((title ?: "").startsWith("✅") || ((title ?: "").let { !it.startsWith("⚠") } && xp > 0)))
             val exitLoss = kind == "exit" && ((title ?: "").startsWith("⚠") || xp < 0)
-            if (lv > 0) Alert.buzzLevel(ctx, lv) else if (win > 0) Alert.cheer(ctx, win) else if (profit) Alert.buzzProfit(ctx) else if (exitLoss) Alert.buzz(ctx, true) else if (kind == "pc") Alert.buzzPc(ctx) else if ((kind == "long" || kind == "short") && Regex("·\\s*超額\\s*·").containsMatchIn(body ?: "")) Alert.buzzOver(ctx) else Alert.buzz(ctx, danger)   // 2026-11-05 14:34 使用者「6改A3」:電腦提醒用三連嗶
+            val ssmEntry = (title ?: "").contains("時時監控版進場") || (body ?: "").contains("時時監控版進場")   // 2026-12-22 21:55 使用者「改」:時時監控版成交進場,靜音也響
+            if (ssmEntry) Alert.buzzSsmEntry(ctx) else if (lv > 0) Alert.buzzLevel(ctx, lv) else if (win > 0) Alert.cheer(ctx, win) else if (profit) Alert.buzzProfit(ctx) else if (exitLoss) Alert.buzz(ctx, true) else if (kind == "pc") Alert.buzzPc(ctx) else if ((kind == "long" || kind == "short") && Regex("·\\s*超額\\s*·").containsMatchIn(body ?: "")) Alert.buzzOver(ctx) else Alert.buzz(ctx, danger)   // 2026-11-05 14:34 使用者「6改A3」:電腦提醒用三連嗶
             NotifLog.add(ctx, title ?: "", body ?: "", kind ?: "")
             Log.i("mysh", "[$tag] notify $title | $body")
         } catch (e: Exception) { Log.e("mysh", "notify failed", e) }
