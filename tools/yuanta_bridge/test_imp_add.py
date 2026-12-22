@@ -501,3 +501,14 @@ ok(_VL.imp_ns_mkt("2026-12-22", "09:37", tb=_tbB) is True)   # 比大盤強 + Ka
 _svk = _VL.IMP_NS_MKT_KA; _VL.IMP_NS_MKT_KA = 0.5; ok(_VL.imp_ns_mkt("2026-12-22", "09:37", tb=_tbB) is False); _VL.IMP_NS_MKT_KA = _svk   # Ka 不夠往上 → 不出
 _VL.imp_ix, _VL.imp_txf = _svf
 print("A35 新空大盤轉強出 個股比大盤強才出 OK")
+
+# A36) 2026-12-22 14:58 使用者「改」:強勢股不空(比加權強 > 3% 且 站在 VWAP 上)
+_pbG = [[f"13:{k:02d}", 58.2, 58.2, 58.2, 58.2, 1000] for k in range(30)]
+_tbG = [[f"10:{k:02d}", 61, 61, 61, 59.0 + 0.1 * k, 1000] for k in range(30)]   # 一路漲,最後 61.9(+6.4%)、VWAP 約 60.5
+_ixG = ([f"10:{k:02d}" for k in range(30)], {f"10:{k:02d}": -0.88 for k in range(30)})
+ok(_VL.imp_ns_strong(_ixG, _tbG, _pbG, "10:29") is True)   # 比加權強 7%+、站在 VWAP 上 → 不空
+ok(_VL.imp_ns_strong(_ixG, _tbG, _pbG, "10:01") is False)   # 10:01 才漲 1.5%、比加權強 2.4% → 照空
+_tbG2 = [[f"10:{k:02d}", 61, 61, 61, 62.0 - 0.05 * k, 1000] for k in range(30)]   # 漲多但一路往下、跌破 VWAP
+ok(_VL.imp_ns_strong(_ixG, _tbG2, _pbG, "10:29") is False)   # 跌破 VWAP → 照空
+_svs = _VL.IMP_NS_STRONG; _VL.IMP_NS_STRONG = None; ok(_VL.imp_ns_strong(_ixG, _tbG, _pbG, "10:29") is False); _VL.IMP_NS_STRONG = _svs
+print("A36 強勢股不空 OK")

@@ -2969,6 +2969,12 @@ class Bridge:
                                 if _ZL.imp_ns_dlb(_ZL.imp_ix(day), _tb, _ZL._pbar(day, code), str(n.get("t") or "")[:5]):
                                     _sb[1].add(code); why = f"等破低假跌破(大盤漲 > {_ZL.IMP_NS_DLB[0]:g}%、跌破沒帶量 OBV−Oc > {_ZL.IMP_NS_DLB[1]:g}),這檔今天不再做空"
                         except Exception as ex: log(f"[改進版自動] {code} 空在低點判斷出錯 {ex!r}"[:160])
+                    if not why and sd < 0 and not fast and n.get("nw") and not n.get("dly") and getattr(_ZL, "IMP_NS_STRONG", None) is not None:   # 2026-12-22 14:58 使用者「改」:馬上空新空 比加權強 > 3% 且 站在 VWAP 上(強者恆強)→ 這筆不做(不封鎖當天)
+                        try:
+                            _tb = _ZL.read_bars(day, {}).get(code) or []
+                            if _ZL.imp_ns_strong(_ZL.imp_ix(day), _tb, _ZL._pbar(day, code), str(n.get("t") or "")[:5]):
+                                why = f"強勢股不空(比加權強 > {_ZL.IMP_NS_STRONG[0]:g}%、站在 VWAP 上),這筆不做"
+                        except Exception as ex: log(f"[改進版自動] {code} 強勢股不空判斷出錯 {ex!r}"[:160])
                     if not why and sd > 0 and not fast and not n.get("nw") and getattr(_ZL, "IMP_OL_WEAK", None) is not None:   # 2026-12-22 00:01 使用者「改」:原多 前 30 根漲 < 1.3% 且 近 15 分比加權 < 0.62%(沒力道)→ 不做,這檔今天不再開原多
                         try:
                             _ow = getattr(self, "_olw", None)
