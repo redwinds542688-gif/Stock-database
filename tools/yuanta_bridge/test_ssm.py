@@ -1,0 +1,63 @@
+# 2026-12-22 20:00 時時監控版:中繼 ssm_auto_tick(進場 25 萬能買幾張 / 超額 / 太晚不追 / 同檔不重複 / 出場標記 / 加碼)+ 引擎 ssm_round(只推剛收完那幾根)
+import sys, json, tempfile, pathlib, datetime as dt, types, os
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import yuanta_bridge as YB, trader as TR
+tmp = pathlib.Path(tempfile.mkdtemp()); (tmp / 'engine_data' / 'ssm_log').mkdir(parents=True)
+YB.HERE = tmp; YB.FAMILY = False
+NOW = [dt.datetime(2026, 12, 23, 10, 0, 20)]; YB.now_tw = lambda: NOW[0]
+logs = []; YB.log = lambda *a: logs.append(' '.join(map(str, a)))
+class T:
+    enabled = True; killed = False; pnl = 0; max_loss = 35000; max_pos = 12
+    def __init__(s): s.positions = {}; s.calls = []; s.adds = []; s.last_px = {}; s.saved = 0
+    def unreal_pnl(s): return 0
+    def save_state(s): s.saved += 1
+    def force_enter(s, code, d, lots, tp, sl, mkt, cid, ref, px, mode=None, sig=None, nl=None, card=None, sig_t=None, fast=None, ob=None, dly=None, ssm=None, ssm_typ=None):
+        s.calls.append((code, d, lots, mode, nl, fast, ssm, ssm_typ)); s.positions[code] = {"code": code, "entry": sig, "qty": lots, "dir": d, "state": "持倉中", "ssm": ssm, "ssm_typ": ssm_typ}; return True, "ok"
+    def imp_add(s, code, d, lots, sig=None, ssm=False):
+        s.adds.append((code, d, lots, ssm)); s.positions[code]["add_tag"] = "F1"; return True, "ok"
+cls = [v for v in vars(YB).values() if isinstance(v, type) and hasattr(v, 'ssm_auto_tick')][0]
+B = types.SimpleNamespace(trader=T(), codes=[], pending_sub=[], mkt_of_code=lambda c: 'TWSE', imp_auto_lots=cls.imp_auto_lots)
+fn = tmp / 'engine_data' / 'ssm_log' / '2026-12-23_notes.jsonl'; fa = tmp / 'engine_data' / 'ssm_log' / '2026-12-23_acts.jsonl'
+fn.write_text('\n'.join(json.dumps(n, ensure_ascii=False) for n in [
+    dict(t='09:59', sent='10:00', code='2303', sd=-1, e=30.0, typ='新空'),     # 25 萬 ÷ 30 元 = 8 張
+    dict(t='09:59', sent='10:00', code='2408', sd=1, e=300.0, typ='原多'),     # 超額 1 張
+    dict(t='09:59', sent='10:00', code='2330', sd=1, e=380.0, typ='原多'),     # 第二筆超額 → 不做
+    dict(t='09:59', sent='10:00', code='2303', sd=-1, e=30.0, typ='速空'),     # 同檔已有部位 → 不做
+    dict(t='09:50', sent='09:51', code='6770', sd=1, e=47.0, typ='速多'),      # 太晚 → 不追
+    dict(t='09:59', sent='10:00', code='1301', sd=1, e=56.0, typ='XX')]) + '\n', encoding='utf-8')
+cls.ssm_auto_tick(B, '2026-12-23'); c = B.trader.calls
+assert [x[:3] for x in c] == [('2303', -1, 8), ('2408', 1, 1)], (c, logs)
+assert c[0][4] == 1 and c[0][6] == '2303|-1|09:59|新空' and c[0][7] == '新空' and c[1][4] is None, c
+assert B.trader.positions['2408'].get('imp_ov') and B.trader.positions['2303']['ssm_lots'] == 8
+B._ss_at = 0; cls.ssm_auto_tick(B, '2026-12-23'); assert len(B.trader.calls) == 2, '重複處理'
+# 出場 / 加碼
+NOW[0] = dt.datetime(2026, 12, 23, 10, 6, 10)
+fa.write_text('\n'.join(json.dumps(a, ensure_ascii=False) for a in [
+    dict(kind='add', code='2303', sd=-1, t0='09:59', typ='新空', at='10:05', px=29.9, sent='10:06'),
+    dict(kind='exit', code='2408', sd=1, t0='09:59', typ='原多', at='10:05', px=298.0, why='原多進場錯誤早出', sent='10:06'),
+    dict(kind='exit', code='9999', sd=1, t0='09:59', typ='原多', at='10:05', px=1.0, why='x', sent='10:06')]) + '\n', encoding='utf-8')
+B._ss_at = 0; cls.ssm_auto_tick(B, '2026-12-23')
+assert B.trader.adds == [('2303', -1, 8, True)], (B.trader.adds, logs)
+assert B.trader.positions['2408'].get('ssm_x') == '原多進場錯誤早出', B.trader.positions['2408']
+au = [json.loads(l) for l in (tmp / 'engine_data' / 'ssm_log' / '2026-12-23_auto.jsonl').read_text(encoding='utf-8').splitlines()]
+assert any(a['k'].startswith('exit|9999') and not a['ok'] for a in au), au
+# 關掉就不做
+TR.SSM_AUTO = False; B2 = types.SimpleNamespace(trader=T(), codes=[], pending_sub=[], mkt_of_code=lambda c: 'TWSE', imp_auto_lots=cls.imp_auto_lots)
+fn2 = tmp / 'engine_data' / 'ssm_log' / '2026-12-24_notes.jsonl'; fn2.write_text(json.dumps(dict(t='09:59', sent='10:00', code='2303', sd=-1, e=30.0, typ='新空')) + '\n')
+NOW[0] = dt.datetime(2026, 12, 24, 10, 0, 20); cls.ssm_auto_tick(B2, '2026-12-24'); assert not B2.trader.calls; TR.SSM_AUTO = True
+print('時時監控版 中繼 OK')
+# 引擎 ssm_round:只推剛收完(最多補前 2 根)的進場、出場 / 加碼只寫一次
+import ssm_live as L
+L.Z.HERE = tmp
+C = [dict(code='2303', sd=-1, t='10:04', typ='新空', e=30.0, y=31.0, exit=None, add=None, path=[]),
+     dict(code='2408', sd=1, t='09:40', typ='原多', e=300.0, y=290.0, exit=('10:04', 298.0, '原多進場錯誤早出'), add=None, path=[]),
+     dict(code='1301', sd=1, t='10:03', typ='新多', e=56.0, y=55.0, exit=('10:04', 55.0, '停損3%'), add=('10:04', 56.1), path=[])]
+L.compute = lambda day, hm, cfg=None, codes=None: C
+L.ssm_round('2026-12-25', '10:05', {}, log=lambda *a: None)
+N = [json.loads(l) for l in (tmp / 'engine_data' / 'ssm_log' / '2026-12-25_notes.jsonl').read_text(encoding='utf-8').splitlines()]
+A = [json.loads(l) for l in (tmp / 'engine_data' / 'ssm_log' / '2026-12-25_acts.jsonl').read_text(encoding='utf-8').splitlines()]
+assert [n['code'] for n in N] == ['2303', '1301'], N          # 09:40 那筆太舊不推
+assert [(a['kind'], a['code']) for a in A] == [('add', '1301')], A   # 2408 沒推進場 → 出場不寫;1301 停損由 trader 管
+L.ssm_round('2026-12-25', '10:05', {}, log=lambda *a: None)
+assert len((tmp / 'engine_data' / 'ssm_log' / '2026-12-25_notes.jsonl').read_text(encoding='utf-8').splitlines()) == 2
+print('時時監控版 引擎指令 OK')

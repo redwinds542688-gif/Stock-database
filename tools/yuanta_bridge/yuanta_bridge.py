@@ -3397,6 +3397,115 @@ class Bridge:
                 try: t.save_state()
                 except Exception: pass
 
+    def ssm_auto_tick(self, day):
+        """2026-12-22 20:00 使用者「明天上線的是時時監控版」「直接自動下單」:引擎 ssm_live 每分鐘寫的指令 → 自動下單。
+           <日>_notes.jsonl = 新進場(主導$:25 萬能買幾張、超額 ≤ 40 萬 1 張且 < 4 檔且同時 1 檔、名額照 App 進場檔數、速單同時 ≤ 5、500 萬、停進 / 全平照 trader);
+           <日>_acts.jsonl = 條件出場(標 ssm_x,trader 下一筆成交價出)/ 加碼(同張數,13:10 前);每則只處理一次,結果記 <日>_auto.jsonl"""
+        from trader import SSM_AUTO, IMP_AUTO_BUDGET, IMP_AUTO_LATE
+        t = self.trader
+        if FAMILY or not SSM_AUTO or not t or not t.enabled: return
+        hm = now_tw().strftime("%H:%M")
+        if not ("09:00" <= hm < "13:25") or time.time() - getattr(self, "_ss_at", 0) < 0.2: return
+        self._ss_at = time.time()
+        d = HERE / "engine_data" / "ssm_log"; fn = d / f"{day}_notes.jsonl"; fa = d / f"{day}_acts.jsonl"; fr = d / f"{day}_auto.jsonl"
+        if getattr(self, "_ss_day", None) != day:
+            self._ss_day = day; self._ss_done = set(); self._ss_sz = (None, None)
+            try:
+                for l in fr.read_text(encoding="utf-8").splitlines():
+                    try: self._ss_done.add(json.loads(l)["k"])
+                    except Exception: pass
+            except Exception: pass
+        try: sz = (fn.stat().st_size if fn.exists() else 0, fa.stat().st_size if fa.exists() else 0)
+        except OSError: return
+        if sz == self._ss_sz and not getattr(self, "_ss_wait", None): return   # 指令檔沒變大、也沒有等第一筆成交完的加碼 → 不重讀
+        def rows(f):
+            try: ls = [l for l in f.read_text(encoding="utf-8").splitlines() if l.strip()]
+            except Exception: return []
+            out = []
+            for i, l in enumerate(ls):
+                try: out.append(json.loads(l))
+                except Exception:
+                    if i == len(ls) - 1: break   # 最後一行可能還在寫 → 下一輪再讀
+            return out
+        def rec(res):
+            self._ss_done.add(res["k"])
+            try:
+                d.mkdir(parents=True, exist_ok=True)
+                with open(fr, "a", encoding="utf-8") as fh: fh.write(json.dumps(res, ensure_ascii=False) + "\n")
+            except Exception: pass
+        late_of = lambda sent: ((now_tw() - now_tw().replace(hour=int(sent[:2]), minute=int(sent[3:5]), second=0, microsecond=0)).total_seconds() - 60) if len(sent) >= 5 else 0
+        # 出場 / 加碼
+        for a in rows(fa):
+            k = f"{a.get('kind')}|{a.get('code')}|{a.get('sd')}|{a.get('t0')}"
+            if k in self._ss_done: continue
+            code, sd = str(a.get("code") or ""), int(a.get("sd") or 0); key = f"{code}|{sd}|{a.get('t0')}|{a.get('typ')}"
+            p = t.positions.get(code); res = {"k": k, "code": code, "sd": sd, "at": now_tw().strftime("%H:%M:%S"), "kind": a.get("kind")}
+            if not p or p.get("ssm") != key: res.update(ok=False, why="沒有這筆時時監控版部位"); rec(res); continue
+            if a.get("kind") == "exit":
+                p["ssm_x"] = str(a.get("why") or "條件出場"); res.update(ok=True, why=p["ssm_x"]); log(f"[時時監控版] {code} 條件出場:{p['ssm_x']}(下一筆成交價出)")
+                try: t.save_state()
+                except Exception: pass
+                rec(res); continue
+            if a.get("kind") == "add":
+                why = ""
+                if late_of(str(a.get("sent") or "")) > IMP_AUTO_LATE: why = "太晚才讀到"
+                elif str(a.get("at") or "") >= "13:10": why = "13:10 後不加碼"
+                elif p.get("add_tag"): why = "已經加碼過"
+                elif t.killed: why = "今天已全部平倉過"
+                elif t.max_loss > 0 and (t.pnl + t.unreal_pnl()) <= -t.max_loss: why = f"已虧到停進線 {t.max_loss:,.0f}"
+                elif p.get("state") != "持倉中" or (p.get("order") and not p["order"].get("dead")): why = "部位還在成交中"
+                if why == "部位還在成交中" and time.time() - getattr(self, "_ss_wait", {}).get(k, time.time()) < 60:
+                    self._ss_wait = {**getattr(self, "_ss_wait", {}), k: getattr(self, "_ss_wait", {}).get(k, time.time())}; continue
+                if not why:
+                    lots = int(p.get("ssm_lots") or p.get("qty") or 0); e = float(a.get("px") or 0)
+                    ps = list(t.positions.values()); _px = lambda q: float(q.get("entry") or q.get("px_sig") or t.last_px.get(q.get("code")) or 0)
+                    if sum(_px(q) * 1000 * int(q.get("qty") or 0) for q in ps) + e * 1000 * lots > IMP_AUTO_BUDGET: why = f"超過總額 {IMP_AUTO_BUDGET:,.0f}(加碼)"
+                    else:
+                        ok, msg = t.imp_add(code, sd, lots, sig=e, ssm=True); res.update(ok=ok, lots=lots, msg=msg)
+                        if not ok: why = msg
+                        else: log(f"[時時監控版] {code} 加碼 {lots} 張:{msg}")
+                if why: res.update(ok=False, why=why); log(f"[時時監控版] {code} 不加碼:{why}")
+                getattr(self, "_ss_wait", {}).pop(k, None); rec(res)
+        # 新進場
+        for n in rows(fn):
+            code, sd, e, typ = str(n.get("code") or ""), int(n.get("sd") or 0), float(n.get("e") or 0), str(n.get("typ") or "")
+            key = f"{code}|{sd}|{n.get('t')}|{typ}"; k = "in|" + key
+            if k in self._ss_done: continue
+            fast = typ.startswith("速"); res = {"k": k, "code": code, "sd": sd, "e": e, "typ": typ, "at": now_tw().strftime("%H:%M:%S")}; why = ""
+            if late_of(str(n.get("sent") or n.get("t") or "")) > IMP_AUTO_LATE: why = f"太晚才讀到({n.get('sent')} 推出)"
+            elif not code or sd not in (1, -1) or e <= 0 or typ not in ("原多", "原空", "新多", "新空", "速多", "速空"): why = "指令內容不完整"
+            elif t.killed: why = "今天已全部平倉過(全平線)"
+            elif t.max_loss > 0 and (t.pnl + t.unreal_pnl()) <= -t.max_loss: why = f"已虧到停進線 {t.max_loss:,.0f}"
+            elif code in t.positions: why = "這檔已有部位"
+            elif code in (getattr(t, "brk_block", None) or {}): why = f"元大今天拒絕過這檔({t.brk_block[code]})"
+            elif code in (getattr(t, "noshort", None) or {}) and sd < 0: why = "這檔今天無券可空"
+            elif any(str(m.get("code")) == code and not m.get("end") for m in (getattr(t, "man_cards", None) or {}).values()): why = "這檔有手動委託 / 預掛還沒結束"
+            else:
+                ps = list(t.positions.values()); _px = lambda q: float(q.get("entry") or q.get("px_sig") or t.last_px.get(q.get("code")) or 0)
+                ov_open = any(q.get("imp_ov") or _px(q) * 1000 > 250000 for q in ps)
+                lim = (t.max_pos or 12) - (1 if ov_open else 0)
+                lots = self.imp_auto_lots(e); ov = False
+                if not lots:
+                    if e * 1000 <= 400000 and len(ps) < 4 and not ov_open: lots, ov = 1, True
+                    else: why = "超額不做(一張 > 25 萬,要 ≤ 40 萬、持股 < 4 檔、沒有其他超額)"
+                if not why and len(ps) >= lim: why = f"名額滿({len(ps)} / {lim})"
+                if not why and fast and sum(1 for q in ps if q.get("imp_fast")) >= 5: why = "速單已滿 5 檔"
+                if not why and sum(_px(q) * 1000 * int(q.get("qty") or 0) for q in ps) + e * 1000 * lots > IMP_AUTO_BUDGET: why = f"超過總額 {IMP_AUTO_BUDGET:,.0f}"
+                if not why:
+                    mkt = self.mkt_of_code(code)
+                    if code not in [c for c, _ in self.codes]: self.codes.append((code, mkt)); self.pending_sub.append((code, mkt))
+                    ok, msg = t.force_enter(code, sd, lots, None, None, str(mkt), f"ssm-{key}", None, None, mode="imp", sig=e,
+                                            nl=1 if typ in ("新多", "新空") else None, sig_t=n.get("t"), fast=True if fast else None, ssm=key, ssm_typ=typ)
+                    res.update(ok=ok, lots=lots, ov=ov, msg=msg)
+                    if ok:
+                        q = t.positions.get(code)
+                        if q is not None: q["imp_auto"] = True; q["imp_ov"] = ov; q["imp_fast"] = fast; q["ssm_lots"] = lots
+                        log(f"[時時監控版] {typ} {code} {'做多' if sd > 0 else '做空'} {lots} 張:{msg}")
+                    else: why = msg
+            if why: res.update(ok=False, why=why); log(f"[時時監控版] {typ} {code} 不進場:{why}")
+            rec(res)
+        self._ss_sz = sz
+
     def imp_add_try(self, t, n, code, sd, e, fast, res, gg=False):
         """改進版合併加碼(速單 ↔ 一般單)。回傳 (不加的原因, 要不要等):第一筆還在成交中 → ("", True) 等一下再試"""
         from trader import IMP_AUTO_BUDGET, HOLDING
@@ -3793,6 +3902,8 @@ class Bridge:
             except Exception as e: log("本機 K 提早寫出錯(主迴圈照常寫)", repr(e)[:120])
             try: self.imp_auto_tick(day)   # 2026-12-17 19:xx 使用者「改 加快改進版進場速度 1~3」③ 改進版自動進場每 0.2 秒看一次通知(原主迴圈約每 1.5 秒)
             except Exception: pass
+            try: self.ssm_auto_tick(day)   # 2026-12-22 20:00 時時監控版自動下單(每 0.2 秒看引擎指令)
+            except Exception as e: log('[時時監控版] 出錯(不影響其他交易)', repr(e)[:150])
             try:
                 t_ = self.trader
                 if t_ is None or not (t_.enabled and getattr(t_, "primed", False)): continue
@@ -4028,6 +4139,8 @@ class Bridge:
                 except Exception: pass
                 try: self.imp_auto_tick(day)   # 2026-12-17 13:49 使用者「照主導 $. 解鎖 改」:改進版自動進場
                 except Exception as e: log('[改進版自動] 出錯(不影響其他交易)', repr(e)[:150])
+                try: self.ssm_auto_tick(day)   # 2026-12-22 20:00 時時監控版自動下單
+                except Exception as e: log('[時時監控版] 出錯(不影響其他交易)', repr(e)[:150])
                 try: self.imp_review_tick(day)   # 2026-12-12 17:06 使用者「改」:13:36 後改進版做 / 沒做對照推手機(一天一次)
                 except Exception: pass
                 try: self.five_sync(day)   # 2026-12-12 使用者「五檔也改成15檔」:監控區成交量前 15 名訂五檔(每 30 秒對一次名單,只增減差的)

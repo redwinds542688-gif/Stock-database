@@ -2556,6 +2556,7 @@ import json as _j, types as _ty, pathlib as _pl, tempfile as _tf
 import yuanta_bridge as _YB
 _cls = [v for v in vars(_YB).values() if isinstance(v, type) and hasattr(v, "imp_auto_tick")][0]
 _h = _pl.Path(_tf.mkdtemp()); (_h / "engine_data" / "imp_log").mkdir(parents=True); _YB.HERE = _h; _YB.FAMILY = False
+import trader as _TRB; _TRB.IMP_AUTO = True   # 2026-12-22 時時監控版接手後預設關,這段測改進版自動進場本身
 at(10, 5); _YB.now_tw = lambda: NOW[0].replace(second=30)
 _ta, _ga = mk(TRADE_CAP="200000", TRADE_FORCE_EXIT="13:24"); _ta.max_pos = 12; _ta.max_loss = 28000
 for _c, _p in (("2313", 180.0), ("4958", 300.0), ("1605", 28.8)): _ta.on_tick(_c, _p)
@@ -2609,3 +2610,18 @@ _od["at"] = time.time() - 61; _td.step([]); ok(_cd2 == [], _cd2)   # 60 秒沒�
 _te, _ = mk(TRADE_CAP="250000"); _te.ref_of = lambda c: 99.0; _te.on_tick("6269", 92.0); _cd3 = []; _te.post_card = _cd3.append
 _te.force_enter("6269", 1, 1, None, None, mode="imp"); _te.on_report(51, "A0001", 0, 1000, 92.1); ok(_cd3 == [])   # 手機拖曳(沒帶卡):照舊不另推
 print("改進版元大成交後才推監控區通知 OK")
+# ── 2026-12-22 20:00 時時監控版(force_enter ssm):停損 3%、沒有固定停利、做多也不套原多出場;ssm_x → 出場;加碼同一筆、出場不變 ──
+cls_ = [80 + i * 0.05 for i in range(40)]
+ts_, gs_ = _imp_mk(cls_); rs_ = ts_.force_enter("6269", 1, 2, None, None, mode="imp", sig=82.0, ssm="6269|1|09:59|原多", ssm_typ="原多"); ps_ = ts_.positions["6269"]
+ok(rs_[0] and ps_.get("ssm") == "6269|1|09:59|原多" and ps_["tp_pct"] is None and ps_["sl_pct"] == 3.0 and ps_.get("impn"), rs_, ps_)
+ts_.on_report(51, "A0001", 0, 2000, 82.0); ok(ps_["state"] == HOLDING and not ps_["tp"] and ps_["sl"] == 79.5, ps_["tp"], ps_["sl"])
+for k in range(1, 40):   # 往下走(Kb 轉向 / 30 分未啟動都不套)、沒碰 3% → 不出
+    at(10, k); ts_.on_tick("6269", 82.0 - k * 0.02)
+ok(ps_["state"] == HOLDING, ps_["state"])
+ps_["ssm_x"] = "原多進場錯誤早出"; at(10, 41); ts_.on_tick("6269", 81.5); ok(ps_["state"] == EXITING and "時時監控版" in str(ps_.get("why", "")) or ps_["state"] == EXITING, ps_["state"])
+ts2, gs2 = _imp_mk([50 - i * 0.01 for i in range(40)]); ts2.force_enter("6269", -1, 3, None, None, mode="imp", sig=49.6, nl=1, ssm="6269|-1|09:59|新空", ssm_typ="新空"); p2_ = ts2.positions["6269"]
+ok(not p2_.get("impns") and p2_["tp_pct"] is None and p2_["sl_pct"] == 3.0, p2_)   # 新空不套改進版 10 分警訊等
+ts2.on_report(51, "A0001", 0, 3000, 49.6); at(10, 1); ts2.on_tick("6269", 49.5)
+ra_ = ts2.imp_add("6269", -1, 3, sig=49.5, ssm=True); ok(ra_[0] and p2_.get("add_ssm") and not p2_.get("add_ns"), ra_, p2_)
+ok(not ts2.imp_add("6269", -1, 3, sig=49.5)[0])   # 沒帶 ssm 的一般加碼不收
+print("時時監控版 trader OK")

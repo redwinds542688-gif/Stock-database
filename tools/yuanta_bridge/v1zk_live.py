@@ -1947,7 +1947,12 @@ def run(eng, cfg, log, now_fn=None):
                 imp_virt_push(day, "13:31", cfg, log)   # 2026-12-18 收工前補推最後一份(13:24 全部出場)
                 log("[扎空] 收工"); return
             if "09:01" <= hm and hm != done and n.second >= st_sec and (n.second >= mx_sec or bars_ready(day, cfg, hm)):   # 2026-12-17 ① K 到齊就開算(最晚照舊第 8 秒)
-                done = hm; t0 = time.time(); s0 = n.second + n.microsecond / 1e6; z.round(day, hm)
+                done = hm; t0 = time.time(); s0 = n.second + n.microsecond / 1e6
+                if str(cfg.get("ENGINE_SSM", "1")) == "1":   # 2026-12-22 20:00 使用者「明天上線的是時時監控版」:時時監控版先算(中繼 ssm_auto_tick 自動下單),再算改進版通知
+                    try:
+                        import ssm_live; ssm_live.ssm_round(day, hm, cfg, log, names=_names(day))
+                    except Exception as e: log("[時時監控版] 這輪出錯(下一分鐘再試)", repr(e)[:200])
+                z.round(day, hm)
                 if time.time() - t0 > 20: log(f"[扎空] 這輪算了 {time.time() - t0:.1f} 秒")
                 timing_note(day, {"hm": hm, "start": round(s0, 2), "sec": round(time.time() - t0, 2)})
                 imp_virt_push(day, hm, cfg, log)   # 2026-12-18 盤中虛擬 = 改進版(進場下單之後才算,不拖慢自動進場)

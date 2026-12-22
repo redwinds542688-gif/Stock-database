@@ -17,3 +17,4 @@ test_index_probe.py
 prefetch.py
 twse_mktvol.py
 recheck.py
+ssm_live.py
