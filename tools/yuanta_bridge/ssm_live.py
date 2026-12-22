@@ -64,8 +64,12 @@ def build(TB, PB, ix, tx, BR):
         M[t] = dict(zip(MC, [t] + vals))
     S = {}
     for cd, tb in TB.items():
-        pb = PB.get(cd) or []
-        if not tb or len(pb) < 30: continue
+        try: _stock_rows(S, cd, tb, PB.get(cd) or [], IX, ago)
+        except (ZeroDivisionError, TypeError, ValueError, IndexError):   # 一檔資料壞掉(價格 0 / 缺 K)只跳過那一檔,不讓整輪失敗
+            for k in [k for k in S if k[0] == cd]: S.pop(k, None)
+    return S, M
+def _stock_rows(S, cd, tb, pb, IX, ago):
+        if not tb or len(pb) < 30: return
         R = pb + tb; cl = [r[4] for r in R]; v = [r[5] for r in R]; n0 = len(pb); y = pb[-1][4]
         O = [0.0]
         for k in range(1, len(R)): O.append(O[-1] + (v[k] if cl[k] > cl[k - 1] else -v[k] if cl[k] < cl[k - 1] else 0))
@@ -87,7 +91,6 @@ def build(TB, PB, ix, tx, BR):
                    None if (iv is None or i15 is None) else (cl[j] / cl[j - 15] - 1) * 100 - (iv - i15), None if (iv is None or i30 is None) else (cl[j] / cl[j - 30] - 1) * 100 - (iv - i30),
                    c15, b15, c30, b30, y, tb[0][1]]
             S[(cd, t)] = {k: (x if isinstance(x, str) else r4(x)) for k, x in zip(SC, row)}
-    return S, M
 
 # ---------- 進場組合 / 方向化(= research/rtentry_v2.py)----------
 DIR = ['對昨收', 'Ka斜', 'Kb斜', 'Ka離Kb', '離Ka', '離Kb', 'OBV減Ob', 'OBV減Oc', 'Ob減Oc', 'Oa斜', 'Ob斜', 'Oc斜', '離VWAP', '前5', '前10', '前30', '比加權今', '比加權15', '比加權30']
@@ -280,12 +283,16 @@ def raw_sigs(day, hm, cfg, TB, PB, codes):
     sigs = []
     for cd in codes:
         tb = TB.get(cd) or []; pb = PB.get(cd) or []
-        for sd, t, e, st in Z.imp_sigs(pb, tb):
+        try: _sg = Z.imp_sigs(pb, tb)
+        except Exception: continue   # 一檔壞資料不擋其他檔
+        for sd, t, e, st in _sg:
             if 1 <= rk(cd, t) <= 30: sigs.append(dict(code=cd, sd=sd, t=t, e=e, typ=('新' if str(st).startswith('N') else '原') + ('多' if sd > 0 else '空')))
     sv = (Z.IMP_FAST_BR15, Z.IMP_FAST_SKS, Z.IMP_FAST_SVR)
     try:
         Z.IMP_FAST_BR15 = None; Z.IMP_FAST_SKS = False; Z.IMP_FAST_SVR = None
-        for f in Z.imp_fast_day(day, cfg, upto=hm, codes=codes):
+        try: _fs = Z.imp_fast_day(day, cfg, upto=hm, codes=codes)
+        except Exception: _fs = []   # 速單算不出來不擋原 / 新
+        for f in _fs:
             sigs.append(dict(code=f['code'], sd=f['sd'], t=f['t'], e=f['e'], typ='速' + ('多' if f['sd'] > 0 else '空')))
     finally:
         Z.IMP_FAST_BR15, Z.IMP_FAST_SKS, Z.IMP_FAST_SVR = sv
@@ -303,15 +310,22 @@ def compute(day, hm, cfg=None, codes=None):
     for s in sorted(sigs, key=lambda s: s['t']):
         k3 = (s['typ'], s['code'], s['sd'])
         if k3 in seen: continue
-        seen.add(k3); sd = s['sd']; x = S.get((s['code'], s['t']))
-        if not x: continue
+        seen.add(k3)
+        try: c = _one(s, S, M, U, TB, PB, day)
+        except Exception: c = None   # 一筆算不出來只跳過那一筆
+        if c: out.append(c)
+    return out
+
+def _one(s, S, M, U, TB, PB, day):
+        sd = s['sd']; x = S.get((s['code'], s['t']))
+        if not x: return None
         tb = TB.get(s['code']) or []; pb = PB.get(s['code']) or []
-        if not tb or not pb: continue
+        if not tb or not pb: return None
         F0 = feat(x, M.get(s['t']) or {}, sd); F0['開盤跳空'] = (tb[0][1] / pb[-1][4] - 1) * 100 * sd
-        if not _ok(F0, ENTRY[s['typ']]): continue
-        if s['typ'] in RANGE and F0['對昨收'] is not None and F0['對昨收'] * sd > RANGE[s['typ']]: continue
+        if not _ok(F0, ENTRY[s['typ']]): return None
+        if s['typ'] in RANGE and F0['對昨收'] is not None and F0['對昨收'] * sd > RANGE[s['typ']]: return None
         r = dict(P=F0, R={**pre_feats(S, M, s['code'], s['t'], sd), **rel_feats(S, U, s['code'], s['t'], sd)})
-        if any(f(r) for f in FILT[s['typ']]): continue
+        if any(f(r) for f in FILT[s['typ']]): return None
         e = s['e']; path = []; rr = []
         for b in tb:
             t = b[0]
@@ -324,8 +338,7 @@ def compute(day, hm, cfg=None, codes=None):
             rr.append(bar_rank(U, s['code'], t, sd))
         c = dict(day=day, typ=s['typ'], code=s['code'], sd=sd, t=s['t'], e=e, P=F0, R=r['R'], path=path, rr=rr, y=pb[-1][4])
         c['exit'], c['add'] = walk(c)
-        out.append(c)
-    return out
+        return c
 
 def _jl(fn):
     try: return [json.loads(l) for l in open(fn, encoding='utf-8') if l.strip()]
