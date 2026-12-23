@@ -1823,12 +1823,12 @@ def _imp_pick(day, cand, TB, names):
             if (IMP_NS_LOW is not None or IMP_NS_DLB is not None) and x["sd"] < 0 and not x.get("fast"):   # 2026-12-21 23:15 使用者「改」:馬上空新空 對昨收已跌 > 2% 但近 10 根跌不到 0.6%(空在低點)/ 23:40 等破低新空 大盤漲 + 跌破沒量(假跌破)→ 這檔當天不再開新的做空倉
                 if x["code"] in _sblk: continue
                 if IMP_NS_LOW is not None and x.get("nw") and not x.get("dly") and imp_ns_low(TB.get(x["code"]) or [], _pbar(day, x["code"]), x["t"], x["e"]): _sblk.add(x["code"]); continue
+                if IMP_NS_DLB is not None and x.get("nw") and x.get("dly"):   # 2026-12-23 19:14 使用者「現在修」:12/22 加 IMP_NS_STRONG 時這段被包進「不是等破低」的區塊,永遠不觸發 → 放回這裡
+                    if _dix is None: _dix = imp_ix(day) or ()
+                    if imp_ns_dlb(_dix, TB.get(x["code"]) or [], _pbar(day, x["code"]), x["t"]): _sblk.add(x["code"]); continue
             if IMP_NS_STRONG is not None and x["sd"] < 0 and x.get("nw") and not x.get("dly") and not x.get("fast"):   # 2026-12-22 14:58 使用者「改」:馬上空新空 比加權強 > 3% 且 站在 VWAP 上(強勢股)→ 這筆不做
                 if _dix is None: _dix = imp_ix(day) or ()
                 if imp_ns_strong(_dix, TB.get(x["code"]) or [], _pbar(day, x["code"]), x["t"]): continue
-                if IMP_NS_DLB is not None and x.get("nw") and x.get("dly"):
-                    if _dix is None: _dix = imp_ix(day) or ()
-                    if imp_ns_dlb(_dix, TB.get(x["code"]) or [], _pbar(day, x["code"]), x["t"]): _sblk.add(x["code"]); continue
             if IMP_NS_HIGH is not None and x["sd"] < 0 and x.get("nw") and not x.get("dly") and not x.get("fast"):   # 2026-12-23 使用者「改」:強勢股高檔小回不空 → 這筆不做
                 if _dix is None: _dix = imp_ix(day) or ()
                 if imp_ns_high(_dix, TB.get(x["code"]) or [], x["t"], _pbar(day, x["code"])):
