@@ -1,5 +1,5 @@
 {
- "at": "2026-12-23 03:07",
+ "at": "2026-12-23 08:19",
  "month": "2026-12",
  "period": [
   "2026-12-01",
@@ -11,14 +11,14 @@
  "rule": "只記錄不動作(使用者 12/04「程式全部正常使用」;超過額度自動計費)。參考等級:推估 ≥90% 或已用 ≥60% → 1;已用 ≥85% → 2;≥97% → 3",
  "usage": {
   "worker": {
-   "used": 1040751,
+   "used": 1041052,
    "proj": 1571660,
    "quota": 10000000,
    "used_pct": 10.4,
    "proj_pct": 15.7
   },
   "do": {
-   "used": 718570,
+   "used": 718619,
    "proj": 1071106,
    "quota": 1000000,
    "used_pct": 71.9,
@@ -30,19 +30,19 @@
  "action": "",
  "top": {
   "2026-12-23": {
-   "tot": 181,
+   "tot": 407,
    "top": [
     [
      "pc|gh:",
-     49
+     138
+    ],
+    [
+     "do|gh:",
+     41
     ],
     [
      "pc|gh:tools/research",
      23
-    ],
-    [
-     "do|gh:",
-     14
     ],
     [
      "pc|gh:交接紀錄.md",
@@ -62,30 +62,34 @@
     ],
     [
      "pc|gh:kline/6183",
-     2
+     3
     ],
     [
      "pc|gh:kline/6285",
-     2
+     3
     ],
     [
      "pc|gh:pool.js",
-     2
+     3
     ],
     [
      "pc|gh:kline/3704",
-     2
+     3
     ],
     [
      "pc|gh:kline/4576",
-     2
+     3
     ],
     [
      "pc|gh:kline/index.json",
-     2
+     3
     ],
     [
      "pc|gh:kline_rev/*",
+     3
+    ],
+    [
+     "pc|gh:kline/2465",
      2
     ],
     [
@@ -97,180 +101,176 @@
      2
     ],
     [
-     "pc|gh:bt_jobs/done",
-     1
-    ],
-    [
-     "pc|gh:bt_jobs/running.txt",
-     1
-    ],
-    [
-     "pc|gh:kline/2465",
-     1
-    ],
-    [
-     "do|gh:kline/2465",
-     1
-    ],
-    [
-     "pc|yquote=register",
-     1
-    ],
-    [
-     "none|bars",
-     1
-    ],
-    [
-     "none|iobars",
-     1
-    ],
-    [
-     "pc|gh:app/app.html",
-     1
-    ],
-    [
-     "pc|gh:app/viewer.html",
-     1
-    ],
-    [
      "pc|gh:kline/3163",
-     1
+     2
     ],
     [
      "pc|gh:kline/3189",
-     1
+     2
     ],
     [
      "pc|gh:kline/3231",
-     1
+     2
     ],
     [
      "pc|gh:kline/3260",
-     1
+     2
     ],
     [
      "pc|gh:kline/3264",
-     1
+     2
     ],
     [
      "pc|gh:kline/3374",
-     1
+     2
     ],
     [
      "pc|gh:kline/3380",
-     1
+     2
     ],
     [
      "pc|gh:kline/3450",
-     1
+     2
     ],
     [
      "pc|gh:kline/3481",
-     1
+     2
     ],
     [
      "pc|gh:kline/3605",
-     1
+     2
     ],
     [
      "pc|gh:kline/3706",
-     1
+     2
     ],
     [
      "pc|gh:kline/3715",
-     1
+     2
     ],
     [
      "pc|gh:kline/4526",
-     1
+     2
     ],
     [
      "pc|gh:kline/4540",
-     1
+     2
     ],
     [
      "pc|gh:kline/4566",
-     1
+     2
     ],
     [
      "pc|gh:kline/4763",
-     1
+     2
     ],
     [
      "pc|gh:kline/4906",
-     1
+     2
     ],
     [
      "pc|gh:kline/4916",
-     1
+     2
     ],
     [
      "pc|gh:kline/4919",
-     1
+     2
     ],
     [
      "pc|gh:kline/4958",
-     1
+     2
     ],
     [
      "pc|gh:kline/4979",
-     1
+     2
     ],
     [
      "pc|gh:kline/5314",
-     1
+     2
     ],
     [
      "pc|gh:kline/5351",
-     1
+     2
     ],
     [
      "pc|gh:kline/5388",
-     1
+     2
     ],
     [
      "pc|gh:kline/5392",
-     1
+     2
     ],
     [
      "pc|gh:kline/6112",
-     1
+     2
     ],
     [
      "pc|gh:kline/6140",
-     1
+     2
     ],
     [
      "pc|gh:kline/6147",
-     1
+     2
     ],
     [
      "pc|gh:kline/6148",
-     1
+     2
     ],
     [
      "pc|gh:kline/6150",
-     1
+     2
     ],
     [
      "pc|gh:kline/6152",
-     1
+     2
     ],
     [
      "pc|gh:kline/6166",
-     1
+     2
     ],
     [
      "pc|gh:kline/6182",
-     1
+     2
     ],
     [
      "pc|gh:kline/6190",
-     1
+     2
     ],
     [
      "pc|gh:kline/6213",
-     1
+     2
+    ],
+    [
+     "pc|gh:kline/6214",
+     2
+    ],
+    [
+     "pc|gh:kline/6215",
+     2
+    ],
+    [
+     "pc|gh:kline/6221",
+     2
+    ],
+    [
+     "pc|gh:kline/6271",
+     2
+    ],
+    [
+     "pc|gh:kline/6278",
+     2
+    ],
+    [
+     "pc|gh:kline/6282",
+     2
+    ],
+    [
+     "pc|gh:kline/6416",
+     2
+    ],
+    [
+     "pc|gh:kline/6505",
+     2
     ]
    ]
   },
@@ -521,7 +521,7 @@
   }
  },
  "github": {
-  "repo_mb": 329.1,
+  "repo_mb": 329.2,
   "private": false,
   "warn": ""
  }
