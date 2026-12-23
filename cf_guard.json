@@ -1,5 +1,5 @@
 {
- "at": "2026-12-23 08:19",
+ "at": "2026-12-23 15:02",
  "month": "2026-12",
  "period": [
   "2026-12-01",
@@ -11,18 +11,18 @@
  "rule": "只記錄不動作(使用者 12/04「程式全部正常使用」;超過額度自動計費)。參考等級:推估 ≥90% 或已用 ≥60% → 1;已用 ≥85% → 2;≥97% → 3",
  "usage": {
   "worker": {
-   "used": 1041052,
-   "proj": 1571660,
+   "used": 1073929,
+   "proj": 1533381,
    "quota": 10000000,
-   "used_pct": 10.4,
-   "proj_pct": 15.7
+   "used_pct": 10.7,
+   "proj_pct": 15.3
   },
   "do": {
-   "used": 718619,
-   "proj": 1071106,
+   "used": 749731,
+   "proj": 1055245,
    "quota": 1000000,
-   "used_pct": 71.9,
-   "proj_pct": 107.1
+   "used_pct": 75.0,
+   "proj_pct": 105.5
   }
  },
  "subdomain_off": false,
@@ -30,247 +30,247 @@
  "action": "",
  "top": {
   "2026-12-23": {
-   "tot": 407,
+   "tot": 55864,
    "top": [
     [
-     "pc|gh:",
-     138
+     "do|log=get",
+     6526
     ],
     [
-     "do|gh:",
-     41
+     "key|log=get",
+     5459
     ],
     [
-     "pc|gh:tools/research",
-     23
+     "key|codes",
+     3459
     ],
     [
-     "pc|gh:交接紀錄.md",
-     6
+     "key|fbars",
+     2391
     ],
     [
-     "pc|gh:判別式任務.md",
-     5
+     "do|ybars=push",
+     1741
     ],
     [
-     "pc|gh:android/app",
-     4
+     "pc|ybars=push",
+     1700
     ],
     [
-     "pc|gh:tools/yuanta_bridge",
-     4
+     "do|breadth",
+     1550
     ],
     [
-     "pc|gh:kline/6183",
-     3
+     "key|codes=t00",
+     1513
     ],
     [
-     "pc|gh:kline/6285",
-     3
+     "key|ixbars",
+     1331
     ],
     [
-     "pc|gh:pool.js",
-     3
+     "do|fbars",
+     1317
     ],
     [
-     "pc|gh:kline/3704",
-     3
+     "do|codes",
+     1283
     ],
     [
-     "pc|gh:kline/4576",
-     3
+     "do|ixbars",
+     1109
     ],
     [
-     "pc|gh:kline/index.json",
-     3
+     "key|breadth",
+     1023
     ],
     [
-     "pc|gh:kline_rev/*",
-     3
+     "key|trade=fills",
+     1018
     ],
     [
-     "pc|gh:kline/2465",
-     2
+     "do|ybars",
+     1014
     ],
     [
-     "pc|gh:app/apk",
-     2
+     "key|bars",
+     993
+    ],
+    [
+     "key|ybars",
+     983
+    ],
+    [
+     "do|engine=get",
+     974
+    ],
+    [
+     "do|log=wait",
+     945
     ],
     [
      "do|bars",
-     2
+     937
     ],
     [
-     "pc|gh:kline/3163",
-     2
+     "pc|log=wait",
+     844
     ],
     [
-     "pc|gh:kline/3189",
-     2
+     "none|codes",
+     813
     ],
     [
-     "pc|gh:kline/3231",
-     2
+     "do|quota=get",
+     774
     ],
     [
-     "pc|gh:kline/3260",
-     2
+     "key|engine=get",
+     756
     ],
     [
-     "pc|gh:kline/3264",
-     2
+     "do|extra=get",
+     733
     ],
     [
-     "pc|gh:kline/3374",
-     2
+     "key|trade=pos",
+     726
     ],
     [
-     "pc|gh:kline/3380",
-     2
+     "key|quota=get",
+     714
     ],
     [
-     "pc|gh:kline/3450",
-     2
+     "pc|log=get",
+     660
     ],
     [
-     "pc|gh:kline/3481",
-     2
+     "key|extra=get",
+     650
     ],
     [
-     "pc|gh:kline/3605",
-     2
+     "do|log=add",
+     568
     ],
     [
-     "pc|gh:kline/3706",
-     2
+     "do|trade=pos",
+     436
     ],
     [
-     "pc|gh:kline/3715",
-     2
+     "do|review=get",
+     415
     ],
     [
-     "pc|gh:kline/4526",
-     2
+     "do|elig=get",
+     339
     ],
     [
-     "pc|gh:kline/4540",
-     2
+     "do|fbars=push",
+     334
     ],
     [
-     "pc|gh:kline/4566",
-     2
+     "do|pcbk=put",
+     332
     ],
     [
-     "pc|gh:kline/4763",
-     2
+     "do|tflow=get",
+     326
     ],
     [
-     "pc|gh:kline/4906",
-     2
+     "do|engine=push",
+     324
     ],
     [
-     "pc|gh:kline/4916",
-     2
+     "do|tflow=push",
+     322
     ],
     [
-     "pc|gh:kline/4919",
-     2
+     "do|yref",
+     313
     ],
     [
-     "pc|gh:kline/4958",
-     2
+     "do|usmkt=get",
+     312
     ],
     [
-     "pc|gh:kline/4979",
-     2
+     "pc|pcbk=put",
+     305
     ],
     [
-     "pc|gh:kline/5314",
-     2
+     "pc|fbars=push",
+     296
     ],
     [
-     "pc|gh:kline/5351",
-     2
+     "do|breadth=push",
+     293
     ],
     [
-     "pc|gh:kline/5388",
-     2
+     "pc|engine=push",
+     291
     ],
     [
-     "pc|gh:kline/5392",
-     2
+     "do|ixbars=push",
+     290
     ],
     [
-     "pc|gh:kline/6112",
-     2
+     "pc|tflow=push",
+     289
     ],
     [
-     "pc|gh:kline/6140",
-     2
+     "none|breadth",
+     284
     ],
     [
-     "pc|gh:kline/6147",
-     2
+     "key|tflow=get",
+     279
     ],
     [
-     "pc|gh:kline/6148",
-     2
+     "key|review=get",
+     275
     ],
     [
-     "pc|gh:kline/6150",
-     2
+     "key|yref",
+     275
     ],
     [
-     "pc|gh:kline/6152",
-     2
+     "do|trade=fills",
+     274
     ],
     [
-     "pc|gh:kline/6166",
-     2
+     "none|ybars",
+     274
     ],
     [
-     "pc|gh:kline/6182",
-     2
+     "key|usmkt=get",
+     273
     ],
     [
-     "pc|gh:kline/6190",
-     2
+     "pc|ixbars=push",
+     270
     ],
     [
-     "pc|gh:kline/6213",
-     2
+     "none|ixbars",
+     268
     ],
     [
-     "pc|gh:kline/6214",
-     2
+     "pc|breadth=push",
+     259
     ],
     [
-     "pc|gh:kline/6215",
-     2
+     "pc|gh:",
+     254
     ],
     [
-     "pc|gh:kline/6221",
-     2
+     "key|elig=get",
+     241
     ],
     [
-     "pc|gh:kline/6271",
-     2
+     "do|codes=t00",
+     230
     ],
     [
-     "pc|gh:kline/6278",
-     2
-    ],
-    [
-     "pc|gh:kline/6282",
-     2
-    ],
-    [
-     "pc|gh:kline/6416",
-     2
-    ],
-    [
-     "pc|gh:kline/6505",
-     2
+     "key|yahoo",
+     200
     ]
    ]
   },
@@ -521,7 +521,7 @@
   }
  },
  "github": {
-  "repo_mb": 329.2,
+  "repo_mb": 330.0,
   "private": false,
   "warn": ""
  }
