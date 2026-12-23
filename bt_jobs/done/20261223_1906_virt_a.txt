@@ -1,0 +1,50 @@
+完成 virt_a|2026-12-23 19:14:03|耗時 3.2 分|stock-logic main bfea4d58|結果:桌面 bt_out/jobs/virt_a/
+
+最後 150 行紀錄:
+工作 20261223_1906_virt_a.json 開始 2026-12-23 19:10:55
+{
+ "name": "virt_a",
+ "cwd": "backtest/tools",
+ "cmds": [
+  "cd ~/bt/Stock-database && git pull -q origin main; git log --oneline -1; python3 tools/wsl/ssm_virt_a.py ${BT_BRIDGE:-/mnt/c/Yuanta/bridge} 2026-11-27 2>&1 | cut -c1-250 | tail -60 && git add app/log_backfill_a.json app/bt_fill_a.json && git commit -q -m '虛擬A(時時監控版 20 萬分級虛擬)11/27 起重寫紀錄' && (git push -q origin HEAD:main || (git pull -q --rebase origin main && git push -q origin HEAD:main)); git log --oneline -1"
+ ],
+ "outputs": [],
+ "timeout_min": 120,
+ "note": "使用者 12/23「改」:虛擬A = 時時監控版 20 萬分級 虛假交易,11/27 起用歷史資料重寫(只讀中繼資料,寫 app/log_backfill_a.json / bt_fill_a.json)"
+}
+
+stock-logic main bfea4d58
+
+$ cd ~/bt/Stock-database && git pull -q origin main; git log --oneline -1; python3 tools/wsl/ssm_virt_a.py ${BT_BRIDGE:-/mnt/c/Yuanta/bridge} 2026-11-27 2>&1 | cut -c1-250 | tail -60 && git add app/log_backfill_a.json app/bt_fill_a.json && git commit -q -m '虛擬A(時時監控版 20 萬分級虛擬)11/27 起重寫紀錄' && (git push -q origin HEAD:main || (git pull -q --rebase origin main && git push -q origin HEAD:main)); git log --oneline -1
+b9feca926 電腦工作 開始:virt_a
+2026-11-27 進場 18 筆、出場 18 筆(贏 16) +45,825  
+2026-11-30 進場 8 筆、出場 8 筆(贏 8) +52,577  
+2026-12-01 進場 19 筆、出場 19 筆(贏 18) +67,327  
+2026-12-02 進場 22 筆、出場 22 筆(贏 22) +152,705  
+2026-12-03 進場 14 筆、出場 14 筆(贏 14) +81,637  
+2026-12-04 進場 22 筆、出場 22 筆(贏 20) +70,834  
+2026-12-07 進場 18 筆、出場 18 筆(贏 11) +13,547  
+2026-12-08 進場 14 筆、出場 14 筆(贏 14) +26,127  
+2026-12-09 進場 21 筆、出場 21 筆(贏 21) +64,302  
+2026-12-10 進場 10 筆、出場 10 筆(贏 10) +32,551  
+2026-12-11 進場 4 筆、出場 4 筆(贏 4) +4,198  
+2026-12-14 進場 21 筆、出場 21 筆(贏 21) +118,251  
+2026-12-15 進場 11 筆、出場 11 筆(贏 11) +41,900  
+2026-12-16 進場 24 筆、出場 24 筆(贏 24) +356,447  
+2026-12-17 進場 18 筆、出場 18 筆(贏 15) +29,216  
+2026-12-18 進場 21 筆、出場 21 筆(贏 21) +121,735  
+2026-12-21 進場 14 筆、出場 14 筆(贏 13) +26,838  
+2026-12-22 進場 14 筆、出場 14 筆(贏 13) +54,518  
+2026-12-23 進場 11 筆、出場 11 筆(贏 11) +55,462  
+共 19 天 合計 +1,415,997
+To https://github.com/redwinds542688-gif/Stock-database.git
+ ! [rejected]            HEAD -> main (fetch first)
+error: failed to push some refs to 'https://github.com/redwinds542688-gif/Stock-database.git'
+hint: Updates were rejected because the remote contains work that you do not
+hint: have locally. This is usually caused by another repository pushing to
+hint: the same ref. If you want to integrate the remote changes, use
+hint: 'git pull' before pushing again.
+hint: See the 'Note about fast-forwards' in 'git push --help' for details.
+40ac7372b 虛擬A(時時監控版 20 萬分級虛擬)11/27 起重寫紀錄
+(結束碼 0,185 秒)
+
