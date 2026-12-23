@@ -428,8 +428,8 @@
 },
 {
 "code": "3048",
-"name": "3048",
-"market": "",
+"name": "益登",
+"market": "twse",
 "close": 46.45,
 "prev": 46.45,
 "date": ""
@@ -524,8 +524,8 @@
 },
 {
 "code": "3596",
-"name": "3596",
-"market": "",
+"name": "智易",
+"market": "twse",
 "close": 189.5,
 "prev": 189.5,
 "date": ""
@@ -916,8 +916,8 @@
 },
 {
 "code": "8033",
-"name": "8033",
-"market": "",
+"name": "雷虎",
+"market": "twse",
 "close": 144.5,
 "prev": 144.5,
 "date": ""
