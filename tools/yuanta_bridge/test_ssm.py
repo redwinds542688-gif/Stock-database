@@ -86,7 +86,7 @@ assert not _SL.rev_far(dict(code='2408', sd=-1, t='10:50', e=369.5), _p2, _TB3, 
 _TB4 = {'2408': [('10:00', 382, 383, 368, 382, 1), ('10:05', 382, 382.5, 381, 382, 1), ('10:50', 371, 371, 369, 369.5, 1)]}
 assert _SL.rev_far(dict(code='2408', sd=-1, t='10:50', e=369.5), _p2, _TB4, _M)   # 個股沒破出場前低 368 → 擋
 print("反手離平倉價 OK")
-# 2026-12-23 14:56 使用者「急殺 1%」:中繼 ssm_rush_tick 看逐筆判急殺 → trader.ssm_rush(訊號價 −1% 取檔)
+# 2026-12-23 14:56 使用者「急殺 1%」→ 15:42「改1.5%」:中繼 ssm_rush_tick 看逐筆判急殺 → trader.ssm_rush(訊號價 −1.5% 取檔)
 import collections, time
 class _TR:
     def __init__(s): s.positions = {}; s.r = []
@@ -95,7 +95,7 @@ _t = _TR(); _t.positions['2455'] = {'state': TR.ENTERING, 'ssm': 'k', 'order': {
 _base = [(f'09:{m:02d}:{s_:02d}', 304.0, 2, 304.0, 304.5) for m in range(13, 18) for s_ in range(0, 60, 5)]   # 平常:主動賣每 5 秒 2 張
 _crash = [('09:19:00', 303.0, 14, 303.0, 304.0), ('09:19:02', 302.5, 16, 302.5, 303.0), ('09:19:03', 302.0, 34, 302.0, 302.5), ('09:19:03', 301.0, 49, 301.0, 301.5)]
 _B = types.SimpleNamespace(trader=_t, rt_ticks={'2455': collections.deque(_base + _crash)}, _ss_sig={'2455': {'e': 304.0, 'sd': -1, 'at': time.time(), 'ts': 9 * 3600 + 19 * 60 + 2}})
-cls.ssm_rush_tick(_B); assert _t.r == [('2455', 301.0)], _t.r
+cls.ssm_rush_tick(_B); assert _t.r == [('2455', 299.5)], _t.r   # 1.5%:304 × 0.985 = 299.44 → 往上取檔 299.5
 _B._sr_at = 0; cls.ssm_rush_tick(_B); assert len(_t.r) == 1, '只做一次'
 # 沒急殺(主動賣普通)→ 不動
 _t2 = _TR(); _t2.positions['2455'] = {'state': TR.ENTERING, 'ssm': 'k', 'order': {'purpose': '進場', 'filled': 0, 'no': 'J1', 'price': 302.5}}

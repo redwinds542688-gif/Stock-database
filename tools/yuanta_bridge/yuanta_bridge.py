@@ -3403,7 +3403,7 @@ class Bridge:
            時時監控版進場單送出後還 0 張時,看這檔最近逐筆(rt_ticks:時間、價、量、委買、委賣):
            最近 10 秒 順方向主動量(做空 = 成交 ≤ 委買 的主動賣;做多 = 成交 ≥ 委賣 的主動買)≥ SSM_RUSH_K1 ×(反方向 + 1)
            且 ≥ SSM_RUSH_K2 × 送單前 1~6 分鐘平均每 10 秒順方向主動量,且 委買(空)/ 委賣(多)已越過我們的限價 →
-           trader.ssm_rush:取消原單、重掛在 訊號價 ∓ SSM_RUSH_PCT%(做空 −1% 往上取檔、做多 +1% 往下取檔);每筆只做一次。
+           trader.ssm_rush:取消原單、重掛在 訊號價 ∓ SSM_RUSH_PCT%(1.5%;做空往上取檔、做多往下取檔);每筆只做一次。
            19 天逐筆模擬(ssm_test/rush_sim3.py)251 筆:只全新 1 筆觸發(301.0 成交、每張 +32,346),比原本成交還早誤判 0"""
         try:
             from trader import SSM_RUSH_PCT, ENTERING, tick_size
