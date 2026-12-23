@@ -1,0 +1,10 @@
+{
+  "name": "ssmlive1223",
+  "cwd": "backtest/tools",
+  "cmds": [
+    "cd ~/bt/Stock-database && git pull -q origin main; python3 tools/wsl/ssm_live_chk.py ${BT_BRIDGE:-/mnt/c/Yuanta/bridge} 2026-12-23 > /tmp/ssmlive.txt 2>&1; wc -l /tmp/ssmlive.txt; grep -E '^==' /tmp/ssmlive.txt; grep -vE '^==' /tmp/ssmlive.txt | grep -E 'notes|in\\||exit|add|不進|沒買|取消|拒|失敗|未成交|沒成交|放棄|太晚|額度|出場|平倉|加碼' | cut -c1-230 | head -135"
+  ],
+  "outputs": [],
+  "timeout_min": 10,
+  "note": "使用者 12/23「查今天時時監控版實盤進出場有沒有問題 速度 今天有一筆沒有買到」(只讀)"
+}
