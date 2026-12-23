@@ -36,8 +36,9 @@ fa.write_text('\n'.join(json.dumps(a, ensure_ascii=False) for a in [
     dict(kind='add', code='2303', sd=-1, t0='09:59', typ='新空', at='10:05', px=29.9, sent='10:06'),
     dict(kind='exit', code='2408', sd=1, t0='09:59', typ='原多', at='10:05', px=298.0, why='原多進場錯誤早出', sent='10:06'),
     dict(kind='exit', code='9999', sd=1, t0='09:59', typ='原多', at='10:05', px=1.0, why='x', sent='10:06')]) + '\n', encoding='utf-8')
+B.trader.positions['2303']['qty'] = 2   # 2026-12-23 使用者「改」:指令 3 張、額度只夠成交 2 張 → 加碼照實際 2 張(正文 4906)
 B._ss_at = 0; cls.ssm_auto_tick(B, '2026-12-23')
-assert B.trader.adds == [('2303', -1, 3, True)], (B.trader.adds, logs)
+assert B.trader.adds == [('2303', -1, 2, True)], (B.trader.adds, logs)
 assert B.trader.positions['2408'].get('ssm_x') == '原多進場錯誤早出', B.trader.positions['2408']
 au = [json.loads(l) for l in (tmp / 'engine_data' / 'ssm_log' / '2026-12-23_auto.jsonl').read_text(encoding='utf-8').splitlines()]
 assert any(a['k'].startswith('exit|9999') and not a['ok'] for a in au), au

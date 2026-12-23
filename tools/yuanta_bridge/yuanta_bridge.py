@@ -3504,7 +3504,7 @@ class Bridge:
                 if why == "部位還在成交中" and time.time() - getattr(self, "_ss_wait", {}).get(k, time.time()) < 60:
                     self._ss_wait = {**getattr(self, "_ss_wait", {}), k: getattr(self, "_ss_wait", {}).get(k, time.time())}; continue
                 if not why:
-                    lots = int(p.get("ssm_lots") or p.get("qty") or 0); e = float(a.get("px") or 0)
+                    lots = int(p.get("qty") or 0) or int(p.get("ssm_lots") or 0); e = float(a.get("px") or 0)   # 2026-12-23 使用者「改」:加碼同張數照實際成交張數(12/23 正文 4906 指令 3 張、額度只夠 2 張 → 加 2 張不是 3 張)
                     ps = list(t.positions.values()); _px = lambda q: float(q.get("entry") or q.get("px_sig") or t.last_px.get(q.get("code")) or 0)
                     if sum(_px(q) * 1000 * int(q.get("qty") or 0) for q in ps) + e * 1000 * lots > IMP_AUTO_BUDGET: why = f"超過總額 {IMP_AUTO_BUDGET:,.0f}(加碼)"
                     else:
