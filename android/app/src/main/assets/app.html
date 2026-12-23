@@ -961,7 +961,7 @@ try{ if (localStorage.getItem('mysh.rw') !== '20261130v'){ ['mysh.backfill', 'my
   }catch(_){}
 }catch(e){} })();
 </script>
-  <meta name="app-build" content="202612232301">   <!-- 網頁版本戳(年月日時分);App 用它判斷下載的網頁是不是比內建的舊 -->
+  <meta name="app-build" content="202612240318">   <!-- 網頁版本戳(年月日時分);App 用它判斷下載的網頁是不是比內建的舊 -->
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="theme-color" content="#12151C">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -10334,7 +10334,7 @@ window.bgTick = bgTick; window.BG = BG;
           const ud = (v, p) => !p || !v ? '' : v > p ? 'up' : v < p ? 'dn' : '';
           for (const o of arr.filter(o => o.type === 'exit' && !o.over && !o._hide && o.entP > 0 && o.price > 0 && o.side && !(window.DONE_VIRT && (o.rs === '元三' || o.rs === '強三')))){   /* 2026-11-10 觀察版判六另外列(不算進輸贏) */   /* 2026-11-09 觀察版判七另外列(不算進輸贏) */   /* 2026-11-03 15:12 虛擬不列元大手動單 / 強制進場(那是真的單) */   /* 2026-11-02 超額(沒交易)不列明細 */
             const [v] = netOf([o]); let nl = false;
-            if (o.x && o.x.bt && !/改進版/.test(String((o.x || {}).body || ''))){ if (!LS) LS = liveSet(dd); nl = LS.size > 0 && !(o.rs === '判五' && dd <= '2026-11-05') && !LS.has(o.code + '|' + o.side); }   /* 2026-12-19 10:27 使用者截圖(虛擬 12/16、12/17 當天輸贏 0、12/18 只算一部分):改進版的單不對照盤中判別式訊息(和 btfCap 一樣照單全收),原本全被當「無訊息」不算輸贏 */   /* 2026-11-06 01:35 判五 11/05 以前不標「無訊息」、照算(使用者截圖 11/05 只算 +697) */   // 那天沒有任何盤中訊息(雲端沒存到)就不對照
+            if (o.x && o.x.bt && !/改進版|時時監控版/.test(String((o.x || {}).body || ''))){   /* 2026-12-24 03:18 使用者「改」:虛擬A(時時監控版)也不對照判別式盤中訊息(12/23 定穎 / 敬鵬 被標無訊息少算 9,851) */ if (!LS) LS = liveSet(dd); nl = LS.size > 0 && !(o.rs === '判五' && dd <= '2026-11-05') && !LS.has(o.code + '|' + o.side); }   /* 2026-12-19 10:27 使用者截圖(虛擬 12/16、12/17 當天輸贏 0、12/18 只算一部分):改進版的單不對照盤中判別式訊息(和 btfCap 一樣照單全收),原本全被當「無訊息」不算輸贏 */   /* 2026-11-06 01:35 判五 11/05 以前不標「無訊息」、照算(使用者截圖 11/05 只算 +697) */   // 那天沒有任何盤中訊息(雲端沒存到)就不對照
             c++; if (!nl){ t += v; cm++; } VS.add(String(o.code));
             h += p2Row({dd, code: o.code, name: o.name, lg: o.side === 'long', ent: +o.entP, ex: +o.price, lots: lotsOf(o), v, y: pc(o), tx: String(o.t || '').slice(0, 5), lab: whyOf(o), cls: nl ? ' nolive' : '', tag: nl ? '<span class="nlv">無訊息</span>' : ''}); }   /* 2026-11-18 13:29 改夥伴版排法(出場時間放在出場價下面) */
           if (window.DONE_VIRT) try{ (window.__VTR || (window.__VTR = {}))[dd] = VS; }catch(e){}   /* 2026-11-13 虛擬明細有做的股票(監控區已交易用) */
