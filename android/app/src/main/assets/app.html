@@ -5,6 +5,7 @@
   自己的 App 用 owner 鑰匙經 Worker 載入 judge.js;看盤版(viewer.html)沒有。交接先讀 交接說明.md。
   ★ 2026-11-03 20:01 使用者「現在所有圖完善 鎖定 不可修改」:K 線圖 / 指標二 / 乖離圖 / 壓力圖 / 漲跌圖 / 轉折圖(含價格刻度、十字線、資訊列、縮放、切換箭頭、線色)全部鎖定,使用者明確說「解鎖」或「改」才可以動;改別的功能也不可以影響到圖(交接說明.md 規矩 8)。
   變更紀錄(2026-10-29 搬家以後,只寫畫面 / 功能,規則細節寫在 Stock-logic):
+  · 2026-12-23 19:06 最上面加模式鍵(主導$ 黃 → 虛擬A 紫 → 虛擬B 紫 → 夥伴 藍 → 主導$):虛擬A = 時時監控版 20 萬分級虛擬(11/27 起重寫、盤中 ?vssm 每分鐘)、虛擬B = 改進版 20 萬分級虛擬(原本的虛擬);當沖 / 明細 / 檢討 / 監控區一起換,主導$ 真實交易不受影響
   · 2026-12-22 12:11 逐筆頁「最近 10 分鐘」:拿掉「買 / 賣」兩字,改顯示主動買均價 / 主動賣均價 + 張數(電腦收盤後換新版起才有各自均價,之前的分鐘先用該分鐘最高 / 最低);每 15 秒更新(原本 60 秒)
   · 2026-12-21 10:48 當沖燈改回一格 2,500(數字照舊 = 監控區各檔加總);明細燈一格 2,500,贏左紅滿 5 萬 → 右邊接著亮紅、輸右綠滿 → 左邊接著亮綠
   · 2026-12-21 09:30 今天真的進場過的股票(手動 / 強制 / 判別式真的下單,平倉了也算)監控區標「監控中」;只是訊號、未進場的照舊不標(使用者「手動進場台玻 已經平倉 … 應該出現 監控中」)
@@ -959,7 +960,7 @@ try{ if (localStorage.getItem('mysh.rw') !== '20261130v'){ ['mysh.backfill', 'my
   }catch(_){}
 }catch(e){} })();
 </script>
-  <meta name="app-build" content="202612231837">   <!-- 網頁版本戳(年月日時分);App 用它判斷下載的網頁是不是比內建的舊 -->
+  <meta name="app-build" content="202612231906">   <!-- 網頁版本戳(年月日時分);App 用它判斷下載的網頁是不是比內建的舊 -->
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="theme-color" content="#12151C">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -1007,6 +1008,13 @@ try{ if (localStorage.getItem('mysh.rw') !== '20261130v'){ ['mysh.backfill', 'my
     filter:drop-shadow(0 1px 0 rgba(0,0,0,.6))}
   /* 2026-10-31 使用者「長按 名揚四海。自動當沖 即啟動緊急停止 … 啟動後變成灰色」:灰色 = 緊急停止中(電腦不再自動進場) */
   h1{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+  /* 2026-12-23 18:57 使用者「改」:標題往左縮、右邊加模式鍵(主導$ 黃 / 虛擬A、虛擬B 紫 / 夥伴 藍) */
+  .masthead.hasMode{justify-content:flex-start;gap:6px}
+  .masthead.hasMode h1{font-size:min(34px,8.2vw);flex:1 1 auto;min-width:0;text-align:left;overflow:hidden}
+  .mdb{flex:0 0 auto;font:inherit;font-size:20px;font-weight:700;padding:6px 10px;border-radius:10px;border:2px solid #fff;background:#ffd34d;color:#111;box-shadow:0 0 0 2px #ffd34d;-webkit-tap-highlight-color:transparent;white-space:nowrap;line-height:1.1}
+  .mdb.virt{background:#a855f7;color:#fff;box-shadow:0 0 0 2px #a855f7}
+  .mdb.pt{background:#3b82f6;color:#fff;box-shadow:0 0 0 2px #3b82f6}
+  html.land2 .mdb{font-size:min(4vh,18px);padding:3px 8px}
   h1 .rainbow.halted{background:linear-gradient(90deg,#5E6573 0%,#9AA1AD 50%,#5E6573 100%);-webkit-background-clip:text;background-clip:text}
   h1 .gold{
     background:linear-gradient(100deg,
@@ -1736,7 +1744,7 @@ button,input,select,textarea{font-family:inherit}   /* 2026-11-27 按鈕預設�
 
 <div class="fixedtop">
 <div class="masthead">
-  <h1><span class="rainbow">名揚四海。自動當沖</span></h1>
+  <h1><span class="rainbow">名揚四海。自動當沖</span></h1><button type="button" id="modeBtn" class="mdb"><span>主導$</span></button>
 </div>
 
 <div class="panel" id="panel">
@@ -2422,9 +2430,9 @@ const rvBtn = () => { if (!rvHas()) return ''; let seen = ''; try{ seen = localS
    虛擬:數字用電腦收盤推的虛擬交易(auto),重大發現 notes.virt(不寫判別式條件 / 門檻 / 參數) */
 try{ if (localStorage.getItem('mysh.rvReal') === '0') window.RV_REAL = false; }catch(e){}
 const rvIsReal = () => !vwOnly() && !window.DONE_VIRT && !(((window.__RV || {}).d || '') < '2026-12-07');   /* 2026-11-20 14:20 11/22 以前的檢討元大 = 虛擬同一份 */   /* 2026-11-13 14:10(實際時間)使用者「資訊裡面 不需要 元大 虛擬 切換…明細裡是元大 檢討就是元大的檢討 明細裡是虛擬 檢討就是虛擬」:檢討跟著明細的元大 / 虛擬開關(資訊頁的切換鍵拿掉) */
-const rvHtml = (Y) => { const RR = window.__RV || {}, real = rvIsReal(), N0 = RR.notes || {}, R = real && Y && !Y.none ? Object.assign({}, RR, {auto: Y}) : real && !((RR.d || '') < '2026-12-07') ? Object.assign({}, RR, {auto: null}) : RR, A = R.auto || {}, N = (real ? (N0.real || (Array.isArray(N0.findings) ? N0 : null)) : N0.virt) || {}, e = x => String(x == null ? '' : x).replace(/[&<>]/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;'}[c]));
+const rvHtml = (Y) => { const RR = window.__RV || {}, real = rvIsReal(), vA_ = !real && window.vModeA && vModeA(), N0 = RR.notes || {}, R = (real || vA_) && Y && !Y.none ? Object.assign({}, RR, {auto: Y}) : (vA_ || (real && !((RR.d || '') < '2026-12-07'))) ? Object.assign({}, RR, {auto: null}) : RR, A = R.auto || {}, N = (real ? (N0.real || (Array.isArray(N0.findings) ? N0 : null)) : vA_ ? null : N0.virt) || {}, e = x => String(x == null ? '' : x).replace(/[&<>]/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;'}[c]));
   const m = v => (v > 0 ? '+' : v < 0 ? '−' : '') + Math.abs(Math.round(v || 0)).toLocaleString('en-US'), cl = v => v > 0 ? 'up' : v < 0 ? 'dn' : '';
-  let h = `<div class="rvw"><div class="rvt"><span>${e((R.d || '').slice(5).replace('-', '/'))} ${real ? '主導$' : '虛擬'}收盤檢討</span></div>`;   // 2026-11-07 16:00 使用者「虛擬電腦通知那個不用顯示」
+  let h = `<div class="rvw"><div class="rvt"><span>${e((R.d || '').slice(5).replace('-', '/'))} ${real ? '主導$' : window.vModeLbl ? vModeLbl() : '虛擬'}收盤檢討</span></div>`;   // 2026-11-07 16:00 使用者「虛擬電腦通知那個不用顯示」
   /* 2026-11-17 23:40 使用者「要的是贏錢 而不是贏筆數」→「改」:金額勝率 = 贏的合計 ÷(贏的合計 + |輸的合計|),50% = 打平 */
   const LL = (A.list || []).filter(c => !c.over), mwr = L => { let w = 0, l = 0; for (const c of L){ const v = +c.net || 0; if (v > 0) w += v; else l -= v; } return w + l > 0 ? (w * 100 / (w + l)).toFixed(1) + '%' : ''; };
   if (R.auto){ h += `<div class="rvr"><span>今日輸贏</span><b class="${cl(A.net)}">${m(A.net)}</b><span>${A.n || 0} 筆 ${A.w || 0} 贏 ${(A.n || 0) - (A.w || 0)} 輸${mwr(LL) ? ' · 金額勝率 ' + mwr(LL) : ''}</span></div>`;
@@ -4222,6 +4230,25 @@ function acctsPull(){ if (window.VIEWER || !capRole() || !liveOn()) return;
   fetch(acctBase() + '/?acct=list&_=' + Date.now(), {cache: 'no-store', signal: AbortSignal.timeout(9000)}).then(r => r.ok ? r.json() : null).then(j => {
     if (j && Array.isArray(j.rows)) window.ACCTS = j.rows.map(r => String(r.acct || '')).filter(Boolean); }).catch(() => {}); }
 setTimeout(acctsPull, 3000); setInterval(acctsPull, 10 * 60000); window.acctsPull = acctsPull;
+/* 2026-12-23 18:57 使用者「改」:最上面模式鍵 —— 一開始 主導$,按一下 虛擬A(時時監控版 20 萬分級 虛擬)、再按 虛擬B(改進版 20 萬分級 虛擬)、再按 有夥伴就 夥伴1…,沒有就回 主導$。
+   全 App 共用(當沖、明細、檢討、監控區都換;和明細那顆同一個開關);虛擬 / 夥伴畫面不能手動下單,主導$ 真實自動交易不受影響 */
+window.modeStep = () => { const L = window.VIEWER ? [] : (window.ACCTS || []);
+  if (window.DONE_ACCT){ const i = L.indexOf(window.DONE_ACCT); window.DONE_ACCT = i >= 0 && i < L.length - 1 ? L[i + 1] : ''; }
+  else if (window.DONE_VIRT && window.VMODE === 'A'){ window.VMODE = 'B'; }
+  else if (window.DONE_VIRT){ window.DONE_VIRT = false; window.VMODE = 'B'; window.DONE_ACCT = L[0] || ''; }
+  else { window.DONE_VIRT = true; window.VMODE = 'A'; }
+  try{ modeUI(); }catch(e){} };
+window.modeUI = () => { try{ const b = document.getElementById('modeBtn'), m = b && b.parentElement; if (!b) return;
+  const show = !(typeof vwOnly === 'function' && vwOnly()) && !window.VIEWER; b.style.display = show ? '' : 'none'; if (m) m.classList.toggle('hasMode', show);
+  const v = !!window.DONE_VIRT, pt = !v && !!window.DONE_ACCT;
+  b.className = 'mdb' + (v ? ' virt' : pt ? ' pt' : ''); b.firstElementChild.textContent = v ? (window.VMODE === 'A' ? '虛擬A' : '虛擬B') : pt ? window.DONE_ACCT : '主導$'; }catch(e){} };
+document.getElementById('modeBtn').addEventListener('click', ev => { ev.preventDefault(); ev.stopPropagation(); modeStep();
+  try{ const box = document.getElementById('notifLog'); if (box){ box.__dwT = 0; box.scrollTop = 0; } }catch(e){}
+  try{ render(true); }catch(e){}
+  try{ setTimeout(() => { try{ if (typeof posOpen === 'function') posOpen(); }catch(e){} try{ scan(); }catch(e){ try{ resortList(); }catch(e2){} } }, 300); }catch(e){}
+  if (window.DONE_VIRT){ try{ btfLoad(true); lveLoad(true); }catch(e){} try{ window.vimpGet && vimpGet(); }catch(e){} }
+  try{ if (window.nlRender) nlRender(); }catch(e){} });
+setTimeout(() => { try{ modeUI(); }catch(e){} }, 0); setInterval(() => { try{ modeUI(); }catch(e){} }, 2000);
 function pLoad(a){
   PCFG = {}; acctUI();
   fetch(acctBase() + '/?acfg=get&a=' + encodeURIComponent(a) + '&_=' + Date.now(), {cache: 'no-store', signal: AbortSignal.timeout(9000)}).then(r => r.json()).then(j => {
@@ -9752,10 +9779,19 @@ window.bgTick = bgTick; window.BG = BG;
   const vSelNow = () => vwOnly() || SET_ACCT === '__virt' || !!window.DONE_VIRT;
   let HIST_R = {}; try{ HIST_R = JSON.parse(localStorage.getItem('mysh.backfill_r') || '{}'); }catch(e){}
   (async () => { try{ const r = await fetch(`${REPO_RAW}/app/log_backfill_real.json?v=${Math.floor(Date.now() / 300000)}`); if (r.ok){ HIST_R = await r.json(); try{ localStorage.setItem('mysh.backfill_r', JSON.stringify(HIST_R)); }catch(e){} render(true); } }catch(e){} })();
-  const HIST_ = () => (!vSelNow() && HIST_R && Object.keys(HIST_R).length) ? HIST_R : HIST_V;
+  /* 2026-12-23 18:57 使用者「改」(最上面加按鍵 主導$ → 虛擬A → 虛擬B → 夥伴 → 主導$):虛擬A = 時時監控版 20 萬分級虛擬(app/log_backfill_a.json / bt_fill_a.json,今天 ?vssm),
+     虛擬B = 改進版 20 萬分級虛擬(原本的虛擬:log_backfill.json / bt_fill.json,今天 ?vimp);兩個都 11/27 起 */
+  window.VMODE = 'B';
+  const vModeA = () => !!window.DONE_VIRT && window.VMODE === 'A' && !vwOnly(); window.vModeA = vModeA;
+  window.vModeLbl = () => vModeA() ? '虛擬A' : '虛擬B';
+  let HIST_A = {}; try{ HIST_A = JSON.parse(localStorage.getItem('mysh.backfill_a') || '{}'); }catch(e){}
+  const histALoad = async fresh => { try{ const r = await fetch(`${REPO_RAW}/app/log_backfill_a.json?v=${fresh ? Date.now() : Math.floor(Date.now() / 300000)}`, fresh ? {cache: 'no-store'} : undefined); if (r.ok){ const j = await r.json(); if (JSON.stringify(j) === JSON.stringify(HIST_A)) return; HIST_A = j; try{ localStorage.setItem('mysh.backfill_a', JSON.stringify(j)); }catch(e){} if (vModeA()) render(true); } }catch(e){} };
+  histALoad(); window.histALoad = histALoad;
+  const HIST_ = () => vModeA() ? HIST_A : (!vSelNow() && HIST_R && Object.keys(HIST_R).length) ? HIST_R : HIST_V;
   function days(){
     let ds = [todayStr()];
     try{ if (window.Android && Android.logDays) ds = JSON.parse(Android.logDays() || '[]'); }catch(e){}
+    if (vModeA()) return [...new Set([todayStr(), ...Object.keys(HIST_A || {})])].filter(x => x >= '2026-11-27');   /* 2026-12-23 虛擬A 只有 11/27 起 */
     return [...new Set([...ds, ...Object.keys(HIST_() || {}), ...(CLOUD_LOG.days || [])])];
   }
   // 2026-10-19 雲端通知紀錄(Worker ?log=get / days):看哪一天就抓那一天,今天每 60 秒抓一次,日期清單每 10 分鐘;抓到就重畫
@@ -9832,6 +9868,7 @@ window.bgTick = bgTick; window.BG = BG;
     /* 2026-11-24 22:51 使用者「改 就是要顯示」(虛擬點判七是空的;今晚重寫的 11/24 判七 16 則看不到):收盤後「虛擬」的今天也直接用重寫紀錄(app/log_backfill.json);
        虛擬 = 看盤版、主導機設定選了「虛擬」、或明細切在「虛擬」;盤中照舊看雲端真的通知,元大(主導$)照舊看真的 */
     const vSel_ = vwOnly() || SET_ACCT === '__virt' || !!window.DONE_VIRT;
+    if (vModeA()){ if (d === todayStr() && (inSession() || !(HIST_A[d] && HIST_A[d].length))){ try{ vimpGet(); }catch(e){} const V_ = vimpOf(d); return V_ ? V_.log.slice() : []; } return (HIST_A[d] || []).slice(); }   /* 2026-12-23 虛擬A 只看時時監控版虛擬 */
     if (vSel_ && d === todayStr() && d >= '2026-12-21' && !(!inSession() && HIST_() && HIST_()[d] && HIST_()[d].length)){ try{ vimpGet(); }catch(e){} const V_ = vimpOf(d); return V_ ? V_.log.slice() : []; }   /* 2026-12-18 虛擬今天 = 改進版(電腦每分鐘算的 ?vimp);收盤後回測寫進 log_backfill 就用那份 */
     if (vSel_ && d === todayStr() && !inSession() && HIST_() && HIST_()[d] && HIST_()[d].length) return histLim(d);
     if (window.VIEWER && d === todayStr()) return (CLOUD_LOG.items[d] || []).slice();   // 2026-10-29 看盤版:今天只看雲端(Worker)的通知,手機自己不算
@@ -9850,26 +9887,31 @@ window.bgTick = bgTick; window.BG = BG;
   // (判別式相關說明已移到私人庫)
   let BTF_V = {}; try{ BTF_V = JSON.parse(localStorage.getItem('mysh.btfill') || '{}'); }catch(e){}
   let BTF_R = {}; try{ BTF_R = JSON.parse(localStorage.getItem('mysh.btfill_r') || '{}'); }catch(e){}   /* 2026-11-30 主導$ 分流前的明細(bt_fill_real.json) */
-  const BTF_ = () => (!vSelNow() && BTF_R && Object.keys(BTF_R).length) ? BTF_R : BTF_V;
+  let BTF_A = {}; try{ BTF_A = JSON.parse(localStorage.getItem('mysh.btfill_a') || '{}'); }catch(e){}   /* 2026-12-23 虛擬A 明細(bt_fill_a.json) */
+  const BTF_ = () => vModeA() ? BTF_A : (!vSelNow() && BTF_R && Object.keys(BTF_R).length) ? BTF_R : BTF_V;
+  window.btfOf = dd => { const B = BTF_(); return B && B[dd] ? B[dd] : (vModeA() && window.vimpOf && vimpOf(dd) ? vimpOf(dd).bt : null); };
   try{ window.PROB_MODEL = JSON.parse(localStorage.getItem('mysh.probModel') || 'null'); }catch(e){}   // 2026-10-25 試算機率的修正表(先用上次存的,再抓新的)
   (async () => { try{ const r = await fetch(`${REPO_RAW}/app/prob_model.json?v=${Math.floor(Date.now() / 3600000)}`); if (r.ok){ window.PROB_MODEL = await r.json(); try{ localStorage.setItem('mysh.probModel', JSON.stringify(window.PROB_MODEL)); }catch(e){} } }catch(e){} })();
   let LVE_V = {}; try{ LVE_V = JSON.parse(localStorage.getItem('mysh.lve') || '{}'); }catch(e){}
   let LVE_R = {}; try{ LVE_R = JSON.parse(localStorage.getItem('mysh.lve_r') || '{}'); }catch(e){}   /* 2026-11-30 主導$ 分流前的進場對照(live_entries_real.json) */
   const LVE_ = () => (!vSelNow() && LVE_R && Object.keys(LVE_R).length) ? LVE_R : LVE_V;   // 2026-11-03 16:12 盤中真的發過的進場訊息(收盤後 GitHub 排程存,代號|多空|判別式),虛擬交易對照用
   window.lveLoad = async fresh => { for (const [fn, key, isR] of [['live_entries.json', 'mysh.lve', false], ['live_entries_real.json', 'mysh.lve_r', true]]){ try{ const r = await fetch(`${REPO_RAW}/${fn}?v=${fresh ? Date.now() : Math.floor(Date.now() / 300000)}`, fresh ? {cache: 'no-store'} : undefined); if (r.ok){ const j = await r.json(); if (JSON.stringify(j) === JSON.stringify(isR ? LVE_R : LVE_V)) continue; if (isR) LVE_R = j; else LVE_V = j; try{ localStorage.setItem(key, JSON.stringify(j)); }catch(e){} render(true); } }catch(e){} } }; lveLoad(false);
-  window.btfLoad = async fresh => { for (const [fn, key, isR] of [['app/bt_fill.json', 'mysh.btfill', false], ['app/bt_fill_real.json', 'mysh.btfill_r', true]]){ try{ const r = await fetch(`${REPO_RAW}/${fn}?v=${fresh ? Date.now() : Math.floor(Date.now() / 300000)}`, fresh ? {cache: 'no-store'} : undefined); if (r.ok){ const j = await r.json(); if (fresh && JSON.stringify(j) === JSON.stringify(isR ? BTF_R : BTF_V)) continue; if (isR) BTF_R = j; else BTF_V = j; try{ localStorage.setItem(key, JSON.stringify(j)); }catch(e){} render(true); } }catch(e){} } }; btfLoad(false);
+  window.btfLoad = async fresh => { try{ histALoad(fresh); const r = await fetch(`${REPO_RAW}/app/bt_fill_a.json?v=${fresh ? Date.now() : Math.floor(Date.now() / 300000)}`, fresh ? {cache: 'no-store'} : undefined); if (r.ok){ const j = await r.json(); if (JSON.stringify(j) !== JSON.stringify(BTF_A)){ BTF_A = j; try{ localStorage.setItem('mysh.btfill_a', JSON.stringify(j)); }catch(e){} if (vModeA()) render(true); } } }catch(e){}
+    for (const [fn, key, isR] of [['app/bt_fill.json', 'mysh.btfill', false], ['app/bt_fill_real.json', 'mysh.btfill_r', true]]){ try{ const r = await fetch(`${REPO_RAW}/${fn}?v=${fresh ? Date.now() : Math.floor(Date.now() / 300000)}`, fresh ? {cache: 'no-store'} : undefined); if (r.ok){ const j = await r.json(); if (fresh && JSON.stringify(j) === JSON.stringify(isR ? BTF_R : BTF_V)) continue; if (isR) BTF_R = j; else BTF_V = j; try{ localStorage.setItem(key, JSON.stringify(j)); }catch(e){} render(true); } }catch(e){} } }; btfLoad(false);
   /* 2026-12-18 使用者「以後盤中 虛擬都是改進版」:12/21 起虛擬的今天改讀電腦每分鐘算的改進版(?vimp=日期;主導$ 12 檔分級張數、照規則出場、2.8 萬停進 / 4 萬全平),
      判別式的虛擬不再顯示;收盤後 13:47 排程把回測寫進 app/log_backfill.json / bt_fill.json 後改用那份 */
-  window.VIMP = null; let vimpAt = 0;
-  window.vimpOf = d => (window.VIMP && VIMP.d === d) ? VIMP : null;
+  window.VIMP = null; window.VSSM = null; let vimpAt = 0, vssmAt = 0;
+  window.vimpOf = d => { const V = vModeA() ? window.VSSM : window.VIMP; return (V && V.d === d) ? V : null; };   /* 2026-12-23 虛擬A 今天 = ?vssm(時時監控版虛擬) */
   const vimpGet = async () => { try{
     const tw = todayStr(); if (tw < '2026-12-21' || !vSelNow() || !BASE.liveUrl || document.visibilityState === 'hidden') return;
     const n = new Date(Date.now() + 8 * 3600000), hm = n.getUTCHours() * 60 + n.getUTCMinutes();
-    if ((hm < 9 * 60 + 10 || hm > 14 * 60 + 30) && window.VIMP && VIMP.d === tw) return;
-    if (Date.now() - vimpAt < 30000) return; vimpAt = Date.now();
-    const r = await fetch(`${BASE.liveUrl.replace(/\/$/, '')}/?vimp=${tw}&_=${Date.now()}`, {cache: 'no-store'}); if (!r.ok) return; const j = await r.json(); if (!j || j.d !== tw) return;
+    const A_ = vModeA(), K_ = A_ ? 'VSSM' : 'VIMP';
+    if ((hm < 9 * 60 + 10 || hm > 14 * 60 + 30) && window[K_] && window[K_].d === tw) return;
+    if (Date.now() - (A_ ? vssmAt : vimpAt) < 30000) return; if (A_) vssmAt = Date.now(); else vimpAt = Date.now();
+    const r = await fetch(`${BASE.liveUrl.replace(/\/$/, '')}/?${A_ ? 'vssm' : 'vimp'}=${tw}&_=${Date.now()}`, {cache: 'no-store'}); if (!r.ok) return; const j = await r.json(); if (!j || j.d !== tw) return;
     const v = {d: tw, log: Array.isArray(j.log) ? j.log : [], bt: Array.isArray(j.bt) ? j.bt : []};
-    const ch = JSON.stringify(v) !== JSON.stringify(window.VIMP); window.VIMP = v; if (ch) render('bg'); }catch(e){} };
+    const ch = JSON.stringify(v) !== JSON.stringify(window[K_]); window[K_] = v; if (ch && vModeA() === A_) render('bg'); }catch(e){} };
+  window.vimpGet = () => { vimpAt = vssmAt = 0; return vimpGet(); };
   setTimeout(vimpGet, 1500); setInterval(vimpGet, 10000);
   let PNLC = {}; try{ PNLC = JSON.parse(localStorage.getItem('mysh.pnlc') || '{}'); }catch(e){}   // 2026-10-24 16:36 每天輸贏的紀錄(切換日期不用重算)
   let pnlcT = 0; const pnlcSave = () => { clearTimeout(pnlcT); pnlcT = setTimeout(() => { try{ const ks = Object.keys(PNLC).sort(); while (ks.length > 80) delete PNLC[ks.shift()]; localStorage.setItem('mysh.pnlc', JSON.stringify(PNLC)); }catch(e){} }, 500); };
@@ -9931,7 +9973,7 @@ window.bgTick = bgTick; window.BG = BG;
       const m = (x.title || '').match(/^(?:⚠⚠ |⚠ |✅ )?(\S+) (\d{4,6}[A-Z]*)\s*(.*)$/); if (!m) return null;
       if (!vwOnly() && !window.DONE_VIRT && /·\s*已強平\s*·/.test(x.body || '')) return null;   /* 2026-11-06 14:18 使用者「虛擬 看盤版 該怎麼寫就怎麼寫 跟我強平不強平沒有關係」:切到虛擬也照列 */   // 2026-11-04 使用者「我強平過的 當沖最後就不用顯示未平倉的訊息 看盤版就是照程式設定來」:強平後引擎照算的虛擬出場,永久版不列(看盤版 Worker 已拿掉「已強平」照常列)
       const b = x.body || '', rest = m[3];
-      const o = {x, name: m[1], code: m[2], t: x.t || '', kind: x.kind || '', prev: +x.prev || 0, rs: ((b.match(/· (判[一二三四五六七八九十]|強三|元三|改進版)\s*$/) || [])[1]) || '', yp: /· 元平 ·|元大預掛成交|元大條件單/.test(b) || /元大預掛成交/.test(x.title || ''), fc: /· (?:強平|元平) ·/.test(b), madd: /·\s*加碼\s*·/.test(b), over: /·\s*超額\s*·/.test(b)};   /* (判別式相關說明已移到私人庫) */   // (判別式相關說明已移到私人庫)
+      const o = {x, name: m[1], code: m[2], t: x.t || '', kind: x.kind || '', prev: +x.prev || 0, rs: ((b.match(/· (判[一二三四五六七八九十]|強三|元三|改進版|時時監控版)\s*$/) || [])[1]) || '', yp: /· 元平 ·|元大預掛成交|元大條件單/.test(b) || /元大預掛成交/.test(x.title || ''), fc: /· (?:強平|元平) ·/.test(b), madd: /·\s*加碼\s*·/.test(b), over: /·\s*超額\s*·/.test(b)};   /* (判別式相關說明已移到私人庫) */   // (判別式相關說明已移到私人庫)
       // 2026-10-23 12:00 轉折通知(內容結尾「· 轉折」):自己一類,一張卡只有 名稱 | 價 | 做多 / 做空 | 時間 | 轉折,不算部位、不配對平倉、不藏
       if (/· 轉折\s*$/.test(b)){ o.type = 'turn'; o.rs = '轉折'; o.add = /^加碼\b|加碼/.test(rest); o.warnT = /(多單|空單)注意/.test(rest);   /* 2026-10-26 21:45 急拉 / 急殺注意卡原本顯示「做空」(像空點),改顯示「注意」 */ o.side = (/做空|空單注意/.test(rest) || (o.add && /空點/.test(b))) ? 'short' : 'long'; o.price = +((rest.match(/([\d.]+)\s*$/) || [])[1]) || 0; o.entP = o.price; return o; }
       if (o.kind === 'long' || o.kind === 'short'){ o.type = 'entry'; o.side = o.kind; o.price = +((rest.match(/([\d.]+)\s*$/) || [])[1]) || 0; o.entT = o.t; o.entP = o.price;
@@ -10178,7 +10220,7 @@ window.bgTick = bgTick; window.BG = BG;
         if (o.type === 'exit' && !(o.x && o.x.bt)){ const ek = kk + '|' + String((o.x && o.x.body) || '').replace(/^\d\d:\d\d\s*/, ''); if (seenExit.has(ek)) continue; seenExit.set(ek, true); }   /* 2026-11-25 09:42 使用者「要改可以看到」(台玻 09:07 移平平倉後 09:13 又手動進場、被鐵律平掉:第二張平倉卡跟第一張同檔同判別式、中間沒有進場卡 → 被當成重複的平倉卡丟掉):只丟內容一模一樣的(真的重複),不同筆交易的平倉卡都留著 */   /* 2026-11-03 16:15 重算的虛擬交易每筆都是獨立一趟(10/13 台塑判二做了兩趟),不併 */
         keep.push(o); }
       return fillEnt(keep.reverse()); };
-    const RS10 = ['判一', '判二', '判三', '判四', '判五', '判六', '判七', '判八', '判九', '判十'].concat(vSelNow() ? ['改進版'] : []);   /* 2026-12-18 虛擬的 30 日也算改進版 */   /* 2026-12-05 程式聊天室稽核:30 日只算判一~五,判六~十(含 六3~六7 / 七2 / 七3 / 十2)整批漏 */
+    const RS10 = ['判一', '判二', '判三', '判四', '判五', '判六', '判七', '判八', '判九', '判十'].concat(vSelNow() ? [vModeA() ? '時時監控版' : '改進版'] : []);   /* 2026-12-18 虛擬的 30 日也算改進版 */   /* 2026-12-05 程式聊天室稽核:30 日只算判一~五,判六~十(含 六3~六7 / 七2 / 七3 / 十2)整批漏 */
     const RSL = window.LOG_RS ? [window.LOG_RS] : RS10;
     // (判別式相關說明已移到私人庫)
     // (判別式相關說明已移到私人庫)
@@ -10191,7 +10233,7 @@ window.bgTick = bgTick; window.BG = BG;
     const feeSig = C_ ? (C_.fee.toFixed(7) + '/' + C_.tax.toFixed(5)) : '';
     const unitOf = dd => {
       const nIt = dd === d ? cards.length : itemsFor(dd).length, nBt = (BTF_() && BTF_()[dd]) ? BTF_()[dd].length : 0;
-      const key = dd + '|' + nIt + '|' + nBt + '|' + capFund() + '|' + feeSig + '|12' + (vSelNow() ? 'v' : '');   /* 2026-12-06 鍵改 |11(回測出場改用 vnet 扣滑價淨額,舊格子重算) */   /* 2026-12-05 鍵改 |10(判六~十加進來,舊格子重算) */   /* 2026-11-05 鍵加判五 */   // 2026-10-31 鍵加判四(舊的存檔只有判一二三的格子,讀判四是 undefined → 整支程式停住;手機回報 5922 行)
+      const key = dd + '|' + nIt + '|' + nBt + '|' + capFund() + '|' + feeSig + '|12' + (vSelNow() ? 'v' + (vModeA() ? 'A' : '') : '');   /* 2026-12-06 鍵改 |11(回測出場改用 vnet 扣滑價淨額,舊格子重算) */   /* 2026-12-05 鍵改 |10(判六~十加進來,舊格子重算) */   /* 2026-11-05 鍵加判五 */   // 2026-10-31 鍵加判四(舊的存檔只有判一二三的格子,讀判四是 undefined → 整支程式停住;手機回報 5922 行)
       if (dd !== today && PNLC[dd] && PNLC[dd].k === key) return PNLC[dd];
       const arr = arrOf(dd), u = {k: key, live: {}, bt: {}, un: netOf(arr.filter(o => !o.rs))};
       for (const rs of RS10){
@@ -10252,7 +10294,7 @@ window.bgTick = bgTick; window.BG = BG;
         // 2026-11-03 15:45 使用者「我要的是額度版的明細 且要進場裡面確實有進場的股票」:重算的虛擬交易 → ① 只留那天盤中真的有發進場訊息(同一檔、同方向)的 ② 照額度版重排:
         //   判一~四照進場時間排隊,一天 500 萬(已成交買 + 賣 + 持倉 × 1.1 漲停預留)、不限檔數(2026-11-04 22:20 使用者「不用固定這10檔 反正買到不能買為止就好」;原本同時最多 10 檔),每筆 25 萬(一張超過 25 萬不做),額度不夠就少買幾張、一張都買不起就不做(和 studies/all18_1103/sum18.py 同一套)
         const btfCap = (dd, L0) => { const L = L0 || (BTF_() && BTF_()[dd]) || [], LS = liveSet(dd), R = [];
-          for (const x of L){ const m = String(x.body || '').match(/^(\d\d:\d\d) 做(多|空) (\d\d:\d\d) 進 ([\d.]+) → 現價 ([\d.]+) · (\d+)張 · (?:判(.)|(改進版))/), c = (String(x.title || '').match(/\b(\d{4,6}[A-Z]?)\b/) || [])[1];
+          for (const x of L){ const m = String(x.body || '').match(/^(\d\d:\d\d) 做(多|空) (\d\d:\d\d) 進 ([\d.]+) → 現價 ([\d.]+) · (\d+)張 · (?:判(.)|(改進版|時時監控版))/), c = (String(x.title || '').match(/\b(\d{4,6}[A-Z]?)\b/) || [])[1];
             if (!m || !c) continue; const side = m[2] === '多' ? 'long' : 'short'; if (!m[8] && LS.size && !(m[7] === '五' && dd <= '2026-11-05') && !LS.has(c + '|' + side + (LS.j3 ? '|判' + m[7] : ''))) continue;   /* 2026-12-18 12:49 使用者「虛擬改成改進版」「解鎖 改」:改進版重寫的虛擬(11/27 起)不比對盤中判別式訊息,照單全收 */   /* 2026-11-06 01:22 使用者「改」:判五 11/05 17:00 才上線,那天以前盤中不可能有判五訊息 → 判五不對照、照算 */   /* 2026-11-03 16:50 使用者「只要 進場裡面有的 不管是不是限額的 一律統計」:超額的也在 bt_fill 裡(照 1 張算) */
             R.push({x, xt: m[1], t: m[3], e: +m[4], xp: +m[5], rs: m[7] || m[8], code: c}); }
           const out = R.map(r => r.x);   /* 2026-11-04 18:54 使用者「在500萬內 有交易者 才計入筆數」:app/bt_fill.json 改存 500 萬額度內電腦會下單的(10 檔、超額、已成交 + 漲停預留,張數照額度),這裡照單全收 */   /* 2026-11-03 16:12 使用者「那虛擬改這個 永久版的也改這個」:不套額度(每個訊號都照 25 萬一筆做),只扣盤中沒發進場訊息的 */
@@ -10338,8 +10380,9 @@ window.bgTick = bgTick; window.BG = BG;
           return rowsOf(src, dd); };   /* 2026-11-02 23:25 使用者「永久會員 今天之前 全部都用虛擬的資料 填滿明細 今天之後包含今天 都用真實的元大資料 其他會員 一律用虛擬資料」:自己的 App 11/02 起用元大真實成交、11/01 以前一律用程式的虛擬交易;看盤版一律虛擬 */
       const doneSrc = dd => { if (doneVirt && dd === today && dd >= '2026-12-21' && !(!inSession() && BTF_() && BTF_()[dd] && BTF_()[dd].length)){ const V_ = vimpOf(dd), s = prep(btfCap(dd, V_ ? V_.bt : [])); for (const o of s){ const q = +((((o.x || {}).body || '').match(/· (\d+)張/) || [])[1]) || 0; if (q) o.lots = q; } return finish(s); }   /* 2026-12-18 虛擬今天 = 改進版(?vimp),不再用判別式的 vdone */
         if (doneVirt && BTF_() && BTF_()[dd] && BTF_()[dd].length){   /* 2026-11-17 03:07 使用者「改回來 因為目前沒有夥伴」:有重算紀錄的日子(含 11/16)一律用重算 */ const s = prep(btfCap(dd)); for (const o of s){ const q = +((((o.x || {}).body || '').match(/· (\d+)張/) || [])[1]) || 0; if (q) o.lots = q; } return finish(s); }   /* 2026-11-17 00:50 使用者「還是25000」:虛擬明細有重算紀錄(app/bt_fill.json)的日子以重算為準(11/16 重寫 +19,457;電腦推的 vdone 是盤中照通知記的,神達 / 大成鋼重複) */
-        if (doneVirt && dd < '2026-12-21'){ try{ vdoneGet(dd); }catch(e){} if (vdoneHas(dd)) return vdDedupe(VDONE[dd].list.filter(c => !c.over)).map(c => ({type: 'exit', code: String(c.code), name: c.name || String(c.code), side: +c.side > 0 ? 'long' : 'short', entP: +c.e, price: +c.x, lots: +c.lots || 1, rs: c.rs || '', t: c.xt || '', entT: c.t || '', vnet: +c.net, prev: 0, x: {body: ''}})).sort((a, b) => a.t < b.t ? 1 : a.t > b.t ? -1 : 0); }   /* 2026-11-13 雲端虛擬明細優先 */
+        if (doneVirt && dd < '2026-12-21' && !vModeA()){ try{ vdoneGet(dd); }catch(e){} if (vdoneHas(dd)) return vdDedupe(VDONE[dd].list.filter(c => !c.over)).map(c => ({type: 'exit', code: String(c.code), name: c.name || String(c.code), side: +c.side > 0 ? 'long' : 'short', entP: +c.e, price: +c.x, lots: +c.lots || 1, rs: c.rs || '', t: c.xt || '', entT: c.t || '', vnet: +c.net, prev: 0, x: {body: ''}})).sort((a, b) => a.t < b.t ? 1 : a.t > b.t ? -1 : 0); }   /* 2026-11-13 雲端虛擬明細優先 */
         if (BTF_() && BTF_()[dd] && BTF_()[dd].length){ const s = prep(btfCap(dd)); for (const o of s){ const q = +((((o.x || {}).body || '').match(/· (\d+)張/) || [])[1]) || 0; if (q) o.lots = q; } return finish(s); }
+        if (doneVirt && vModeA()) return [];   /* 2026-12-23 虛擬A 沒資料的日子 = 空 */
         if (dd === today){ if (doneVirt){ try{ return finish(prep(itemsFor(today).filter(x => !/強平|元平|元大|預掛|強制 ·/.test((x.title || '') + ' ' + (x.body || '').replace(/已強平/g, ''))))); }catch(e){} } if (d === today) return cards; }
         ensureCloud(dd); return finish(prep(itemsFor(dd))); };
       const doneResC = {}; const doneRes = dd => (dd in doneResC) ? doneResC[dd] : (doneResC[dd] = (() => { try{ return dayRows(dd, doneSrc(dd)); }catch(e){ return ['', 0, 0, 0]; } })());
@@ -10455,7 +10498,10 @@ window.bgTick = bgTick; window.BG = BG;
         box.classList.toggle('usm', __usx);
         if (__usx){ const __rb = rvBtn(); if (!__rb) window.__rvOn = false;
           // 2026-11-10 15:07 檢討 元大 / 虛擬:元大那份的數字從元大真實成交算(和明細元大同一份;判別式從那天的進場通知對,對不到 = 手動)
-          const __rvY = (() => { if (!window.__rvOn || !rvIsReal()) return null; const dd = (window.__RV || {}).d; if (!dd) return null; try{ yfillsFix(dd); const yf = yFillsOf(dd); if (!yf) return {none: 1};
+          const __rvY = (() => { if (window.__rvOn && !rvIsReal() && window.vModeA && vModeA()){ try{ const dd = (window.__RV || {}).d, B_ = dd && window.btfOf ? btfOf(dd) : null; if (!B_ || !B_.length) return {none: 1};   /* 2026-12-23 虛擬A 檢討 = 時時監控版虛擬明細(bt_fill_a)算 */
+              const L = B_.map(x => ({name: ((x.title || '').match(/^\S+\s+(\S+)/) || [])[1] || '', net: +x.vnet || 0, rs: x.typ || '時時'})); const by = {}; for (const x of L){ const b = by[x.rs] || (by[x.rs] = {n: 0, w: 0, net: 0}); b.n++; b.w += x.net > 0; b.net += x.net; }
+              const so = [...L].sort((a, b) => b.net - a.net); return {n: L.length, w: L.filter(x => x.net > 0).length, net: L.reduce((a, x) => a + x.net, 0), by, best: so[0].net > 0 ? so[0] : null, worst: so[so.length - 1].net < 0 ? so[so.length - 1] : null}; }catch(e){ return {none: 1}; } }
+            if (!window.__rvOn || !rvIsReal()) return null; const dd = (window.__RV || {}).d; if (!dd) return null; try{ yfillsFix(dd); const yf = yFillsOf(dd); if (!yf) return {none: 1};
             const r0 = Array.isArray(yf.legs) && (yf.legs.length || !(yf.rows || []).some(r => r.lots > 0)) ? yf.legs : yf.rows, rows = (r0 === yf.legs ? yLegMerge(r0) : (r0 || [])).filter(r => r.lots > 0);
             let ents = []; try{ ents = prep(itemsFor(dd)).filter(o => o.type === 'entry' && o.rs); }catch(e){}
             const L = rows.map(r => { const sd = r.dir === '做多' ? 'long' : 'short', en = ents.find(o => o.code === r.code && o.side === sd); return {name: r.name || SIG_NAMES.get(r.code) || r.code, net: +r.net || 0, rs: (en && en.rs) || '手動'}; });
@@ -10504,7 +10550,7 @@ window.bgTick = bgTick; window.BG = BG;
           body += `<div class="dsep" data-day="${dd}">${dd.slice(5).replace('-', '/')}</div>` + h; dayTot[dd] = t; dayCnt[dd] = c;   /* 2026-11-06 05:40 使用者「怎麼還有這14筆總輸贏 這個不用 上面已經有顯示了」:前幾天的「N 筆 總輸贏」列也拿掉(標題列右邊跟著捲到的那天顯示) */
         }
         // 2026-10-27 11:20 使用者:「最上面只顯示 明細 今日的總輸贏(靠右顯示)」:標題列左邊「明細」、最右邊今天已平倉的總輸贏(和當沖的合計同一個位置 .cash)
-        const hdDone = hd.replace(/<\/span><span>\d+ 則<\/span>/, `</span><span class="cash">${money(Math.round(t0))}</span>`).replace('<span>明細</span>', `<span class="dlb ghost" aria-hidden="true">明細</span><span class="dwh">${Object.keys(dayTot).sort().reverse().map(x => `<span class="dwi" data-day="${x}">${x.slice(5).replace('-', '/')}</span>`).join('')}</span><span class="dsrc">${virtOk || ySrc[d0] ? '' : (window.VIEWER ? '' : ' 系統')}</span>${doneVirt && !vdoneHas(d0) ? '<span class="dsrc">暫算</span>' : ''}${virtOk ? `<button class="vbtn on fixw${doneVirt ? ' virt' : dAcct ? ' pt' : ''}" type="button"><span class="fit">${doneVirt ? '虛擬' : dAcct ? esc(dAcct) : '主導$'}</span></button>` : window.VIEWER ? '<span class="vbtn on virt vtag">虛擬</span>' : `<span class="vbtn on vtag ytag"${ySrc[d0] ? '' : ' style="display:none"'}>主導$</span>`}`);   /* 2026-11-04 使用者「要 改」:開盤中明細的「元大」也是有框的黃色鍵(和當沖一樣;開盤中不能切換) */   /* 2026-11-04 使用者「好」(看盤版明細也加紫色「虛擬」,和當沖一樣) */   // 2026-10-29 12:25(實際時間)元大真實成交的日子標題寫「明細 元大」
+        const hdDone = hd.replace(/<\/span><span>\d+ 則<\/span>/, `</span><span class="cash">${money(Math.round(t0))}</span>`).replace('<span>明細</span>', `<span class="dlb ghost" aria-hidden="true">明細</span><span class="dwh">${Object.keys(dayTot).sort().reverse().map(x => `<span class="dwi" data-day="${x}">${x.slice(5).replace('-', '/')}</span>`).join('')}</span><span class="dsrc">${virtOk || ySrc[d0] ? '' : (window.VIEWER ? '' : ' 系統')}</span>${doneVirt && !vdoneHas(d0) && !vModeA() ? '<span class="dsrc">暫算</span>' : ''}${virtOk ? `<button class="vbtn on fixw${doneVirt ? ' virt' : dAcct ? ' pt' : ''}" type="button"><span class="fit">${doneVirt ? vModeLbl() : dAcct ? esc(dAcct) : '主導$'}</span></button>` : window.VIEWER ? '<span class="vbtn on virt vtag">虛擬</span>' : `<span class="vbtn on vtag ytag"${ySrc[d0] ? '' : ' style="display:none"'}>主導$</span>`}`);   /* 2026-11-04 使用者「要 改」:開盤中明細的「元大」也是有框的黃色鍵(和當沖一樣;開盤中不能切換) */   /* 2026-11-04 使用者「好」(看盤版明細也加紫色「虛擬」,和當沖一樣) */   // 2026-10-29 12:25(實際時間)元大真實成交的日子標題寫「明細 元大」
         /* 2026-11-19 04:35 使用者「在明細裡 單擊，雙擊或長按 輸贏金額 則顯示 每天輸贏金額 最上面最新 最下面最舊 一次四天 上下滑捲動 原輸贏金額位置顯示全部天數的總輸贏金額」:
            按標題列右邊的輸贏 → 切成「每日輸贏」:一天一列(日期 / 星期 | 筆數 | 累計 | 那天輸贏),一頁 4 天;標題列右邊 = 全部天數合計。再按一次輸贏回明細,按某一天跳到那天的明細 */
         /* 2026-11-19 05:31 使用者「剛剛顯示 三天 那個位置 單擊/雙擊/長按 切換 三天 七天 本週 本月 再回到三天」:日期格 = 範圍(最近 3 個交易日 / 最近 7 個交易日 / 本週一起 / 本月 1 號起) */
@@ -10542,7 +10588,7 @@ window.bgTick = bgTick; window.BG = BG;
             const hbOf = () => { const h = box.querySelector('.tb.done > .r.h'), hd = box.querySelector('.hd'); return h ? h.getBoundingClientRect().bottom : hd ? hd.getBoundingClientRect().bottom : 0; };
             const anc = (() => { try{ const hb = hbOf(), rows = [...box.querySelectorAll('.tb.done > .r[data-code]')], top = rows.find(x => x.getBoundingClientRect().bottom > hb + 2); if (!top) return null;
               const same = rows.filter(x => x.dataset.day === top.dataset.day); return {day: top.dataset.day, code: top.dataset.code, idx: same.indexOf(top), off: top.getBoundingClientRect().top - hb}; }catch(e){ return null; } })();
-            { const L = window.VIEWER ? [] : (window.ACCTS || []); if (window.DONE_ACCT){ const i = L.indexOf(window.DONE_ACCT); window.DONE_ACCT = i >= 0 && i < L.length - 1 ? L[i + 1] : ''; } else if (window.DONE_VIRT){ window.DONE_VIRT = false; window.DONE_ACCT = L[0] || ''; } else window.DONE_VIRT = true; }   /* 2026-11-18 00:26 主導$ → 虛擬 → 夥伴A → … → 主導$ */ box.__dwT = 0; box.scrollTop = 0; render(true); box.__dwDay = day; try{ setTimeout(() => { try{ if (typeof posOpen === 'function') posOpen(); }catch(e){} try{ scan(); }catch(e){ try{ resortList(); }catch(e2){} } }, 300); }catch(e){}   /* 2026-11-18 10:27 切換後重算部位、重建監控區(做多中 / 做空中跟著虛擬)*/   /* 2026-11-13 12:10 使用者「這裡切換到虛擬 包含進場 包含當沖 包含監控區 包含明細 全部都要改成虛擬的資料」:這個開關全 App 共用(進場卡片不換元大成交價、當沖列電腦虛擬部位、監控區做多中 / 做空中跟著當沖) */
+            modeStep();   /* 2026-11-18 00:26 主導$ → 虛擬 → 夥伴A → … → 主導$ */ box.__dwT = 0; box.scrollTop = 0; render(true); box.__dwDay = day; try{ setTimeout(() => { try{ if (typeof posOpen === 'function') posOpen(); }catch(e){} try{ scan(); }catch(e){ try{ resortList(); }catch(e2){} } }, 300); }catch(e){}   /* 2026-11-18 10:27 切換後重算部位、重建監控區(做多中 / 做空中跟著虛擬)*/   /* 2026-11-13 12:10 使用者「這裡切換到虛擬 包含進場 包含當沖 包含監控區 包含明細 全部都要改成虛擬的資料」:這個開關全 App 共用(進場卡片不換元大成交價、當沖列電腦虛擬部位、監控區做多中 / 做空中跟著當沖) */
             requestAnimationFrame(() => { dwGo(box, day);
               try{ if (anc && anc.idx > 0){ const rows = [...box.querySelectorAll(`.tb.done > .r[data-day="${anc.day}"][data-code]`)], t = rows.find(x => x.dataset.code === anc.code) || rows[Math.min(anc.idx, rows.length - 1)];
                 if (t) box.scrollTop += t.getBoundingClientRect().top - hbOf() - Math.max(0, anc.off); } }catch(e){}

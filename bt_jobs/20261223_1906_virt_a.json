@@ -1,0 +1,10 @@
+{
+  "name": "virt_a",
+  "cwd": "backtest/tools",
+  "cmds": [
+    "cd ~/bt/Stock-database && git pull -q origin main; git log --oneline -1; python3 tools/wsl/ssm_virt_a.py ${BT_BRIDGE:-/mnt/c/Yuanta/bridge} 2026-11-27 2>&1 | cut -c1-250 | tail -60 && git add app/log_backfill_a.json app/bt_fill_a.json && git commit -q -m '虛擬A(時時監控版 20 萬分級虛擬)11/27 起重寫紀錄' && (git push -q origin HEAD:main || (git pull -q --rebase origin main && git push -q origin HEAD:main)); git log --oneline -1"
+  ],
+  "outputs": [],
+  "timeout_min": 120,
+  "note": "使用者 12/23「改」:虛擬A = 時時監控版 20 萬分級 虛假交易,11/27 起用歷史資料重寫(只讀中繼資料,寫 app/log_backfill_a.json / bt_fill_a.json)"
+}

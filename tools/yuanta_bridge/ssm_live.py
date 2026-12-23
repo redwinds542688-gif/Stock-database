@@ -380,6 +380,91 @@ def _one(s, S, M, U, TB, PB, day):
         c['exit'], c['add'] = walk(c)
         return c
 
+# ---------- 2026-12-23 18:57 使用者「改」:虛擬A = 時時監控版虛擬(20 萬分級、不下單)----------
+#   和主導$ 中繼 ssm_auto_tick 同一套選單:20 萬分級(超額 ≤ 40 萬 1 張、持股 < 4 檔、同時 1 檔)、名額 12(有超額扣 1)、速單同時 ≤ 5、
+#   500 萬(持倉成本)、同檔同時只一筆、加碼同張數(13:10 前)、2.8 萬停進 / 4 萬全平;出場 = 條件出場 / 停損 3% / 最終 8.5% / 13:24
+#   回 {d, log, bt, stop_new, close_all, total},卡片格式同改進版虛擬(app/log_backfill.json / bt_fill.json)
+VIRT_MAXPOS, VIRT_FAST, VIRT_BUD = 12, 5, 5000000
+def ssm_virt(day, hm, cfg=None, names=None, C=None):
+    cfg = cfg or {}
+    if C is None: C = compute(day, hm, cfg)
+    TB = Z.read_bars(day, cfg, upto=hm) if C else {}
+    names = names if names is not None else (Z._names(day) if hasattr(Z, '_names') else {})
+    end = min(hm_(mn(hm) - 1), '13:24') if hm <= '13:25' else '13:24'
+    def px(c, m):
+        r = [b for b in (TB.get(c) or []) if b[0] <= m]
+        return r[-1][4] if r else 0
+    sel = []; stop_new = close_all = None
+    xt_ = lambda o: o['xt'] or '99:99'
+    mins = sorted({b[0] for rows in TB.values() for b in rows if '09:00' <= b[0] <= end} | {c['t'] for c in C})
+    cand = sorted(C, key=lambda c: (c['t'], c['code'])); ci = 0
+    for m in mins:
+        if m > end: break
+        while ci < len(cand) and cand[ci]['t'] <= m:
+            c = cand[ci]; ci += 1
+            if stop_new or close_all: continue
+            op = [o for o in sel if o['t'] <= c['t'] < xt_(o)]
+            if any(o['code'] == c['code'] for o in op): continue
+            e = c['e']; lots = Z.NEW(e); ov = False
+            ov_open = any(o['ov'] or o['e'] * 1000 > 200000 for o in op)
+            if not lots:
+                if e * 1000 <= 400000 and len(op) < 4 and not ov_open: lots, ov = 1, True
+                else: continue
+            if len(op) >= VIRT_MAXPOS - (1 if ov_open else 0): continue
+            fast = c['typ'].startswith('速')
+            if fast and sum(1 for o in op if o['fast']) >= VIRT_FAST: continue
+            if sum(o['e'] * 1000 * o['lots'] for o in op) + e * 1000 * lots > VIRT_BUD: continue
+            ex = c.get('exit'); xt, xp, why = (ex[0], ex[1], ex[2]) if ex else (None, None, None)
+            if xt and xt > end: xt = xp = why = None
+            if not xt and hm > '13:24': xt, xp, why = '13:24', px(c['code'], '13:24') or e, '13:24'
+            o = dict(code=c['code'], sd=c['sd'], t=c['t'], e=e, lots=lots, ov=ov, fast=fast, typ=c['typ'], xt=xt, xp=xp, why=why); sel.append(o)
+            ad = c.get('add')
+            if ad and ad[0] < '13:10' and ad[0] <= end and (not xt or ad[0] < xt):
+                tot = sum(q['e'] * 1000 * q['lots'] for q in sel if q['t'] <= ad[0] < xt_(q))
+                if tot + ad[1] * 1000 * lots <= VIRT_BUD: o['add'] = (ad[0], ad[1])
+        if close_all: break
+        net = 0
+        for o in sel:
+            if o['t'] > m: continue
+            x = o['xp'] if (o['xt'] and o['xt'] <= m) else px(o['code'], m)
+            if not x: continue
+            net += Z.vnet(o['sd'], o['e'], x, o['lots'])
+            if o.get('add') and o['add'][0] <= m: net += Z.vnet(o['sd'], o['add'][1], x, o['lots'])
+        if net <= -Z.IMP_VIRT_ALL:
+            close_all = m
+            for o in sel:
+                if xt_(o) > m: o.update(xt=m, xp=px(o['code'], m) or o['e'], why='4萬全平')
+        elif net <= -Z.IMP_VIRT_STOP and not stop_new: stop_new = m
+    ent, exs = [], []
+    for o in sel:
+        nm = str(names.get(o['code'], o['code'])).rstrip('*'); side = '做多' if o['sd'] > 0 else '做空'
+        legs = [(o['t'], o['e'], False)] + ([(o['add'][0], o['add'][1], True)] if o.get('add') else [])
+        for t0, e0, isadd in legs:
+            tag = f"{'超額單 · ' if o['ov'] else ''}{'加碼 · ' if isadd else ''}{o['typ']} · 時時監控版"
+            ent.append({"t": t0, "title": f"{nm} {o['code']} {side}進場 {e0:g}", "body": f"{t0} {'多' if o['sd'] > 0 else '空'} · {o['lots']}張 · {tag}", "kind": "long" if o['sd'] > 0 else "short", "bt": 1})
+            if not o['xt']: continue
+            net = Z.vnet(o['sd'], e0, o['xp'], o['lots']); pct = (o['xp'] / e0 - 1) * 100 * o['sd']; why = str(o['why'])
+            w = '停利' if why.startswith('停利') else '停損' if why.startswith('停損') or why.startswith('最終停損') else '出場'
+            exs.append({"t": o['xt'], "title": f"{'✅' if net >= 0 else '⚠⚠'} {nm} {o['code']} {w} {pct:+.1f}%" + ("" if net >= 0 else " 立即平倉"),
+                        "body": f"{o['xt']} {side} {t0} 進 {e0:g} → 現價 {o['xp']:g} · {o['lots']}張 · 時時監控版", "kind": "profit" if net >= 0 else "loss", "bt": 1, "vnet": round(net), "why": why, "typ": o['typ']})
+    return {"d": day, "log": sorted(ent + exs, key=lambda r: (r["t"], r["kind"] in ("profit", "loss")), reverse=True),
+            "bt": sorted(exs, key=lambda r: r["t"], reverse=True), "stop_new": stop_new, "close_all": close_all, "total": sum(r["vnet"] for r in exs)}
+
+_VSSM = {"d": None, "sig": None}
+def ssm_virt_push(day, hm, cfg, log=print, C=None, push=None):
+    """每分鐘算一次今天的虛擬A,內容有變才推雲端(?vssm=push);本機也存 engine_data/ssm_log/<日>_virt.json"""
+    try:
+        v = ssm_virt(day, hm, cfg, C=C); sig = json.dumps(v, ensure_ascii=False, sort_keys=True)
+        if _VSSM["d"] == day and _VSSM["sig"] == sig: return
+        try: (Z.HERE / 'engine_data' / 'ssm_log' / f'{day}_virt.json').write_text(sig, encoding='utf-8')
+        except Exception: pass
+        push = push or getattr(Z, 'PUSH', None)
+        if push:
+            r = push("vssm=push", v)
+            if not (r or {}).get("ok"): log("[虛擬A] 推雲端被拒", r); return
+        _VSSM.update(d=day, sig=sig)
+    except Exception as e: log("[虛擬A] 這輪出錯", repr(e))
+
 def _jl(fn):
     try: return [json.loads(l) for l in open(fn, encoding='utf-8') if l.strip()]
     except Exception: return []
