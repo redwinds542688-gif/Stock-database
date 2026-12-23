@@ -2629,4 +2629,7 @@ _k9 = {"d": "2026-10-22", "t": "09:59", "kind": "sig", "key": "時時監控版|6
 ok(_ts9.force_enter("6269", -1, 1, None, None, mode="imp", sig=49.6, nl=1, ssm="6269|-1|09:59|新空", ssm_typ="新空", card=_k9)[0]); ok(_c9 == [], _c9)
 _ts9.on_report(51, "A0001", 0, 1000, 49.55)
 ok(len(_c9) == 1 and _c9[0]["title"] == "台郡 6269 時時監控版進場 做空 49.55" and "時時監控版進場" in _c9[0]["body"] and _c9[0]["body"].startswith("元大成交 1 張"), _c9)
+# 2026-12-23 13:18:時時監控版加碼成交推監控區卡
+_p9 = _ts9.positions["6269"]; _p9["add_ssm"] = True; _c9.clear(); _ts9.imp_add_fill(_p9, 1, 49.40)
+ok(any("時時監控版加碼" in x["title"] and "共 2 張" in x["body"] for x in _c9), _c9)
 print("時時監控版 trader OK")

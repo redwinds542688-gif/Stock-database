@@ -3495,8 +3495,9 @@ class Bridge:
                     mkt = self.mkt_of_code(code)
                     if code not in [c for c, _ in self.codes]: self.codes.append((code, mkt)); self.pending_sub.append((code, mkt))
                     _nm = str(n.get("name") or "") or (getattr(t, "name_of", None) or (lambda c: c))(code); _side = "做多" if sd > 0 else "做空"
+                    _rev = any(str(k).startswith(f"in|{code}|{-sd}|") for k in self._ss_done)   # 2026-12-23 13:18 使用者「找到的問題現在開始改」(國巨 12/23 空完反手做多沒察覺):同檔今天做過反方向 → 卡片標「⚠ 反手」(App 靜音也響)
                     _card = {"d": day, "t": str(n.get("t") or "")[:5], "kind": "sig", "key": f"時時監控版|{code}|{n.get('t')}|進場",   # 2026-12-22 21:55 使用者「改」:時時監控版元大成交、當沖頁有部位了才推這張卡(手機靜音也響)
-                             "title": f"{_nm} {code} 時時監控版進場 {_side} {e:.2f}", "body": f"{str(n.get('t') or '')[:5]} {'多' if sd > 0 else '空'} · {typ} · 時時監控版進場"}
+                             "title": f"{'⚠ 反手 ' if _rev else ''}{_nm} {code} 時時監控版進場 {_side} {e:.2f}", "body": f"{str(n.get('t') or '')[:5]} {'多' if sd > 0 else '空'} · {typ} · 時時監控版進場"}
                     ok, msg = t.force_enter(code, sd, lots, None, None, str(mkt), f"ssm-{key}", None, None, mode="imp", sig=e,
                                             nl=1 if typ in ("新多", "新空") else None, sig_t=n.get("t"), fast=True if fast else None, ssm=key, ssm_typ=typ, card=_card)
                     res.update(ok=ok, lots=lots, ov=ov, msg=msg)

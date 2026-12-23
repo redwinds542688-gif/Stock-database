@@ -959,7 +959,7 @@ try{ if (localStorage.getItem('mysh.rw') !== '20261130v'){ ['mysh.backfill', 'my
   }catch(_){}
 }catch(e){} })();
 </script>
-  <meta name="app-build" content="202612230133">   <!-- 網頁版本戳(年月日時分);App 用它判斷下載的網頁是不是比內建的舊 -->
+  <meta name="app-build" content="202612231330">   <!-- 網頁版本戳(年月日時分);App 用它判斷下載的網頁是不是比內建的舊 -->
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="theme-color" content="#12151C">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -9313,7 +9313,7 @@ function andNotify(title, body, kind){
   /* 2026-12-17 10:09 使用者「字句不要太長 比如 合勤控 就寫『合勤控 44.30 做多 09:33』這樣就好」:改進版進場的手機通知只留「名稱 價格 多空 時間」(通知欄裡的卡片照舊完整) */
   const SSM_LOUD = false;   /* 2026-12-22 22:12 使用者「時時監控版成交進場那一則 … 一樣關閉聲音」:false = 內文不帶「時時監控版進場」,App 不強制響,照靜音鍵(現在全部只震動);改回 true 就恢復靜音也響 */
   /* 2026-12-22 21:55 使用者「改」:時時監控版進場(元大成交、當沖頁有部位才推)→ 標題「名稱（代號） 價 多空 時間」,內文留「時時監控版進場」(App 1.5.75 起手機靜音也響) */
-  try{ const s_ = /^(.+?) (\d{4,6}[A-Z]?) 時時監控版進場 (做多|做空) ([\d.,]+)/.exec(title || ''); if (s_){ const t_ = ((body || '').match(/(\d\d:\d\d) [多空]/) || [])[1] || ''; const l_ = ((body || '').match(/元大成交 (\d+) 張/) || [])[1]; const y_ = ((body || '').match(/·\s*(原多|原空|新多|新空|速多|速空)\s*·/) || [])[1] || ''; title = `${s_[1]}（${s_[2]}） ${s_[4]} ${s_[3]}${t_ ? ' ' + t_ : ''}`; body = `${SSM_LOUD ? '時時監控版進場' : '時時監控版'}${y_ ? ' · ' + y_ : ''}${l_ ? ' · ' + l_ + ' 張' : ''}`; } }catch(e){}
+  try{ const s_ = /^(.+?) (\d{4,6}[A-Z]?) 時時監控版進場 (做多|做空) ([\d.,]+)/.exec(title || ''); if (s_){ const t_ = ((body || '').match(/(\d\d:\d\d) [多空]/) || [])[1] || ''; const l_ = ((body || '').match(/元大成交 (\d+) 張/) || [])[1]; const y_ = ((body || '').match(/·\s*(原多|原空|新多|新空|速多|速空)\s*·/) || [])[1] || ''; title = `${s_[1]}（${s_[2]}） ${s_[4]} ${s_[3]}${t_ ? ' ' + t_ : ''}`; body = `${(SSM_LOUD || /反手/.test(s_[1])) ? '時時監控版進場' : '時時監控版'}${y_ ? ' · ' + y_ : ''}${l_ ? ' · ' + l_ + ' 張' : ''}`; } }catch(e){}
   try{ const m_ = /^(.+?) (\d{4,6}[A-Z]?) 改進版進場 (做多|做空) ([\d.,]+)/.exec(title || ''); if (m_){ const t_ = ((body || '').match(/^(\d\d:\d\d)/) || [])[1] || ''; title = `${m_[1]}（${m_[2]}） ${m_[4]} ${m_[3]}${t_ ? ' ' + t_ : ''}`;   /* 11:11 使用者「要有（）這個」 */ body = ''; }   /* 11:09 使用者「合勤控(股票編號) 44.30 做多 09:33」:名稱後面加代號 */ }catch(e){}
   if (!(window.Android && Android.notify)) return;
   // 2026-10-31 使用者「浮輸1,2,3,4 訊息通知 要有危機感 一則要比一則嚴重」:電腦推的虧損分級 lv1~lv5 —— 新版 App(1.5.50 起,Android.caps 有 lv)照級數放顏色 / 鬧鐘聲 / 震動;

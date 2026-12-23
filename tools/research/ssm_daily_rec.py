@@ -91,6 +91,7 @@ def run(day):
                             hit = [i + 1 for i, f in enumerate(L.FILT[s['typ']]) if f(dict(P=F0, R=R))]
                             if hit: fate, why = '擋', '85% 篩選 第 ' + '、'.join(map(str, hit)) + ' 條'
                     c = _path(s, S, M, U, TB, PB, day, F0)
+                    if fate == '進場' and getattr(L, 'rev_far', None) and L.rev_far(c, entered, TB, M): fate, why = '擋', f'反手離平倉價超過 {L.SSM_REV_GAP}%'
                 except Exception as ex:
                     if fate == '進場': fate, why = '擋', '算不出來 ' + type(ex).__name__
         xt = xp = xw = None; res = (None, None)

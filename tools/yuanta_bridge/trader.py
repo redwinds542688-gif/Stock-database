@@ -2949,6 +2949,14 @@ class Trader:
         self.amount_today += price * lots * 1000
         first = not p.get("add_filled"); p["add_filled"] = p.get("add_filled", 0) + lots
         if first: p["add_hm"] = self.hm()   # 2026-12-22 15:33 第一筆加碼成交的分鐘(回本加碼轉弱從這根算)
+        if first and p.get("add_ssm") and getattr(self, "post_card", None):   # 2026-12-23 13:18 使用者「找到的問題現在開始改」:時時監控版加碼成交也推監控區卡(張數變了要知道)
+            try:
+                _sd = "做多" if p["dir"] > 0 else "做空"
+                self.post_card({"d": self.now().strftime("%Y-%m-%d"), "t": self.hm(), "kind": "sig", "key": f"時時監控版|{p['code']}|{self.hm()}|加碼",
+                                "title": f"{self.name_of(p['code'])} {p['code']} 時時監控版加碼 {_sd} {price:.2f}",
+                                "body": f"元大成交加碼 {lots} 張 · 共 {p['qty']} 張 均價 {p['entry']:.2f}"})
+                self.log(f"[交易] {p['code']} 時時監控版加碼成交 {lots} 張 @ {price:.2f} → 推監控區通知")
+            except Exception as e: self.log(f"[交易] {p['code']} 時時監控版加碼通知出錯 {e!r}")
         if first and (p.get("add_pb") or p.get("add_gg") or p.get("add_ssm")):   # 2026-12-22 時時監控版加碼:出場照原單   # 2026-12-20 15:21 原空加碼新空:同新多回本加碼,出場照原單(新空)、時間不重算   # 2026-12-20 13:32 新多回本加碼:出場照原單(停利 4% / 停損 3% / 13:24 以均價算;均價 ≈ 原進場價),時間不重算
             try: self.prot_save(p)
             except Exception: pass

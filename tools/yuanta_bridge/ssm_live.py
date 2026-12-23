@@ -304,6 +304,30 @@ def raw_sigs(day, hm, cfg, TB, PB, codes):
         Z.IMP_FAST_BR15, Z.IMP_FAST_SKS, Z.IMP_FAST_SVR = sv
     return sigs
 
+# 2026-12-23 12:41 使用者「改」(國巨 2327 12/23:10:11 原空 → 10:24 平在 317,10:53 又原多 326 做多 = 離平倉價 +2.8%;「平倉的點位之後要做多 要以平倉的點位計算」「2.8% 是不是太高」):
+#   同一檔當天反方向的部位已經出場,要反手開新倉時,進場價離那筆出場價(往新方向)超過 SSM_REV_GAP % → 這筆不做;
+#   13:04 使用者「反手平倉價超過 1.5 南亞科是特別例子 所以我才要加上大盤台指期有沒有破新低這個條件」:超過 1.5% 時,如果出場後到訊號那根,
+#   個股、加權、台指期三個都破過當天新低(反手做空)/ 新高(反手做多)→ 新方向確立,照做(南亞科 12/02 10:11 三個一起破新低,10:50 新空離出場 3.27% 仍 +13,688;國巨 12/23 三個都沒破新高 → 擋)。
+#   18 天只 1 次反手真的進場(友達 12/07 +1.0%)、0 誤砍。None = 關
+SSM_REV_GAP = 1.5
+def _broke(seq, t0, t1, sd):
+    """seq = [(t, 高, 低)];t0 前(含)的當天極值,t0 之後到 t1(含)有沒有往 sd 方向突破"""
+    pre = [x for x in seq if x[0] <= t0]; post = [x for x in seq if t0 < x[0] <= t1]
+    if not pre or not post: return False
+    return max(x[1] for x in post) > max(x[1] for x in pre) if sd > 0 else min(x[2] for x in post) < min(x[2] for x in pre)
+def rev_far(c, prev, TB=None, M=None):
+    if SSM_REV_GAP is None: return False
+    for o in prev:
+        x = o.get('exit')
+        if o['code'] == c['code'] and o['sd'] == -c['sd'] and x and x[0] <= c['t'] and x[1] and (c['e'] / x[1] - 1) * 100 * c['sd'] > SSM_REV_GAP:
+            try:
+                tb = [(b[0], b[2], b[3]) for b in (TB or {}).get(c['code']) or []]
+                ms = lambda k: [(t, v, v) for t, v in sorted(((t, (m or {}).get(k)) for t, m in (M or {}).items())) if v is not None]
+                if tb and M and _broke(tb, x[0], c['t'], c['sd']) and _broke(ms('加權'), x[0], c['t'], c['sd']) and _broke(ms('台指'), x[0], c['t'], c['sd']): continue
+            except Exception: pass
+            return True
+    return False
+
 def compute(day, hm, cfg=None, codes=None):
     """hm 之前收完的 K 全部重算:回 候選 list(每筆含 typ / code / sd / t / e / P / R / path / rr / 出場 / 加碼)"""
     cfg = cfg or {}
@@ -319,6 +343,7 @@ def compute(day, hm, cfg=None, codes=None):
         seen.add(k3)
         try: c = _one(s, S, M, U, TB, PB, day)
         except Exception: c = None   # 一筆算不出來只跳過那一筆
+        if c and rev_far(c, out, TB, M): c = None
         if c: out.append(c)
     return out
 
