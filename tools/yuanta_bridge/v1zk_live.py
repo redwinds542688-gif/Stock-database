@@ -387,6 +387,15 @@ def imp_opbrk(ix, t):
         return bool(v) and v[-1] >= v[0] + IMP_OPN_TOL and min(v) <= v[0] - IMP_OPN_DIP
     except Exception: return False
 IMP_TXD, IMP_TXBNL = 0.3, 0.03   # 2026-12-16 20:50 使用者「改」:台指期強過加權 ≥ 0.3 個百分點(都對昨收;台指期昨收 = 前一天日盤最後一根)且 寬度不在當天新低(09:05 起最低 + 3 點內)→ 不做新進場空;23 天主導$ 7 檔 +457,853 → +485,156、輸天 2 → 1(12/03 −8,010 → +13,135、11/23 +6,057 → +16,185、12/14 −3,970),20 檔 +1,609,783 → +1,639,632
+# 2026-12-23 16:36 使用者「台指期 大盤 程式跟元大 一樣嗎」→「改」:台指期漲跌 % 的昨天價改用「結算價」(元大 / 期交所一樣;12/22 結算 38926,程式原用日盤最後一根收 38952,差 0.07%)。
+#   期交所每日結算價 = 收盤前 1 分鐘(13:44)所有成交的量加權平均;沒有逐筆(中繼逐筆 13:36 就停)→ 用 13:44 那根 (開 + 高 + 低 + 收) ÷ 4 四捨五入(12/22:38926.75 → 38927,差 1 點)。
+#   False = 回到舊的「日盤最後一根收盤」
+TXF_REF_SETTLE = True
+def txf_settle(prev_rows):
+    r = [x for x in prev_rows if x["time"][:5] == "13:44"] or prev_rows[-1:]
+    x = r[-1]
+    try: return float(round((float(x["open"]) + float(x["high"]) + float(x["low"]) + float(x["close"])) / 4))
+    except Exception: return float(x["close"])
 def imp_txf(day):
     """台指期:(前一天日盤收, {HH:MM: 收});讀不到 → None(每次重讀,盤中檔案會長)"""
     try:
@@ -394,7 +403,8 @@ def imp_txf(day):
         if not fs: return None
         prev = [r for r in csv.DictReader(open(D / f"{fs[-1]}.csv", encoding="utf-8")) if r["date"] == fs[-1] and "08:45" <= r["time"][:5] <= "13:45"]
         cur = {r["time"][:5]: float(r["close"]) for r in csv.DictReader(open(D / f"{day}.csv", encoding="utf-8")) if r["date"] == day}
-        return (float(prev[-1]["close"]), cur) if prev and cur else None
+        if not (prev and cur): return None
+        return (txf_settle(prev) if TXF_REF_SETTLE else float(prev[-1]["close"]), cur)
     except Exception: return None
 IMP_NS_MKT = (5, 0.2, 15, 0.3)   # 2026-12-21 12:56 使用者「改」(「沒有把大盤台指期寬度算進來嗎」):馬上空新空(等破低 / 速空 / 原空 / 速單加碼併成的不套)進場後第 5 分 加權(對昨收 %)比進場那刻漲 > 0.2 且 第 15 分 台指期比進場那刻漲 > 0.3 → 第 15 分收盤出(空下去大盤和期貨馬上一起轉強);馬上空 99 筆(16 天 + 12/21)符合的 4 筆全是輸單(11/27 元晶 6443、12/10 資通 2471、12/21 力積電 6770、台玻 1802),門檻 加權 0.17~0.2 / 台指期 0.25~0.3 結果相同;不限額 16 天 +11,399(規則本身 +4,751、連鎖 +6,648,0 誤砍)、主導 16 天 0;不綁時間的版本(任何時候都漲過門檻)誤砍 17~44 筆不採;None = 關
 IMP_NS_MKT_KA = 0.0   # 2026-12-22 10:12 使用者「改」(「我一直在強調要合邏輯 這種ka向下的 做空是對的 這種平倉怎麼有合邏輯」):新空大盤轉強出 第 15 分還要 Ka(10)比 5 根前漲 > 0(個股自己轉強)才出;17 天 4 筆該出的 Ka 斜 +0.27~+0.58,華經 12/22 −0.04;0 誤砍、門檻 −0.04~+0.27 之間一樣;None = 關

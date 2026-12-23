@@ -102,3 +102,7 @@ _t2 = _TR(); _t2.positions['2455'] = {'state': TR.ENTERING, 'ssm': 'k', 'order':
 _B2 = types.SimpleNamespace(trader=_t2, rt_ticks={'2455': collections.deque(_base + [('09:19:03', 302.0, 3, 302.0, 302.5)])}, _ss_sig={'2455': {'e': 304.0, 'sd': -1, 'at': time.time(), 'ts': 9 * 3600 + 19 * 60 + 2}})
 cls.ssm_rush_tick(_B2); assert _t2.r == [], _t2.r
 print("急殺判定 OK")
+# 2026-12-23 16:36 使用者「改」:台指期漲跌 % 的昨天價改用結算價(13:44 那根 OHLC 平均)
+import v1zk_live as _Z
+assert _Z.txf_settle([{"time": "13:44", "open": "38913", "high": "38953", "low": "38889", "close": "38952"}]) == 38927.0
+print("台指期結算價 OK")
