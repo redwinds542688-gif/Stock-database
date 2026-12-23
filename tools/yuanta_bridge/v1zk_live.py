@@ -705,6 +705,28 @@ def imp_ns_low(tb, pb, t, e):
     except Exception: return False
 
 IMP_NS_STRONG = (3.0, 0.0)   # 2026-12-22 14:58 使用者「改」(「強者恆強 弱者恆弱」「不要出現那個股票明明在上漲忽然出現一個下跌的指標然後一頭就塞進去做空」;12/22 兆赫 佳能 全球傳動):馬上空新空(等破低 / 速空 / 原空 / 加碼不套)開新倉那根 個股對昨收 − 加權對昨收 > [0]%(比大盤強很多)且 收盤在今天 VWAP 上 > [1]%(還站在均價上)→ 這筆不做(只擋這一筆,不封鎖當天:盤勢變了下一個訊號照判);18 天不限額 新空馬上空 112 筆:擋 4 = 3 輸(12/22 兆赫 −3.0 佳能 −2.8 全球傳動 −0.6)+ 1 贏(12/07 零壹 +0.3);⚠ 輸單集中 12/22 一天;None = 關
+# 2026-12-23 18:45 使用者「先驗證這個 正確 再改」(強者恆強,補 IMP_NS_STRONG 比加權強 1~3% 那段):馬上空新空(等破低 / 速空 / 原空 / 加碼不套)開新倉那根
+#   離今低 > [0]%(還在高檔)且 近 15 分 個股漲跌 − 加權漲跌 > [1](沒有比大盤弱 = 沒轉弱)且 比加權今 > [2]%(今天比大盤強)→ 這筆不做(不封鎖當天)
+#   結算價版 19 天:不限額 +14,348(擋 5 筆全是輸單:11/27 6443、12/09 定穎、12/14 3704、12/22 台塑化、12/23 定穎;0 誤砍、加碼份沒動到)
+#   主導 963,572 → 976,962(+13,390:規則本身 +9,417、名額連鎖 +3,973);[3]=True 當天不再開空。None = 關
+IMP_NS_HIGH = (2.5, -0.9, 1.0)
+def imp_ns_high(ix, tb, t, pb=None):
+    try:
+        if IMP_NS_HIGH is None or not ix or not tb: return False
+        T = [r[0] for r in tb]
+        if t not in T: return False
+        q = T.index(t)
+        if q < 15: return False
+        c = tb[q][4]; dl = min(r[3] for r in tb[:q + 1])
+        mnf = lambda x: int(x[:2]) * 60 + int(x[3:5]); t15 = '%02d:%02d' % divmod(mnf(t) - 15, 60)
+        ks = [k for k in ix[0] if k <= t]; k15 = [k for k in ix[0] if k <= t15]
+        if not ks or not k15 or not dl: return False
+        iv = ix[1][ks[-1]]; i15 = ix[1][k15[-1]]
+        cl15 = tb[q - 15][4]
+        if len(IMP_NS_HIGH) > 2 and IMP_NS_HIGH[2] is not None:
+            if not pb or not pb[-1][4] or (c / pb[-1][4] - 1) * 100 - iv <= IMP_NS_HIGH[2]: return False
+        return (c / dl - 1) * 100 > IMP_NS_HIGH[0] and (c / cl15 - 1) * 100 - (iv - i15) > IMP_NS_HIGH[1]
+    except Exception: return False
 def imp_ns_strong(ix, tb, pb, t):
     """IMP_NS_STRONG:t 那根 比加權今 > IMP_NS_STRONG[0] 且 離 VWAP > IMP_NS_STRONG[1] → True(強勢股,這筆不空);VWAP = 今天到 t 的 Σ收盤×量 ÷ Σ量(和研究資料庫 featdb3 同算法)"""
     try:
@@ -1807,6 +1829,11 @@ def _imp_pick(day, cand, TB, names):
                 if IMP_NS_DLB is not None and x.get("nw") and x.get("dly"):
                     if _dix is None: _dix = imp_ix(day) or ()
                     if imp_ns_dlb(_dix, TB.get(x["code"]) or [], _pbar(day, x["code"]), x["t"]): _sblk.add(x["code"]); continue
+            if IMP_NS_HIGH is not None and x["sd"] < 0 and x.get("nw") and not x.get("dly") and not x.get("fast"):   # 2026-12-23 使用者「改」:強勢股高檔小回不空 → 這筆不做
+                if _dix is None: _dix = imp_ix(day) or ()
+                if imp_ns_high(_dix, TB.get(x["code"]) or [], x["t"], _pbar(day, x["code"])):
+                    if len(IMP_NS_HIGH) > 3 and IMP_NS_HIGH[3]: _sblk.add(x["code"])
+                    continue
             if IMP_OL_WEAK is not None and x["sd"] > 0 and not x.get("fast") and not x.get("nw"):   # 2026-12-22 00:01 使用者「改」:原多 前 30 根漲 < 1.3% 且 近 15 分比加權 < 0.62%(沒力道)→ 這檔當天不再開新的原多倉
                 if x["code"] in _olw: continue
                 if _dix is None: _dix = imp_ix(day) or ()

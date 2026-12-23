@@ -512,3 +512,13 @@ _tbG2 = [[f"10:{k:02d}", 61, 61, 61, 62.0 - 0.05 * k, 1000] for k in range(30)] 
 ok(_VL.imp_ns_strong(_ixG, _tbG2, _pbG, "10:29") is False)   # 跌破 VWAP → 照空
 _svs = _VL.IMP_NS_STRONG; _VL.IMP_NS_STRONG = None; ok(_VL.imp_ns_strong(_ixG, _tbG, _pbG, "10:29") is False); _VL.IMP_NS_STRONG = _svs
 print("A36 強勢股不空 OK")
+
+# A37) 2026-12-23 使用者「改」:強勢股高檔小回不空(離今低 > 2.5%、近 15 分沒比大盤弱、比加權今 > 1%)
+_tbH = [[f"10:{k:02d}", 0, 0, (58.0 if k == 0 else 58.0 + 0.1 * k - 0.1), 58.0 + 0.1 * k, 1000] for k in range(30)]   # 低 58、一路漲到 60.9
+ok(_VL.imp_ns_high(_ixG, _tbH, "10:29", _pbG) is True)    # 離今低 +5%、近 15 分 +2.5%、比加權強 5.5% → 不空
+_tbH2 = [[f"10:{k:02d}", 0, 0, 58.0 if k == 0 else 58.5, (58.0 + 0.2 * k) if k <= 14 else 61.0 - 0.1 * (k - 14), 1000] for k in range(30)]
+ok(_VL.imp_ns_high(_ixG, _tbH2, "10:29", _pbG) is False)  # 近 15 分跌 2.5%(轉弱)→ 照空
+ok(_VL.imp_ns_high(_ixG, _tbH, "10:29", [[0, 0, 0, 0, 61.0]]) is False)   # 比加權今只強 0.7% → 照空
+ok(_VL.imp_ns_high(_ixG, _tbH, "10:10", _pbG) is False)   # 不到 15 根 → 不判
+_svh = _VL.IMP_NS_HIGH; _VL.IMP_NS_HIGH = None; ok(_VL.imp_ns_high(_ixG, _tbH, "10:29", _pbG) is False); _VL.IMP_NS_HIGH = _svh
+print("A37 強勢股高檔小回不空 OK")
