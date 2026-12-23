@@ -775,6 +775,13 @@
 "from_prev": true
 },
 {
+"code": "3450",
+"name": "聯鈞",
+"market": "twse",
+"lots": 4016,
+"from_prev": true
+},
+{
 "code": "3380",
 "name": "明泰",
 "market": "twse",
