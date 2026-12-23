@@ -120,6 +120,14 @@ SSM_OL_R6_B15 = 3.0
 def range_ok_x(typ, F0):
     b = F0.get('比加權15')
     return typ == '原多' and SSM_OL_R6_B15 is not None and isinstance(b, (int, float)) and b <= SSM_OL_R6_B15
+# 2026-12-23 18:36 使用者「改」:大跌日新多 —— 加權今跌超過 3% 而且台指期沒有比加權強(台指減加權 ≤ 0,沒人等反彈)→ 這筆新多不做
+#   19 天主導 +4,597(規則本身,連鎖 0):擋 12/11 友達 +152 ⚠、力積電 −778、12/23 兆赫 −2,138、台玻 −1,832;12/07 三筆贏單台指減加權 +0.85~+1.07 放行
+#   門檻:加權 −2.6~−3.2、台指減加權 −0.08~+0.84 結果一樣。None = 關
+SSM_NL_CRASH = (-3.0, 0.0)
+def nl_crash(typ, F0):
+    if typ != '新多' or not SSM_NL_CRASH: return False
+    a, b = F0.get('盤加權'), F0.get('盤台指減加權')
+    return isinstance(a, (int, float)) and isinstance(b, (int, float)) and a < SSM_NL_CRASH[0] and b <= SSM_NL_CRASH[1]
 
 # ---------- 進場前走勢 / 相對(= research/rtpre_v2.py、rtrel_v3.py)----------
 def _shape(ys):
@@ -354,6 +362,7 @@ def _one(s, S, M, U, TB, PB, day):
         if not tb or not pb: return None
         F0 = feat(x, M.get(s['t']) or {}, sd); F0['開盤跳空'] = (tb[0][1] / pb[-1][4] - 1) * 100 * sd
         if not _ok(F0, ENTRY[s['typ']]): return None
+        if nl_crash(s['typ'], F0): return None
         if s['typ'] in RANGE and F0['對昨收'] is not None and F0['對昨收'] * sd > RANGE[s['typ']] and not range_ok_x(s['typ'], F0): return None
         r = dict(P=F0, R={**pre_feats(S, M, s['code'], s['t'], sd), **rel_feats(S, U, s['code'], s['t'], sd)})
         if any(f(r) for f in FILT[s['typ']]): return None
