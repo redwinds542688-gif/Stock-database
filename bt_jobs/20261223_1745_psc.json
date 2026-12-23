@@ -1,0 +1,12 @@
+{
+  "name": "psc1223",
+  "cwd": "backtest/chk",
+  "cmds": [
+    "git log --oneline -1",
+    "(cd $HOME/bt/Stock-database && git pull -q origin main)",
+    "python3 phone_sim_cmp.py --live 2026-12-23 --pub $HOME/bt/Stock-database --out /tmp/psc1223.txt > /tmp/psc1223.log 2>&1; echo 結束碼 $?; tail -5 /tmp/psc1223.log; cat /tmp/psc1223.txt | tail -120"
+  ],
+  "outputs": [],
+  "timeout_min": 60,
+  "note": "排程:每日手機 vs 模擬器比對 12/23(只讀)"
+}
