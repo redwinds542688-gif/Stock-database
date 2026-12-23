@@ -114,3 +114,23 @@ print("急殺判定 OK")
 import v1zk_live as _Z
 assert _Z.txf_settle([{"time": "13:44", "open": "38913", "high": "38953", "low": "38889", "close": "38952"}]) == 38927.0
 print("台指期結算價 OK")
+# 2026-12-23 22:58 使用者「改」:虛擬A 額度照實盤鐵律 ⑤(已成交進出金額 + 持倉漲停預留 + 新單 (價 + 漲停) × 張數 ≤ 500 萬)
+_rb = _SL.Z.read_bars
+try:
+    _bars = {f"A{i}": [(f"09:{m:02d}", 190.0, 190.0, 190.0, 190.0, 1) for m in range(0, 60)] for i in range(14)}
+    _SL.Z.read_bars = lambda day, cfg, upto=None: _bars
+    _C = [dict(code=f"A{i}", t="09:10", typ="原空", sd=-1, e=190.0, y=190.0, exit=None, add=None) for i in range(14)]
+    _v = _SL.ssm_virt("2026-12-23", "13:31", {}, names={}, C=_C)
+    # 一張 190 + 漲停 209 = 39.9 萬 → 500 萬最多 12 張(12 檔名額也剛好 12)
+    assert len(_v["bt"]) == 12, len(_v["bt"])
+    _C2 = [dict(code=f"A{i}", t="09:10", typ="原空", sd=-1, e=190.0, y=190.0, exit=["09:20", 190.0, "x"], add=None) for i in range(12)] + \
+          [dict(code="A12", t="09:30", typ="原空", sd=-1, e=190.0, y=190.0, exit=None, add=None)]
+    _v2 = _SL.ssm_virt("2026-12-23", "13:31", {}, names={}, C=_C2)
+    # 09:20 全部平倉後,今天已成交 12 × (19 + 19) 萬 = 456 萬,剩 44 萬 ≥ 39.9 萬 → 還能 1 張
+    assert len(_v2["bt"]) == 13, len(_v2["bt"])
+    _C2[-1]["t"] = "09:30"; _C2.append(dict(code="A13", t="09:31", typ="原空", sd=-1, e=190.0, y=190.0, exit=None, add=None))
+    _v3 = _SL.ssm_virt("2026-12-23", "13:31", {}, names={}, C=_C2)
+    assert len(_v3["bt"]) == 13, len(_v3["bt"])   # 第 14 檔額度不夠(舊算法只看持倉進場金額會放行)
+finally:
+    _SL.Z.read_bars = _rb
+print("虛擬A 額度照鐵律 ⑤ OK")

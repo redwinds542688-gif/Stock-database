@@ -12,7 +12,7 @@ def lots_of(px):
     if BUD:   # 每筆投資金額(使用者 18:29「增加投資金額 測 25/30/35/40+」):張數 = 金額 ÷ 一張價,至少 1 張;一張 > 40 萬不做
         if v > 400000: return 0
         return max(1, int(BUD // v))
-    return 3 if v <= 66000 else 2 if v <= 100000 else 1 if v <= 200000 else (1 if v <= 400000 else 0)
+    return 3 if v * 3 <= 200000 else 2 if v * 2 <= 200000 else 1 if v <= 200000 else (1 if v <= 400000 else 0)   # 2026-12-23 = v1zk_live.NEW / trader.tier321 20 萬分級(原 66,000 → 66,667)
 def cost(px_in, px_out, lots, sd):
     buy, sell = (px_in, px_out) if sd > 0 else (px_out, px_in)
     return (buy + sell) * 1000 * lots * 0.001425 * 0.25 + sell * 1000 * lots * 0.0015

@@ -394,47 +394,53 @@ def ssm_virt(day, hm, cfg=None, names=None, C=None):
     def px(c, m):
         r = [b for b in (TB.get(c) or []) if b[0] <= m]
         return r[-1][4] if r else 0
-    sel = []; stop_new = close_all = None
-    xt_ = lambda o: o['xt'] or '99:99'
+    # 2026-12-23 22:58 使用者「改」:額度照實盤鐵律 ⑤(= trader.force_lots、tools/research/ssm_lead_sim.py):今天已成交金額(進場、加碼、出場都算)
+    #   + 持倉每張漲停價預留 + 新單 (價 + 漲停) × 張數 ≤ 500 萬,不夠就減張數;原本只算持倉進場金額 → 單多的日子多做(19 天多算 +218,361)
+    sel = []; openp = []; used = 0.0; stop_new = close_all = None
     mins = sorted({b[0] for rows in TB.values() for b in rows if '09:00' <= b[0] <= end} | {c['t'] for c in C})
-    cand = sorted(C, key=lambda c: (c['t'], c['code'])); ci = 0
+    cand = sorted(C, key=lambda c: c['t']); ci = 0
+    res_ = lambda: sum(q['lots'] * (2 if q.get('add') else 1) * q['up'] * 1000 for q in openp)
     for m in mins:
         if m > end: break
-        while ci < len(cand) and cand[ci]['t'] <= m:
-            c = cand[ci]; ci += 1
-            if stop_new or close_all: continue
-            op = [o for o in sel if o['t'] <= c['t'] < xt_(o)]
-            if any(o['code'] == c['code'] for o in op): continue
-            e = c['e']; lots = Z.NEW(e); ov = False
-            ov_open = any(o['ov'] or o['e'] * 1000 > 200000 for o in op)
-            if not lots:
-                if e * 1000 <= 400000 and len(op) < 4 and not ov_open: lots, ov = 1, True
-                else: continue
-            if len(op) >= VIRT_MAXPOS - (1 if ov_open else 0): continue
-            fast = c['typ'].startswith('速')
-            if fast and sum(1 for o in op if o['fast']) >= VIRT_FAST: continue
-            if sum(o['e'] * 1000 * o['lots'] for o in op) + e * 1000 * lots > VIRT_BUD: continue
-            ex = c.get('exit'); xt, xp, why = (ex[0], ex[1], ex[2]) if ex else (None, None, None)
-            if xt and xt > end: xt = xp = why = None
-            if not xt and hm > '13:24': xt, xp, why = '13:24', px(c['code'], '13:24') or e, '13:24'
-            o = dict(code=c['code'], sd=c['sd'], t=c['t'], e=e, lots=lots, ov=ov, fast=fast, typ=c['typ'], xt=xt, xp=xp, why=why); sel.append(o)
-            ad = c.get('add')
-            if ad and ad[0] < '13:10' and ad[0] <= end and (not xt or ad[0] < xt):
-                tot = sum(q['e'] * 1000 * q['lots'] for q in sel if q['t'] <= ad[0] < xt_(q))
-                if tot + ad[1] * 1000 * lots <= VIRT_BUD: o['add'] = (ad[0], ad[1])
-        if close_all: break
-        net = 0
+        for o in list(openp):   # 1) 這分鐘收完的加碼 / 出場
+            ad = o['_ad']
+            if ad and not o.get('add') and ad[0] == m and ad[0] < '13:10':
+                if used + res_() + (ad[1] + o['up']) * 1000 * o['lots'] <= VIRT_BUD: o['add'] = (ad[0], ad[1]); used += ad[1] * 1000 * o['lots']
+            if o['xt'] and o['xt'] == m:
+                used += o['xp'] * 1000 * o['lots'] * (2 if o.get('add') else 1); openp.remove(o)
+        net = 0   # 2) 帳面(已實現 + 持倉)
         for o in sel:
             if o['t'] > m: continue
             x = o['xp'] if (o['xt'] and o['xt'] <= m) else px(o['code'], m)
             if not x: continue
             net += Z.vnet(o['sd'], o['e'], x, o['lots'])
             if o.get('add') and o['add'][0] <= m: net += Z.vnet(o['sd'], o['add'][1], x, o['lots'])
-        if net <= -Z.IMP_VIRT_ALL:
-            close_all = m
-            for o in sel:
-                if xt_(o) > m: o.update(xt=m, xp=px(o['code'], m) or o['e'], why='4萬全平')
+        if net <= -Z.IMP_VIRT_ALL and openp:
+            close_all = m; stop_new = stop_new or m
+            for o in list(openp):
+                o.update(xt=m, xp=px(o['code'], m) or o['e'], why='4萬全平'); used += o['xp'] * 1000 * o['lots'] * (2 if o.get('add') else 1); openp.remove(o)
         elif net <= -Z.IMP_VIRT_STOP and not stop_new: stop_new = m
+        while ci < len(cand) and cand[ci]['t'] <= m:   # 3) 這分鐘的進場
+            c = cand[ci]; ci += 1
+            if c['t'] != m or stop_new or close_all: continue
+            if any(o['code'] == c['code'] for o in openp): continue
+            e = c['e']; fast = c['typ'].startswith('速'); over = e * 1000 > 200000
+            ov_open = any(o['ov'] for o in openp)
+            if len(openp) >= VIRT_MAXPOS - (1 if ov_open else 0): continue
+            if fast and sum(1 for o in openp if o['fast']) >= VIRT_FAST: continue
+            if over and (ov_open or len(openp) >= 4): continue
+            lots = Z.NEW(e) or (1 if e * 1000 <= 400000 else 0)
+            if not lots: continue
+            up = (c.get('y') or e) * 1.1
+            while lots > 0 and used + res_() + (e + up) * 1000 * lots > VIRT_BUD: lots -= 1
+            if not lots: continue
+            used += e * 1000 * lots
+            ex = c.get('exit'); xt, xp, why = (ex[0], ex[1], ex[2]) if ex else (None, None, None)
+            if xt and xt > end: xt = xp = why = None
+            if not xt and hm > '13:24': xt, xp, why = '13:24', px(c['code'], '13:24') or e, '13:24'
+            o = dict(code=c['code'], sd=c['sd'], t=c['t'], e=e, lots=lots, ov=over, fast=fast, typ=c['typ'], xt=xt, xp=xp, why=why, up=up, _ad=c.get('add'))
+            sel.append(o); openp.append(o)
+        if close_all: break
     ent, exs = [], []
     for o in sel:
         nm = str(names.get(o['code'], o['code'])).rstrip('*'); side = '做多' if o['sd'] > 0 else '做空'
