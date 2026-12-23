@@ -18,6 +18,7 @@ import hmac, json, os, re, sys, time, threading, urllib.request, urllib.error, d
 from pathlib import Path
 from bars import BarBook, hm_of
 from trader import Trader, fetch_signals, fetch_cap
+SSM_RUSH_K1, SSM_RUSH_K2 = 5.0, 3.0   # 2026-12-23 14:56 使用者「看主動賣」「急殺 1%」:急殺判定 —— 10 秒順方向主動量 ≥ 5 ×(反向 + 1)且 ≥ 3 × 平常每 10 秒(ssm_rush_tick)
 from trader import JUDGES_ALL, IRON_AMOUNT, IRON_CAP_MAX, IRON_MAX_POS_LO, IRON_MAX_POS_HI   # 自動當沖夥伴版 §6.1 acfg_sync 夾鐵律上限用(只讀常數,不改 trader)
 from quotes import QuoteBook
 from http.server import ThreadingHTTPServer, BaseHTTPRequestHandler
@@ -3397,6 +3398,46 @@ class Bridge:
                 try: t.save_state()
                 except Exception: pass
 
+    def ssm_rush_tick(self):
+        """2026-12-23 14:56 使用者「看主動賣」「急殺 1%」→「改」(全新 2455 12/23 09:19:02 掛 302.5,09:19:03 起主動賣湧出、委買一路掉到 297.5,60 秒沒成交):
+           時時監控版進場單送出後還 0 張時,看這檔最近逐筆(rt_ticks:時間、價、量、委買、委賣):
+           最近 10 秒 順方向主動量(做空 = 成交 ≤ 委買 的主動賣;做多 = 成交 ≥ 委賣 的主動買)≥ SSM_RUSH_K1 ×(反方向 + 1)
+           且 ≥ SSM_RUSH_K2 × 送單前 1~6 分鐘平均每 10 秒順方向主動量,且 委買(空)/ 委賣(多)已越過我們的限價 →
+           trader.ssm_rush:取消原單、重掛在 訊號價 ∓ SSM_RUSH_PCT%(做空 −1% 往上取檔、做多 +1% 往下取檔);每筆只做一次。
+           19 天逐筆模擬(ssm_test/rush_sim3.py)251 筆:只全新 1 筆觸發(301.0 成交、每張 +32,346),比原本成交還早誤判 0"""
+        try:
+            from trader import SSM_RUSH_PCT, ENTERING, tick_size
+        except Exception: return
+        t = self.trader; G = getattr(self, "_ss_sig", None)
+        if not t or not G or not SSM_RUSH_PCT or time.time() - getattr(self, "_sr_at", 0) < 0.3: return
+        self._sr_at = time.time()
+        def ss(x):
+            try: h, m, s_ = str(x).split(":")[:3]; return int(h) * 3600 + int(m) * 60 + float(s_)
+            except Exception: return None
+        for code, g in list(G.items()):
+            try:
+                if g.get("done") or time.time() - g["at"] > 90: continue
+                p = t.positions.get(code); o = p.get("order") if p else None
+                if not p or p.get("state") != ENTERING: g["done"] = True; continue
+                if not p.get("ssm") or not o or o.get("purpose") != "進場" or o.get("filled", 0) > 0 or p.get("_rp") or not o.get("no"): continue
+                dq = list(self.rt_ticks.get(code) or [])
+                if len(dq) < 5: continue
+                sd = g["sd"]; tl = ss(dq[-1][0]); L = float(o.get("price") or 0)
+                if tl is None or not L: continue
+                act = lambda x: (x[1] <= x[3]) if sd < 0 else (x[1] >= x[4]); opp = lambda x: (x[1] >= x[4]) if sd < 0 else (x[1] <= x[3])
+                w10 = [x for x in dq if (ss(x[0]) or 0) > tl - 10]
+                a = sum(x[2] for x in w10 if act(x)); b = sum(x[2] for x in w10 if opp(x))
+                base = [x for x in dq if g["ts"] - 362 <= (ss(x[0]) or 0) < g["ts"] - 62]
+                bs = (sum(x[2] for x in base if act(x)) / 30) or 1
+                q = dq[-1][3] if sd < 0 else dq[-1][4]
+                if not (a >= SSM_RUSH_K1 * (b + 1) and a >= SSM_RUSH_K2 * bs and q and ((q < L) if sd < 0 else (q > L))): continue
+                tk = tick_size(g["e"]); lim = g["e"] * (1 - SSM_RUSH_PCT / 100 * -sd) if sd < 0 else g["e"] * (1 + SSM_RUSH_PCT / 100)
+                R = round(math.ceil(lim / tk - 1e-9) * tk, 2) if sd < 0 else round(math.floor(lim / tk + 1e-9) * tk, 2)
+                if (R >= L) if sd < 0 else (R <= L): g["done"] = True; continue
+                g["done"] = True; ok_, msg_ = t.ssm_rush(code, R)
+                log(f"[時時監控版] {code} {'急殺' if sd < 0 else '急拉'}(10 秒{'主動賣' if sd < 0 else '主動買'} {a} 張 / 反向 {b} 張、平常每 10 秒 {bs:.0f} 張,{'委買' if sd < 0 else '委賣'} {q:g} 已越過限價 {L:g}):{msg_}")
+            except Exception as e: log(f"[時時監控版] {code} 急殺判斷出錯", repr(e)[:150])
+
     def ssm_auto_tick(self, day):
         """2026-12-22 20:00 使用者「明天上線的是時時監控版」「直接自動下單」:引擎 ssm_live 每分鐘寫的指令 → 自動下單。
            <日>_notes.jsonl = 新進場(主導$:20 萬分級、超額 ≤ 40 萬 1 張且 < 4 檔且同時 1 檔、名額照 App 進場檔數、速單同時 ≤ 5、500 萬、停進 / 全平照 trader);
@@ -3500,6 +3541,8 @@ class Bridge:
                              "title": f"{'⚠ 反手 ' if _rev else ''}{_nm} {code} 時時監控版進場 {_side} {e:.2f}", "body": f"{str(n.get('t') or '')[:5]} {'多' if sd > 0 else '空'} · {typ} · 時時監控版進場"}
                     ok, msg = t.force_enter(code, sd, lots, None, None, str(mkt), f"ssm-{key}", None, None, mode="imp", sig=e,
                                             nl=1 if typ in ("新多", "新空") else None, sig_t=n.get("t"), fast=True if fast else None, ssm=key, ssm_typ=typ, card=_card)
+                    if ok:   # 2026-12-23 14:56 使用者「急殺 1%」→「改」:記訊號價 / 送單時間,ssm_rush_tick 看逐筆判急殺 / 急拉
+                        _n = now_tw(); self.__dict__.setdefault("_ss_sig", {})[code] = {"e": float(e), "sd": sd, "at": time.time(), "ts": _n.hour * 3600 + _n.minute * 60 + _n.second}
                     res.update(ok=ok, lots=lots, ov=ov, msg=msg)
                     if ok:
                         q = t.positions.get(code)
@@ -3907,6 +3950,8 @@ class Bridge:
             try: self.imp_auto_tick(day)   # 2026-12-17 19:xx 使用者「改 加快改進版進場速度 1~3」③ 改進版自動進場每 0.2 秒看一次通知(原主迴圈約每 1.5 秒)
             except Exception: pass
             try: self.ssm_auto_tick(day)   # 2026-12-22 20:00 時時監控版自動下單(每 0.2 秒看引擎指令)
+            except Exception as e: log("[時時監控版] 自動下單出錯", repr(e)[:200])
+            try: self.ssm_rush_tick()   # 2026-12-23 14:56 急殺 / 急拉重掛
             except Exception as e: log('[時時監控版] 出錯(不影響其他交易)', repr(e)[:150])
             try:
                 t_ = self.trader

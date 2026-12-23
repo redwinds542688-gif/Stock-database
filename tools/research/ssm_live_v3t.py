@@ -1,0 +1,425 @@
+# 時時監控版 盤中(2026-12-22 19:43 使用者「對 改 明天上線的是時時監控版」、20:00「直接自動下單」)
+# 和研究回測 tools/research/ssv14.py(--addall --bud=25 --app)同一套:
+#   原始訊號(imp_sigs 原 / 新、imp_fast_day 速;前 30 名量)→ 每種類型每檔每天只看第一個訊號 → 進場組合 → ⑥ 範圍(原多 ≤ +5%、原空 / 新空 ≤ +6.5%)
+#   → 85% 進場過濾(相對 / 前走勢 / 自比)→ 逐根條件出場 / 加碼(連 2 根;新多「大盤反彈個股不跟」連 3 根)
+# 引擎每分鐘 ssm_round(day, hm) 用「hm 之前收完的 K」重算一次(全部重算,和回測同一份程式,不會跟研究版不一樣),
+# 新進場寫 engine_data/ssm_log/<日>_notes.jsonl、出場 / 加碼寫 <日>_acts.jsonl;中繼 ssm_auto_tick 讀了去下單。
+# 停損 3% / 最終停損 ±8.5% / 13:24 由 trader 管(引擎只算條件出場 / 加碼)。
+import json, math, bisect, statistics, time
+from pathlib import Path
+import v1zk_live as Z
+
+ON = True   # 總開關(中繼 SSM_AUTO 另外管下不下單)
+mn = lambda x: int(x[:2]) * 60 + int(x[3:5]); hm_ = lambda v: '%02d:%02d' % divmod(v, 60)
+TYPES = ('原多', '原空', '新多', '新空', '速多', '速空')
+
+# ---------- 特徵(= research/featdb3.py)----------
+def _corr_beta(a, b):
+    n = len(a)
+    if n < 5: return None, None
+    ma, mb = sum(a) / n, sum(b) / n; sab = sum((x - ma) * (y - mb) for x, y in zip(a, b)); saa = sum((x - ma) ** 2 for x in a); sbb = sum((y - mb) ** 2 for y in b)
+    c = sab / math.sqrt(saa * sbb) if saa > 0 and sbb > 0 else None; be = sab / sbb if sbb > 0 else None
+    return c, be
+r4 = lambda x: None if x is None else round(x, 4)
+SC = ['code', 't', 'o', 'h', 'l', 'c', 'v', '對昨收', 'Ka', 'Kb', 'Ka斜', 'Kb斜', 'Ka離Kb', '離Ka', '離Kb', 'Oa', 'Ob', 'Oc', 'OBV減Ob', 'OBV減Oc', 'Ob減Oc', 'Oa斜', 'Ob斜', 'Oc斜', 'Ka在上', 'Ob在上', 'VWAP', '離VWAP',
+      '量倍5', '量倍1', '前5', '前10', '前30', '今高', '今低', '離今高', '離今低', '區間位置', '比加權今', '比加權15', '比加權30', '契合度15', '跟動15', '契合度30', '跟動30', '昨收', '開盤']
+MC0 = ['t', '加權', '加權近5', '加權近15', '加權近30', '加權近60', '加權離今高', '加權離今低', '台指', '台指近5', '台指近15', '台指近30', '台指減加權', '寬度', '寬度近5', '寬度近15', '寬度近30', '寬度今高', '寬度今低']
+MS = [f'{n}{k}' for n in ('加權', '台指', '寬度') for k in ('Ka', 'Kb', '離Ka', '離Kb', 'Ka離Kb', 'Ka斜', 'Kb斜', 'Ka在上')]
+MS2 = ['台指在上', '台指減加權斜5', '台指減加權斜15', '台指Ka減加權Ka', '台指Ka斜減加權Ka斜']
+MC = MC0 + MS + MS2
+
+def build(TB, PB, ix, tx, BR):
+    """回 S[(代碼, 時間)] = dict、M[時間] = dict(數值和 featdb3 寫進 csv 再讀回來一樣:四捨五入到 4 位)"""
+    allT = sorted({r[0] for v in TB.values() for r in v})
+    def last(D, keys, t):
+        i = bisect.bisect_right(keys, t); return D[keys[i - 1]] if i else None
+    ixK = ix[0]; txK = sorted(tx[1]); brK = sorted(BR)
+    IX = {t: last(ix[1], ixK, t) for t in allT}; TX = {t: (lambda v: None if v is None else (v / tx[0] - 1) * 100)(last(tx[1], txK, t)) for t in allT}
+    BW = {t: (lambda v: None if v is None else v * 100)(last(BR, brK, t)) for t in allT}
+    def ago(D, t, n):
+        k = hm_(mn(t) - n)
+        if k in D: return D[k]
+        ks = sorted(D); return last(D, ks, k)
+    M = {}; hi = lo = None; bh = bl = None
+    SER = {id(D): [] for D in (IX, TX, BW)}
+    for t in allT:
+        i_, x_, b_ = IX[t], TX[t], BW[t]
+        if i_ is not None: hi = i_ if hi is None else max(hi, i_); lo = i_ if lo is None else min(lo, i_)
+        if b_ is not None: bh = b_ if bh is None else max(bh, b_); bl = b_ if bl is None else min(bl, b_)
+        d_ = lambda D, v, n: None if v is None or ago(D, t, n) is None else v - ago(D, t, n)
+        ext = []
+        for D in (IX, TX, BW):
+            if D[t] is not None: SER[id(D)].append(D[t])
+            ser = SER[id(D)]
+            if len(ser) >= 33:
+                ka, kb = sum(ser[-10:]) / 10, sum(ser[-28:]) / 28; ka5, kb5 = sum(ser[-15:-5]) / 10, sum(ser[-33:-5]) / 28; cur = ser[-1]
+                ext += [ka, kb, cur - ka, cur - kb, ka - kb, ka - ka5, kb - kb5, 1 if ka > kb else -1]
+            else: ext += [None] * 8
+        sp = lambda u: (TX[u] - IX[u]) if (u in TX and TX[u] is not None and IX.get(u) is not None) else None
+        s0 = sp(t); s5 = sp(hm_(mn(t) - 5)); s15 = sp(hm_(mn(t) - 15))
+        ext += [None if s0 is None else (1 if s0 > 0 else -1), None if None in (s0, s5) else s0 - s5, None if None in (s0, s15) else s0 - s15,
+                None if None in (ext[8], ext[0]) else ext[8] - ext[0], None if None in (ext[13], ext[5]) else ext[13] - ext[5]]
+        vals = [r4(z) for z in (i_, d_(IX, i_, 5), d_(IX, i_, 15), d_(IX, i_, 30), d_(IX, i_, 60), None if i_ is None else hi - i_, None if i_ is None else i_ - lo,
+                                x_, d_(TX, x_, 5), d_(TX, x_, 15), d_(TX, x_, 30), None if x_ is None or i_ is None else x_ - i_, b_, d_(BW, b_, 5), d_(BW, b_, 15), d_(BW, b_, 30), bh, bl)] + [r4(z) for z in ext]
+        M[t] = dict(zip(MC, [t] + vals))
+    S = {}
+    for cd, tb in TB.items():
+        try: _stock_rows(S, cd, tb, PB.get(cd) or [], IX, ago)
+        except (ZeroDivisionError, TypeError, ValueError, IndexError):   # 一檔資料壞掉(價格 0 / 缺 K)只跳過那一檔,不讓整輪失敗
+            for k in [k for k in S if k[0] == cd]: S.pop(k, None)
+    return S, M
+def _stock_rows(S, cd, tb, pb, IX, ago):
+        if not tb or len(pb) < 30: return
+        R = pb + tb; cl = [r[4] for r in R]; v = [r[5] for r in R]; n0 = len(pb); y = pb[-1][4]
+        O = [0.0]
+        for k in range(1, len(R)): O.append(O[-1] + (v[k] if cl[k] > cl[k - 1] else -v[k] if cl[k] < cl[k - 1] else 0))
+        ma = lambda a, j, m: sum(a[j - m + 1:j + 1]) / m
+        pv = vv = 0.0; dh = dl = None; rets = []; irets = []
+        for q, r in enumerate(tb):
+            j = n0 + q; t = r[0]; pv += r[4] * r[5]; vv += r[5]; dh = r[2] if dh is None else max(dh, r[2]); dl = r[3] if dl is None else min(dl, r[3])
+            KA, KB, KA5, KB5 = ma(cl, j, 10), ma(cl, j, 28), ma(cl, j - 5, 10), ma(cl, j - 5, 28); OA = O[j]; OB, OC, OB5, OC5 = ma(O, j, 10), ma(O, j, 28), ma(O, j - 5, 10), ma(O, j - 5, 28)
+            a30 = sum(v[j - 30:j]) / 30 or 1; vw = pv / vv if vv else r[4]
+            rets.append((cl[j] / cl[j - 1] - 1) * 100); iv = IX.get(t); ivp = IX.get(tb[q - 1][0]) if q else None
+            irets.append((iv - ivp) if (iv is not None and ivp is not None) else 0.0)
+            c15, b15 = _corr_beta(rets[-15:], irets[-15:]); c30, b30 = _corr_beta(rets[-30:], irets[-30:])
+            pc = (r[4] / y - 1) * 100
+            i15 = ago(IX, t, 15); i30 = ago(IX, t, 30)
+            row = [cd, t, r[1], r[2], r[3], r[4], r[5], pc, KA, KB, (KA / KA5 - 1) * 100, (KB / KB5 - 1) * 100, (KA / KB - 1) * 100, (r[4] / KA - 1) * 100, (r[4] / KB - 1) * 100,
+                   OA, OB, OC, (OA - OB) / a30, (OA - OC) / a30, (OB - OC) / a30, (OA - O[j - 5]) / a30, (OB - OB5) / a30, (OC - OC5) / a30, 1 if KA > KB else -1, 1 if OB > OC else -1, vw, (r[4] / vw - 1) * 100,
+                   sum(v[j - 4:j + 1]) / 5 / a30, v[j] / a30, (cl[j] / cl[j - 5] - 1) * 100, (cl[j] / cl[j - 10] - 1) * 100, (cl[j] / cl[j - 30] - 1) * 100,
+                   dh, dl, (dh / r[4] - 1) * 100, (r[4] / dl - 1) * 100, (r[4] - dl) / ((dh - dl) or 1), None if iv is None else pc - iv,
+                   None if (iv is None or i15 is None) else (cl[j] / cl[j - 15] - 1) * 100 - (iv - i15), None if (iv is None or i30 is None) else (cl[j] / cl[j - 30] - 1) * 100 - (iv - i30),
+                   c15, b15, c30, b30, y, tb[0][1]]
+            S[(cd, t)] = {k: (x if isinstance(x, str) else r4(x)) for k, x in zip(SC, row)}
+
+# ---------- 進場組合 / 方向化(= research/rtentry_v2.py)----------
+DIR = ['對昨收', 'Ka斜', 'Kb斜', 'Ka離Kb', '離Ka', '離Kb', 'OBV減Ob', 'OBV減Oc', 'Ob減Oc', 'Oa斜', 'Ob斜', 'Oc斜', '離VWAP', '前5', '前10', '前30', '比加權今', '比加權15', '比加權30']
+MDIR = ['加權', '加權近5', '加權近15', '加權離Ka', '加權離Kb', '加權Ka離Kb', '加權Ka斜', '加權Kb斜', '台指', '台指近5', '台指近15', '台指離Ka', '台指Ka離Kb', '台指Ka斜', '台指減加權', '台指減加權斜5', '台指減加權斜15', '台指Ka斜減加權Ka斜']
+MBR = ['寬度', '寬度近5', '寬度近15', '寬度離Ka', '寬度Ka離Kb', '寬度Ka斜']
+NEU = ['量倍5', '量倍1', '契合度15', '跟動15', '契合度30', '跟動30']
+def feat(x, m, sd):
+    F = {k: (None if x.get(k) is None else x[k] * sd) for k in DIR}; F.update({k: x.get(k) for k in NEU})
+    F['區間位置'] = x['區間位置'] if sd > 0 else (None if x['區間位置'] is None else 1 - x['區間位置'])
+    F['離今高'], F['離今低'] = (x['離今高'], x['離今低']) if sd > 0 else (x['離今低'], x['離今高'])
+    F['Ka在上'] = None if x.get('Ka在上') is None else x['Ka在上'] * sd; F['Ob在上'] = None if x.get('Ob在上') is None else x['Ob在上'] * sd
+    for k in MDIR: F['盤' + k] = None if m.get(k) is None else m[k] * sd
+    for k in MBR: F['盤' + k] = None if m.get(k) is None else (m[k] if sd > 0 else (100 - m[k] if k == '寬度' else -m[k]))
+    F['盤台指在上'] = None if m.get('台指在上') is None else m['台指在上'] * sd
+    return F
+ENTRY = {'原多': [('比加權15', '>=', 0.60), ('契合度30', '>=', 0.41), ('OBV減Oc', '>=', 2.27)],
+         '原空': [('Ka斜', '>=', 0.14), ('離Kb', '<=', 0.84), ('比加權15', '>=', 0.25)],
+         '新多': [('前5', '<=', 0.27), ('量倍5', '<=', 0.55), ('契合度15', '>=', 0.29)],
+         '新空': [('前30', '<=', -0.13), ('量倍5', '>=', 0.44)],   # 2026-12-23 01:32 使用者「改」:拿掉 ('Kb斜', '<=', -0.05)(= Kb 往上才空,邏輯不通;主導 18 天 +10,994、0 誤砍)
+         '速多': [('前5', '>=', 0.47), ('開盤跳空', '>=', -1.92), ('比加權今', '>=', -1.66)],
+         '速空': [('開盤跳空', '<=', -0.16), ('Kb斜', '>=', 0.16), ('前30', '>=', 0.58)]}
+_ok = lambda F, cs: all(F.get(k) is not None and (F[k] >= v if op == '>=' else F[k] <= v) for k, op, v in cs)
+RANGE = {'原多': 5.0, '原空': 6.5, '新空': 6.5}   # ⑥ 範圍:進場時對昨收(原始方向)不超過(原多 = IMP_LHI、空 = IMP_SHORT_MAX)
+# 2026-12-23 00:35 使用者「改」:原多 ⑥ 超過 +5% 時,最近 15 分鐘比加權多漲 ≤ 3%(不是急拉上來的)就放行;18 天主導 +11,581(規則本身 +26,739、連鎖 −15,158),0 誤砍,門檻 2~5 結果一樣
+#   None = 關(回到舊的 +5% 一律擋)
+SSM_OL_R6_B15 = 3.0
+def range_ok_x(typ, F0):
+    b = F0.get('比加權15')
+    return typ == '原多' and SSM_OL_R6_B15 is not None and isinstance(b, (int, float)) and b <= SSM_OL_R6_B15
+
+# ---------- 進場前走勢 / 相對(= research/rtpre_v2.py、rtrel_v3.py)----------
+def _shape(ys):
+    n = len(ys)
+    if n < 15: return {}
+    xs = range(n); mx = (n - 1) / 2; my = sum(ys) / n
+    sxx = sum((x - mx) ** 2 for x in xs); sxy = sum((x - mx) * (y - my) for x, y in zip(xs, ys))
+    b = sxy / sxx; ss = sum((y - my) ** 2 for y in ys); res = sum((y - (my + b * (x - mx))) ** 2 for x, y in zip(xs, ys))
+    hi, lo = max(ys), min(ys)
+    dd = 0; pk = ys[0]
+    for y in ys: pk = max(pk, y); dd = max(dd, pk - y)
+    ru = 0; tr = ys[0]
+    for y in ys: tr = min(tr, y); ru = max(ru, y - tr)
+    k = min(10, n // 3)
+    return dict(漲跌=ys[-1] - ys[0], 斜率=b * 10, 平順=(1 - res / ss) if ss > 0 else 0, 加速=(ys[-1] - ys[-1 - k]) - (ys[-1 - k] - ys[0]) * k / (n - 1 - k),
+                位置=(ys[-1] - lo) / (hi - lo) if hi > lo else 0.5, 回檔=dd, 反彈=ru, 上漲比=sum(1 for a, c in zip(ys, ys[1:]) if c > a) / (n - 1))
+def pre_feats(S, M, code, t0, sd):
+    m0 = mn(t0); R = {}
+    tms = [hm_(m0 - i) for i in range(30, -1, -1)]
+    st = [S[(code, tm)]['c'] for tm in tms if (code, tm) in S]
+    if len(st) >= 15:
+        ys = [(c / st[0] - 1) * 100 * sd for c in st]
+        for k, v in _shape(ys).items(): R['前走勢個股' + k] = round(v, 3)
+    for nm, key in (('加權', '加權'), ('台指', '台指'), ('寬度', '寬度')):
+        ys = [M[tm][key] for tm in tms if tm in M and isinstance(M[tm].get(key), float)]
+        if len(ys) >= 15:
+            ys = [y * sd for y in ys]
+            for k, v in _shape(ys).items(): R[f'前走勢{nm}' + k] = round(v, 3)
+    if '前走勢個股漲跌' in R and '前走勢加權漲跌' in R: R['前走勢個股減加權'] = round(R['前走勢個股漲跌'] - R['前走勢加權漲跌'], 3)
+    if '前走勢台指漲跌' in R and '前走勢加權漲跌' in R: R['前走勢台指減加權'] = round(R['前走勢台指漲跌'] - R['前走勢加權漲跌'], 3)
+    return R
+RK_K = ['對昨收', '離VWAP', '離Ka', '離Kb', 'Ka斜', 'Kb斜', 'Ka離Kb', 'OBV減Ob', 'OBV減Oc', 'Oa斜', 'Ob斜', '量倍5', '量倍1', '前5', '前10', '前30', '比加權今', '比加權15', '比加權30', '區間位置', '契合度15', '跟動15']
+class Univ:
+    """同一分鐘全名單的排序表(相對 / 逐根排名共用)"""
+    def __init__(self, S):
+        self.bt = {}
+        for (c, tm), x in S.items(): self.bt.setdefault(tm, []).append(x)
+        self.pc = {}
+    def vals(self, tm, k):
+        vs = self.pc.get((tm, k))
+        if vs is None: vs = sorted(y[k] for y in self.bt.get(tm, []) if isinstance(y.get(k), float)); self.pc[(tm, k)] = vs
+        return vs
+    def pct(self, tm, k, v, sd):
+        vs = self.vals(tm, k)
+        if v is None or len(vs) < 20: return None, None
+        p = bisect.bisect_left(vs, v) / len(vs)
+        return (p if sd > 0 else 1 - p), (v - vs[len(vs) // 2]) * sd
+def rel_feats(S, U, code, t0, sd):
+    m0 = mn(t0); R = {}; x0 = S.get((code, t0))
+    if not x0: return R
+    own = [S.get((code, hm_(m0 - i))) for i in range(1, 31)]
+    for k in RK_K:
+        v = x0.get(k)
+        if not isinstance(v, float): continue
+        p0, d0 = U.pct(t0, k, v, sd)
+        if p0 is None: continue
+        R['相對' + k] = round(p0, 3); R['減中位' + k] = round(d0, 3)
+        for back in (5, 15):
+            xb = S.get((code, hm_(m0 - back)))
+            if xb and isinstance(xb.get(k), float):
+                pb, _ = U.pct(hm_(m0 - back), k, xb[k], sd)
+                if pb is not None: R[f'相對變{back}' + k] = round(p0 - pb, 3)
+        hist = [y[k] for y in own if y and isinstance(y.get(k), float)]
+        if len(hist) >= 15:
+            s = statistics.pstdev(hist)
+            if s > 0: R['自比' + k] = round((v - statistics.mean(hist)) / s * sd, 3)
+    return R
+BAR_K = ['對昨收', '比加權15', '離VWAP', 'Ka斜', 'OBV減Ob', '前10']   # 逐根排名(= research/rtrelbar_v1.py)
+def bar_rank(U, code, tm, sd):
+    rk = {}
+    for k in BAR_K:
+        vs = U.vals(tm, k); x = next((y for y in U.bt.get(tm, []) if y['code'] == code), None)
+        v = x.get(k) if x else None
+        if vs and isinstance(v, float) and len(vs) >= 20:
+            p = bisect.bisect_left(vs, v) / len(vs); rk[k] = round(p if sd > 0 else 1 - p, 3)
+    return rk
+
+# ---------- 85% 進場過濾 / 條件出場 / 加碼(= research/ssv14.py)----------
+def _P(r, k, d=None): v = r['P'].get(k); return d if v is None else v
+def _R(r, k, d=None): v = r['R'].get(k); return d if v is None else v
+FILT = {
+ '原多': [lambda r: _R(r, '前走勢加權回檔', -9) > 0.58 and _R(r, '前走勢寬度加速', -9) > -0.81,
+          lambda r: _R(r, '前走勢寬度反彈', -9) > 25.0 and _R(r, '相對前30', 9) < 0.88,
+          lambda r: _R(r, '相對變15OBV減Oc', -9) > 0.27 and _R(r, '相對變15區間位置', 9) < 0.14],
+ '新多': [lambda r: _P(r, '比加權15', -9) > 0.40 and _P(r, '盤寬度近15', -99) > 3.23,
+          lambda r: _P(r, 'OBV減Ob', -99) > 0.58 and _R(r, '相對對昨收', -9) > 0.85,
+          lambda r: _R(r, '減中位Ka離Kb', 9) < 0.04 and _R(r, '相對變5量倍5', -9) > -0.0],
+ '新空': [lambda r: _P(r, 'OBV減Oc', 99) < 0.92 and _P(r, '盤寬度', 99) < 23.16,
+          lambda r: _R(r, '前走勢台指減加權', 9) < -0.02 and _R(r, '自比Kb斜', -9) > 1.96,
+          lambda r: _R(r, '前走勢寬度位置', 9) < 0.29 and _R(r, '自比Ka斜', -9) > 0.95],
+ '速多': [lambda r: _R(r, '相對變15OBV減Ob', 9) < 0.18 and _P(r, '量倍5', -9) > 1.22],
+ '原空': [lambda r: _R(r, '自比離VWAP', -9) > 3.2 and _R(r, '相對OBV減Ob', 9) < 0.96], '速空': []}
+def bar_ok(typ, x, rk, rk5, mfe=99, r0=None):
+    F = x['F']; g = lambda k, d: F.get(k) if F.get(k) is not None else d
+    if typ == '原多':
+        if mfe <= 1.0 and r0 and 'Ka斜' in rk and 'Ka斜' in r0 and rk['Ka斜'] - r0['Ka斜'] <= -0.4 and g('盤寬度近15', 99) <= -5: return '原多進場錯誤早出'
+        if g('盤寬度Ka離Kb', -99) >= 2.03 and g('離VWAP', 99) <= -0.36 and g('盤加權', -99) >= -0.74: return '大盤普漲跌破VWAP出'
+        if g('對昨收', -99) >= 6.38 and rk.get('離VWAP', 0) >= 0.93 and g('Ka離Kb', 99) <= 0.57: return '強到極端鎖利'
+    if typ == '新空':
+        if g('跟動30', 9) <= -0.3 and g('比加權15', 9) <= -0.765 and r0 and 'Ka斜' in rk and 'Ka斜' in r0 and rk['Ka斜'] - r0['Ka斜'] <= -0.7: return '空單個股相對轉強出'
+        if g('盤寬度', 99) <= 11.4 and g('離今高', 9) <= 0: return '大盤普漲空單先了結'
+    if typ == '速多':
+        if r0 and 'Ka斜' in rk and 'Ka斜' in r0 and rk['Ka斜'] - r0['Ka斜'] <= -0.51 and g('盤加權', -99) >= 1.82 and g('前5', -99) >= -0.24: return '速多大盤強個股落後出'
+    if typ == '速空':
+        if x['帳面'] >= 3.04 and r0 and '對昨收' in rk and '對昨收' in r0 and rk['對昨收'] - r0['對昨收'] <= 0 and isinstance(x.get('變盤台指'), (int, float)) and x['變盤台指'] >= 0.15: return '速空賺3%台指反彈出'
+    if typ == '原空':
+        if rk5 and 'OBV減Ob' in rk and 'OBV減Ob' in rk5 and rk['OBV減Ob'] - rk5['OBV減Ob'] <= -0.29 and g('離Ka', -99) >= 0.28 and g('對昨收', -99) >= 2.08: return '原空OBV排名轉弱出'
+    if typ == '新多':
+        if rk.get('離VWAP', 0) >= 0.92 and rk.get('前10', 0) - rk5.get('前10', 0) <= -0.26 and x.get('離今高x', g('離今高', 99)) <= 1.44: return '極端排名轉弱出'
+    return None
+ADD_G = None
+def add_ok(typ, x, i=0, P_=None, rk=None, r0=None, rk5=None):
+    r = _add_ok0(typ, x, i, P_, rk, r0, rk5)
+    if r and ADD_G is not None and typ != '新多' and x['帳面'] <= ADD_G: return False
+    return r
+def _add_ok0(typ, x, i=0, P_=None, rk=None, r0=None, rk5=None):
+    F = x['F']; g = lambda k, d: F.get(k) if F.get(k) is not None else d
+    if typ == '原空': return g('Ka斜', -9) >= 0.06 and g('OBV減Ob', -99) >= 1.95
+    p3 = P_[max(0, i - 3)]['F']; dv = lambda k: (F.get(k) - p3.get(k)) if isinstance(F.get(k), (int, float)) and isinstance(p3.get(k), (int, float)) else None
+    rk = rk or {}; r0 = r0 or {}; rk5 = rk5 or {}
+    if typ == '新空': return rk.get('對昨收', 9) - r0.get('對昨收', 0) <= 0.06 and g('盤加權近15', -9) >= 0.35 and g('離VWAP', 99) <= 2.92
+    if typ == '速多': return (dv('盤加權') if dv('盤加權') is not None else 9) <= 0.02 and g('OBV減Oc', -99) >= 1.31 and rk.get('Ka斜', 0) - r0.get('Ka斜', 0) >= -0.51
+    if typ == '速空': return rk.get('比加權15', 9) - rk5.get('比加權15', 0) <= 0.19 and g('盤加權近5', 9) <= -0.14 and (dv('量倍5') if dv('量倍5') is not None else 9) <= 0.33
+    if typ == '原多': return g('前30', -9) >= 0.44 and rk.get('比加權15', 0) - r0.get('比加權15', 0) >= -0.56 and g('區間位置', 9) <= 0.81
+    if typ == '新多': return x['帳面'] <= 0 and rk.get('離VWAP', 9) - rk5.get('離VWAP', 0) <= 0 and (dv('Ka離Kb') if dv('Ka離Kb') is not None else 9) <= -0.10
+    return False
+def walk(c):
+    """一筆候選從進場後到現在逐根走(和 ssv14.trade 同一套);回 (出場 (時間, 價, 原因) 或 None, 加碼 (時間, 價) 或 None)"""
+    e = c['e']; sd = c['sd']; P_ = c['path']; rr = c['rr']
+    run = 0; arun = 0; add = None; mfe = -99; nrun = 0
+    prev = e / (1 + c['P']['對昨收'] * sd / 100); fpx = prev * (1 - 0.085 * sd); flim = (fpx / e - 1) * 100 * sd
+    for i, b in enumerate(P_):
+        mfe = max(mfe, b['最有利'])
+        if flim > -3 and b['最不利'] <= flim: return (b['t'], fpx, '最終停損8.5%'), add
+        if b['最不利'] <= -3: return (b['t'], e * (1 - 0.03 * sd), '停損3%'), add
+        rk = rr[i] if i < len(rr) else {}; rk5 = rr[max(0, i - 5)] if rr else {}
+        if c['typ'] == '新多':
+            F = b['F']; F0 = P_[0]['F']
+            ok_ = all(isinstance(z, (int, float)) for z in (F.get('盤台指減加權'), F.get('比加權今'), F0.get('比加權今'), F.get('盤台指近15'), F0.get('盤台指近15'))) \
+                and F['盤台指減加權'] <= -0.2 and F['比加權今'] - F0['比加權今'] <= -0.77 and F['盤台指近15'] - F0['盤台指近15'] >= 0.78
+            nrun = (nrun + 1) if ok_ else 0
+            if nrun >= 3: return (b['t'], b['c'], '大盤反彈個股不跟出'), add
+        _p3 = P_[max(0, i - 3)]['F']
+        if isinstance(b['F'].get('盤台指'), (int, float)) and isinstance(_p3.get('盤台指'), (int, float)): b['變盤台指'] = b['F']['盤台指'] - _p3['盤台指']
+        why = bar_ok(c['typ'], b, rk, rk5, mfe, rr[0] if rr else None); run = run + 1 if why else 0
+        if run >= 2: return (b['t'], b['c'], why), add
+        if add is None:
+            arun = arun + 1 if add_ok(c['typ'], b, i, P_, rk, rr[0] if rr else {}, rk5) else 0
+            if arun >= 2 and b['t'] < '13:10': add = (b['t'], b['c'])
+    return None, add
+
+# ---------- 每分鐘 ----------
+def _load_inputs(day, hm, cfg, codes=None):
+    TB = Z.read_bars(day, cfg, upto=hm)
+    pd = Z.prev_day(day, cfg); PB = Z.prev_bars(pd, list(TB))
+    ix = Z.imp_ix(day); tx = Z.imp_txf(day)
+    if not ix or not tx: return None
+    ix = ([k for k in ix[0] if k < hm], {k: v for k, v in ix[1].items() if k < hm}); tx = (tx[0], {k: v for k, v in tx[1].items() if k < hm})
+    BR = Z.imp_brd(TB, {k: (PB.get(k) or [[0] * 5])[-1][4] for k in TB}); BR = {k: v for k, v in BR.items() if k < hm}
+    if codes is None:
+        try: codes = json.load(open(Z.HERE / 'engine_data' / f'codes_{day}.json', encoding='utf-8'))['codes']
+        except Exception: codes = sorted(TB)
+    return TB, PB, ix, tx, BR, codes
+
+def raw_sigs(day, hm, cfg, TB, PB, codes):
+    """= research/rawtr.py(速單去掉後加的 3 個過濾)"""
+    CV = {}
+    for cd in codes:
+        s_ = 0.0
+        for r in TB.get(cd) or []: s_ += r[5]; CV[(cd, r[0])] = s_
+    rk = lambda c, t: 0 if CV.get((c, t)) is None else 1 + sum(1 for c2 in codes if c2 != c and CV.get((c2, t), 0) > CV[(c, t)])
+    sigs = []
+    for cd in codes:
+        tb = TB.get(cd) or []; pb = PB.get(cd) or []
+        try: _sg = Z.imp_sigs(pb, tb)
+        except Exception: continue   # 一檔壞資料不擋其他檔
+        for sd, t, e, st in _sg:
+            if 1 <= rk(cd, t) <= 30: sigs.append(dict(code=cd, sd=sd, t=t, e=e, typ=('新' if str(st).startswith('N') else '原') + ('多' if sd > 0 else '空')))
+    sv = (Z.IMP_FAST_BR15, Z.IMP_FAST_SKS, Z.IMP_FAST_SVR)
+    try:
+        Z.IMP_FAST_BR15 = None; Z.IMP_FAST_SKS = False; Z.IMP_FAST_SVR = None
+        try: _fs = Z.imp_fast_day(day, cfg, upto=hm, codes=codes)
+        except Exception: _fs = []   # 速單算不出來不擋原 / 新
+        for f in _fs:
+            sigs.append(dict(code=f['code'], sd=f['sd'], t=f['t'], e=f['e'], typ='速' + ('多' if f['sd'] > 0 else '空')))
+    finally:
+        Z.IMP_FAST_BR15, Z.IMP_FAST_SKS, Z.IMP_FAST_SVR = sv
+    return sigs
+
+# 2026-12-23 12:41 使用者「改」(國巨 2327 12/23:10:11 原空 → 10:24 平在 317,10:53 又原多 326 做多 = 離平倉價 +2.8%;「平倉的點位之後要做多 要以平倉的點位計算」「2.8% 是不是太高」):
+#   同一檔當天反方向的部位已經出場,要反手開新倉時,進場價離那筆出場價(往新方向)超過 SSM_REV_GAP % → 這筆不做;
+#   13:04 使用者「反手平倉價超過 1.5 南亞科是特別例子 所以我才要加上大盤台指期有沒有破新低這個條件」:超過 1.5% 時,如果出場後到訊號那根,
+#   個股、加權、台指期三個都破過當天新低(反手做空)/ 新高(反手做多)→ 新方向確立,照做(南亞科 12/02 10:11 三個一起破新低,10:50 新空離出場 3.27% 仍 +13,688;國巨 12/23 三個都沒破新高 → 擋)。
+#   18 天只 1 次反手真的進場(友達 12/07 +1.0%)、0 誤砍。None = 關
+SSM_REV_GAP = 1.5
+def _broke(seq, t0, t1, sd):
+    """seq = [(t, 高, 低)];t0 前(含)的當天極值,t0 之後到 t1(含)有沒有往 sd 方向突破"""
+    pre = [x for x in seq if x[0] <= t0]; post = [x for x in seq if t0 < x[0] <= t1]
+    if not pre or not post: return False
+    return max(x[1] for x in post) > max(x[1] for x in pre) if sd > 0 else min(x[2] for x in post) < min(x[2] for x in pre)
+def rev_far(c, prev, TB=None, M=None):
+    if SSM_REV_GAP is None: return False
+    for o in prev:
+        x = o.get('exit')
+        if o['code'] == c['code'] and o['sd'] == -c['sd'] and x and x[0] <= c['t'] and x[1] and (c['e'] / x[1] - 1) * 100 * c['sd'] > SSM_REV_GAP:
+            try:
+                tb = [(b[0], b[2], b[3]) for b in (TB or {}).get(c['code']) or []]
+                ms = lambda k: [(t, v, v) for t, v in sorted(((t, (m or {}).get(k)) for t, m in (M or {}).items())) if v is not None]
+                if tb and M and _broke(tb, x[0], c['t'], c['sd']) and _broke(ms('加權'), x[0], c['t'], c['sd']) and _broke(ms('台指'), x[0], c['t'], c['sd']): continue
+            except Exception: pass
+            return True
+    return False
+
+def compute(day, hm, cfg=None, codes=None):
+    """hm 之前收完的 K 全部重算:回 候選 list(每筆含 typ / code / sd / t / e / P / R / path / rr / 出場 / 加碼)"""
+    cfg = cfg or {}
+    inp = _load_inputs(day, hm, cfg, codes)
+    if not inp: return []
+    TB, PB, ix, tx, BR, codes = inp
+    S, M = build(TB, PB, ix, tx, BR); U = Univ(S)
+    sigs = raw_sigs(day, hm, cfg, TB, PB, codes)
+    seen = set(); out = []
+    for s in sorted(sigs, key=lambda s: s['t']):
+        k3 = (s['typ'], s['code'], s['sd'])
+        if k3 in seen: continue
+        seen.add(k3)
+        try: c = _one(s, S, M, U, TB, PB, day)
+        except Exception: c = None   # 一筆算不出來只跳過那一筆
+        if c and rev_far(c, out, TB, M): c = None
+        if c: out.append(c)
+    return out
+
+import os as _os2
+NS_X = float(_os2.environ.get('NS_X', '0') or 0)
+def ns_alt(typ, F0):
+    if typ != '新空' or not NS_X: return False
+    g = lambda k: F0.get(k) if isinstance(F0.get(k), (int, float)) else -99
+    if _os2.environ.get('NS_M') == 'trend':   # 大盤一整段往下:加權 / 台指 對昨收跌 ≥ NS_X%、寬度(上漲家數)≤ NS_B%、加權 Ka 在 Kb 下
+        return g('量倍5') >= 0.44 and g('盤加權') >= NS_X and g('盤台指') >= NS_X and g('盤寬度') >= 100 - float(_os2.environ.get('NS_B', '30')) and g('盤加權Ka離Kb') > 0
+    return g('量倍5') >= 0.44 and g('盤加權近15') >= NS_X and g('盤台指近15') >= NS_X
+def _one(s, S, M, U, TB, PB, day):
+        sd = s['sd']; x = S.get((s['code'], s['t']))
+        if not x: return None
+        tb = TB.get(s['code']) or []; pb = PB.get(s['code']) or []
+        if not tb or not pb: return None
+        F0 = feat(x, M.get(s['t']) or {}, sd); F0['開盤跳空'] = (tb[0][1] / pb[-1][4] - 1) * 100 * sd
+        if not _ok(F0, ENTRY[s['typ']]) and not ns_alt(s['typ'], F0): return None
+        if s['typ'] in RANGE and F0['對昨收'] is not None and F0['對昨收'] * sd > RANGE[s['typ']] and not range_ok_x(s['typ'], F0): return None
+        r = dict(P=F0, R={**pre_feats(S, M, s['code'], s['t'], sd), **rel_feats(S, U, s['code'], s['t'], sd)})
+        if any(f(r) for f in FILT[s['typ']]): return None
+        e = s['e']; path = []; rr = []
+        for b in tb:
+            t = b[0]
+            if t <= s['t'] or t > '13:24': continue
+            xb = S.get((s['code'], t))
+            if not xb: continue
+            hi = (xb['h'] / e - 1) * 100 if sd > 0 else (1 - xb['l'] / e) * 100; lo = (xb['l'] / e - 1) * 100 if sd > 0 else -(xb['h'] / e - 1) * 100
+            path.append(dict(t=t, c=xb['c'], 帳面=round((xb['c'] / e - 1) * 100 * sd, 3), 最有利=round(hi, 3), 最不利=round(lo, 3),
+                             F={k: (round(v, 4) if isinstance(v, float) else v) for k, v in feat(xb, M.get(t) or {}, sd).items()}))
+            rr.append(bar_rank(U, s['code'], t, sd))
+        c = dict(day=day, typ=s['typ'], code=s['code'], sd=sd, t=s['t'], e=e, P=F0, R=r['R'], path=path, rr=rr, y=pb[-1][4])
+        c['exit'], c['add'] = walk(c)
+        global ADD_G
+        for v in (0.0, 0.5, 1.0):
+            ADD_G = v; c[f'add_g{v}'] = walk(c)[1]
+        ADD_G = None
+        return c
+
+def _jl(fn):
+    try: return [json.loads(l) for l in open(fn, encoding='utf-8') if l.strip()]
+    except Exception: return []
+def _ap(fn, rec):
+    fn.parent.mkdir(parents=True, exist_ok=True)
+    with open(fn, 'a', encoding='utf-8') as f: f.write(json.dumps(rec, ensure_ascii=False) + '\n')
+
+def ssm_round(day, hm, cfg=None, log=print, names=None):
+    """引擎每分鐘呼叫:新進場 → <日>_notes.jsonl;出場 / 加碼 → <日>_acts.jsonl(每筆只寫一次)"""
+    if not ON or not ("09:01" <= hm <= "13:25"): return None
+    t0 = time.time(); d = Z.HERE / 'engine_data' / 'ssm_log'; fn = d / f'{day}_notes.jsonl'; fa = d / f'{day}_acts.jsonl'
+    C = compute(day, hm, cfg)
+    done_n = {(n['code'], n['sd'], n['t'], n['typ']) for n in _jl(fn)}; done_a = {(a['kind'], a['code'], a['sd'], a['t0']) for a in _jl(fa)}
+    names = names or {}; new = 0
+    last = hm_(mn(hm) - 1); lo = hm_(mn(hm) - 3)   # 剛收完那根;上一輪若沒跑到(出錯 / 太慢)最多補前 2 根(中繼另外擋送出超過 2 分鐘的)
+    for c in C:
+        k = (c['code'], c['sd'], c['t'], c['typ'])
+        if k not in done_n and lo < c['t'] <= last:
+            _ap(fn, dict(t=c['t'], sent=hm, code=c['code'], name=names.get(c['code'], ''), sd=c['sd'], e=c['e'], typ=c['typ'], y=c['y'])); new += 1; done_n.add(k)
+        if k in done_n:
+            if c['add'] and ('add', c['code'], c['sd'], c['t']) not in done_a and lo < c['add'][0] <= last:
+                _ap(fa, dict(kind='add', code=c['code'], sd=c['sd'], t0=c['t'], typ=c['typ'], at=c['add'][0], px=c['add'][1], sent=hm))
+            if c['exit'] and c['exit'][2] not in ('停損3%', '最終停損8.5%') and ('exit', c['code'], c['sd'], c['t']) not in done_a and lo < c['exit'][0] <= last:
+                _ap(fa, dict(kind='exit', code=c['code'], sd=c['sd'], t0=c['t'], typ=c['typ'], at=c['exit'][0], px=c['exit'][1], why=c['exit'][2], sent=hm))
+    sec = time.time() - t0
+    if new or sec > 15: log(f"[時時監控版] {hm} 候選 {len(C)} 筆、新進場 {new} 筆、這輪 {sec:.1f} 秒")
+    return C
+
+if __name__ == '__main__':   # 回放:python ssm_live.py 2026-12-22 [到幾點]
+    import sys
+    day = sys.argv[1]; up = sys.argv[2] if len(sys.argv) > 2 else '13:31'
+    t0 = time.time(); C = compute(day, up)
+    for c in sorted(C, key=lambda c: c['t']):
+        print(c['t'], c['typ'], c['code'], c['e'], '出', c['exit'], '加', c['add'])
+    print(day, '候選', len(C), f'{time.time() - t0:.1f} 秒')

@@ -36,6 +36,7 @@ IMP_SHORT_LOW, IMP_SHORT_HIGH = -7.0, 6.5   # 2026-12-19 09:28 做空 −7%~+6.5
 # 2026-12-13 15:27 改進版做多最低到昨收 −9.5%(同 v1zk_live.IMP_LLOW;±7% 外只認爆量紅 K,由通知端判)
 IMP_LOT_CAP = 200000   # 2026-12-22 21:37 使用者「先改20萬分級」:回 20 萬分級(≤ 66.6 元 3 張、≤ 100 元 2 張、≤ 200 元 1 張、> 200 元超額 1 張)(19:31 曾改 25 萬能買幾張)
 IMP_FILL_WAIT = 60   # 2026-12-17 14:13 使用者「好 就60秒」「改」:改進版進場單(自動 / 拖曳)送出 60 秒還沒成交完 → 取消剩下的(已成交的照常接手);逐筆模擬 11/27~12/16 全部 347 筆 60 秒內成交,擋「掛著很久才突然成交」
+SSM_RUSH_PCT = 1.0   # 2026-12-23 14:56 使用者「急殺 1%」:時時監控版進場遇急殺 / 急拉,重掛在訊號價 ±1%(中繼 ssm_rush_tick 判定;19 天逐筆模擬 251 筆只全新 1 筆用到,誤判 0)
 IMP_CHASE = 0.5   # 2026-12-13 18:48 使用者「改」(找漏洞 1):改進版拖曳下單現價比訊號價不利超過 0.5% 就不追
 IMP_PT, IMP_PP, IMP_ACT, IMP_KBN = 4.0, 1.0, 0.5, 10   # 走 4% 回 1%、啟動 +0.5%、Kb 沒轉 10 分鐘
 
@@ -4233,6 +4234,20 @@ class Trader:
         return s
 
     # ── 下單 ──
+    def ssm_rush(self, code, px):
+        """2026-12-23 14:56 使用者「看主動賣」「急殺 1%」→「改」(全新 2455 12/23 09:19 賣單 302.5 被急殺甩掉):時時監控版進場單還沒成交(0 張)、
+           中繼從逐筆判定急殺 / 急拉 → 取消原單,取消完成後重掛在 px(訊號價 ±SSM_RUSH_PCT%);每筆只重掛一次。回 (做了?, 說明)"""
+        with self.lock:
+            p = self.positions.get(code); o = p.get("order") if p else None
+            if not p or p.get("state") != ENTERING or not p.get("ssm") or not o or o.get("purpose") != "進場" or o.get("dead") or not o.get("no"): return False, "沒有等成交的時時監控版進場單"
+            if o.get("filled", 0) > 0: return False, "已經有成交"
+            if p.get("_rp"): return False, "已經重掛過"
+            p["_rp"] = {"px": round(float(px), 2), "lots": o["want"] // 1000, "side": o["side"], "at": time.time()}
+            try: self.gw.cancel(o["no"], code, o["side"], o["typ"])
+            except Exception as e: p.pop("_rp", None); return False, f"取消失敗 {e!r}"
+            self.log(f"[交易] {code} 時時監控版進場單 {o['no']} 遇急殺 / 急拉 → 取消,等取消完成重掛 @ {float(px):.2f}")
+            return True, f"取消原單,重掛 @ {float(px):.2f}"
+
     def send(self, p, purpose, side, lots, price, typ, flag=" ", tif="3"):
         self.seq = getattr(self, "seq", 0) + 1
         tag = f"{'F' if p.get('forced') else 'T'}{self.now().strftime('%H%M%S')}{self.seq:03d}"   # 自訂編號(BasketNo,限 32 英數字),回報會帶回來;F = 強制單(接回時認得)
@@ -4497,6 +4512,14 @@ class Trader:
                         p["wait_confirm"] = time.time()
                         self.log(f"[交易] {p['code']} 進場 {self.fill_wait:.0f} 秒沒成交回報 → 等確認(再等 {self.confirm_wait:.0f} 秒,晚到的成交照樣接)")
                     return
+                rp = p.get("_rp")
+                if rp and not rp.get("sent") and not p.get("close_after_entry"):   # 2026-12-23 14:56 使用者「改」(急殺 1%):時時監控版進場單因急殺取消 → 重掛一次在訊號價 ±1%
+                    rp["sent"] = True
+                    try:
+                        self.send(p, "進場", rp["side"], rp["lots"], rp["px"], p["typ"], " ", "0")
+                        self.log(f"[交易] {p['code']} 急殺 / 急拉 → 原單取消,重掛 {rp['lots']} 張 @ {rp['px']:.2f}(訊號價 ±{SSM_RUSH_PCT:g}%,只重掛一次)")
+                        return
+                    except Exception as e: self.log(f"[交易] {p['code']} 急殺重掛失敗 {e!r}")
                 if self.man_only(p, "進場單沒成交"): return
                 self.log(f"[交易] {p['code']} 進場沒成交,放棄"); self.positions.pop(p["code"], None); self.mark_skip(p)
                 if p.get("forced"): self.alert(f"⚠ 強制進場 {p['code']} 沒有成交", "元大回報委託結束、沒有成交")

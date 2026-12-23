@@ -2632,4 +2632,22 @@ ok(len(_c9) == 1 and _c9[0]["title"] == "台郡 6269 時時監控版進場 做�
 # 2026-12-23 13:18:時時監控版加碼成交推監控區卡
 _p9 = _ts9.positions["6269"]; _p9["add_ssm"] = True; _c9.clear(); _ts9.imp_add_fill(_p9, 1, 49.40)
 ok(any("時時監控版加碼" in x["title"] and "共 2 張" in x["body"] for x in _c9), _c9)
+# 2026-12-23 14:56 使用者「急殺 1%」:時時監控版進場單 0 張時 ssm_rush → 取消 → 取消完成後重掛一次
+_tr, _gr = _imp_mk([50 - i * 0.01 for i in range(40)])
+ok(_tr.force_enter("6269", -1, 1, None, None, mode="imp", sig=49.6, nl=1, ssm="6269|-1|09:59|新空", ssm_typ="新空")[0])
+_or = _tr.positions["6269"]["order"]; _or["no"] = _or.get("no") or "A0001"
+ok(_tr.ssm_rush("6269", 49.1)[0]); ok(_gr.sent[-1][0] == "cancel", _gr.sent[-1]); ok(not _tr.ssm_rush("6269", 49.0)[0])   # 只做一次
+_tr.on_report(50, "A0001", 2, 0, 0, basket=_or["tag"])
+_p = _tr.positions.get("6269"); ok(_p and _p["order"] and abs(_p["order"]["price"] - 49.1) < 1e-9 and _gr.sent[-1][1] == "S", _gr.sent[-1])
+_tr.on_report(51, "", 0, 1000, 49.10, basket=_p["order"]["tag"]); ok(_tr.positions["6269"]["qty"] == 1 and _tr.positions["6269"]["entry"] == 49.1)
+# 重掛的單也沒成交 → 取消完成就放棄(不再重掛)
+_tr2, _gr2 = _imp_mk([50 - i * 0.01 for i in range(40)])
+_tr2.force_enter("6269", -1, 1, None, None, mode="imp", sig=49.6, nl=1, ssm="k", ssm_typ="新空"); _o2 = _tr2.positions["6269"]["order"]; _o2["no"] = _o2.get("no") or "A0001"
+_tr2.ssm_rush("6269", 49.1); _tr2.on_report(50, "A0001", 2, 0, 0, basket=_o2["tag"]); _o3 = _tr2.positions["6269"]["order"]
+_tr2.on_report(50, "", 2, 0, 0, basket=_o3["tag"]); ok("6269" not in _tr2.positions)
+# 已有部分成交 → 不重掛
+_tr4, _ = _imp_mk([50 - i * 0.01 for i in range(40)])
+_tr4.force_enter("6269", -1, 1, None, None, mode="imp", sig=49.6, nl=1, ssm="k", ssm_typ="新空"); _tr4.positions["6269"]["order"]["filled"] = 1000
+ok(not _tr4.ssm_rush("6269", 49.1)[0])
+print("急殺重掛 OK")
 print("時時監控版 trader OK")
