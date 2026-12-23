@@ -6001,5 +6001,15 @@
    "daytrade": 1,
    "short_first": 1
   }
- ]
+ ],
+ "elig_checked_at": "2026-12-23 15:07",
+ "elig_source_today": [
+  "上市"
+ ],
+ "elig_pending": {
+  "at": "2026-12-23 15:07",
+  "why": [
+   "上櫃抓取失敗"
+  ]
+ }
 }
