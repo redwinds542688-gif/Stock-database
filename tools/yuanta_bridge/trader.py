@@ -1598,6 +1598,9 @@ class Trader:
             if p.get("nzb_wf") and d > 0 and p.get("nzb_e") and price >= float(p["nzb_e"]):   # 2026-12-20 16:15 使用者「改」:寬度路新多 10 分沒漲過且非強勢股 → 回到進場價就出
                 self.log(f"[交易] {code} 寬度路新多 10 分沒漲過,回到進場價 {p['nzb_e']}(現價 {price})→ 出場")
                 self.exit_pos(p, "改進版:新多沒漲回本出", price); return
+            if p.get("tri_x"):   # 2026-12-24 23:53 使用者「改 邏輯合理」(IMP_TRI):大環境 + 大盤放量 + 族群 + 個股比族群 都轉不利 連 2 根 → 整筆出
+                self.log(f"[交易] {code} 三層不利(大盤 / 台指期 / 寬度 + 族群 + 個股都轉不利、大盤放量)(現價 {price})→ 整筆出場")
+                self.exit_pos(p, "改進版:三層不利出", price); return
             if p.get("fawk_x") and d > 0:   # 2026-12-22 15:33 使用者「改」(IMP_FA_WK):速多加碼原多後 連 3 根 跌破 Kb + Ka 往下 + 比加權弱 → 整筆出
                 self.log(f"[交易] {code} 速多加碼原多後轉弱(跌破 Kb、Ka 往下、比加權弱 連 3 根)(現價 {price})→ 整筆出場")
                 self.exit_pos(p, "改進版:加碼原多轉弱出", price); return

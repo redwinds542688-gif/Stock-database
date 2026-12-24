@@ -1741,9 +1741,87 @@ def imp_fast_wk(tb, pb, tx, t0, q):
         x0, x1 = txv(T[i]), txv(T[q])
         return (KB - cl[j]) / KB * 100 > W[2] and (OC - O[j]) / a30 > W[3] and x0 is not None and x1 is not None and (x0 - x1) > W[0]
     except Exception: return False
+# 2026-12-24 23:43 使用者「改 邏輯合理」、23:48「大盤台指期寬度在上漲 大環境合理 族群也在上漲 小環境也合理」、23:53「這個邏輯應該可以套用在很多進場之後 變盤的股票上」
+# =「三層不利出」:改進版開新倉的部位(多空都套,做多鏡像;加碼份不另算)抱著時 連 IMP_TRI[2] 根同時:
+#  ① 大環境:加權近15、台指期近15、寬度近15 三個都往不利方向走(做空 = 都在漲)② 大盤近 15 分量 ÷ 再前 15 分 ≥ [1](放量)
+#  ③ 小環境:族群近15(監控區同產業其他股票 ≥ 2 檔平均)往不利走 ④ 個股近 15 根 − 族群平均 往不利 ≥ [0]%(比族群更兇)→ 那根收盤整筆出(「三層不利出」)
+# 兩版 20 天全部 598 筆(多空)只碰到 4 筆、0 誤砍:改進版只有 12/24 定穎(新空 09:17 154 → 10:52 153.5,原 12:23 停損 −3%);
+# 量 1.5~1.7 × 比族群 0.8 × 連 2~3 根都 0 誤砍,比族群放到 0.5 或量放到 1.3 就誤砍(12/01 華經、12/24 兆赫…);None = 關
+IMP_TRI = (0.8, 1.7, 2)
+_NGV = {}
+def _mv_rows(day):
+    best = {}
+    for f in (HERE / 'kline_mktvol' / f'{day}.csv', HERE / 'engine_data' / 'kline_index' / 'MKTVOL' / f'{day}.csv'):
+        try:
+            R = {}
+            with open(f, encoding='utf-8') as fh:
+                for ln in fh.read().splitlines()[1:]:
+                    q = ln.split(',')
+                    if len(q) > 1 and q[0][:2].isdigit():
+                        try: R[q[0][:5]] = float(q[1])
+                        except ValueError: pass
+            if len(R) > len(best): best = R
+        except OSError: pass
+    return best
+def _ago(D, keys, t, n):
+    """D 在 t 前 n 分(沒有那分鐘就取之前最後一根)"""
+    k = [z for z in keys if z <= "%02d:%02d" % divmod(mn(t) - n, 60)]
+    return D[k[-1]] if k else None
+def imp_tri_ctx(day, TB):
+    """三層不利出用:{(代碼, 時間): (個股近15, 族群近15)}、大盤量近15倍、加權 / 台指 / 寬度 序列;依 TB 最後一根時間快取"""
+    key = (day, max((tb[-1][0] for tb in TB.values() if tb), default=''), len(TB))
+    if key in _NGV: return _NGV[key]
+    try:
+        from industry_map import IND
+    except Exception: IND = {}
+    C15 = {}; G = {}
+    for cd, tb in TB.items():
+        g = IND.get(cd)
+        for i, r in enumerate(tb):
+            v = (r[4] / tb[i - 15][4] - 1) * 100 if i >= 15 and tb[i - 15][4] else None
+            C15[(cd, r[0])] = v
+            if g: G.setdefault((g, r[0]), []).append((cd, v))
+    GP = {}
+    for (cd, t), v in C15.items():
+        g = IND.get(cd)
+        if not g or v is None: continue
+        oth = [z for c2, z in G.get((g, t), []) if c2 != cd and z is not None]
+        if len(oth) >= 2: GP[(cd, t)] = (v, sum(oth) / len(oth))
+    MV = _mv_rows(day); ks = sorted(MV); MV15 = {}
+    for j, t in enumerate(ks):
+        if j >= 29:
+            a = sum(MV[k] for k in ks[j - 14:j + 1]); b = sum(MV[k] for k in ks[j - 29:j - 14])
+            if b > 0: MV15[t] = a / b
+    try: BR = imp_brd(TB, {c: (_prev_close(day, c) or 0) for c in TB})
+    except Exception: BR = {}
+    _NGV.clear(); _NGV[key] = (GP, MV15, imp_ix(day), imp_txf(day), BR); return _NGV[key]
+def imp_tri(ctx, code, t, sd):
+    """IMP_TRI 這根成立?(sd = 部位方向)"""
+    W = IMP_TRI
+    if not W or not ctx: return False
+    try:
+        GP, MV15, ix, tx, BR = ctx
+        z = GP.get((code, t)); mk = [k for k in MV15 if k <= t]; v = MV15[max(mk)] if mk else None
+        if not z or v is None or v < W[1] or not ix or not tx or not BR: return False
+        own, grp = z
+        if -(own - grp) * sd < W[0] or -grp * sd <= 0: return False
+        def d15(D, keys):
+            k1 = [q for q in keys if q <= t]; a = D[k1[-1]] if k1 else None; b = _ago(D, keys, t, 15)
+            return None if a is None or b is None else a - b
+        di = d15(ix[1], ix[0]); txk = sorted(tx[1]); dt = d15(tx[1], txk); brk = sorted(BR); db = d15(BR, brk)
+        return all(q is not None and -q * sd > 0 for q in (di, dt, db))
+    except Exception: return False
 def _imp_exit(day, TB, x):
     """_imp_exit0 + IMP_FAST_WK(速多轉弱回本出)"""
     r = _imp_exit0(day, TB, x)
+    if IMP_TRI and not x.get("add"):   # 2026-12-24 23:53 三層不利出(多空都套)
+        try:
+            tb = TB.get(x["code"]) or []; T = [z[0] for z in tb]; i = T.index(x["t"]); ctx = imp_tri_ctx(day, TB); xt = r[0] if r else "99:99"; run = 0
+            for q in range(i + 1, len(tb)):
+                if T[q] >= xt: break
+                run = run + 1 if imp_tri(ctx, x["code"], T[q], x["sd"]) else 0
+                if run >= int(IMP_TRI[2]): r = (T[q], tb[q][4], "三層不利出"); break
+        except Exception: pass
     if not IMP_FAST_WK or not x.get("fast") or x["sd"] < 0 or x.get("add"): return r
     try:
         tb = TB.get(x["code"]) or []; T = [z[0] for z in tb]; i = T.index(x["t"]); e = x["e"]; pb = _pbar(day, x["code"]); tx = imp_txf(day)

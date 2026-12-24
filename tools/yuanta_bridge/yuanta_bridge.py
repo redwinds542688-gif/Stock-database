@@ -2878,6 +2878,8 @@ class Bridge:
         except Exception as ex: log(f"[改進版自動] 追空轉弱判斷出錯 {ex!r}"[:160])
         try: self.imp_ns_rev_tick(day, t, hm)   # 2026-12-20 12:56 使用者「改」:馬上空新空 第 10 分 5 項全轉不利就出
         except Exception as ex: log(f"[改進版自動] 新空 10 分轉強判斷出錯 {ex!r}"[:160])
+        try: self.imp_tri_tick(day, t, hm)   # 2026-12-24 23:53 使用者「改 邏輯合理」:三層不利出(大環境 + 大盤放量 + 族群 + 個股比族群 都轉不利 連 2 根 → 整筆出)
+        except Exception as ex: log(f"[改進版自動] 三層不利出判斷出錯 {ex!r}"[:160])
         try: self.imp_ns_mkt_tick(day, t, hm)   # 2026-12-21 12:56 使用者「改」:馬上空新空 進場後大盤 + 台指期馬上一起轉強 → 第 15 分出
         except Exception as ex: log(f"[改進版自動] 新空 大盤轉強判斷出錯 {ex!r}"[:160])
         try: self.imp_pba_tick(t, day, hm)   # 2026-12-20 13:32 使用者「改」:新多回本加碼
@@ -3184,6 +3186,40 @@ class Bridge:
                 else: log(f"[改進版自動] {c} {_nm} {t0} 進場後 {W[0]} 分沒轉強,照原本出場")
                 try: t.save_state()
                 except Exception: pass
+
+    def imp_tri_tick(self, day, t, hm):
+        """2026-12-24 23:53 使用者「改 邏輯合理」:和回測 v1zk_live._imp_exit 的 IMP_TRI 同一套。改進版部位(p.imp_t0,不含時時監控版)每根收完 →
+           加權 / 台指期 / 寬度 近15 都往不利、大盤量近15倍 ≥ W[1]、族群近15 往不利、個股比族群往不利 ≥ W[0] 連 W[2] 根 → p.tri_x,trader 下一筆報價整筆出"""
+        import v1zk_live as Z
+        W = getattr(Z, "IMP_TRI", None)
+        if not W or getattr(self, "_tri_hm", None) == hm: return
+        self._tri_hm = hm; todo = []
+        with t.lock:
+            for c, p in list(t.positions.items()):
+                t0 = str(p.get("imp_t0") or "")[:5]; d = int(p.get("dir") or 0)
+                if d and not p.get("ssm") and not p.get("tri_x") and int(p.get("qty") or 0) > 0 and re.match(r"^\d\d:\d\d$", t0) and Z.mn(hm) - Z.mn(t0) >= 2: todo.append((c, t0, d))
+        if not todo: return
+        TB = Z.read_bars(day, {}, upto=hm); ctx = Z.imp_tri_ctx(day, TB)
+        for c, t0, d in todo:
+            tb = TB.get(c) or []; T = [r[0] for r in tb]
+            if t0 not in T: continue
+            i = T.index(t0)
+            with t.lock:
+                p = t.positions.get(c)
+                if not p: continue
+                if p.get("tri_t0") != t0: p["tri_t0"], p["tri_q"], p["tri_n"] = t0, 0, 0   # 加碼後 imp_t0 換了 → 重算
+                q0 = max(i + 1, int(p.get("tri_q") or 0) + 1); n = int(p.get("tri_n") or 0)
+            for q in range(q0, len(tb)):
+                if T[q] >= hm: break   # 只看收完的根
+                r = Z.imp_tri(ctx, c, T[q], d)
+                with t.lock:
+                    p = t.positions.get(c)
+                    if not p: break
+                    n = n + 1 if r else 0; p["tri_n"] = n; p["tri_q"] = q
+                    if n >= int(W[2]):
+                        p["tri_x"] = True; log(f"[改進版自動] {c} {'做多' if d > 0 else '做空'} {t0}:大盤 / 台指期 / 寬度 + 族群 + 個股比族群 都轉不利、大盤放量 連 {int(W[2])} 根({T[q]})→ 整筆出場"); break
+            try: t.save_state()
+            except Exception: pass
 
     def imp_fast_wk_tick(self, day, t, hm):
         """2026-12-21 20:22 使用者「改」:速多開新倉(p.imp_fast、做多、還沒被加碼併成一般單)每根收完 → v1zk_live.imp_fast_wk(跌到 Kb 下 + OBV 在 Oc 下 + 台指從進場跌 > 0.1%)
