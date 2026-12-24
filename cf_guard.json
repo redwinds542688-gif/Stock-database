@@ -1,5 +1,5 @@
 {
- "at": "2026-12-24 04:33",
+ "at": "2026-12-24 09:19",
  "month": "2026-12",
  "period": [
   "2026-12-01",
@@ -11,17 +11,17 @@
  "rule": "只記錄不動作(使用者 12/04「程式全部正常使用」;超過額度自動計費)。參考等級:推估 ≥90% 或已用 ≥60% → 1;已用 ≥85% → 2;≥97% → 3",
  "usage": {
   "worker": {
-   "used": 1076113,
+   "used": 1078988,
    "proj": 1534969,
    "quota": 10000000,
    "used_pct": 10.8,
    "proj_pct": 15.3
   },
   "do": {
-   "used": 751110,
-   "proj": 1056238,
+   "used": 753635,
+   "proj": 1056250,
    "quota": 1000000,
-   "used_pct": 75.1,
+   "used_pct": 75.4,
    "proj_pct": 105.6
   }
  },
@@ -30,247 +30,247 @@
  "action": "",
  "top": {
   "2026-12-24": {
-   "tot": 604,
+   "tot": 5311,
    "top": [
     [
      "do|log=get",
-     151
+     1014
     ],
     [
      "key|log=get",
-     84
-    ],
-    [
-     "pc|gh:",
-     66
-    ],
-    [
-     "key|trade=fills",
-     36
-    ],
-    [
-     "do|trade=fills",
-     30
-    ],
-    [
-     "do|gh:",
-     21
-    ],
-    [
-     "do|codes",
-     11
+     742
     ],
     [
      "key|codes",
-     9
+     237
     ],
     [
-     "pc|gh:交接紀錄.md",
-     8
-    ],
-    [
-     "pc|gh:判別式任務.md",
-     7
-    ],
-    [
-     "key|cap=get",
-     6
+     "pc|gh:",
+     152
     ],
     [
      "key|trade=pos",
-     6
+     151
     ],
     [
-     "key|gh:app/app.html",
-     4
+     "do|log=wait",
+     129
     ],
     [
-     "pc|gh:pool.js",
-     3
+     "key|fbars",
+     122
     ],
     [
-     "key|extra=get",
-     3
+     "pc|log=wait",
+     119
     ],
     [
-     "key|usmkt=get",
-     3
+     "key|trade=fills",
+     118
     ],
     [
-     "key|log=days",
-     3
+     "key|yahoo",
+     106
     ],
     [
-     "key|yref",
-     3
+     "key|codes=t00",
+     94
+    ],
+    [
+     "key|breadth",
+     92
+    ],
+    [
+     "do|breadth",
+     92
+    ],
+    [
+     "do|fbars",
+     84
+    ],
+    [
+     "do|engine=get",
+     81
+    ],
+    [
+     "key|bars",
+     75
     ],
     [
      "do|cap=get",
-     3
+     73
     ],
     [
-     "do|yquote=register",
-     3
+     "pc|log=get",
+     69
     ],
     [
-     "pc|gh:kline/index.json",
-     2
+     "key|ixbars",
+     63
     ],
     [
-     "pc|gh:kline_rev/*",
-     2
+     "key|ybars",
+     62
     ],
     [
-     "pc|gh:pool.json",
-     2
+     "do|ixbars",
+     61
     ],
     [
-     "key|acct=list",
-     2
+     "do|bars",
+     61
     ],
     [
-     "key|gh:judge.js",
-     2
+     "key|engine=get",
+     53
     ],
     [
-     "key|review=get",
-     2
+     "do|quota=get",
+     52
     ],
     [
-     "key|keys=me",
-     2
+     "none|codes",
+     52
+    ],
+    [
+     "key|quota=get",
+     49
+    ],
+    [
+     "do|extra=get",
+     49
     ],
     [
      "do|trade=pos",
-     2
+     46
     ],
     [
-     "do|gh:app/app.html",
-     2
+     "do|gh:",
+     45
     ],
     [
-     "pc|gh:android/app",
-     2
+     "key|extra=get",
+     44
     ],
     [
-     "pc|gh:app/apk",
-     2
+     "none|/icon-192.png",
+     44
     ],
     [
-     "do|gh:tools/research",
-     1
+     "do|ybars",
+     43
     ],
     [
-     "do|gh:pool.js",
-     1
+     "do|trade=fills",
+     41
     ],
     [
-     "pc|gh:kline/1303",
-     1
+     "do|codes",
+     41
     ],
     [
-     "pc|gh:kline/1326",
-     1
+     "do|engine=push",
+     38
     ],
     [
-     "pc|gh:kline/1597",
-     1
+     "pc|engine=push",
+     37
     ],
     [
-     "pc|gh:kline/1802",
-     1
+     "key|cap=get",
+     33
     ],
     [
-     "pc|gh:kline/2049",
-     1
+     "pc|cap=get",
+     33
     ],
     [
-     "pc|gh:kline/2303",
-     1
+     "do|fbars=push",
+     31
     ],
     [
-     "pc|gh:kline/2312",
-     1
+     "pc|fbars=push",
+     30
     ],
     [
-     "pc|gh:kline/2313",
-     1
+     "do|elig=get",
+     24
     ],
     [
-     "pc|gh:kline/2316",
-     1
+     "do|review=get",
+     24
     ],
     [
-     "pc|gh:kline/2327",
-     1
+     "do|usmkt=get",
+     23
     ],
     [
-     "pc|gh:kline/2328",
-     1
+     "none|breadth",
+     23
     ],
     [
-     "pc|gh:kline/2332",
-     1
+     "do|pcbk=put",
+     21
     ],
     [
-     "pc|gh:kline/2355",
-     1
+     "key|usmkt=get",
+     20
     ],
     [
-     "pc|gh:kline/2367",
-     1
+     "key|yref",
+     20
     ],
     [
-     "pc|gh:kline/2374",
-     1
+     "do|yref",
+     20
     ],
     [
-     "pc|gh:kline/2376",
-     1
+     "pc|pcbk=put",
+     20
     ],
     [
-     "pc|gh:kline/2408",
-     1
+     "pc|gh:pool.json",
+     19
     ],
     [
-     "pc|gh:kline/2409",
-     1
+     "key|review=get",
+     19
     ],
     [
-     "pc|gh:kline/2413",
-     1
+     "do|ixbars=push",
+     19
     ],
     [
-     "pc|gh:kline/2451",
-     1
+     "pc|tflow=push",
+     18
     ],
     [
-     "pc|gh:kline/2453",
-     1
+     "do|tflow=push",
+     18
     ],
     [
-     "pc|gh:kline/2455",
-     1
+     "none|ybars",
+     18
     ],
     [
-     "pc|gh:kline/2464",
-     1
+     "do|breadth=push",
+     18
     ],
     [
-     "pc|gh:kline/2465",
-     1
+     "do|ybars=push",
+     17
     ],
     [
-     "pc|gh:kline/2468",
-     1
+     "pc|ixbars=push",
+     17
     ],
     [
-     "pc|gh:kline/2471",
-     1
+     "key|elig=get",
+     16
     ],
     [
-     "pc|gh:kline/2481",
-     1
+     "key|gh:pool.json",
+     16
     ]
    ]
   },
