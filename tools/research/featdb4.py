@@ -7,6 +7,7 @@
 #   同向數(4 段 +1 / −1 加總,+4 全漲 / −4 全跌)、方向性(開盤到現在 淨變化 ÷ 每分變化絕對值加總,+1 單邊漲 / −1 單邊跌 / 0 來回);
 #   大盤再加:加權 / 台指 近30創新高 / 近30創新低(近 30 根創今日新高 / 新低次數)、寬度擺幅30(近 30 根最高 − 最低);
 #   個股再加(倒 V / 正 V):高後跌幅(今高到之後最低 %)、高後回收比((現價 − 高後低)÷(今高 − 高後低))、低後漲幅、低後回收比
+# 12/24 19:38 使用者「加」:連線斜率變化5 = 現在的連線斜率 − 5 根前的連線斜率(加速 / 減速;個股、加權、台指、寬度)
 # 用法:python3 featdb4.py [日 ...](不給日 = featdb3 有、featdb4 還沒有的全部做)
 import gzip, csv, os, sys
 B3, B4 = 'featdb3', 'featdb4'
@@ -20,8 +21,8 @@ def d5(L, i, k, n=5):
 SX = ['跳空', 'K振幅', 'K實體', '實體比', '今日振幅', '帶量漲跌', 'VWAP斜', '比加權斜5', '比加權15變化5', 'Ka離Kb開口5', 'Ka斜變化5', 'Kb斜變化5', 'Ob斜變化5', '均量30', 'K長度倍']
 MX = [f'{n}{k}' for n in ('加權', '台指', '寬度') for k in ('Ka離Kb開口5', 'Ka斜變化5')] + ['台指減加權斜5變化5']
 LN = ['對開盤', '對60前', '對30前', '對10前', '連線斜率', '同向數', '方向性']
-SX += LN + ['高後跌幅', '高後回收比', '低後漲幅', '低後回收比']
-MX += [f'{n}{k}' for n in ('加權', '台指', '寬度') for k in LN] + ['加權近30創新高', '加權近30創新低', '台指近30創新高', '台指近30創新低', '寬度擺幅30']
+SX += LN + ['高後跌幅', '高後回收比', '低後漲幅', '低後回收比', '連線斜率變化5']
+MX += [f'{n}{k}' for n in ('加權', '台指', '寬度') for k in LN] + ['加權近30創新高', '加權近30創新低', '台指近30創新高', '台指近30創新低', '寬度擺幅30'] + [f'{n}連線斜率變化5' for n in ('加權', '台指', '寬度')]
 def _mm(t): return int(t[:2]) * 60 + int(t[3:5])
 def lines(T, V, i, pct, op=None):
     """第 i 根:對開盤 / 60 / 30 / 10 分前、5 點連線斜率、同向數、方向性(pct=True 用 % 變化,False 用差)"""
@@ -75,7 +76,9 @@ for day in days:
                     vx = [(hs[ih] / lo_a - 1) * 100 if lo_a else None, (c - lo_a) / (hs[ih] - lo_a) if hs[ih] > lo_a else None,
                           (hi_a / ls_[il] - 1) * 100 if ls_[il] else None, (hi_a - c) / (hi_a - ls_[il]) if hi_a > ls_[il] else None]
                 else: vx = [None] * 4
-                ext += lines([x['t'] for x in L0], [x.get('c') for x in L], i, True, op) + vx
+                ln = lines([x['t'] for x in L0], [x.get('c') for x in L], i, True, op); r['_sl'] = ln[4]
+                s5 = L[i - 5].get('_sl') if i >= 5 else None
+                ext += ln + vx + [None if ln[4] is None or s5 is None else ln[4] - s5]
                 w.writerow([r0[k] for k in hdr] + [r4(x) for x in ext])
     with gzip.open(f'{B3}/{day}/market.csv.gz', 'rt', encoding='utf-8') as fh:
         rd = csv.DictReader(fh); mh = rd.fieldnames; M0 = sorted(rd, key=lambda r: r['t'])
@@ -86,8 +89,11 @@ for day in days:
             ext = []
             for n in ('加權', '台指', '寬度'): ext += [d5(M, i, f'{n}Ka離Kb'), d5(M, i, f'{n}Ka斜')]
             ext.append(d5(M, i, '台指減加權斜5'))
-            TT = [x['t'] for x in M0]
-            for n in ('加權', '台指', '寬度'): ext += lines(TT, [x.get(n) for x in M], i, False)
+            TT = [x['t'] for x in M0]; acc = []
+            for n in ('加權', '台指', '寬度'):
+                ln = lines(TT, [x.get(n) for x in M], i, False); ext += ln; M[i]['_sl' + n] = ln[4]
+                s5 = M[i - 5].get('_sl' + n) if i >= 5 else None
+                acc.append(None if ln[4] is None or s5 is None else ln[4] - s5)
             for n in ('加權', '台指'):
                 v = [x.get(n) for x in M[:i + 1]]; nh = nl = 0; hi = lo = None
                 for j, x in enumerate(v):
@@ -97,5 +103,6 @@ for day in days:
                 ext += [nh, nl]
             wv = [x.get('寬度') for x in M[max(0, i - 29):i + 1] if x.get('寬度') is not None]
             ext.append(max(wv) - min(wv) if wv else None)
+            ext += acc
             w.writerow([r0[k] for k in mh] + [r4(x) for x in ext])
     print(day, '個股', len(rows), '大盤', len(M0), flush=True)
