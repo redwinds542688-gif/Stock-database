@@ -27,3 +27,19 @@ b2.ix_write(day)
 m = json.loads((Path(h) / "engine_data" / "ix_live" / f"{day}.json").read_text())["m"]
 assert m == {"09:00": 101.0, "10:00": 102.0, "12:20": 103.0}, m
 print("加權 ix_live 重開不蓋掉 OK")
+# 大盤量 MKTVOL(12/24 使用者「改」)
+import time as _t
+h2 = tempfile.mkdtemp(); YB.HERE = Path(h2); os.environ["ENGINE_DIR"] = os.path.join(h2, "engine_data")
+od = Path(h2) / "engine_data" / "kline_index" / "MKTVOL"; od.mkdir(parents=True)
+(od / f"{day}.csv").write_text("time,vol,amt,trades,buy_n,buy_q,sell_n,sell_q,cum_vol,cum_amt\n09:01,100,,,,,,,100,\n09:02,50,,,,,,,150,\n")
+b3 = YB.Bridge.__new__(YB.Bridge); b3._mvcp_day = day; b3._mvc_day = day; b3._mvc = {"12:21": 1000.0, "12:22": 1060.0, "12:23": 1100.0}
+b3.mktvol_write(day)
+ls = (od / f"{day}.csv").read_text().strip().split("\n")[1:]
+assert [x[:5] for x in ls] == ["09:01", "09:02", "12:22", "12:23"], ls
+assert ls[2].startswith("12:22,60,"), ls[2]
+# 完整版 kline_mktvol 比較多列就用它
+(Path(h2) / "kline_mktvol").mkdir(); (Path(h2) / "kline_mktvol" / f"{day}.csv").write_text("time,vol,amt,trades,buy_n,buy_q,sell_n,sell_q,cum_vol,cum_amt\n" + "".join(f"09:{m:02d},1,1,1,1,1,1,1,{m},1\n" for m in range(1, 31)))
+b3._mvw_at = 0; b3.mktvol_write(day)
+assert len((od / f"{day}.csv").read_text().strip().split("\n")) == 31
+os.environ.pop("ENGINE_DIR", None)
+print("大盤量 MKTVOL 重開不蓋掉 OK")

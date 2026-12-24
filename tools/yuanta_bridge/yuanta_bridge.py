@@ -1284,7 +1284,22 @@ class Bridge:
             for k in sorted(c):
                 if prev is not None: rows.append(f"{k},{int(max(0, c[k] - prev))},,,,,,,{int(c[k])},\n")
                 prev = c[k]
-            tmp = od / f".{day}.{threading.get_ident()}.tmp"; tmp.write_text("time,vol,amt,trades,buy_n,buy_q,sell_n,sell_q,cum_vol,cum_amt\n" + "".join(rows), encoding="utf-8"); os.replace(tmp, od / f"{day}.csv")
+            # 2026-12-24 使用者「改」:中繼盤中重開後記憶體只有重開後的分鐘,原本整檔重寫會把早上的大盤量蓋掉(12/24 只剩 12:22 起 48 列)
+            # → 檔裡有、記憶體這次沒算到的分鐘保留(同一分鐘以這次算的為準);當天 MI_5MINS 完整版(kline_mktvol)比較多列就直接用它
+            have = {r[:5] for r in rows}; keep = []
+            try:
+                fo = od / f"{day}.csv"
+                if fo.exists():
+                    keep = [ln + "\n" for ln in fo.read_text(encoding="utf-8").splitlines()[1:] if ln[:5] not in have and ln[:2].isdigit()]
+            except Exception: keep = []
+            allr = sorted(rows + keep, key=lambda r: r[:5])
+            try:
+                fk = HERE / "kline_mktvol" / f"{day}.csv"
+                if fk.exists():
+                    kl = [ln + "\n" for ln in fk.read_text(encoding="utf-8").splitlines()[1:] if ln[:2].isdigit()]
+                    if len(kl) > len(allr): allr = kl
+            except Exception: pass
+            tmp = od / f".{day}.{threading.get_ident()}.tmp"; tmp.write_text("time,vol,amt,trades,buy_n,buy_q,sell_n,sell_q,cum_vol,cum_amt\n" + "".join(allr), encoding="utf-8"); os.replace(tmp, od / f"{day}.csv")
             if not getattr(self, "_mvw_ok", False): self._mvw_ok = True; log(f"[大盤量·盤中] 證交所即時累計張數收得到:{sorted(c)[-1]} 累計 {int(c[sorted(c)[-1]]):,} 張")
         except Exception as e:
             self._mvw_err = getattr(self, "_mvw_err", 0) + 1
