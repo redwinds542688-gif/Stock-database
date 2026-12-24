@@ -652,8 +652,8 @@
 },
 {
 "code": "4561",
-"name": "4561",
-"market": "",
+"name": "健椿",
+"market": "tpex",
 "close": 51.3,
 "prev": 51.3,
 "date": ""
@@ -1020,8 +1020,8 @@
 },
 {
 "code": "6697",
-"name": "6697",
-"market": "",
+"name": "東捷資訊",
+"market": "tpex",
 "close": 79.0,
 "prev": 79.0,
 "date": ""
@@ -1052,8 +1052,8 @@
 },
 {
 "code": "7767",
-"name": "7767",
-"market": "",
+"name": "仁大資訊",
+"market": "tpex",
 "close": 96.0,
 "prev": 96.0,
 "date": ""
@@ -1092,8 +1092,8 @@
 },
 {
 "code": "8050",
-"name": "8050",
-"market": "",
+"name": "廣積",
+"market": "tpex",
 "close": 71.0,
 "prev": 71.0,
 "date": ""
