@@ -76,8 +76,8 @@
 },
 {
 "code": "2105",
-"name": "2105",
-"market": "",
+"name": "正新",
+"market": "twse",
 "close": 27.7,
 "prev": 27.7,
 "date": ""
@@ -1084,8 +1084,8 @@
 },
 {
 "code": "8046",
-"name": "8046",
-"market": "",
+"name": "南電",
+"market": "twse",
 "close": 445.0,
 "prev": 445.0,
 "date": ""
