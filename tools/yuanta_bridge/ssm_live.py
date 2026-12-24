@@ -129,6 +129,19 @@ def nl_crash(typ, F0):
     a, b = F0.get('盤加權'), F0.get('盤台指減加權')
     return isinstance(a, (int, float)) and isinstance(b, (int, float)) and a < SSM_NL_CRASH[0] and b <= SSM_NL_CRASH[1]
 
+# 2026-12-24 09:43 使用者「改」(盟立 2464 速多 Oc 向下傾斜還做多)、10:08「寬度暴衝 ≥ 30、而且沒量就不做速多 … 下午做」:速多兩條不做
+#   ① OBV減Oc < 0 且 量倍5 < 0.8(OBV 在長均線下、沒量 = 沒有買盤撐):12/07 台塑 −533、12/24 盟立;19 天 21 贏 0 誤砍,量倍5 0.76~0.96 一樣
+#   ② 寬度近15 ≥ 30 且 量倍5 < 0.8(全市場 15 分暴衝、個股自己沒量 = 被大盤帶上去追高):12/24 華通、全球傳動;19 天寬度近15 ≥ 30 的速多只有 12/08 三筆(量倍5 ≥ 0.97)放行
+#   寬度門檻 15~35、量倍5 0.42~0.97 結果一樣。None = 關
+SSM_FAST_OBV = (0.0, 0.8)
+SSM_FAST_WIDTH = (30.0, 0.8)
+def fast_block(typ, F0):
+    if typ != '速多': return None
+    o, v, w = F0.get('OBV減Oc'), F0.get('量倍5'), F0.get('盤寬度近15')
+    if SSM_FAST_OBV and isinstance(o, (int, float)) and isinstance(v, (int, float)) and o < SSM_FAST_OBV[0] and v < SSM_FAST_OBV[1]: return '速多OBV在長均下又沒量'
+    if SSM_FAST_WIDTH and isinstance(w, (int, float)) and isinstance(v, (int, float)) and w >= SSM_FAST_WIDTH[0] and v < SSM_FAST_WIDTH[1]: return '速多寬度暴衝又沒量'
+    return None
+
 # ---------- 進場前走勢 / 相對(= research/rtpre_v2.py、rtrel_v3.py)----------
 def _shape(ys):
     n = len(ys)
@@ -363,6 +376,7 @@ def _one(s, S, M, U, TB, PB, day):
         F0 = feat(x, M.get(s['t']) or {}, sd); F0['開盤跳空'] = (tb[0][1] / pb[-1][4] - 1) * 100 * sd
         if not _ok(F0, ENTRY[s['typ']]): return None
         if nl_crash(s['typ'], F0): return None
+        if fast_block(s['typ'], F0): return None
         if s['typ'] in RANGE and F0['對昨收'] is not None and F0['對昨收'] * sd > RANGE[s['typ']] and not range_ok_x(s['typ'], F0): return None
         r = dict(P=F0, R={**pre_feats(S, M, s['code'], s['t'], sd), **rel_feats(S, U, s['code'], s['t'], sd)})
         if any(f(r) for f in FILT[s['typ']]): return None

@@ -135,3 +135,12 @@ try:
 finally:
     _SL.Z.read_bars = _rb
 print("虛擬A 額度照鐵律 ⑤ OK")
+# 2026-12-24 使用者「改」:速多 ① OBV減Oc < 0 且 量倍5 < 0.8、② 寬度近15 ≥ 30 且 量倍5 < 0.8 → 不做
+import ssm_live as _S
+assert _S.fast_block('速多', {'OBV減Oc': -0.14, '量倍5': 0.75, '盤寬度近15': -16.9}) == '速多OBV在長均下又沒量'   # 12/24 盟立
+assert _S.fast_block('速多', {'OBV減Oc': 1.34, '量倍5': 0.34, '盤寬度近15': 35.8}) == '速多寬度暴衝又沒量'     # 12/24 華通
+assert _S.fast_block('速多', {'OBV減Oc': 1.77, '量倍5': 0.58, '盤寬度近15': -5.3}) is None                     # 12/03 南亞 贏單
+assert _S.fast_block('速多', {'OBV減Oc': 1.0, '量倍5': 1.36, '盤寬度近15': 35.3}) is None                      # 12/08 聯電 有量
+assert _S.fast_block('新多', {'OBV減Oc': -1.0, '量倍5': 0.3, '盤寬度近15': 40}) is None                        # 只管速多
+_o = _S.SSM_FAST_OBV; _S.SSM_FAST_OBV = None; assert _S.fast_block('速多', {'OBV減Oc': -0.14, '量倍5': 0.75, '盤寬度近15': 0}) is None; _S.SSM_FAST_OBV = _o
+print("速多 OBV / 寬度暴衝 沒量不做 OK")
