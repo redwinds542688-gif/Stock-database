@@ -18,3 +18,4 @@ prefetch.py
 twse_mktvol.py
 recheck.py
 ssm_live.py
+industry_map.py

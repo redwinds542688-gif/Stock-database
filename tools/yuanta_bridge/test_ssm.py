@@ -144,3 +144,23 @@ assert _S.fast_block('速多', {'OBV減Oc': 1.0, '量倍5': 1.36, '盤寬度近1
 assert _S.fast_block('新多', {'OBV減Oc': -1.0, '量倍5': 0.3, '盤寬度近15': 40}) is None                        # 只管速多
 _o = _S.SSM_FAST_OBV; _S.SSM_FAST_OBV = None; assert _S.fast_block('速多', {'OBV減Oc': -0.14, '量倍5': 0.75, '盤寬度近15': 0}) is None; _S.SSM_FAST_OBV = _o
 print("速多 OBV / 寬度暴衝 沒量不做 OK")
+# 2026-12-24 21:19 使用者「改」:新空 逆族群放量出(比族群15 ≥ 0.8 且 大盤量近15倍 ≥ 1.7,連 2 根)
+import tempfile as _tf, industry_map as _IM
+from pathlib import Path as _P2
+_h = _P2(_tf.mkdtemp()); (_h / 'kline_mktvol').mkdir(); _oH = _S.Z.HERE; _S.Z.HERE = _h
+_mv = "time,vol,amt,trades,buy_n,buy_q,sell_n,sell_q,cum_vol,cum_amt\n" + "".join(f"{9 + (m // 60):02d}:{m % 60:02d},{100 if m < 16 else 200},,,,,,,0,\n" for m in range(1, 31))
+(_h / 'kline_mktvol' / '2026-12-25.csv').write_text(_mv)   # 09:16~09:30 每分鐘 200 張、09:01~09:15 100 張 → 09:30 量近15倍 = 2.0
+_oI = dict(_IM.IND); _IM.IND.update({'T1': '99', 'T2': '99', 'T3': '99'})
+try:
+    _bars = lambda p: [(f"09:{m:02d}", p(m), p(m), p(m), p(m), 1) for m in range(0, 31)]
+    _TB = {'T1': _bars(lambda m: 100.0), 'T2': _bars(lambda m: 100.0 - (m >= 15) * (m - 14) * 0.1), 'T3': _bars(lambda m: 100.0 - (m >= 15) * (m - 14) * 0.1)}
+    _S.gv_prepare('2026-12-25', _TB)
+    assert _S.gv_hit('2026-12-25', 'T1', '09:30'), _S._GVC   # 族群跌 1.6%、T1 不動 → 比族群 +1.6、大盤量 2 倍
+    assert not _S.gv_hit('2026-12-25', 'T2', '09:30')        # 跟著族群跌
+    _S.SSM_NS_GV, _og = None, _S.SSM_NS_GV
+    assert not _S.gv_hit('2026-12-25', 'T1', '09:30'); _S.SSM_NS_GV = _og
+    _S.gv_prepare('2026-12-25', {'T1': _TB['T1'], 'T2': _TB['T2']})   # 同族群其他只有 1 檔 → 不算
+    assert not _S.gv_hit('2026-12-25', 'T1', '09:30')
+finally:
+    _S.Z.HERE = _oH; _IM.IND.clear(); _IM.IND.update(_oI)
+print("新空 逆族群放量出 OK")

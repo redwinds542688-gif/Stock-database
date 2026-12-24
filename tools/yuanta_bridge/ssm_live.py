@@ -262,10 +262,63 @@ def add_ok(typ, x, i=0, P_=None, rk=None, r0=None, rk5=None):
     if typ == '原多': return g('前30', -9) >= 0.44 and rk.get('比加權15', 0) - r0.get('比加權15', 0) >= -0.56 and g('區間位置', 9) <= 0.81
     if typ == '新多': return x['帳面'] <= 0 and rk.get('離VWAP', 9) - rk5.get('離VWAP', 0) <= 0 and (dv('Ka離Kb') if dv('Ka離Kb') is not None else 9) <= -0.10
     return False
+# ---------- 2026-12-24 21:19 使用者「改」:新空「逆族群放量出」----------
+# 抱著新空,連 SSM_NS_GV[2] 根同時:① 個股近 15 根漲跌 − 同產業其他股票(監控區、至少 2 檔)平均 ≥ [0]%(比族群強)
+# ② 大盤近 15 分成交量 ÷ 再前 15 分 ≥ [1] 倍(大盤放量)→ 那根收盤出。= research featdb4 的 比族群15 / 大盤量近15倍。
+# 20 天(ssm_test gv4 vs ssm_fb1):12/15 合勤控 +1.95→+4.00%、12/18 京元電子 +1.16→+3.19%、12/23 資通 +1.45→+1.93%、12/24 定穎 −3.00→+0.32%,
+# 0 誤砍、主導$ +18,526;0.8 / 1.64~1.7 / 2 一樣,0.7 / 1.55 誤砍 12/14 南亞(大盤量 1.62 倍)。None = 關
+SSM_NS_GV = (0.8, 1.7, 2)
+_GVC = {}
+def _mv_rows(day):
+    """大盤每分鐘量:中繼 kline_mktvol(證交所 MI_5MINS)和 engine_data/kline_index/MKTVOL(即時累計張數)取列數多的 → {HH:MM: 量}"""
+    best = {}
+    for f in (Z.HERE / 'kline_mktvol' / f'{day}.csv', Z.HERE / 'engine_data' / 'kline_index' / 'MKTVOL' / f'{day}.csv'):
+        try:
+            R = {}
+            with open(f, encoding='utf-8') as fh:
+                for ln in fh.read().splitlines()[1:]:
+                    p = ln.split(',')
+                    if len(p) > 1 and p[0][:2].isdigit():
+                        try: R[p[0][:5]] = float(p[1])
+                        except ValueError: pass
+            if len(R) > len(best): best = R
+        except OSError: pass
+    return best
+def gv_prepare(day, TB):
+    """算 {(代碼, 時間): 比族群15}、{時間: 大盤量近15倍},存 _GVC[day](compute 每輪重算)"""
+    if not SSM_NS_GV: _GVC.pop(day, None); return
+    try:
+        from industry_map import IND
+    except Exception: IND = {}
+    C15 = {}; G = {}
+    for cd, tb in TB.items():
+        g = IND.get(cd)
+        for i, r in enumerate(tb):
+            v = (r[4] / tb[i - 15][4] - 1) * 100 if i >= 15 and tb[i - 15][4] else None
+            C15[(cd, r[0])] = v
+            if g: G.setdefault((g, r[0]), []).append((cd, v))
+    BZ = {}
+    for (cd, t), v in C15.items():
+        g = IND.get(cd)
+        if not g or v is None: continue
+        oth = [x for c2, x in G.get((g, t), []) if c2 != cd and x is not None]
+        if len(oth) >= 2: BZ[(cd, t)] = v - sum(oth) / len(oth)
+    MV = _mv_rows(day); ks = sorted(MV); MV15 = {}
+    for j, t in enumerate(ks):
+        if j >= 29:
+            a = sum(MV[k] for k in ks[j - 14:j + 1]); b = sum(MV[k] for k in ks[j - 29:j - 14])
+            if b > 0: MV15[t] = a / b
+    _GVC.clear(); _GVC[day] = (BZ, MV15)
+def gv_hit(day, code, t):
+    """新空 逆族群放量:這根成立?"""
+    W = SSM_NS_GV; z = _GVC.get(day)
+    if not W or not z: return False
+    a = z[0].get((code, t)); kk = [k for k in z[1] if k <= t]; v = z[1][max(kk)] if kk else None
+    return a is not None and v is not None and a >= W[0] and v >= W[1]
 def walk(c):
     """一筆候選從進場後到現在逐根走(和 ssv14.trade 同一套);回 (出場 (時間, 價, 原因) 或 None, 加碼 (時間, 價) 或 None)"""
     e = c['e']; sd = c['sd']; P_ = c['path']; rr = c['rr']
-    run = 0; arun = 0; add = None; mfe = -99; nrun = 0
+    run = 0; arun = 0; add = None; mfe = -99; nrun = 0; gvrun = 0
     prev = e / (1 + c['P']['對昨收'] * sd / 100); fpx = prev * (1 - 0.085 * sd); flim = (fpx / e - 1) * 100 * sd
     for i, b in enumerate(P_):
         mfe = max(mfe, b['最有利'])
@@ -280,6 +333,9 @@ def walk(c):
             if nrun >= 3: return (b['t'], b['c'], '大盤反彈個股不跟出'), add
         _p3 = P_[max(0, i - 3)]['F']
         if isinstance(b['F'].get('盤台指'), (int, float)) and isinstance(_p3.get('盤台指'), (int, float)): b['變盤台指'] = b['F']['盤台指'] - _p3['盤台指']
+        if SSM_NS_GV and c['typ'] == '新空':   # 2026-12-24 21:19 逆族群放量出
+            gvrun = gvrun + 1 if gv_hit(c.get('day'), c['code'], b['t']) else 0
+            if gvrun >= int(SSM_NS_GV[2]): return (b['t'], b['c'], '新空逆族群放量出'), add
         why = bar_ok(c['typ'], b, rk, rk5, mfe, rr[0] if rr else None); run = run + 1 if why else 0
         if run >= 2: return (b['t'], b['c'], why), add
         if add is None:
@@ -356,6 +412,8 @@ def compute(day, hm, cfg=None, codes=None):
     if not inp: return []
     TB, PB, ix, tx, BR, codes = inp
     S, M = build(TB, PB, ix, tx, BR); U = Univ(S)
+    try: gv_prepare(day, TB)
+    except Exception: _GVC.clear()
     sigs = raw_sigs(day, hm, cfg, TB, PB, codes)
     seen = set(); out = []
     for s in sorted(sigs, key=lambda s: s['t']):
