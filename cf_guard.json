@@ -1,5 +1,5 @@
 {
- "at": "2026-12-25 00:19",
+ "at": "2026-12-25 05:55",
  "month": "2026-12",
  "period": [
   "2026-12-01",
@@ -11,14 +11,14 @@
  "rule": "只記錄不動作(使用者 12/04「程式全部正常使用」;超過額度自動計費)。參考等級:推估 ≥90% 或已用 ≥60% → 1;已用 ≥85% → 2;≥97% → 3",
  "usage": {
   "worker": {
-   "used": 1127908,
+   "used": 1128187,
    "proj": 1515320,
    "quota": 10000000,
    "used_pct": 11.3,
    "proj_pct": 15.2
   },
   "do": {
-   "used": 787413,
+   "used": 787497,
    "proj": 1045644,
    "quota": 1000000,
    "used_pct": 78.7,
@@ -30,191 +30,247 @@
  "action": "",
  "top": {
   "2026-12-25": {
-   "tot": 50,
+   "tot": 332,
    "top": [
     [
+     "pc|gh:",
+     97
+    ],
+    [
      "do|gh:",
+     36
+    ],
+    [
+     "pc|gh:tools/yuanta_bridge",
+     6
+    ],
+    [
+     "pc|gh:判別式任務.md",
+     6
+    ],
+    [
+     "pc|gh:交接紀錄.md",
+     6
+    ],
+    [
+     "pc|gh:android/app",
+     4
+    ],
+    [
+     "pc|gh:app/apk",
+     4
+    ],
+    [
+     "pc|gh:app/app.html",
      3
     ],
     [
-     "pc|gh:",
+     "do|yquote=register",
      3
     ],
     [
      "pc|gh:kline/1301",
-     1
+     2
     ],
     [
      "pc|gh:kline/1326",
-     1
+     2
     ],
     [
      "pc|gh:kline/1802",
-     1
-    ],
-    [
-     "do|gh:kline/1301",
-     1
+     2
     ],
     [
      "pc|gh:kline/2105",
-     1
+     2
     ],
     [
      "pc|gh:kline/2313",
-     1
+     2
     ],
     [
      "pc|gh:kline/2367",
-     1
+     2
     ],
     [
      "pc|gh:kline/2453",
-     1
+     2
     ],
     [
      "pc|gh:kline/2481",
-     1
+     2
     ],
     [
      "pc|gh:kline/3029",
-     1
+     2
     ],
     [
      "pc|gh:kline/3149",
-     1
+     2
     ],
     [
      "pc|gh:kline/3189",
-     1
+     2
     ],
     [
      "pc|gh:kline/3605",
-     1
+     2
     ],
     [
      "pc|gh:kline/3702",
-     1
+     2
     ],
     [
      "pc|gh:kline/4526",
-     1
+     2
     ],
     [
      "pc|gh:kline/4566",
-     1
+     2
     ],
     [
      "pc|gh:kline/5314",
-     1
+     2
     ],
     [
      "pc|gh:kline/6182",
-     1
+     2
     ],
     [
      "pc|gh:kline/6282",
-     1
+     2
     ],
     [
      "pc|gh:kline/6416",
-     1
+     2
     ],
     [
      "pc|gh:kline/6418",
-     1
+     2
     ],
     [
      "pc|gh:kline/8046",
-     1
+     2
     ],
     [
      "pc|gh:kline/8050",
-     1
-    ],
-    [
-     "do|gh:kline/1802",
-     1
+     2
     ],
     [
      "pc|gh:kline/2301",
-     1
+     2
     ],
     [
      "pc|gh:kline/2303",
-     1
+     2
     ],
     [
      "pc|gh:kline/2332",
-     1
+     2
     ],
     [
      "pc|gh:kline/2344",
-     1
+     2
     ],
     [
      "pc|gh:kline/2376",
-     1
+     2
     ],
     [
      "pc|gh:kline/2408",
-     1
+     2
     ],
     [
      "pc|gh:kline/2413",
-     1
+     2
     ],
     [
      "pc|gh:kline/2465",
-     1
+     2
     ],
     [
      "pc|gh:kline/2634",
-     1
+     2
     ],
     [
      "pc|gh:kline/3264",
-     1
+     2
     ],
     [
      "pc|gh:kline/3380",
-     1
+     2
     ],
     [
      "pc|gh:kline/3450",
-     1
+     2
     ],
     [
      "pc|gh:kline/4561",
-     1
+     2
     ],
     [
      "pc|gh:kline/4958",
-     1
+     2
     ],
     [
      "pc|gh:kline/6140",
-     1
+     2
     ],
     [
      "pc|gh:kline/6183",
-     1
+     2
     ],
     [
      "pc|gh:kline/6190",
-     1
+     2
     ],
     [
      "pc|gh:kline/6221",
-     1
+     2
     ],
     [
      "pc|gh:kline/6505",
-     1
+     2
     ],
     [
      "pc|gh:kline/6919",
-     1
+     2
+    ],
+    [
+     "pc|gh:kline/2409",
+     2
+    ],
+    [
+     "pc|gh:kline/2492",
+     2
+    ],
+    [
+     "pc|gh:kline/3023",
+     2
+    ],
+    [
+     "pc|gh:kline/3036",
+     2
+    ],
+    [
+     "pc|gh:kline/4576",
+     2
+    ],
+    [
+     "pc|gh:kline/4916",
+     2
+    ],
+    [
+     "pc|gh:kline/5392",
+     2
+    ],
+    [
+     "pc|gh:kline/6213",
+     2
+    ],
+    [
+     "pc|yquote=register",
+     2
     ]
    ]
   },
@@ -465,7 +521,7 @@
   }
  },
  "github": {
-  "repo_mb": 351.9,
+  "repo_mb": 358.6,
   "private": false,
   "warn": ""
  }
