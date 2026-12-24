@@ -1132,6 +1132,13 @@ class Bridge:
             ym = dict(getattr(self, "_yix_m", {}) if getattr(self, "_yix_day", None) == day else {})
             m = dict(mis); m.update(ym)
             if not m: return
+            try:   # 2026-12-24 同上:重開後記憶體只有重開後的分鐘 → 檔案裡今天已存、記憶體沒有的分鐘留著(不蓋掉早上)
+                f0_ = HERE / "engine_data" / "ix_live" / f"{day}.json"
+                if f0_.exists():
+                    old_m = (json.loads(f0_.read_text(encoding="utf-8")) or {}).get("m") or {}
+                    for k_, v_ in old_m.items():
+                        if k_ not in m and isinstance(v_, (int, float)) and v_ > 0: m[k_] = v_
+            except Exception: pass
             y = (getattr(self, "_ix_y", None) if getattr(self, "_ix_day", None) == day else None) or (getattr(self, "_yix_y", None) if getattr(self, "_yix_day", None) == day else None)   # 昨收:證交所的 y 已驗證過,元大參考價當備援
             f = HERE / "engine_data" / "ix_live"; f.mkdir(parents=True, exist_ok=True); tmp = f / f"{day}.json.tmp"
             _ex = {}
@@ -3865,6 +3872,21 @@ class Bridge:
         loc = getattr(self, "local", None)
         if loc is None or loc.get("_d") != day:
             loc = self.local = {"_d": day}
+            # 2026-12-24 使用者「現在收盤了 開始進行改造」:12/24 12:20 換 SparkAPI 重開中繼,記憶體是空的,整檔重寫把早上 09:00~11:15 的 1 分 K 蓋掉
+            #   (虛擬 A / B 和時時監控版只看到 12:20 後)→ 換日 / 重開第一次:先把檔案裡今天已存的分鐘讀回記憶體,再接著寫
+            try:
+                f_ = Path(CFG.get("BARS_DIR", HERE / "bars_yuanta")) / f"{day}.csv"
+                if f_.exists():
+                    with open(f_, encoding="utf-8") as fh:
+                        next(fh, None)
+                        for ln in fh:
+                            q = ln.rstrip("\n").split(",")
+                            if len(q) >= 8 and q[1] == day:
+                                loc.setdefault(q[2], {})[q[0]] = (float(q[3]), float(q[4]), float(q[5]), float(q[6]), float(q[7]))
+                    n_ = sum(len(v) for k, v in loc.items() if k != "_d")
+                    if n_: log(f"本機 1 分 K:重開後先讀回今天已存的 {len([k for k in loc if k != '_d'])} 分鐘({n_} 根)再接著寫")
+            except Exception as e:
+                log("本機 1 分 K:讀回今天已存的檔失敗(照舊只寫記憶體裡的)", repr(e)[:120])
         loc[minute] = bars
         self._local_dirty = True
 
