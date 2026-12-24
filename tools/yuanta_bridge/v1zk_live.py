@@ -647,7 +647,8 @@ def imp_day(day, cfg, upto="13:31", codes=None):
                 if sd > 0 and not _up and t >= "09:15" and imp_opbrk(ix, t):   # 2026-12-16 16:08 突破開盤:寬度沒到 85% 也開放新進場多(不套 ±4%)
                     _d = imp_nl_dly(pb, tb, t, e)   # 2026-12-19 20:54 使用者「改」:新多 今高 ≥15 分前 + Kb 往下 → 等 1 根,Kb 與 Oc 都往下不做
                     if _d and not imp_nl_txw(TX, ix, pb, tb, _d[0]) and not imp_nl_obk(ix, pb, tb, _d[0]):
-                        if imp_nl_obbr(BR, pb, tb, _d[0], ix): _obbs.add(code)   # 2026-12-21 21:15 寬度暴衝追高 → 不做,這檔之後做多要大盤還在推才放行
+                        if imp_nl_obself(tb, pb, _d[0]): pass   # 2026-12-25 00:24 使用者「改」:大盤翻上、個股自己沒跟(在自己開盤下 + Ka 沒往上 + 沒量)→ 這筆不做
+                        elif imp_nl_obbr(BR, pb, tb, _d[0], ix): _obbs.add(code)   # 2026-12-21 21:15 寬度暴衝追高 → 不做,這檔之後做多要大盤還在推才放行
                         else: S.append(dict(code=code, sd=sd, t=_d[0], e=_d[1], sig=st, nw=True, mul=1, br=round(_b or 0, 3), ob=True, **({"dly": t} if _d[0] != t else {})))
                     continue
                 if sd > 0:   # 新進場多只在寬度 ≥ 85%(不套做多其他過濾);≥ 93% 個股對昨收要 ±3% 內
@@ -1516,6 +1517,22 @@ IMP_NL_OBBR = (28.0, 0.9, 0.45, 2.0)   # 21:22 使用者「改」加 [3]:放行�
 # 2026-12-24 使用者「其他 再找」(14:53 究極檢討 IMP_NL_OBBR 今天誤擋中磊新多、累計主導為負):擋單再加「個股近 15 分比加權多漲 ≥ IMP_NL_OBBR_RS%」(自己已經比大盤衝得多 = 追高);
 #   12/08 被擋 7 筆輸單 比加權15 +1.03~(全部 ≥ 1.0),12/24 中磊 09:46 −0.34(沒有比大盤衝)→ 放行(贏 +4,000 ×2);門檻 0~1.0 結果一樣。None = 不加這條
 IMP_NL_OBBR_RS = 0.5
+# 2026-12-25 00:24 使用者「改」(12/24 合勤控 −5,100:突破開盤路是「加權」翻上開盤才進,合勤控自己沒跟上):突破開盤路新多 進場那根
+# 個股收盤 < 自己今天開盤價 且 Ka 斜(10 均比 5 根前)≤ [0] 且 近 5 根均量 ÷ 前 30 根均量 < [1] → 這筆不做(只跳過這筆;加碼不套)。
+# 20 天突破開盤路 45 筆:在開盤下的 16 筆 贏 11(單用「站上開盤」會大量誤砍);三個一起只碰到 12/24 合勤控 −5,100、12/08 資通 0、華經 0,0 誤砍
+# (12/08 長榮航 在開盤下、Ka −0.01 但量 1.13 倍 → 放行贏 +450;正崴 / 群創 / 緯創 在開盤下、沒量但 Ka 往上 → 放行都贏);None = 關
+IMP_NL_OBSELF = (0.0, 0.5)
+def imp_nl_obself(tb, pb, t):
+    """IMP_NL_OBSELF:在自己開盤下 + Ka 斜 ≤ W[0] + 量倍5 < W[1] → True(不做)"""
+    try:
+        W = IMP_NL_OBSELF
+        if not W or not tb or not pb or len(pb) < 30: return False
+        T = [r[0] for r in tb]; q = T.index(t); R = list(pb) + list(tb); cl = [r[4] for r in R]; v = [r[5] for r in R]; j = len(pb) + q
+        if not (tb[q][4] < tb[0][1]): return False
+        ka = sum(cl[j - 9:j + 1]) / 10; ka5 = sum(cl[j - 14:j - 4]) / 10
+        a30 = sum(v[j - 30:j]) / 30 or 1
+        return (ka / ka5 - 1) * 100 <= W[0] and (sum(v[j - 4:j + 1]) / 5) / a30 < W[1]
+    except Exception: return False
 def imp_nl_obbr(BR, pb, tb, t, ix=None):
     """IMP_NL_OBBR:寬度近 15 分暴衝 ≥ W[0] 點 且 個股前 10 根漲 ≥ W[1]%(且 個股近 15 分比加權多漲 ≥ IMP_NL_OBBR_RS)→ True(不做)"""
     try:
