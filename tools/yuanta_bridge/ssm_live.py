@@ -284,9 +284,9 @@ def _mv_rows(day):
             if len(R) > len(best): best = R
         except OSError: pass
     return best
-def gv_prepare(day, TB):
+def gv_prepare(day, TB, M=None):
     """算 {(代碼, 時間): 比族群15}、{時間: 大盤量近15倍},存 _GVC[day](compute 每輪重算)"""
-    if not SSM_NS_GV: _GVC.pop(day, None); return
+    if not SSM_NS_GV and not SSM_NS_ADD_CRASH: _GVC.pop(day, None); return
     try:
         from industry_map import IND
     except Exception: IND = {}
@@ -308,13 +308,26 @@ def gv_prepare(day, TB):
         if j >= 29:
             a = sum(MV[k] for k in ks[j - 14:j + 1]); b = sum(MV[k] for k in ks[j - 29:j - 14])
             if b > 0: MV15[t] = a / b
-    _GVC.clear(); _GVC[day] = (BZ, MV15)
+    WD = {t: m.get('寬度') for t, m in (M or {}).items() if isinstance(m.get('寬度'), (int, float))}
+    _GVC.clear(); _GVC[day] = (BZ, MV15, WD)
 def gv_hit(day, code, t):
     """新空 逆族群放量:這根成立?"""
     W = SSM_NS_GV; z = _GVC.get(day)
     if not W or not z: return False
     a = z[0].get((code, t)); kk = [k for k in z[1] if k <= t]; v = z[1][max(kk)] if kk else None
     return a is not None and v is not None and a >= W[0] and v >= W[1]
+# 2026-12-24 23:04 使用者「改」(保險型):新空加碼 那根 寬度 10 分鐘內崩 ≥ [0] 點(現在 − 10 分前)但 大盤近 15 分量 ÷ 再前 15 分 < [1](沒量的急跌)→ 這筆不加碼
+# 12/24 10:07 國巨 / 中磊 / 友達 / 敬鵬 同一分鐘加碼(寬度 −31.1、大盤量 0.62 倍)後 10:34 大盤反彈,加碼份 約 −13,000;20 天只有這一次(0 誤砍),
+# ⚠ 開盤 30 分內算不出大盤量 → 不擋(12/02 09:19~09:34 寬度也崩 29 點但大盤單邊往下,加碼大贏);None = 關
+SSM_NS_ADD_CRASH = (-25.0, 0.7)
+def add_crash(day, t):
+    W = SSM_NS_ADD_CRASH; z = _GVC.get(day)
+    if not W or not z or len(z) < 3 or not z[2]: return False
+    WD = z[2]; ks = sorted(k for k in WD if k <= t)
+    if not ks: return False
+    t10 = hm_(mn(t) - 10); k0 = [k for k in ks if k <= t10]; w0 = WD[k0[-1]] if k0 else WD[ks[0]]
+    mk = [k for k in z[1] if k <= t]; v = z[1][max(mk)] if mk else None
+    return WD[ks[-1]] - w0 <= W[0] and v is not None and v < W[1]
 def walk(c):
     """一筆候選從進場後到現在逐根走(和 ssv14.trade 同一套);回 (出場 (時間, 價, 原因) 或 None, 加碼 (時間, 價) 或 None)"""
     e = c['e']; sd = c['sd']; P_ = c['path']; rr = c['rr']
@@ -322,26 +335,28 @@ def walk(c):
     prev = e / (1 + c['P']['對昨收'] * sd / 100); fpx = prev * (1 - 0.085 * sd); flim = (fpx / e - 1) * 100 * sd
     for i, b in enumerate(P_):
         mfe = max(mfe, b['最有利'])
-        if flim > -3 and b['最不利'] <= flim: return (b['t'], fpx, '最終停損8.5%'), add
-        if b['最不利'] <= -3: return (b['t'], e * (1 - 0.03 * sd), '停損3%'), add
+        if flim > -3 and b['最不利'] <= flim: return (b['t'], fpx, '最終停損8.5%'), (add or None)
+        if b['最不利'] <= -3: return (b['t'], e * (1 - 0.03 * sd), '停損3%'), (add or None)
         rk = rr[i] if i < len(rr) else {}; rk5 = rr[max(0, i - 5)] if rr else {}
         if c['typ'] == '新多':
             F = b['F']; F0 = P_[0]['F']
             ok_ = all(isinstance(z, (int, float)) for z in (F.get('盤台指減加權'), F.get('比加權今'), F0.get('比加權今'), F.get('盤台指近15'), F0.get('盤台指近15'))) \
                 and F['盤台指減加權'] <= -0.2 and F['比加權今'] - F0['比加權今'] <= -0.77 and F['盤台指近15'] - F0['盤台指近15'] >= 0.78
             nrun = (nrun + 1) if ok_ else 0
-            if nrun >= 3: return (b['t'], b['c'], '大盤反彈個股不跟出'), add
+            if nrun >= 3: return (b['t'], b['c'], '大盤反彈個股不跟出'), (add or None)
         _p3 = P_[max(0, i - 3)]['F']
         if isinstance(b['F'].get('盤台指'), (int, float)) and isinstance(_p3.get('盤台指'), (int, float)): b['變盤台指'] = b['F']['盤台指'] - _p3['盤台指']
         if SSM_NS_GV and c['typ'] == '新空':   # 2026-12-24 21:19 逆族群放量出
             gvrun = gvrun + 1 if gv_hit(c.get('day'), c['code'], b['t']) else 0
-            if gvrun >= int(SSM_NS_GV[2]): return (b['t'], b['c'], '新空逆族群放量出'), add
+            if gvrun >= int(SSM_NS_GV[2]): return (b['t'], b['c'], '新空逆族群放量出'), (add or None)
         why = bar_ok(c['typ'], b, rk, rk5, mfe, rr[0] if rr else None); run = run + 1 if why else 0
-        if run >= 2: return (b['t'], b['c'], why), add
+        if run >= 2: return (b['t'], b['c'], why), (add or None)
         if add is None:
             arun = arun + 1 if add_ok(c['typ'], b, i, P_, rk, rr[0] if rr else {}, rk5) else 0
-            if arun >= 2 and b['t'] < '13:10': add = (b['t'], b['c'])
-    return None, add
+            if arun >= 2 and b['t'] < '13:10':
+                if SSM_NS_ADD_CRASH and c['typ'] == '新空' and add_crash(c.get('day'), b['t']): add = False   # 2026-12-24 23:04 沒量急崩不加碼(這筆之後也不加)
+                else: add = (b['t'], b['c'])
+    return None, (add or None)
 
 # ---------- 每分鐘 ----------
 def _load_inputs(day, hm, cfg, codes=None):
@@ -412,7 +427,7 @@ def compute(day, hm, cfg=None, codes=None):
     if not inp: return []
     TB, PB, ix, tx, BR, codes = inp
     S, M = build(TB, PB, ix, tx, BR); U = Univ(S)
-    try: gv_prepare(day, TB)
+    try: gv_prepare(day, TB, M)
     except Exception: _GVC.clear()
     sigs = raw_sigs(day, hm, cfg, TB, PB, codes)
     seen = set(); out = []
