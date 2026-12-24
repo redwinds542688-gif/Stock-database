@@ -522,3 +522,12 @@ ok(_VL.imp_ns_high(_ixG, _tbH, "10:29", [[0, 0, 0, 0, 61.0]]) is False)   # 比�
 ok(_VL.imp_ns_high(_ixG, _tbH, "10:10", _pbG) is False)   # 不到 15 根 → 不判
 _svh = _VL.IMP_NS_HIGH; _VL.IMP_NS_HIGH = None; ok(_VL.imp_ns_high(_ixG, _tbH, "10:29", _pbG) is False); _VL.IMP_NS_HIGH = _svh
 print("A37 強勢股高檔小回不空 OK")
+# A38 2026-12-24 IMP_GG_RED:原空加碼新空 —— 加碼那根黑 K ≤ −0.45% 且 寬度近 30 分跌 ≥ 10 點 → 不加碼
+_BRg = {"09:30": 0.60, "10:00": 0.45, "10:18": 0.42}
+_tbg = [("10:18", 154.0, 154.5, 150.0, 152.5, 100000)]          # 黑 K −0.97%
+ok(_VL.imp_gg_red(_tbg, _BRg, "10:18") is True)                  # 寬度 30 分 60 → 42(−18)
+ok(_VL.imp_gg_red([("10:18", 154.0, 154.5, 153.5, 153.5, 1)], _BRg, "10:18") is False)   # 黑 K 只 −0.32%
+ok(_VL.imp_gg_red(_tbg, {"09:48": 0.47, "10:18": 0.42}, "10:18") is False)               # 寬度只跌 5
+ok(_VL.imp_gg_red([("10:18", 150.0, 152.5, 150.0, 152.0, 1)], _BRg, "10:18") is False)   # 紅 K
+_svg = _VL.IMP_GG_RED; _VL.IMP_GG_RED = None; ok(_VL.imp_gg_red(_tbg, _BRg, "10:18") is False); _VL.IMP_GG_RED = _svg
+print("A38 原空加碼新空 長黑 + 寬度已崩 不加碼 OK")

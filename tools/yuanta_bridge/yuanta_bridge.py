@@ -2909,6 +2909,13 @@ class Bridge:
             _p0 = t.positions.get(str(n.get("code") or "")) or {}
             _gg = bool(IMP_GG_ADD and not fast and not n.get("nw") and int(n.get("sd") or 0) < 0 and _cd in self._ia_cd and f"{_cd}|GG" not in self._ia_cd
                        and _p0.get("dir") == -1 and _p0.get("impns") and _p0.get("imp") and not _p0.get("imp_fast") and not _p0.get("impx"))   # 2026-12-20 15:21 使用者「改」:新空抱著、同檔原空訊號來 → 加碼(v1zk_live.IMP_GG_ADD)
+            if _gg and n.get("ggx"):   # 2026-12-24 17:28 使用者「改」IMP_GG_RED:加碼那根長黑 + 寬度近 30 分已崩 → 這則原空不加碼新空
+                _gg = False; self._ia_cd.add(_cd + "|GG")
+                log(f"[改進版自動] {n.get('code')} 原空加碼新空:加碼那根長黑、寬度近 30 分已崩(追空在低點)→ 不加碼")
+                try:
+                    with open(fa, "a", encoding="utf-8") as fh: fh.write(json.dumps({"k": k, "code": n.get("code"), "sd": n.get("sd"), "e": n.get("e"), "at": now_tw().strftime("%H:%M:%S"), "ok": False, "gg": True, "why": "原空加碼新空:長黑 + 寬度已崩,不加碼"}, ensure_ascii=False) + "\n")
+                except Exception: pass
+                continue
             if _cd in self._ia_cd and not _gg:   # 2026-12-17 17:40 找漏洞:同一檔同方向一天只自動一次(回測一檔一方向只算第一則;引擎重開狀態沒接上可能再推一次)
                 log(f"[改進版自動] {n.get('code')} {'做多' if int(n.get('sd') or 0) > 0 else '做空'}:這檔這個方向今天已處理過 → 不再自動")
                 try:
