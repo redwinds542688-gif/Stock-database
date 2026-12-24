@@ -531,3 +531,15 @@ ok(_VL.imp_gg_red(_tbg, {"09:48": 0.47, "10:18": 0.42}, "10:18") is False)      
 ok(_VL.imp_gg_red([("10:18", 150.0, 152.5, 150.0, 152.0, 1)], _BRg, "10:18") is False)   # 紅 K
 _svg = _VL.IMP_GG_RED; _VL.IMP_GG_RED = None; ok(_VL.imp_gg_red(_tbg, _BRg, "10:18") is False); _VL.IMP_GG_RED = _svg
 print("A38 原空加碼新空 長黑 + 寬度已崩 不加碼 OK")
+# A39 2026-12-24 IMP_NL_OBBR_RS:寬度暴衝 + 前 10 根急拉 還要 個股近 15 分比加權多漲 ≥ 0.5% 才擋
+_svW, _svR = _VL.IMP_NL_OBBR, _VL.IMP_NL_OBBR_RS; _VL.IMP_NL_OBBR = (28.0, 0.9, 0.45, 2.0); _VL.IMP_NL_OBBR_RS = 0.5
+_BR9 = {f"09:{k:02d}": (0.30 if k <= 10 else 0.70) for k in range(30)}
+_pb9 = [[f"13:{k:02d}", 100, 100, 100, 100.0, 1000] for k in range(30)]
+_tb9 = [[f"09:{k:02d}", 100, 101, 99, 100.0 + 0.15 * k, 1000] for k in range(30)]
+_ixR = ([f"09:{k:02d}" for k in range(30)], {f"09:{k:02d}": 0.0 for k in range(30)})          # 加權 15 分不動
+ok(_VL.imp_nl_obbr(_BR9, _pb9, _tb9, "09:25", _ixR) is True)                                     # 個股 15 分 +2.2% − 0 ≥ 0.5 → 擋
+_ixU = ([f"09:{k:02d}" for k in range(30)], {f"09:{k:02d}": 0.2 * k for k in range(30)})        # 加權 15 分 +3.0
+ok(_VL.imp_nl_obbr(_BR9, _pb9, _tb9, "09:25", _ixU) is False)                                    # 個股沒比加權衝(中磊型)→ 放行
+_VL.IMP_NL_OBBR_RS = None; ok(_VL.imp_nl_obbr(_BR9, _pb9, _tb9, "09:25", _ixU) is True)
+_VL.IMP_NL_OBBR, _VL.IMP_NL_OBBR_RS = _svW, _svR
+print("A39 寬度暴衝追高 加 比加權15 OK")
