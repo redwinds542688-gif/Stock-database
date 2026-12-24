@@ -320,6 +320,9 @@ def gv_hit(day, code, t):
 # 12/24 10:07 國巨 / 中磊 / 友達 / 敬鵬 同一分鐘加碼(寬度 −31.1、大盤量 0.62 倍)後 10:34 大盤反彈,加碼份 約 −13,000;20 天只有這一次(0 誤砍),
 # ⚠ 開盤 30 分內算不出大盤量 → 不擋(12/02 09:19~09:34 寬度也崩 29 點但大盤單邊往下,加碼大贏);None = 關
 SSM_NS_ADD_CRASH = (-25.0, 0.7)
+# 2026-12-25 01:09 使用者「改」(保險型,12/24 中磊 10:05 新空 −3,367):新空開新倉那根 也套 SSM_NS_ADD_CRASH(寬度 10 分崩 ≥ 25 點 且 大盤量近15倍 < 0.7 = 沒量的急跌)→ 不做;
+# 20 天新空只有中磊碰到(速空 12/02 台化 同條件贏 → 速空不套);開盤 30 分內沒大盤量不判;False = 關
+SSM_NS_NEW_CRASH = True
 def add_crash(day, t):
     W = SSM_NS_ADD_CRASH; z = _GVC.get(day)
     if not W or not z or len(z) < 3 or not z[2]: return False
@@ -450,6 +453,7 @@ def _one(s, S, M, U, TB, PB, day):
         if not _ok(F0, ENTRY[s['typ']]): return None
         if nl_crash(s['typ'], F0): return None
         if fast_block(s['typ'], F0): return None
+        if SSM_NS_NEW_CRASH and s['typ'] == '新空' and add_crash(day, s['t']): return None   # 2026-12-25 01:09 使用者「改」:沒量急崩不開新空
         if s['typ'] in RANGE and F0['對昨收'] is not None and F0['對昨收'] * sd > RANGE[s['typ']] and not range_ok_x(s['typ'], F0): return None
         r = dict(P=F0, R={**pre_feats(S, M, s['code'], s['t'], sd), **rel_feats(S, U, s['code'], s['t'], sd)})
         if any(f(r) for f in FILT[s['typ']]): return None

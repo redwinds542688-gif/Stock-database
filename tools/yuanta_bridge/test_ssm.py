@@ -173,3 +173,6 @@ _S._GVC['2026-12-26'] = ({}, {'10:00': 0.5}, {'09:57': 40.0, '10:07': 28.9}); as
 _o2 = _S.SSM_NS_ADD_CRASH; _S.SSM_NS_ADD_CRASH = None; _S._GVC['2026-12-26'] = ({}, {'10:00': 0.62}, {'09:57': 60.0, '10:07': 28.9}); assert not _S.add_crash('2026-12-26', '10:07'); _S.SSM_NS_ADD_CRASH = _o2
 _S._GVC.clear()
 print("新空 沒量急崩不加碼 OK")
+# 2026-12-25 01:09 使用者「改」:沒量急崩不開新空(SSM_NS_NEW_CRASH,同 add_crash 條件)
+assert _S.SSM_NS_NEW_CRASH is True
+print("沒量急崩不開新空 開關 OK")
