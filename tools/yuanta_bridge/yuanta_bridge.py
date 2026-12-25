@@ -640,9 +640,9 @@ class Bridge:
                     try:
                         _at = {a: getattr(objValue, a, None) for a in dir(objValue) if not a.startswith("_") and not callable(getattr(objValue, a, None))}
                         _c = str(_at.get("StkCode") or _at.get("StockCode") or _at.get("CompanyNo") or "").strip()
-                        if _c: self.five[_c] = {"at": time.time(), "raw": _at}
+                        if _c: self.five[_c] = {"at": time.time(), "raw": _at}; self.five_rec(_c)
                         _k = self.__dict__.setdefault("_five_n", [0]); _k[0] += 1
-                        if _k[0] <= 5: log(f"[五檔] 回呼 {strIndex} [{dwIndex}] {_c}:" + ", ".join(f"{a}={v}" for a, v in _at.items())[:1500])
+                        if _k[0] <= 20: log(f"[五檔] 回呼 {strIndex} [{dwIndex}] {_c}:" + ", ".join(f"{a}={v}" for a, v in _at.items())[:1500])
                     except Exception as e_: log("[五檔] 回呼解析失敗", repr(e_)[:120])
                 elif strIndex not in ("SubscribeStockTick", "RR_RealReport"):   # 2026-12-08 買賣盤(五檔)探路:沒處理過的訂閱回呼,每種記前 3 筆欄位
                     k = self.__dict__.setdefault("_unk_sub", {}); k[strIndex] = k.get(strIndex, 0) + 1
@@ -799,6 +799,43 @@ class Bridge:
             try: sf.parent.mkdir(parents=True, exist_ok=True); sf.write_text(json.dumps(sorted(sent)), encoding="utf-8")
             except Exception: pass
         self._io_th = threading.Thread(target=run, daemon=True); self._io_th.start()
+
+    def five_rec(self, code):
+        """2026-12-25 13:59 使用者「改 補齊資料」:五檔每次更新記一筆快照(研究真假破底時委買有沒有堆單撐、委賣有沒有壓);
+           FIVE_DIR(預設 five_yuanta)\日期.csv:code,time,b1,bq1..b5,bq5,a1,aq1..a5,aq5;只放記憶體,和逐筆一起每 10 秒寫檔。FIVE_LOG=0 關"""
+        if CFG.get("FIVE_LOG", "1") != "1": return
+        try:
+            lv = self.five_levels(code)
+            if not lv:   # 欄位名還沒確認、解析不到 → 前 200 筆整筆原樣存一份(找欄位用)
+                k = self.__dict__.setdefault("_five_raw_n", [0]); k[0] += 1
+                if k[0] <= 200:
+                    raw = (self.five.get(code) or {}).get("raw") or {}
+                    with self.tick_lock: self.__dict__.setdefault("five_raw_buf", []).append(json.dumps({"code": code, "t": now_tw().strftime("%H:%M:%S.%f")[:12], **{a: str(v)[:200] for a, v in raw.items()}}, ensure_ascii=False) + "\n")
+                return
+            b = (lv["bids"] + [[0, 0]] * 5)[:5]; a = (lv["asks"] + [[0, 0]] * 5)[:5]
+            row = [code, now_tw().strftime("%H:%M:%S.%f")[:12]] + [x for p_ in b for x in p_] + [x for p_ in a for x in p_]
+            with self.tick_lock: self.__dict__.setdefault("five_buf", []).append(",".join(str(int(x)) if isinstance(x, float) and x.is_integer() else str(x) for x in row) + "\n")
+        except Exception as e:
+            k = self.__dict__.setdefault("_five_rec_err", [0]); k[0] += 1
+            if k[0] in (1, 100): log("[五檔] 快照記錄失敗(不影響交易)", repr(e)[:120])
+
+    def flush_five(self, day):
+        with self.tick_lock:
+            buf, self.five_buf = self.__dict__.get("five_buf") or [], []
+            raw, self.five_raw_buf = self.__dict__.get("five_raw_buf") or [], []
+        if raw:
+            try:
+                d = Path(CFG.get("FIVE_DIR", HERE / "five_yuanta")); d.mkdir(parents=True, exist_ok=True)
+                with open(d / f"{day}_raw.jsonl", "a", encoding="utf-8") as fh: fh.writelines(raw)
+            except Exception as e: log("五檔原樣寫不進去", e)
+        if not buf: return
+        try:
+            d = Path(CFG.get("FIVE_DIR", HERE / "five_yuanta")); d.mkdir(parents=True, exist_ok=True); f = d / f"{day}.csv"; new = not f.exists()
+            with open(f, "a", encoding="utf-8") as fh:
+                if new: fh.write("code,time," + ",".join(f"b{i},bq{i}" for i in range(1, 6)) + "," + ",".join(f"a{i},aq{i}" for i in range(1, 6)) + "\n")
+                fh.writelines(buf)
+        except Exception as e:
+            log("五檔快照寫不進去", e)
 
     def flush_ticks(self, day):
         """2026-10-30 逐筆記錄寫檔:TICK_DIR(預設 ticks_yuanta)\日期.csv,欄位 code,time,sn,price,vol,flag,bid,ask(flag = 元大 InOutFlag 內外盤)"""
@@ -958,7 +995,7 @@ class Bridge:
 
     def five_sync(self, day):
         """監控區(codes_<日>.json)當下累計成交量前 FIVE_TOP(預設 15)名訂五檔;掉出去的退訂。09:00~13:30、每 30 秒;2026-12-12 16:54 視窗改主動買賣 → 預設關,FIVE_SUB=1 才開"""
-        if FAMILY or CFG.get("FIVE_SUB", "0") != "1" or not self.api: return
+        if FAMILY or CFG.get("FIVE_SUB", "1") != "1" or not self.api: return   # 2026-12-25 13:59 使用者「改 補齊資料」:預設開(研究低點要五檔掛單);FIVE_SUB=0 關
         hm = now_tw().strftime("%H:%M")
         if not ("09:00" <= hm <= "13:30") or time.time() - self._five_at < 30: return
         self._five_at = time.time()
@@ -4402,7 +4439,7 @@ class Bridge:
                 if k % 10 == 0 or (_nw.second >= 1 and getattr(self, "_flush_hm", "") != _hm):
                     self._flush_hm = _hm
                     self.flush(day)
-                    if k % 10 == 0: self.flush_ticks(day)
+                    if k % 10 == 0: self.flush_ticks(day); self.flush_five(day)
                 if k % 60 == 0 and _hm >= "13:36":   # 2026-11-28 使用者「回測要的資料趁早準備」:逐筆內外盤彙整成每分鐘推雲端(14:30 存進 kline_inout/;舊日子補推)
                     try: self.inout_upload_bg(day)
                     except Exception as e: log("[內外盤] 上傳失敗", repr(e)[:100])
@@ -4462,7 +4499,7 @@ class Bridge:
             except Exception as e:
                 fails += 1; log("錯誤", e, f"(第 {fails} 次)")
                 self.close(); time.sleep(min(60, 10 * fails))   # 登入失敗不能太頻繁(每 4 秒最多 1 次,一天 1000 次)
-        self.flush(day, final=True); self.flush_ticks(day)   # 2026-10-30 收工前把剩下的逐筆寫完
+        self.flush(day, final=True); self.flush_ticks(day); self.flush_five(day)   # 2026-10-30 收工前把剩下的逐筆寫完(2026-12-25 加五檔快照)
         self.push_drain(30)   # 2026-11-21(檢查 R2):背景佇列裡還沒推上去的分鐘,最多等 30 秒
         try:   # 2026-10-29 13:38 收工登出前最後查一次今天成交存起來(手機明細登出後照樣看得到)
             if self.api and self.logged_in.is_set():
