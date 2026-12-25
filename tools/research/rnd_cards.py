@@ -1,5 +1,6 @@
 # 2026-12-26 使用者「增加 虛擬C=隨意多空」(先做紀錄版):電腦 pivot1225/rnd_virt.py 算好的每日虛擬 → App 卡片
 # 用法:python3 tools/research/rnd_cards.py <rnd_virt 檔…>(單日 {d, trades, total} 或 {日期: 單日})
+# 2026-12-26 07:27 使用者「開」:多空都有(side 1 = 多、−1 = 空)
 # 只換檔案裡有的日子;寫 app/log_backfill_c.json(進場 + 出場)、app/bt_fill_c.json(出場)
 import json, os, sys
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
@@ -21,10 +22,11 @@ def cards(day):
     for z in day['trades']:
         c = str(z['code']); n = nm.get(c, c); k = z['張']; e, x = z['e'], z['x']
         tag = z['規則'] + (' · A級加碼' if z.get('A') else '')
-        log.append({'t': z['t'], 'title': f'{n} {c} 做空進場 {num(e)}', 'body': f"{z['t']} 空 · {k}張 · {tag} · 隨意多空", 'kind': 'short', 'bt': 1})
-        pct = (e - x) / e * 100; win = z['vnet'] > 0
+        sd = z.get('side', -1); sw = '多' if sd > 0 else '空'
+        log.append({'t': z['t'], 'title': f'{n} {c} 做{sw}進場 {num(e)}', 'body': f"{z['t']} {sw} · {k}張 · {tag} · 隨意多空", 'kind': 'long' if sd > 0 else 'short', 'bt': 1})
+        pct = (x - e) / e * 100 * (1 if sd > 0 else -1); win = z['vnet'] > 0
         ex = {'t': z['xt'], 'title': (f'✅ {n} {c} 出場 {pct:+.1f}%' if win else f'⚠⚠ {n} {c} 出場 {pct:+.1f}% 立即平倉'),
-              'body': f"{z['xt']} 做空 {z['t']} 進 {num(e)} → 現價 {num(x)} · {k}張 · 隨意多空", 'kind': 'profit' if win else 'loss',
+              'body': f"{z['xt']} 做{sw} {z['t']} 進 {num(e)} → 現價 {num(x)} · {k}張 · 隨意多空", 'kind': 'profit' if win else 'loss',
               'bt': 1, 'vnet': z['vnet'], 'why': z['why'], 'typ': z['規則']}
         log.append(ex); bt.append(dict(ex))
     key = lambda c: c['t']
