@@ -31,8 +31,30 @@ ax.annotate(f'③ 做空 {T[ent]} @ {c[ent]:g}\n最高 {h[ent]:g} 碰 Kb {kb[ent
 ax.scatter(ix,x,s=180,marker='s',color='black',zorder=7)
 ax.annotate(f'④ {("收盤" if why==xt else why)}出場 {xt} @ {x:g}\n扣成本 {ret:+.2f}%',(ix,x),xytext=(ix-95,x+7),fontsize=11,arrowprops=dict(arrowstyle='->'))
 ax.axvspan(ent,ix,color='#ffe066',alpha=0.25)
-ax.text(0.01,0.02,f'對照：藍點 {sig} 直接進 {c[k]:g} → {xA} {wA} @ {xpA:g}（{(c[k]-xpA)/c[k]*100-0.22:+.2f}%）',transform=ax.transAxes,fontsize=10,color='#1971c2')
+av.text(0.30,0.42,f'對照：藍點 {sig} 直接進 {c[k]:g} → {xA} {wA} @ {xpA:g}（{(c[k]-xpA)/c[k]*100-0.22:+.2f}%）',transform=av.transAxes,fontsize=9.5,color='#1971c2',va='top')
+
+# --- 低點 + 後五根 ---
+import pandas as pd
+from low5k import feats
+F=feats(day,code,ent,ix,{code:tb},pd.read_pickle(f'tickmin/{day}.pkl'))
+for f in F:
+    i=T.index(f['低點']); ok=f['後5買賣比']>=1.5 and f['後5大賣']<=0 and f['收上Ka'] and f['Ka拐上']
+    if ok:
+        j=T.index(f['確認'])
+        ax.scatter(i,f['低'],s=320,facecolors='none',edgecolors='#2b8a3e',lw=2.8,zorder=8)
+        ax.scatter(j,f['確認價'],s=200,marker='^',color='#2b8a3e',edgecolors='k',zorder=8)
+        ax.axvspan(i+0.5,j+0.5,color='#8ce99a',alpha=0.35)
+        ax.annotate(f"⑤ 低點 {f['低點']} {f['低']:g}，後五根確認 {f['確認']} 回補 {f['確認價']:g}\n主動買/賣 {f['後5買賣比']:.2f}、大單賣 0、站上 Ka、Ka 拐上\n（回補 {(c[ent]-f['確認價'])/c[ent]*100-0.22:+.2f}%）",(j,f['確認價']),xytext=(j+25,f['確認價']-3.2),fontsize=10.5,color='#2b8a3e',arrowprops=dict(arrowstyle='->',color='#2b8a3e'))
+    else:
+        ax.scatter(i,f['低'],s=110,facecolors='none',edgecolors='gray',lw=1.5,zorder=7)
+        rs=[]
+        if f['後5買賣比']<1.5: rs.append(f"買/賣{f['後5買賣比']:.1f}")
+        if f['後5大賣']>0: rs.append(f"大賣{f['後5大賣']:.0f}")
+        if not f['收上Ka']: rs.append('沒站上Ka')
+        if not f['Ka拐上']: rs.append('Ka沒拐上')
+        ax.text(i,f['低']-0.9,f"{f['低點']}\n"+'\n'.join(rs),fontsize=7.5,color='dimgray',ha='center',va='top')
+av.text(0.30,0.80,'灰圈＝候選低點（創新低、後 5 根沒破）但後五根不符合\n綠圈＝符合（主動買/賣 ≥1.5、無大單賣、站上 Ka、Ka 拐上）',transform=av.transAxes,fontsize=9.5,color='#2b8a3e',va='top')
 ax.axhline(y,color='gray',ls=':',lw=1); ax.text(len(tb)-1,y,' 昨收',va='center',color='gray')
-ax.set_title(f'{code}  {day}  藍點啟動 → 等碰 Kb 收 K → 收在 Kb 下才空',fontsize=14); ax.legend(loc='upper right'); ax.grid(alpha=0.25)
+ax.set_ylim(l.min()-6.5,h.max()+1.5); ax.set_title(f'{code}  {day}  藍點啟動 → 等碰 Kb 收 K → 收在 Kb 下才空 ＋ 低點後五根',fontsize=14); ax.legend(loc='upper right'); ax.grid(alpha=0.25)
 tk=list(range(0,len(tb),15)); av.set_xticks(tk); av.set_xticklabels([T[i] for i in tk]); av.set_ylabel('張'); av.grid(alpha=0.25)
 plt.tight_layout(); f=f'kbplot_{code}_{day}.png'; plt.savefig(f,dpi=110); print(f, T[ent], c[ent], xt, x, why, round(ret,2), [T[j] for j in up])
