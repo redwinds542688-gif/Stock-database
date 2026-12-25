@@ -19,7 +19,9 @@ LONG=os.environ.get('RNDL','1')=='1'   # 2026-12-26 07:27 使用者「開」:虛
 RL={"L1":['m_台指近30創新高≥4','前5量倍≥1.72','跟動15≥1.01'],"L8":['m_加權近5≤0.0182','前5量倍≥2.97','m_寬度同向數≤2'],
     "L2":['m_加權近30創新高≥4','前5量倍≥1.72','跟動15≥1.01'],"L9":['m_加權離今低≥2.13','前5量倍≥1.72','比加權斜5≤0.633'],
     "L7":['m_台指連線斜率≥0.241','買量倍≥7.58','Ka斜≤0.171'],"L6":['m_加權近30創新高≥7','前5量倍≥1.72','高後回收比≥1']}
+if os.environ.get('RNDXL')=='1': RL.update({"L11":['m_寬度≤36.3','前5量倍≥1.4'],"L12":['對昨收≤0','前5量倍≥1.4']})   # 研究:較寬的多單
 PRIL={k:10+i for i,k in enumerate(RL)}
+LA_COND=['m_加權≤0.508']; KAL=float(os.environ.get('RNDKAL','2'))   # 隨意多 A 級(大盤還沒漲過 0.5%):張數 × KAL(2026-12-26 07:54 使用者「改」= 2 倍)
 ARM,SLOTS,AMT=3.0,12,5_000_000
 def prep(d):
     steps=[(f'tickmin/{d}.pkl',['tickagg.py',d]),(f'build_cache/{d}.pkl',['build.py',d]),(f'lh2/{d}.pkl',['lh2.py',d]),(f'lh5/{d}.pkl',['lh5b.py',d])]
@@ -42,7 +44,7 @@ def cap(tr):
         if len(held)>=SLOTS-(1 if nov else 0): continue
         reserve=sum(z['n']*z['lu']*1000 for z in held)
         n=V.NEW(r['e']); ov=False
-        if n: n=max(1,int(round(n*(KA if r['A'] else 1))))
+        if n: n=max(1,int(round(n*((KA if r['side']<0 else KAL) if r['A'] else 1))))
         else:
             if r['e']*1000<=400000 and len(held)<4 and not nov: n,ov=1,True
             else: continue
@@ -85,7 +87,7 @@ def long_cands(d,TB):
             if c[q]<vw[q]: x,xt,w=c[q],T[q],'收在VWAP下'; break
             if (h[i+1:q+1].max()-e)/e*100>=ARM and h[q]<ka[q] and c[q]<o[q]: x,xt,w=c[q],T[q],'整根K在Ka下'; break
         if x is None: x,xt,w=c[end],T[end],'13:24'
-        out.append(dict(code=code,sig=T[i],t=T[i+1],xt=xt,e=float(e),x=float(x),why=w,規則=rule,pri=PRIL[rule],A=False,lu=lim_up(y),side=1))
+        out.append(dict(code=code,sig=T[i],t=T[i+1],xt=xt,e=float(e),x=float(x),why=w,規則=rule,pri=PRIL[rule],A=ok(LA_COND),lu=lim_up(y),side=1))
     return out
 def day(d):
     prep(d)
