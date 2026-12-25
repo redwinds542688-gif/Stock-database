@@ -38,7 +38,13 @@ def fwd(c,h,l,W=60,G=1.0,B=0.5):
         if i+1<n: mfe_s[i]=(1-l[seg].min()/p)*100; mfe_l[i]=(h[seg].max()/p-1)*100
     return so,lo_,mfe_s,mfe_l
 out=[]
+os.makedirs('build_cache',exist_ok=True)
+import sys as _sys
+ONLY=_sys.argv[1:]
 for d in DAYS:
+    if ONLY and ONLY[0]!='all' and d not in ONLY: continue
+    if os.path.exists(f'build_cache/{d}.pkl'):
+        out.append(pd.read_pickle(f'build_cache/{d}.pkl')); continue
     S=pd.read_csv(U+f'{d}/stocks.csv.gz',dtype={'code':str}); M=pd.read_csv(U+f'{d}/market.csv.gz')
     M=M.add_prefix('m_').rename(columns={'m_t':'t'})
     S=S.merge(M,on='t',how='left'); S['day']=d
@@ -51,5 +57,6 @@ for d in DAYS:
     S=pd.concat(parts)
     for _c in S.columns:
         if S[_c].dtype==np.float64: S[_c]=S[_c].astype(np.float32)
-    out.append(S); print(d,len(S),(S.piv15==1).sum(),(S.piv15==-1).sum(),flush=True)
+    S.to_pickle(f'build_cache/{d}.pkl'); out.append(S); print(d,len(S),(S.piv15==1).sum(),(S.piv15==-1).sum(),flush=True)
+if ONLY and ONLY[0]!='all': print('cached',len(out)); _sys.exit()
 D=pd.concat(out,ignore_index=True); D.to_pickle('all.pkl'); print(D.shape)
