@@ -1324,6 +1324,11 @@ const HANDLER = {
     if (key === "8:30" || key === "8:45" || key === "13:40" || key === "14:40" || key === "14:50") { try { const v = await usGet(env, false); console.log(`cron 台灣 ${key} 美股:${v ? v.us + " " + v.idx.map(x => x.name + " " + x.pct + "%").join(" ") : "抓不到"}`); } catch (e) { console.log("美股失敗 " + e); } }
     let snap = ""; try { const r = await snapshotBars(env, true, event.scheduledTime); snap = String(r || ""); if (r !== "off-hours") console.log(`cron 台灣 ${key} 分K:${r}`); } catch (e) { console.log("分K 快照失敗 " + e); }
     try { await pcWatch(env, snap); } catch (e) { console.log("電腦斷線偵測失敗 " + e); }
+    // 2026-12-25 21:22 使用者「以後會經常有停開的日子 都要比照此辦理」:週一~五 09:10 和 09:11 連兩分鐘證交所回的交易日都不是今天(颱風等臨時停市)→ 記 Hub holx(只這兩分鐘讀寫,不耗額度;開盤剛開時證交所慢一點不會誤判),App 照週末顯示
+    try { const wd = t.getUTCDay(), hm = t.getUTCHours() * 60 + t.getUTCMinutes(), td = ymdOf(t);
+      if (wd >= 1 && wd <= 5 && snap === "holiday" && env.HUB) {
+        if (hm === 9 * 60 + 10) await hubOf(env).kvPut("holp:" + td, 1);
+        else if (hm === 9 * 60 + 11 && await hubOf(env).kvGet("holp:" + td)) { await kvMergeH(env, "holx", { [td]: 1 }); console.log("臨時休市 " + td); } } } catch (e) { console.log("休市記錄失敗 " + e); }
     // 2026-11-13 23:58 鐵律 ⑧ 備援 3(使用者選「1」三層備援):每分鐘記加權指數(證交所 t00)上一分鐘收盤 → Hub ixbars:<日期>;元大 / 期交所台指期都沒有時,電腦引擎 / 手機用它看方向(09:00 起)
     try { const wd = t.getUTCDay(), hm = t.getUTCHours() * 60 + t.getUTCMinutes();
       if (wd >= 1 && wd <= 5 && hm >= 9 * 60 + 1 && hm <= 13 * 60 + 31 && snap !== "holiday" && env.HUB) {
@@ -1447,6 +1452,10 @@ const HANDLER = {
       const d = (url.searchParams.get("d") || ymdOf(twNow())).slice(0, 10);
       if (!/^\d{4}-\d{2}-\d{2}$/.test(d)) return J({ error: "d 要是 YYYY-MM-DD" }, 400);
       return J(await dailyArchive(env, d, true));
+    }
+    if (url.searchParams.get("hol") === "list") {   // 2026-12-25 21:22 使用者「以後會經常有停開的日子 都要比照此辦理」:雲端自動偵測到的臨時休市日(公開資料,一天讀一兩次)
+      let m = {}; try { m = (await hubOf(env).kvGet("holx")) || {}; } catch (e) {}
+      return J({ days: Object.keys(m).sort().slice(-60) });
     }
     if (url.searchParams.get("ixbars")) {   // 2026-11-13 23:58 鐵律 ⑧ 備援 3:今天每分鐘加權指數收盤 {HH:MM: 值}(公開資料)
       const d = String(url.searchParams.get("ixbars")).slice(0, 10);

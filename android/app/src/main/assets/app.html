@@ -5,6 +5,7 @@
   自己的 App 用 owner 鑰匙經 Worker 載入 judge.js;看盤版(viewer.html)沒有。交接先讀 交接說明.md。
   ★ 2026-11-03 20:01 使用者「現在所有圖完善 鎖定 不可修改」:K 線圖 / 指標二 / 乖離圖 / 壓力圖 / 漲跌圖 / 轉折圖(含價格刻度、十字線、資訊列、縮放、切換箭頭、線色)全部鎖定,使用者明確說「解鎖」或「改」才可以動;改別的功能也不可以影響到圖(交接說明.md 規矩 8)。
   變更紀錄(2026-10-29 搬家以後,只寫畫面 / 功能,規則細節寫在 Stock-logic):
+  · 2026-12-25 21:24 停開日都照週末顯示:加 2027 證交所休市日(App + 中繼);颱風等臨時停市 雲端 09:10/09:11 連兩分鐘證交所交易日不是今天 → 自動記成休市,手機 5 分鐘內跟著換
   · 2026-12-25 21:21 國定假日休市照週末一樣顯示:大盤、明細、日期滾輪停在上一個交易日,不算盤中(原本 12/25 顯示今天空白圖、09:09 一筆);雲端休市日不再記前一天的加權
   · 2026-12-23 19:24 明細的 主導$ / 虛擬A / 虛擬B 切換鍵加保險(模式鍵程式沒載到也照樣能切)
   · 2026-12-23 19:06 最上面加模式鍵(主導$ 黃 → 虛擬A 紫 → 虛擬B 紫 → 夥伴 藍 → 主導$):虛擬A = 時時監控版 20 萬分級虛擬(11/27 起重寫、盤中 ?vssm 每分鐘)、虛擬B = 改進版 20 萬分級虛擬(原本的虛擬);當沖 / 明細 / 檢討 / 監控區一起換,主導$ 真實交易不受影響
@@ -962,7 +963,7 @@ try{ if (localStorage.getItem('mysh.rw') !== '20261130v'){ ['mysh.backfill', 'my
   }catch(_){}
 }catch(e){} })();
 </script>
-  <meta name="app-build" content="202612252121">   <!-- 網頁版本戳(年月日時分);App 用它判斷下載的網頁是不是比內建的舊 -->
+  <meta name="app-build" content="202612252124">   <!-- 網頁版本戳(年月日時分);App 用它判斷下載的網頁是不是比內建的舊 -->
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="theme-color" content="#12151C">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -9887,8 +9888,16 @@ window.bgTick = bgTick; window.BG = BG;
     return BG.log.filter(l => l.includes('[通知]')).slice().reverse().map(l => { const m = l.match(/^(\d\d:\d\d):\d\d \[通知\] (.*?) \| (.*)$/); return m ? {t: m[1], title: m[2], body: m[3], kind: ''} : {t: '', title: l, body: '', kind: ''}; });
   }
   // 2026-10-24 證交所休市日(週一~五),算「30日」的開盤日用;來源:證交所 115 年市場開休市日期(經濟日報 2024-11 報導)。每年要補下一年
-  const TW_HOLIDAYS = new Set(['2026-01-01','2026-02-12','2026-02-13','2026-02-16','2026-02-17','2026-02-18','2026-02-19','2026-02-20','2026-02-27','2026-04-03','2026-04-06','2026-05-01','2026-06-19','2026-09-25','2026-09-28','2026-10-09','2026-10-23','2026-10-26','2026-12-25']);   // 10/23 颱風停止交易(使用者 2026-10-24 確認)
-  window.TW_HOL = TW_HOLIDAYS;   // 2026-10-29 17:00 進圖判斷元大週檔有沒有缺開盤日要用(loadMinuteBars)
+  const TW_HOLIDAYS = new Set(['2026-01-01','2026-02-12','2026-02-13','2026-02-16','2026-02-17','2026-02-18','2026-02-19','2026-02-20','2026-02-27','2026-04-03','2026-04-06','2026-05-01','2026-06-19','2026-09-25','2026-09-28','2026-10-09','2026-10-23','2026-10-26','2026-12-25',
+    /* 2026-12-25 21:22 使用者「以後會經常有停開的日子 都要比照此辦理」:證交所 116 年(2027)休市日(週一~五);臨時停市(颱風等)由雲端 09:05 自動偵測 → ?hol=list 併進來 */
+    '2027-01-01','2027-02-02','2027-02-03','2027-02-04','2027-02-05','2027-02-08','2027-02-09','2027-02-10','2027-03-01','2027-04-05','2027-04-06','2027-04-30','2027-06-09','2027-09-15','2027-09-28','2027-10-11','2027-10-25','2027-12-24','2027-12-31']);   // 10/23 颱風停止交易(使用者 2026-10-24 確認)
+  window.TW_HOL = TW_HOLIDAYS;
+  /* 2026-12-25 21:22 雲端自動偵測的臨時休市日(證交所回的交易日不是今天)→ 跟國定假日一樣處理(照週末顯示) */
+  try{ for (const x of JSON.parse(localStorage.getItem('mysh.holx') || '[]')) TW_HOLIDAYS.add(x); }catch(e){}
+  { let holAt = ''; const holGet = async () => { try{ const tw = new Date(Date.now() + 8 * 3600000), td = tw.toISOString().slice(0, 10), hm = tw.getUTCHours() * 60 + tw.getUTCMinutes(), k = td + (hm >= 9 * 60 + 12 ? 'b' : 'a'); if (holAt === k) return; holAt = k;
+      const r = await fetch(`${BASE.liveUrl.replace(/\/$/, '')}/?hol=list&_=${Date.now()}`, {cache: 'no-store'}); if (!r.ok) return; const j = await r.json(); const L = Array.isArray(j.days) ? j.days.filter(x => /^\d{4}-\d{2}-\d{2}$/.test(x)) : []; let ch = false;
+      for (const x of L) if (!TW_HOLIDAYS.has(x)){ TW_HOLIDAYS.add(x); ch = true; } try{ localStorage.setItem('mysh.holx', JSON.stringify(L)); }catch(e){} if (ch){ try{ render(true); }catch(e){} try{ mkcFetch(true); }catch(e){} } }catch(e){} };
+    setTimeout(holGet, 4000); setInterval(holGet, 5 * 60000); }   // 2026-10-29 17:00 進圖判斷元大週檔有沒有缺開盤日要用(loadMinuteBars)
   // (判別式相關說明已移到私人庫)
   let BTF_V = {}; try{ BTF_V = JSON.parse(localStorage.getItem('mysh.btfill') || '{}'); }catch(e){}
   let BTF_R = {}; try{ BTF_R = JSON.parse(localStorage.getItem('mysh.btfill_r') || '{}'); }catch(e){}   /* 2026-11-30 主導$ 分流前的明細(bt_fill_real.json) */
