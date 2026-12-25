@@ -1,6 +1,6 @@
 import pandas as pd, numpy as np, os
 U='../featdb4/'
-DAYS=[d for d in sorted(os.listdir(U)) if d.startswith('2026-1') and os.path.exists(U+d+'/stocks.csv.gz')][-20:]
+DAYS=[d for d in sorted(os.listdir(U)) if d.startswith('2026-1') and os.path.exists(U+d+'/stocks.csv.gz')]
 def zig(h,l,TH):
     n=len(h); lab=np.zeros(n,dtype=np.int8)  # +1 高點 / -1 低點
     hi=lo=0; mode=0; last=-1
@@ -48,5 +48,8 @@ for d in DAYS:
         g['piv15']=zig(h,l,1.5); g['piv10']=zig(h,l,1.0)
         so,lo_,ms,ml=fwd(c,h,l); g['short_ok']=so; g['long_ok']=lo_; g['mfe_s']=ms; g['mfe_l']=ml
         parts.append(g)
-    S=pd.concat(parts); out.append(S); print(d,len(S),(S.piv15==1).sum(),(S.piv15==-1).sum(),flush=True)
+    S=pd.concat(parts)
+    for _c in S.columns:
+        if S[_c].dtype==np.float64: S[_c]=S[_c].astype(np.float32)
+    out.append(S); print(d,len(S),(S.piv15==1).sum(),(S.piv15==-1).sum(),flush=True)
 D=pd.concat(out,ignore_index=True); D.to_pickle('all.pkl'); print(D.shape)

@@ -67,7 +67,7 @@ for K in Ks:
     for nm,cols in groups.items():
         P=np.zeros(len(y))
         for f in range(5):
-            te=S.day.isin(ALL[f*4:(f+1)*4]).values
+            te=S.day.isin(list(np.array_split(np.array(ALL),5)[f])).values
             m=HistGradientBoostingClassifier(max_depth=4,max_iter=300,learning_rate=.04,min_samples_leaf=60,l2_regularization=1.0).fit(S.loc[~te,cols],y[~te]); P[te]=m.predict_proba(S.loc[te,cols])[:,1]
         S['p_'+nm]=P; o=np.argsort(-P)
         print(f'  {nm}: AUC {roc_auc_score(y,P):.3f} | '+' '.join(f'前{q*100:g}% 準 {y[o[:max(1,int(len(y)*q))]].mean():.0%}' for q in (0.01,0.02,0.05,0.1,0.2)),flush=True)
