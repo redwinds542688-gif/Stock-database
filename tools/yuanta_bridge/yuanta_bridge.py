@@ -1935,6 +1935,64 @@ class Bridge:
         except Exception as e: log("補昨收失敗", e)
         return False
 
+    def tick_watch(self, day, now=None):
+        """沒逐筆看門狗(2026-10-28 起;2026-12-25 09:16 使用者「都改」改兩點):
+           ① 12/24 11:15~12:20 元大斷線,重連後 last_tick 被重設 → 1~2 秒就判「逐筆恢復」把重連次數歸零,59 次都是「第 1 次」
+              (退避 60→120→240→300 秒沒作用、一小時重登 59 次;每次都推手機)。改成:重連後要真的有新逐筆、而且連續 TICK_OK 秒(預設 30)都有,才算恢復、歸零
+           ② 真的恢復後,背景用元大 GetKLine 把斷線那段(最後一筆逐筆那分鐘 ~ 恢復那分鐘)每檔的 1 分 K 補進今天本機 1 分 K(gap_fill)"""
+        now = time.time() if now is None else now
+        tw = int(CFG.get("TICK_WATCH", "60")); ok_s = int(CFG.get("TICK_OK", "30") or 30)
+        quiet = now - self.last_tick; gap = min(300, tw * (2 ** min(self.n_kick, 3)))
+        if quiet > tw and now - self.last_kick > gap:
+            if self.n_kick == 0: self._gap_t0 = self.last_tick   # 斷線前最後一筆逐筆的時間(補 K 從這分鐘起)
+            self.last_kick = now; self.n_kick += 1; self._ok_since = None; self._kick_nt = self.n_ticks
+            log(f"!! 已經 {quiet:.0f} 秒沒有收到任何逐筆成交(盤中不可能)→ 當作斷線,重新登入、重新訂閱(第 {self.n_kick} 次)")
+            if self.n_kick == 1 or self.n_kick % 3 == 0:
+                self.phone_alert(f"⚠ 元大資料中斷 {quiet:.0f} 秒", f"中繼程式重新連線中(第 {self.n_kick} 次)")
+            self.disconnected.set(); return "kick"
+        if not self.n_kick: return None
+        if quiet <= 5 and self.n_ticks > getattr(self, "_kick_nt", 0):
+            if not getattr(self, "_ok_since", None):
+                self._ok_since = now; return None
+            if now - self._ok_since >= ok_s:
+                t0 = getattr(self, "_gap_t0", None); t1 = self._ok_since
+                log(f"逐筆恢復(重連 {self.n_kick} 次,已連續 {now - self._ok_since:.0f} 秒有逐筆)")
+                self.n_kick = 0; self._ok_since = None
+                if t0:
+                    h0 = dt.datetime.fromtimestamp(t0, TW).strftime("%H:%M"); h1 = dt.datetime.fromtimestamp(t1, TW).strftime("%H:%M")
+                    threading.Thread(target=self.gap_fill, args=(day, max("09:00", h0), min("13:30", h1)), daemon=True, name="gap_fill").start()
+                return "ok"
+        else:
+            self._ok_since = None
+        return None
+
+    def gap_fill(self, day, h0, h1):
+        """斷線那段 h0~h1(含)每檔用元大 GetKLine 補 1 分 K 進今天本機 1 分 K(bars_yuanta/<日>.csv);元大 K 是整分鐘完整的,蓋過斷線前後只收到一半的分鐘。
+           補過的分鐘記在 _gapfill,之後同一分鐘再寫進來(local_put)以補的那份為準。只寫本機,不推 Worker(KV 額度)"""
+        if h0 > h1: return 0
+        try:
+            if getattr(self, "_gf_busy", False): log(f"[補 K] 上一段還在補,這段 {h0}~{h1} 跳過(收盤後 hist_kline 會整天重抓)"); return 0
+            self._gf_busy = True; log(f"[補 K] 斷線 {h0}~{h1}:開始用元大 1 分 K 補 {len(self.codes)} 檔(每檔約 1 秒)")
+            gf = self.__dict__.setdefault("_gapfill", {}); n = 0; nc = 0
+            for code, mkt in list(self.codes):
+                try: rows = self.kline_query(code, mkt, day)
+                except Exception as e: log(f"[補 K] {code} 查不到", repr(e)[:100]); continue
+                got = 0
+                for d, hm, o, h, l, c, v in rows:
+                    if d == day and h0 <= hm <= h1:
+                        gf.setdefault(hm, {})[code] = (o, h, l, c, v)
+                        loc = getattr(self, "local", None)
+                        if loc is not None and loc.get("_d") == day: loc.setdefault(hm, {})[code] = (o, h, l, c, v)
+                        else: self.local_put(day, hm, {code: (o, h, l, c, v)})
+                        got += 1
+                if got: nc += 1; n += got; self._local_dirty = True
+            log(f"[補 K] 斷線 {h0}~{h1} 補好:{nc} 檔 {n} 根(下一輪寫進本機 1 分 K)")
+            return n
+        except Exception as e:
+            log("[補 K] 出錯(不影響交易,收盤後 hist_kline 會整天重抓)", repr(e)[:150]); return 0
+        finally:
+            self._gf_busy = False
+
     def kline_query(self, code, mkt, day):
         """用中繼這條已登入的連線查元大 1 分 K(day = YYYY-MM-DD);回傳 [(YYYY-MM-DD, HH:MM, o, h, l, c, 股數)]"""
         if "GetKLine" in getattr(self, "feat_off", {}): return []   # 2026-11-21(檢查 R1):K 線查詢今天沒權限 → 不查
@@ -3945,7 +4003,8 @@ class Bridge:
                     if n_: log(f"本機 1 分 K:重開後先讀回今天已存的 {len([k for k in loc if k != '_d'])} 分鐘({n_} 根)再接著寫")
             except Exception as e:
                 log("本機 1 分 K:讀回今天已存的檔失敗(照舊只寫記憶體裡的)", repr(e)[:120])
-        loc[minute] = bars
+        gf = (getattr(self, "_gapfill", None) or {}).get(minute)   # 2026-12-25 斷線補過的分鐘:以元大補的完整 K 為準
+        loc[minute] = {**bars, **gf} if gf else bars
         self._local_dirty = True
 
     def local_write(self, day):
@@ -4241,15 +4300,7 @@ class Bridge:
                 elif self._no_tick_day and self.n_ticks > 0:
                     self._no_tick_day = False; log("逐筆開始進來了 → 恢復「沒逐筆就重登」看門狗")
                 if self.api is not None and not self.disconnected.is_set() and "09:01" <= hm_w < "13:25" and not self._no_tick_day:
-                    quiet = time.time() - self.last_tick; gap = min(300, int(CFG.get("TICK_WATCH", "60")) * (2 ** min(self.n_kick, 3)))
-                    if quiet > int(CFG.get("TICK_WATCH", "60")) and time.time() - self.last_kick > gap:
-                        self.last_kick = time.time(); self.n_kick += 1
-                        log(f"!! 已經 {quiet:.0f} 秒沒有收到任何逐筆成交(盤中不可能)→ 當作斷線,重新登入、重新訂閱(第 {self.n_kick} 次)")
-                        if self.n_kick == 1 or self.n_kick % 3 == 0:
-                            self.phone_alert(f"⚠ 元大資料中斷 {quiet:.0f} 秒", f"中繼程式重新連線中(第 {self.n_kick} 次)")
-                        self.disconnected.set()
-                    elif quiet <= 5 and self.n_kick:
-                        log(f"逐筆恢復(重連 {self.n_kick} 次)"); self.n_kick = 0
+                    self.tick_watch(day)
                 if self.api is None or self.disconnected.is_set():
                     if time.time() < self._relogin_at:                       # 2026-11-21(檢查 R1):元大暫時不給登入 → 退避時間還沒到,先不登入(也不讀訊號:沒登入送不出單)
                         try:   # 2026-11-26 缺資料改擋:等重登的這段主迴圈不跑 trader.step → 這裡照樣看持倉保護缺不缺資料(缺即時價 / 昨收 / 寬度 > 2 分鐘推高優先通知)
