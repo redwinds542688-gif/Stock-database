@@ -15,6 +15,14 @@ for i in range(k+1,len(tb)-1):
     ent=i; break
 xt,x,why=V.imp_sim(tb,ent,-1,c[ent],day,y,ns=True,pbr=pb); ix=T.index(xt); ret=(c[ent]-x)/c[ent]*100-0.22
 xA,xpA,wA=V.imp_sim(tb,k,-1,c[k],day,y,ns=True,pbr=pb)
+# --- 低點 + 後五根:找回補點 ---
+import pandas as pd
+from low5k import feats
+F=feats(day,code,ent,ix,{code:tb},pd.read_pickle(f'tickmin/{day}.pkl'))
+cov=next((f for f in F if f['後5買賣比']>=1.5 and f['後5大賣']<=0 and f['收上Ka'] and f['Ka拐上']),None)
+sys_xt,sys_x,sys_ret=xt,x,ret
+if cov: ix=T.index(cov['確認']); xt=cov['確認']; x=cov['確認價']; why='低點後五根回補'; ret=(c[ent]-x)/c[ent]*100-0.22
+
 fig,(ax,av)=plt.subplots(2,1,figsize=(15,8.5),sharex=True,gridspec_kw=dict(height_ratios=[3.2,1]))
 for i in range(len(tb)):
     col='#d62728' if c[i]>=o[i] else '#2ca02c'
@@ -28,15 +36,13 @@ for j in up: ax.scatter(j,h[j],s=70,marker='x',color='gray',zorder=6)
 if up: ax.annotate(f'② {T[up[0]]}～{T[up[-1]]} 碰 Kb 收在 Kb 上\n（往上衝）不進，繼續等',(up[-1],h[up[-1]]),xytext=(up[-1]+18,h[up[-1]]+1.5),fontsize=10.5,color='dimgray',arrowprops=dict(arrowstyle='->',color='gray'))
 ax.scatter(ent,c[ent],s=240,marker='v',color='red',edgecolors='k',zorder=7)
 ax.annotate(f'③ 做空 {T[ent]} @ {c[ent]:g}\n最高 {h[ent]:g} 碰 Kb {kb[ent]:.1f}，收 {c[ent]:g} 被壓回 Kb 下',(ent,c[ent]),xytext=(ent+20,c[ent]-1),fontsize=11,color='red',arrowprops=dict(arrowstyle='->',color='red'))
-ax.scatter(ix,x,s=180,marker='s',color='black',zorder=7)
-ax.annotate(f'④ {("收盤" if why==xt else why)}出場 {xt} @ {x:g}\n扣成本 {ret:+.2f}%',(ix,x),xytext=(ix-95,x+7),fontsize=11,arrowprops=dict(arrowstyle='->'))
+ax.scatter(ix,x,s=180,marker='s',color='black',zorder=9)
+ax.scatter(T.index(sys_xt),sys_x,s=90,marker='s',color='gray',zorder=7); ax.annotate(f'（對照：抱到 {sys_xt} @ {sys_x:g}，{sys_ret:+.2f}%）',(T.index(sys_xt),sys_x),xytext=(T.index(sys_xt)-120,sys_x+5.5),fontsize=9.5,color='gray',arrowprops=dict(arrowstyle='->',color='gray'))
+ax.annotate(f'④ 平倉 {xt} @ {x:g}（低點後五根確認）\n扣成本 {ret:+.2f}%',(ix,x),xytext=(ix+30,x+9),fontsize=11,arrowprops=dict(arrowstyle='->'))
 ax.axvspan(ent,ix,color='#ffe066',alpha=0.25)
 av.text(0.30,0.42,f'對照：藍點 {sig} 直接進 {c[k]:g} → {xA} {wA} @ {xpA:g}（{(c[k]-xpA)/c[k]*100-0.22:+.2f}%）',transform=av.transAxes,fontsize=9.5,color='#1971c2',va='top')
 
 # --- 低點 + 後五根 ---
-import pandas as pd
-from low5k import feats
-F=feats(day,code,ent,ix,{code:tb},pd.read_pickle(f'tickmin/{day}.pkl'))
 for f in F:
     i=T.index(f['低點']); ok=f['後5買賣比']>=1.5 and f['後5大賣']<=0 and f['收上Ka'] and f['Ka拐上']
     if ok:
@@ -44,7 +50,7 @@ for f in F:
         ax.scatter(i,f['低'],s=320,facecolors='none',edgecolors='#2b8a3e',lw=2.8,zorder=8)
         ax.scatter(j,f['確認價'],s=200,marker='^',color='#2b8a3e',edgecolors='k',zorder=8)
         ax.axvspan(i+0.5,j+0.5,color='#8ce99a',alpha=0.35)
-        ax.annotate(f"⑤ 低點 {f['低點']} {f['低']:g}，後五根確認 {f['確認']} 回補 {f['確認價']:g}\n主動買/賣 {f['後5買賣比']:.2f}、大單賣 0、站上 Ka、Ka 拐上\n（回補 {(c[ent]-f['確認價'])/c[ent]*100-0.22:+.2f}%）",(j,f['確認價']),xytext=(j+25,f['確認價']-3.2),fontsize=10.5,color='#2b8a3e',arrowprops=dict(arrowstyle='->',color='#2b8a3e'))
+        ax.annotate(f"⑤ 低點 {f['低點']} {f['低']:g}，後五根確認 {f['確認']} {f['確認價']:g}\n主動買/賣 {f['後5買賣比']:.2f}、大單賣 0、站上 Ka、Ka 拐上\n",(j,f['確認價']),xytext=(j+30,f['確認價']-3.4),fontsize=10.5,color='#2b8a3e',arrowprops=dict(arrowstyle='->',color='#2b8a3e'))
     else:
         ax.scatter(i,f['低'],s=110,facecolors='none',edgecolors='gray',lw=1.5,zorder=7)
         rs=[]
