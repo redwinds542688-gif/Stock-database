@@ -1327,7 +1327,7 @@ const HANDLER = {
     // 2026-11-13 23:58 鐵律 ⑧ 備援 3(使用者選「1」三層備援):每分鐘記加權指數(證交所 t00)上一分鐘收盤 → Hub ixbars:<日期>;元大 / 期交所台指期都沒有時,電腦引擎 / 手機用它看方向(09:00 起)
     try { const wd = t.getUTCDay(), hm = t.getUTCHours() * 60 + t.getUTCMinutes();
       if (wd >= 1 && wd <= 5 && hm >= 9 * 60 + 1 && hm <= 13 * 60 + 31 && snap !== "holiday" && env.HUB) {
-        const j = await misFresh("tse_t00.tw", 2), m = ((j && j.msgArray) || []).find(x => x && x.c === "t00"), z = m ? parseFloat(m.z) : NaN;
+        const j = await misFresh("tse_t00.tw", 2), m = ((j && j.msgArray) || []).find(x => x && x.c === "t00" && (!x.d || x.d === ymdOf(t).replace(/-/g, ""))), z = m ? parseFloat(m.z) : NaN;   /* 2026-12-25 休市日證交所回的是前一天的加權(12/25 09:09 混進一筆)→ 日期不是今天不記 */
         if (z > 0) { const pm = hm - 1, lab = `${String(Math.floor(pm / 60)).padStart(2, "0")}:${String(pm % 60).padStart(2, "0")}`, k = "ixbars:" + ymdOf(t);
           await kvMergeH(env, k, { [lab]: z }); } } } catch (e) { console.log("加權指數記錄失敗 " + e); }   // 2026-12-06 使用者「速度不能慢 額度只要不浪費」:原本 kvGet + kvPut 兩個 Hub 請求 → kvMerge 一個(存的內容一樣)
     try { if (env.DB && env.HUB && ["13:52", "14:20", "16:20", "20:20"].includes(key)) await d1LegsFix(env); } catch (e) { console.log("D1 明細重新配對失敗 " + e); }   // 2026-11-26 一次性(收盤後幾個時間試,做完就跳過;不每分鐘查,不耗額度)

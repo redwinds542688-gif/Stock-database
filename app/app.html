@@ -5,6 +5,7 @@
   自己的 App 用 owner 鑰匙經 Worker 載入 judge.js;看盤版(viewer.html)沒有。交接先讀 交接說明.md。
   ★ 2026-11-03 20:01 使用者「現在所有圖完善 鎖定 不可修改」:K 線圖 / 指標二 / 乖離圖 / 壓力圖 / 漲跌圖 / 轉折圖(含價格刻度、十字線、資訊列、縮放、切換箭頭、線色)全部鎖定,使用者明確說「解鎖」或「改」才可以動;改別的功能也不可以影響到圖(交接說明.md 規矩 8)。
   變更紀錄(2026-10-29 搬家以後,只寫畫面 / 功能,規則細節寫在 Stock-logic):
+  · 2026-12-25 21:21 國定假日休市照週末一樣顯示:大盤、明細、日期滾輪停在上一個交易日,不算盤中(原本 12/25 顯示今天空白圖、09:09 一筆);雲端休市日不再記前一天的加權
   · 2026-12-23 19:24 明細的 主導$ / 虛擬A / 虛擬B 切換鍵加保險(模式鍵程式沒載到也照樣能切)
   · 2026-12-23 19:06 最上面加模式鍵(主導$ 黃 → 虛擬A 紫 → 虛擬B 紫 → 夥伴 藍 → 主導$):虛擬A = 時時監控版 20 萬分級虛擬(11/27 起重寫、盤中 ?vssm 每分鐘)、虛擬B = 改進版 20 萬分級虛擬(原本的虛擬);當沖 / 明細 / 檢討 / 監控區一起換,主導$ 真實交易不受影響
   · 2026-12-22 12:11 逐筆頁「最近 10 分鐘」:拿掉「買 / 賣」兩字,改顯示主動買均價 / 主動賣均價 + 張數(電腦收盤後換新版起才有各自均價,之前的分鐘先用該分鐘最高 / 最低);每 15 秒更新(原本 60 秒)
@@ -961,7 +962,7 @@ try{ if (localStorage.getItem('mysh.rw') !== '20261130v'){ ['mysh.backfill', 'my
   }catch(_){}
 }catch(e){} })();
 </script>
-  <meta name="app-build" content="202612251405">   <!-- 網頁版本戳(年月日時分);App 用它判斷下載的網頁是不是比內建的舊 -->
+  <meta name="app-build" content="202612252121">   <!-- 網頁版本戳(年月日時分);App 用它判斷下載的網頁是不是比內建的舊 -->
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="theme-color" content="#12151C">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -2236,6 +2237,8 @@ let ELIG_CHECKED = '', ELIG_CHECKED_AT = '';    // 資格複檢日期 / 時間(r
 
 /* 今天(台灣)的 YYYY-MM-DD */
 const todayTW = () => new Date(Date.now() + 8 * 3600000).toISOString().slice(0, 10);
+/* 2026-12-25 21:17 使用者「今天沒開盤」「沒有開盤就顯示上一天的」「照星期六星期日那樣 顯示」:國定假日休市 = 跟週末一樣,大盤、明細、日期滾輪都停在上一個交易日 */
+const tdClosed = (t = todayTW()) => { const wd = new Date(t + 'T00:00:00Z').getUTCDay(); return wd === 0 || wd === 6 || !!(window.TW_HOL && TW_HOL.has(t)); }; window.tdClosed = tdClosed;
 
 const SNAPSHOT_DATE = '2026-08-14';
 /* 離線快照 — 2026/08/14「可信用當沖」成交量排行,已濾除 ETF
@@ -4456,6 +4459,7 @@ function inSession(d = new Date()){
   const tw = new Date(d.getTime() + 8 * 3600000);   // 2026-10-29 漏洞修正:一律用台灣時間(手機時區不是台灣時以前會整個錯開)
   const wd = tw.getUTCDay();
   if (wd === 0 || wd === 6) return false;
+  if (window.TW_HOL && TW_HOL.has(tw.toISOString().slice(0, 10))) return false;   /* 2026-12-25 21:20 使用者「照星期六星期日那樣 顯示」:國定假日休市 = 跟週末一樣不算盤中 */
   const t = tw.getUTCHours() * 60 + tw.getUTCMinutes();
   return t >= 9 * 60 && t <= 13 * 60 + 30;
 }
@@ -5369,10 +5373,10 @@ async function mkcFetch(force){
     const tw = new Date(Date.now() + 8 * 3600000), hm = tw.getUTCHours() * 60 + tw.getUTCMinutes();
     let d = new Date(tw.getTime()); if (hm < 9 * 60) d.setUTCDate(d.getUTCDate() - 1); if (MKC.want) d = new Date(MKC.want + 'T00:00:00Z');
     let day = '', ix = null; const tdy_ = todayTW(), wd0_ = new Date(tdy_ + 'T00:00:00Z').getUTCDay();
-    const pre_ = !MKC.want && hm >= 9 * 60 && wd0_ !== 0 && wd0_ !== 6 && (force || MKC.d !== tdy_ || inSession()) ? Promise.all([J_('fbars=' + tdy_), tdy_ === BREADTH.d && BREADTH.arr.length ? null : J_('breadth=' + tdy_), J_('codes=t00&mkt=tse&src=mis')]) : null;   // 今天的台指期 / 寬度 / 昨收和大盤指數同時抓
+    const pre_ = !MKC.want && hm >= 9 * 60 && wd0_ !== 0 && wd0_ !== 6 && !(window.TW_HOL && TW_HOL.has(tdy_)) && (force || MKC.d !== tdy_ || inSession()) ? Promise.all([J_('fbars=' + tdy_), tdy_ === BREADTH.d && BREADTH.arr.length ? null : J_('breadth=' + tdy_), J_('codes=t00&mkt=tse&src=mis')]) : null;   // 今天的台指期 / 寬度 / 昨收和大盤指數同時抓
     const only_ = !MKC.want && hm >= 9 * 60 && wd0_ !== 0 && wd0_ !== 6 && !(window.TW_HOL && TW_HOL.has(tdy_));   /* 2026-12-05 13:39 使用者「那就9點直接換空白 9點之前就是前一天的」:交易日 09:00 起只讀今天,還沒有資料 → 空白(不再退回前一天) */
     for (let k = 0; k < (MKC.want || only_ ? 1 : 8) && !day; k++){ const wd = d.getUTCDay(), ds = d.toISOString().slice(0, 10);   /* 2026-12-05 03:05 選了哪天就只讀那天,讀不到不再往前找(之前會跳成 12/01) */
-      if (wd !== 0 && wd !== 6){ if (!force && MKC.d === ds && MKC.full && !(ds === todayTW() && inSession())){ day = ds; break; }   /* 2026-11-26 存在手機裡的那份要是收盤後抓的(完整)才不重抓 */
+      if (wd !== 0 && wd !== 6 && !(window.TW_HOL && TW_HOL.has(ds))){ if (!force && MKC.d === ds && MKC.full && !(ds === todayTW() && inSession())){ day = ds; break; }   /* 2026-11-26 存在手機裡的那份要是收盤後抓的(完整)才不重抓 */
         const j = await J_('ixbars=' + ds); if (j && j.m && Object.keys(j.m).length){ day = ds; ix = j.m; break; }
         if (ds === todayTW() && inSession()){ day = ds; ix = {}; break; } }
       d.setUTCDate(d.getUTCDate() - 1); }
@@ -10529,7 +10533,7 @@ window.bgTick = bgTick; window.BG = BG;
         // 2026-10-27 01:30 使用者:「明細顯示一直保留 最新的在最上面 往上滑動可以看到以往的資料」:今天在最上面,往下接前幾天(最多 10 天),每天一列日期分隔 + 那天的總輸贏
         let d0 = today, src0 = cards;
         { const n_ = new Date(Date.now() + 8 * 3600000), hm_ = n_.getUTCHours() * 60 + n_.getUTCMinutes(), wd_ = n_.getUTCDay();
-          if (!(wd_ >= 1 && wd_ <= 5 && hm_ >= 9 * 60)){ const prev = ds.filter(x => x < today && (w__ => w__ >= 1 && w__ <= 5)(new Date(x + 'T00:00:00Z').getUTCDay()) && !(window.TW_HOL && TW_HOL.has(x))).sort().reverse()[0];   /* 2026-12-06 00:37 使用者(星期日凌晨明細停在 12/05 星期六「這天沒有平倉的股票」)「目前應該圖二這樣」:前一天要找前一個「交易日」,週末 / 國定假日有雜訊紀錄也不算 */
+          if (!(wd_ >= 1 && wd_ <= 5 && hm_ >= 9 * 60) || tdClosed(today)){ const prev = ds.filter(x => x < today && (w__ => w__ >= 1 && w__ <= 5)(new Date(x + 'T00:00:00Z').getUTCDay()) && !(window.TW_HOL && TW_HOL.has(x))).sort().reverse()[0];   /* 2026-12-06 00:37 使用者(星期日凌晨明細停在 12/05 星期六「這天沒有平倉的股票」)「目前應該圖二這樣」:前一天要找前一個「交易日」,週末 / 國定假日有雜訊紀錄也不算 */
             if (prev){ d0 = prev; ensureCloud(prev);  } } }
         const TPe = window.__tpos && window.__tpos.ok && window.__tpos.enabled;   // 電腦的自動交易開著
         src0 = doneSrc(d0);   /* 2026-11-09 22:05 明細和燈號同一份來源(doneSrc) */
@@ -10662,7 +10666,7 @@ window.bgTick = bgTick; window.BG = BG;
     if (!dayList.length) dayList.push(d);   // 2026-11-06 09:07 使用者截圖「日期呢」:開盤中今天還沒有通知 → 日期框原本空白,改成照樣顯示今天
     if (!window.LOG_RS && !window.NL_SHOW30){   /* 2026-12-05 03:05 使用者「大盤按鍵 可以試著滾動日期 有時候12/01或直接跳了12/04」:大盤分頁的日期滾輪原本只列「有進場卡的日子」(沒卡的日子被跳過),
          而且雲端紀錄陸續補進來時清單第一天會變 → 標題被拉回最新那天;改成列最近 20 個交易日(跳過六日 / 國定假日),清單固定不會跳 */
-      let st_ = d; try{ const n_ = new Date(Date.now() + 8 * 3600000), hm_ = n_.getUTCHours() * 60 + n_.getUTCMinutes(); if (st_ === todayTW() && hm_ < 9 * 60){ const y_ = new Date(st_ + 'T00:00:00Z'); for (let k = 0; k < 15; k++){ y_.setUTCDate(y_.getUTCDate() - 1); const w_ = y_.getUTCDay(), s_ = y_.toISOString().slice(0, 10); if (w_ && w_ < 6 && !(window.TW_HOL && TW_HOL.has(s_))){ st_ = s_; break; } } } }catch(e){}   /* 2026-12-05 13:39 使用者「9點之前就是前一天的」:09:00 前日期也停在前一個交易日 */
+      let st_ = d; try{ const n_ = new Date(Date.now() + 8 * 3600000), hm_ = n_.getUTCHours() * 60 + n_.getUTCMinutes(); if (st_ === todayTW() && (hm_ < 9 * 60 || tdClosed(st_))){ const y_ = new Date(st_ + 'T00:00:00Z'); for (let k = 0; k < 15; k++){ y_.setUTCDate(y_.getUTCDate() - 1); const w_ = y_.getUTCDay(), s_ = y_.toISOString().slice(0, 10); if (w_ && w_ < 6 && !(window.TW_HOL && TW_HOL.has(s_))){ st_ = s_; break; } } } }catch(e){}   /* 2026-12-05 13:39 使用者「9點之前就是前一天的」:09:00 前日期也停在前一個交易日 */
       const td_ = [], x_ = new Date(st_ + 'T00:00:00Z'); for (let k = 0; k < 45 && td_.length < 20; k++){ const w_ = x_.getUTCDay(), s_ = x_.toISOString().slice(0, 10); if (w_ && w_ < 6 && !(window.TW_HOL && TW_HOL.has(s_) && s_ !== st_)) td_.push(s_); x_.setUTCDate(x_.getUTCDate() - 1); }
       if (td_.length){ dayList.length = 0; dayList.push(...td_); } }
     window.NL_ALL = allShown; window.NL_DAYS = dayList;
