@@ -1,5 +1,5 @@
 {
- "at": "2026-12-26 01:37",
+ "at": "2026-12-26 06:43",
  "month": "2026-12",
  "period": [
   "2026-12-01",
@@ -11,17 +11,17 @@
  "rule": "只記錄不動作(使用者 12/04「程式全部正常使用」;超過額度自動計費)。參考等級:推估 ≥90% 或已用 ≥60% → 1;已用 ≥85% → 2;≥97% → 3",
  "usage": {
   "worker": {
-   "used": 1150042,
+   "used": 1155273,
    "proj": 1413638,
    "quota": 10000000,
-   "used_pct": 11.5,
+   "used_pct": 11.6,
    "proj_pct": 14.1
   },
   "do": {
-   "used": 805581,
+   "used": 809219,
    "proj": 1006104,
    "quota": 1000000,
-   "used_pct": 80.6,
+   "used_pct": 80.9,
    "proj_pct": 100.6
   }
  },
@@ -30,106 +30,114 @@
  "action": "",
  "top": {
   "2026-12-26": {
-   "tot": 2789,
+   "tot": 11626,
    "top": [
     [
      "do|log=get",
-     852
+     3589
     ],
     [
      "key|log=get",
-     803
+     3386
     ],
     [
      "key|trade=pos",
-     309
+     1331
     ],
     [
      "key|trade=fills",
-     172
+     742
     ],
     [
      "key|cap=get",
-     94
+     400
     ],
     [
      "do|engine=get",
-     79
+     365
     ],
     [
      "key|engine=get",
-     76
+     323
     ],
     [
      "key|extra=get",
-     47
+     200
     ],
     [
      "do|extra=get",
-     47
+     200
+    ],
+    [
+     "do|trade=pos",
+     131
+    ],
+    [
+     "pc|gh:",
+     106
+    ],
+    [
+     "do|cap=get",
+     103
+    ],
+    [
+     "do|usmkt=get",
+     85
+    ],
+    [
+     "do|review=get",
+     83
+    ],
+    [
+     "key|usmkt=get",
+     81
+    ],
+    [
+     "key|yref",
+     81
+    ],
+    [
+     "key|review=get",
+     81
+    ],
+    [
+     "do|yref",
+     79
+    ],
+    [
+     "do|trade=fills",
+     43
+    ],
+    [
+     "do|log=days",
+     41
+    ],
+    [
+     "key|log=days",
+     40
     ],
     [
      "pc|gh:tools/research",
      38
     ],
     [
-     "do|trade=pos",
-     30
-    ],
-    [
-     "do|cap=get",
-     28
-    ],
-    [
-     "do|review=get",
-     21
-    ],
-    [
-     "key|usmkt=get",
-     19
-    ],
-    [
-     "do|usmkt=get",
-     19
-    ],
-    [
-     "key|yref",
-     19
-    ],
-    [
-     "do|yref",
-     19
-    ],
-    [
-     "key|review=get",
-     19
-    ],
-    [
-     "do|trade=fills",
-     16
-    ],
-    [
-     "pc|gh:",
-     15
-    ],
-    [
-     "key|log=days",
-     10
-    ],
-    [
-     "do|log=days",
-     10
-    ],
-    [
      "key|keys=me",
+     27
+    ],
+    [
+     "key|gh:judge.js",
+     13
+    ],
+    [
+     "do|keys=me",
+     7
+    ],
+    [
+     "do|gh:judge.js",
      6
     ],
     [
      "do|breadth",
-     3
-    ],
-    [
-     "key|gh:judge.js",
      3
     ],
     [
@@ -145,15 +153,27 @@
      2
     ],
     [
-     "do|keys=me",
-     2
-    ],
-    [
      "do|gh:",
      2
     ],
     [
      "pc|gh:android/app",
+     2
+    ],
+    [
+     "pc|gh:kline/index.json",
+     2
+    ],
+    [
+     "pc|gh:kline_rev/*",
+     2
+    ],
+    [
+     "pc|gh:pool.js",
+     2
+    ],
+    [
+     "pc|gh:pool.json",
      2
     ],
     [
@@ -201,10 +221,6 @@
      1
     ],
     [
-     "do|gh:judge.js",
-     1
-    ],
-    [
      "pc|gh:app/app.html",
      1
     ],
@@ -221,22 +237,6 @@
      1
     ],
     [
-     "pc|gh:kline/index.json",
-     1
-    ],
-    [
-     "pc|gh:kline_rev/*",
-     1
-    ],
-    [
-     "pc|gh:pool.js",
-     1
-    ],
-    [
-     "pc|gh:pool.json",
-     1
-    ],
-    [
      "pc|gh:tools/yuanta_bridge",
      1
     ],
@@ -246,6 +246,30 @@
     ],
     [
      "pc|gh:判別式任務.md",
+     1
+    ],
+    [
+     "pc|yquote=register",
+     1
+    ],
+    [
+     "do|yquote=register",
+     1
+    ],
+    [
+     "pc|gh:Cloudflare用量.md",
+     1
+    ],
+    [
+     "pc|gh:app/cf_usage.json",
+     1
+    ],
+    [
+     "pc|gh:cf_guard.json",
+     1
+    ],
+    [
+     "pc|gh:data.json",
      1
     ]
    ]
@@ -497,7 +521,7 @@
   }
  },
  "github": {
-  "repo_mb": 368.6,
+  "repo_mb": 369.4,
   "private": false,
   "warn": ""
  }
