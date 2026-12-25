@@ -1,6 +1,6 @@
 import pandas as pd, numpy as np, os
-U='/mnt/user-data/uploads/Desktop/unique_v1/lastfight/featdb4/'
-DAYS=sorted(os.listdir(U))
+U='../featdb4/'
+DAYS=[d for d in sorted(os.listdir(U)) if d.startswith('2026-1') and os.path.exists(U+d+'/stocks.csv.gz')][-20:]
 def zig(h,l,TH):
     n=len(h); lab=np.zeros(n,dtype=np.int8)  # +1 高點 / -1 低點
     hi=lo=0; mode=0; last=-1

@@ -2,9 +2,12 @@ import pandas as pd, numpy as np
 from sklearn.ensemble import HistGradientBoostingClassifier
 from sklearn.metrics import roc_auc_score
 D=pd.read_pickle('all2.pkl')
+for _c in D.columns:
+    if D[_c].dtype==np.float64: D[_c]=D[_c].astype(np.float32)
+import gc; gc.collect()
 D=D.sort_values(['day','code','t']).reset_index(drop=True)
 g=D.groupby(['day','code'])
-D['hh15']=g['h'].transform(lambda s:s.rolling(15,min_periods=10).max()); D['ll15']=g['l'].transform(lambda s:s.rolling(15,min_periods=10).min())
+D['hh15']=g['h'].rolling(15,min_periods=10).max().reset_index(level=[0,1],drop=True); D['ll15']=g['l'].rolling(15,min_periods=10).min().reset_index(level=[0,1],drop=True)
 D['candH']=(D.h>=D.hh15)&D.hh15.notna(); D['candL']=(D.l<=D.ll15)&D.ll15.notna()
 drop={'code','t','day','o','h','l','c','v','Ka','Kb','Oa','Ob','Oc','VWAP','昨收','開盤','今高','今低','均量30','piv15','piv10','short_ok','long_ok','mfe_s','mfe_l','族群檔數','m_加權','m_台指','m_加權Ka','m_加權Kb','m_台指Ka','m_台指Kb','m_寬度','m_寬度Ka','m_寬度Kb','m_寬度今高','m_寬度今低','nearH','nearL','hh15','ll15','candH','candL'}
 F=[c for c in D.columns if c not in drop and D[c].dtype!=object]
