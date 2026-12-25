@@ -19,7 +19,7 @@ xA,xpA,wA=V.imp_sim(tb,k,-1,c[k],day,y,ns=True,pbr=pb)
 import pandas as pd
 from low5k import feats
 F=feats(day,code,ent,ix,{code:tb},pd.read_pickle(f'tickmin/{day}.pkl'))
-cov=next((f for f in F if f['後5買賣比']>=1.5 and f['後5大賣']<=0 and f['收上Ka'] and f['Ka拐上']),None)
+cov=next((f for f in F if f['後5買賣比']>=1.5 and f['後5大賣']<=0 and f['收上Ka'] and f['Ka拐上'] and f['離Kb低']>=-1.2),None)
 sys_xt,sys_x,sys_ret=xt,x,ret
 if cov: ix=T.index(cov['確認']); xt=cov['確認']; x=cov['確認價']; why='低點後五根回補'; ret=(c[ent]-x)/c[ent]*100-0.22
 
@@ -37,20 +37,22 @@ if up: ax.annotate(f'② {T[up[0]]}～{T[up[-1]]} 碰 Kb 收在 Kb 上\n（往�
 ax.scatter(ent,c[ent],s=240,marker='v',color='red',edgecolors='k',zorder=7)
 ax.annotate(f'③ 做空 {T[ent]} @ {c[ent]:g}\n最高 {h[ent]:g} 碰 Kb {kb[ent]:.1f}，收 {c[ent]:g} 被壓回 Kb 下',(ent,c[ent]),xytext=(ent+20,c[ent]-1*U),fontsize=11,color='red',arrowprops=dict(arrowstyle='->',color='red'))
 ax.scatter(ix,x,s=180,marker='s',color='black',zorder=9)
-ax.scatter(T.index(sys_xt),sys_x,s=90,marker='s',color='gray',zorder=7); ax.annotate(f'（對照：抱到 {sys_xt} @ {sys_x:g}，{sys_ret:+.2f}%）',(T.index(sys_xt),sys_x),xytext=(max(5,T.index(sys_xt)-120),sys_x+5.5*U),fontsize=9.5,color='gray',arrowprops=dict(arrowstyle='->',color='gray'))
-ax.annotate(f'④ 平倉 {xt} @ {x:g}（低點後五根確認）\n扣成本 {ret:+.2f}%',(ix,x),xytext=(ix+30,min(x+9*U,h.max())),fontsize=11,arrowprops=dict(arrowstyle='->'))
+if cov: ax.scatter(T.index(sys_xt),sys_x,s=90,marker='s',color='gray',zorder=7)
+if cov: ax.annotate(f'（對照：抱到 {sys_xt} @ {sys_x:g}，{sys_ret:+.2f}%）',(T.index(sys_xt),sys_x),xytext=(max(5,T.index(sys_xt)-120),sys_x+5.5*U),fontsize=9.5,color='gray',arrowprops=dict(arrowstyle='->',color='gray'))
+lab4=('低點後五根確認' if cov else f'沒有符合的低點 → 系統{why}')
+ax.annotate(f'④ 平倉 {xt} @ {x:g}（{lab4}）\n扣成本 {ret:+.2f}%',(ix,x),xytext=(ix+30,min(x+9*U,h.max())),fontsize=11,arrowprops=dict(arrowstyle='->'))
 ax.axvspan(ent,ix,color='#ffe066',alpha=0.25)
 av.text(0.30,0.42,f'對照：藍點 {sig} 直接進 {c[k]:g} → {xA} {wA} @ {xpA:g}（{(c[k]-xpA)/c[k]*100-0.22:+.2f}%）',transform=av.transAxes,fontsize=9.5,color='#1971c2',va='top')
 
 # --- 低點 + 後五根 ---
 for f in F:
-    i=T.index(f['低點']); ok=f['後5買賣比']>=1.5 and f['後5大賣']<=0 and f['收上Ka'] and f['Ka拐上']
+    i=T.index(f['低點']); ok=f['後5買賣比']>=1.5 and f['後5大賣']<=0 and f['收上Ka'] and f['Ka拐上'] and f['離Kb低']>=-1.2
     if ok:
         j=T.index(f['確認'])
         ax.scatter(i,f['低'],s=320,facecolors='none',edgecolors='#2b8a3e',lw=2.8,zorder=8)
         ax.scatter(j,f['確認價'],s=200,marker='^',color='#2b8a3e',edgecolors='k',zorder=8)
         ax.axvspan(i+0.5,j+0.5,color='#8ce99a',alpha=0.35)
-        ax.annotate(f"⑤ 低點 {f['低點']} {f['低']:g}，後五根確認 {f['確認']} {f['確認價']:g}\n主動買/賣 {f['後5買賣比']:.2f}、大單賣 0、站上 Ka、Ka 拐上\n",(j,f['確認價']),xytext=(j+30,f['確認價']-3.4*U),fontsize=10.5,color='#2b8a3e',arrowprops=dict(arrowstyle='->',color='#2b8a3e'))
+        ax.annotate(f"⑤ 低點 {f['低點']} {f['低']:g}，後五根確認 {f['確認']} {f['確認價']:g}\n主動買/賣 {f['後5買賣比']:.2f}、大單賣 0、站上 Ka、Ka 拐上、離 Kb {f['離Kb低']:.1f}%\n",(j,f['確認價']),xytext=(j+30,f['確認價']-3.4*U),fontsize=10.5,color='#2b8a3e',arrowprops=dict(arrowstyle='->',color='#2b8a3e'))
     else:
         ax.scatter(i,f['低'],s=110,facecolors='none',edgecolors='gray',lw=1.5,zorder=7)
         rs=[]
@@ -58,8 +60,9 @@ for f in F:
         if f['後5大賣']>0: rs.append(f"大賣{f['後5大賣']:.0f}")
         if not f['收上Ka']: rs.append('沒站上Ka')
         if not f['Ka拐上']: rs.append('Ka沒拐上')
+        if f['離Kb低']<-1.2: rs.append(f"離Kb{f['離Kb低']:.1f}%")
         ax.text(i,f['低']-0.9*U,f"{f['低點']}\n"+'\n'.join(rs),fontsize=7.5,color='dimgray',ha='center',va='top')
-av.text(0.30,0.80,'灰圈＝候選低點（創新低、後 5 根沒破）但後五根不符合\n綠圈＝符合（主動買/賣 ≥1.5、無大單賣、站上 Ka、Ka 拐上）',transform=av.transAxes,fontsize=9.5,color='#2b8a3e',va='top')
+av.text(0.30,0.80,'灰圈＝候選低點（創新低、後 5 根沒破）但後五根不符合\n綠圈＝符合（主動買/賣 ≥1.5、無大單賣、站上 Ka、Ka 拐上、低點離 Kb ≥ −1.2%）',transform=av.transAxes,fontsize=9.5,color='#2b8a3e',va='top')
 ax.axhline(y,color='gray',ls=':',lw=1); ax.text(len(tb)-1,y,' 昨收',va='center',color='gray')
 ax.set_ylim(l.min()-6.5*U,h.max()+1.5*U); ax.set_title(f'{code}  {day}  藍點啟動 → 等碰 Kb 收 K → 收在 Kb 下才空 ＋ 低點後五根',fontsize=14); ax.legend(loc='upper right'); ax.grid(alpha=0.25)
 tk=list(range(0,len(tb),15)); av.set_xticks(tk); av.set_xticklabels([T[i] for i in tk]); av.set_ylabel('張'); av.grid(alpha=0.25)
