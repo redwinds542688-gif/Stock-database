@@ -10,7 +10,8 @@ F=[c for c in D.columns if c not in skip and D[c].dtype!=object and not c.starts
 TOP=[];FAKE=[];info=[]
 for (d,c),G in D.groupby(['day','code'],sort=False):
     ix=G.index.values; h=G.h.values; y=float(G['昨收'].iloc[0]); i=int(np.argmax(h))
-    lim=y and (h[i]/y-1)*100>=9.4
+    lim=y and (h[i]/y-1)*100>=7.0
+    if lim: continue   # 2026-12-25 使用者「超過的不列入紀錄跟比較」:當天最高超過 +7% 整天不比
     for j in np.where(G.piv15.values==1)[0]:
         if j+5>=len(G): continue
         if j==i and not lim: TOP.append(ix[j])

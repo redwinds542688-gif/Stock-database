@@ -8,9 +8,10 @@ def run(V,X,R,K=2,vw=True):
     for (d,c),G in D.groupby(['day','code'],sort=False):
         h=G.h.values; l=G.l.values; cl=G.c.values; v1=G['量倍1'].values; rb=G['高後回收比'].values; vwap=G['離VWAP'].values; y=G['昨收'].values[0]; t=G.t.values
         mx=np.maximum.accumulate(h); n=len(G); dh=h.max(); used=-1
+        if y and (dh/y-1)*100>=7.0: continue   # 使用者:超過 +7% 不列入
         for i in range(1,n-K-1):
             if h[i]<mx[i] or h[i]<=mx[i-1] or v1[i]<V or i<=used: continue
-            if y and (h[i]/y-1)*100>=9.4: continue
+            if y and (h[i]/y-1)*100>=7.0: continue
             k=i+K
             if h[i+1:k+1].max()>h[i]: continue          # 這 K 根裡又創新高 → 不是
             if (cl[k]/h[i]-1)*100>-X or not (rb[k]<=R) or (vw and not vwap[k]<0): continue

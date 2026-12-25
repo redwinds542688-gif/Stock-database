@@ -10,7 +10,7 @@ cols=[c for c in D.columns if c not in skip]
 out=[]; meta=[]; n_lim=n_late=0
 for (d,c),G in D.groupby(['day','code'],sort=False):
     h=G.l.values; i=int(np.argmin(h)); hp=float(h[i]); y=float(G['昨收'].iloc[i])
-    if y and (hp/y-1)*100<=-9.4: n_lim+=1; continue          # 跌停(或幾乎跌停)不算
+    if y and (hp/y-1)*100<=-7.0: n_lim+=1; continue          # 跌停(或幾乎跌停)不算
     if i+5>=len(G): n_late+=1; continue                       # 高點後不到 5 根
     after=G.iloc[i+1:]; lo=float(after.h.max()); klo=int(np.argmax(after.h.values))+1
     m={'日期':d,'代碼':c,'名稱':N.get(c,''),'低點時間':G.t.iloc[i],'低點價':hp,'低點對昨收%':round((hp/y-1)*100,2) if y else None,
