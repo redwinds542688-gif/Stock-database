@@ -6590,5 +6590,15 @@
    "daytrade": 1,
    "short_first": 1
   }
- ]
+ ],
+ "elig_checked_at": "2026-12-25 08:21",
+ "elig_source_today": [
+  "上櫃"
+ ],
+ "elig_pending": {
+  "at": "2026-12-25 08:21",
+  "why": [
+   "上市名單日期是 2026-12-28,還不是今天"
+  ]
+ }
 }
