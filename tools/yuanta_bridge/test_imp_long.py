@@ -290,3 +290,10 @@ _ixf = ([], {("09:%02d" % (i + 1)): 0.0 for i in range(27)})
 assert _V.imp_nl_futk(_txf, _ixf, _tbf, [("13:30", 0, 0, 0, 100, 1000)], "09:27")
 assert not _V.imp_nl_futk((100.0, {("09:%02d" % (i + 1)): 100.0 for i in range(27)}), _ixf, _tbf, [("13:30", 0, 0, 0, 100, 1000)], "09:27")
 assert 'imp_nl_futk(_txk, _dix, TB.get(x["code"]) or [], _pbar(day, x["code"]), x["t"]): continue' in inspect.getsource(_V._imp_pick)
+# 2026-12-26 IMP_NL_TOPOC:新多 前一根 大盤在今天高點 + Oc 沒往上 → 不做
+_pbt = [("13:%02d" % i, 100, 100, 100, 100 + (i % 2) * 0.1, 1000) for i in range(40)]
+_tbt = [("09:%02d" % (i + 1), 0, 0, 0, 100 + (i % 2) * 0.1, 1000) for i in range(31)]
+_ixt = ([], {("09:%02d" % (i + 1)): i * 0.01 for i in range(31)})
+assert _V.imp_nl_topoc(_ixt, _tbt, _pbt, "09:31")
+assert not _V.imp_nl_topoc(([], {**{("09:%02d" % (i + 1)): 1.0 for i in range(10)}, **{("09:%02d" % (i + 1)): 0.5 for i in range(10, 31)}}), _tbt, _pbt, "09:31")
+assert 'imp_nl_topoc(_dix, TB.get(x["code"]) or [], _pbar(day, x["code"]), x["t"]): continue' in inspect.getsource(_V._imp_pick)

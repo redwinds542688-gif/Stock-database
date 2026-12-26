@@ -1621,6 +1621,23 @@ def imp_nl_futk(tx, ix, tb, pb, t):
         if a0 is None or len(pa) < 5 or sum(pa) <= 0: return False
         return s0 - s15 >= IMP_NL_FUTK[0] and a0 / (sum(pa) / len(pa)) <= IMP_NL_FUTK[1]
     except Exception: return False
+IMP_NL_TOPOC = (0.123, 0.0487)   # 2026-12-26 15:13 使用者「改」(究極檢討 第三輪 ②;11/27~12/24 實跑 不限額 +1,448、主導 +2,482 = 擋 12/03 長榮航 −159、12/21 佳能 −1,289(主導改進頎邦 +1,193),0 誤砍):新多開新倉,訊號前一根 Oc 斜((Oc28 − 5 根前 Oc28)÷ 前 30 根均量)≤ [0] 且 加權離今天最高 ≤ [1]%(大盤在今天高點、個股長線量能沒往上)→ 這筆不做;None = 關
+def imp_nl_topoc(ix, tb, pb, t):
+    """IMP_NL_TOPOC:用 t 的前一根;缺資料 → False"""
+    try:
+        if IMP_NL_TOPOC is None or not ix or not tb: return False
+        R = (pb or []) + tb; T = [r[0] for r in tb]
+        if t not in T: return False
+        q = T.index(t) - 1; j = len(pb or []) + q; c = [r[4] for r in R]; v = [r[5] for r in R]
+        if q < 0 or j < 36: return False
+        O = [0.0]
+        for k in range(1, j + 1): O.append(O[-1] + (v[k] if c[k] > c[k - 1] else -v[k] if c[k] < c[k - 1] else 0))
+        oc = lambda k: sum(O[k - 27:k + 1]) / 28
+        a30 = sum(v[j - 30:j]) / 30 or 1
+        m = ix[1]; vals = [m[k] for k in sorted(m) if k <= T[q]]
+        if not vals: return False
+        return (oc(j) - oc(j - 5)) / a30 <= IMP_NL_TOPOC[0] and max(vals) - vals[-1] <= IMP_NL_TOPOC[1]
+    except Exception: return False
 def imp_nl_txw(tx, ix, pb, tb, t):
     """IMP_NL_TXW:台指期比加權弱 ≥ |th| 且 Ka 離 Kb < k% → True(不做這筆新多);缺資料 → False"""
     try:
@@ -2073,6 +2090,9 @@ def _imp_pick(day, cand, TB, names):
                 if _txk is None: _txk = imp_txf(day) or ()
                 if _dix is None: _dix = imp_ix(day) or ()
                 if imp_nl_futk(_txk, _dix, TB.get(x["code"]) or [], _pbar(day, x["code"]), x["t"]): continue
+            if IMP_NL_TOPOC is not None and x["sd"] > 0 and x.get("nw") and not x.get("fast"):   # 2026-12-26 使用者「改」IMP_NL_TOPOC
+                if _dix is None: _dix = imp_ix(day) or ()
+                if imp_nl_topoc(_dix, TB.get(x["code"]) or [], _pbar(day, x["code"]), x["t"]): continue
             if IMP_NS_OBLO is not None and x["sd"] < 0 and x.get("nw") and not x.get("fast"):   # 2026-12-26 使用者「1 改」IMP_NS_OBLO
                 if _dix is None: _dix = imp_ix(day) or ()
                 if imp_ns_oblo(_dix, TB.get(x["code"]) or [], _pbar(day, x["code"]), x["t"]): continue

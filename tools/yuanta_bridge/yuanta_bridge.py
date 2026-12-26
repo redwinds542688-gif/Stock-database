@@ -3131,6 +3131,12 @@ class Bridge:
                             if _ZL.imp_fl_wide(_tb, _ZL._pbar(day, code), str(n.get("t") or "")[:5]):
                                 why = f"速多:前一根 K 振幅 ≤ {_ZL.IMP_FL_WIDE[0]:g}%、Ka 離 Kb 5 根擴大 ≥ {_ZL.IMP_FL_WIDE[1]:g}(漲多追價),這筆不做"
                         except Exception as ex: log(f"[改進版自動] {code} 速多開口判斷出錯 {ex!r}"[:160])
+                    if not why and sd > 0 and not fast and n.get("nw") and code not in t.positions and getattr(_ZL, "IMP_NL_TOPOC", None) is not None:   # 2026-12-26 15:13 使用者「改」:新多 前一根 大盤在今天高點 + 個股 Oc 沒往上 → 這筆不做
+                        try:
+                            _tb = _ZL.read_bars(day, {}).get(code) or []
+                            if _ZL.imp_nl_topoc(_ZL.imp_ix(day), _tb, _ZL._pbar(day, code), str(n.get("t") or "")[:5]):
+                                why = f"新多:前一根 加權離今高 ≤ {_ZL.IMP_NL_TOPOC[1]:g}%、Oc 斜 ≤ {_ZL.IMP_NL_TOPOC[0]:g}(大盤在頂、個股沒量能),這筆不做"
+                        except Exception as ex: log(f"[改進版自動] {code} 新多大盤在頂判斷出錯 {ex!r}"[:160])
                     if not why and sd > 0 and not fast and n.get("nw") and code not in t.positions and getattr(_ZL, "IMP_NL_FUTK", None) is not None:   # 2026-12-26 14:32 使用者「改」:新多 前一根 期貨比現貨拉得快 + 個股 K 沒力(被期貨帶上去)→ 這筆不做
                         try:
                             _tb = _ZL.read_bars(day, {}).get(code) or []
