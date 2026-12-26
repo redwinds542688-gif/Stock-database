@@ -1584,6 +1584,20 @@ def imp_fl_wide(tb, pb, t):
         amp = (R[j][2] - R[j][3]) / c[j - 1] * 100
         return amp <= IMP_FL_WIDE[0] and kk(j) - kk(j - 5) >= IMP_FL_WIDE[1]
     except Exception: return False
+IMP_OS_HIKB = (3.83, 0.097)   # 2026-12-26 14:14 使用者「改」(究極檢討 第二輪 ③;11/27~12/24 實跑 不限額 +3,103 = 擋 12/10 台玻 1802 −3,103,主導 0,0 誤砍):原空開新倉,訊號前一根 離今高(今高 ÷ 收盤 − 1)≥ [0]% 且 Kb 斜比 5 根前轉強 ≥ [1](已跌一大段、Kb 開始翻上)→ 這筆不做;None = 關
+def imp_os_hikb(tb, pb, t):
+    """IMP_OS_HIKB:用 t 的前一根;今高只算今天;缺資料 → False"""
+    try:
+        if IMP_OS_HIKB is None or not tb: return False
+        R = (pb or []) + tb; T = [r[0] for r in tb]
+        if t not in T: return False
+        q = T.index(t) - 1; j = len(pb or []) + q; c = [r[4] for r in R]
+        if q < 0 or j < 38: return False
+        dh = max(r[2] for r in tb[:q + 1])
+        kb = lambda k: sum(c[k - 27:k + 1]) / 28
+        ks = lambda k: (kb(k) / kb(k - 5) - 1) * 100
+        return (dh / c[j] - 1) * 100 >= IMP_OS_HIKB[0] and ks(j) - ks(j - 5) >= IMP_OS_HIKB[1]
+    except Exception: return False
 def imp_nl_txw(tx, ix, pb, tb, t):
     """IMP_NL_TXW:台指期比加權弱 ≥ |th| 且 Ka 離 Kb < k% → True(不做這筆新多);缺資料 → False"""
     try:
@@ -2030,6 +2044,7 @@ def _imp_pick(day, cand, TB, names):
                 if IMP_NS_DLB is not None and x.get("nw") and x.get("dly"):   # 2026-12-23 19:14 使用者「現在修」:12/22 加 IMP_NS_STRONG 時這段被包進「不是等破低」的區塊,永遠不觸發 → 放回這裡
                     if _dix is None: _dix = imp_ix(day) or ()
                     if imp_ns_dlb(_dix, TB.get(x["code"]) or [], _pbar(day, x["code"]), x["t"]): _sblk.add(x["code"]); continue
+            if IMP_OS_HIKB is not None and x["sd"] < 0 and not x.get("nw") and not x.get("fast") and imp_os_hikb(TB.get(x["code"]) or [], _pbar(day, x["code"]), x["t"]): continue   # 2026-12-26 使用者「改」IMP_OS_HIKB
             if IMP_OS_LOWOB is not None and x["sd"] < 0 and not x.get("nw") and not x.get("fast") and imp_os_lowob(TB.get(x["code"]) or [], _pbar(day, x["code"]), x["t"]): continue   # 2026-12-26 使用者「改」IMP_OS_LOWOB
             if IMP_NS_OBLO is not None and x["sd"] < 0 and x.get("nw") and not x.get("fast"):   # 2026-12-26 使用者「1 改」IMP_NS_OBLO
                 if _dix is None: _dix = imp_ix(day) or ()
