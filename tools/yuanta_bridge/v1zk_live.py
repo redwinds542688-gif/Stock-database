@@ -1638,6 +1638,21 @@ def imp_nl_topoc(ix, tb, pb, t):
         if not vals: return False
         return (oc(j) - oc(j - 5)) / a30 <= IMP_NL_TOPOC[0] and max(vals) - vals[-1] <= IMP_NL_TOPOC[1]
     except Exception: return False
+IMP_FS_NOSV = (0.238, -0.276)   # 2026-12-26 15:22 使用者「改」(究極檢討 第三輪 ③;11/27~12/24 實跑 不限額 +536、主導 +744 = 擋 12/02 華航 −444、12/09 台塑 −92,0 誤砍):速空開新倉,訊號前一根 K 振幅 ≤ [0]% 且 (OBV − Ob10)÷ 前 30 根均量 ≥ [1](K 小又沒賣壓)→ 這筆不做;None = 關
+def imp_fs_nosv(tb, pb, t):
+    """IMP_FS_NOSV:用 t 的前一根;缺資料 → False"""
+    try:
+        if IMP_FS_NOSV is None or not tb: return False
+        R = (pb or []) + tb; T = [r[0] for r in tb]
+        if t not in T: return False
+        j = len(pb or []) + T.index(t) - 1; c = [r[4] for r in R]; v = [r[5] for r in R]
+        if j < 31 or not c[j - 1]: return False
+        O = [0.0]
+        for k in range(1, j + 1): O.append(O[-1] + (v[k] if c[k] > c[k - 1] else -v[k] if c[k] < c[k - 1] else 0))
+        a30 = sum(v[j - 30:j]) / 30 or 1
+        amp = (R[j][2] - R[j][3]) / c[j - 1] * 100
+        return amp <= IMP_FS_NOSV[0] and (O[j] - sum(O[j - 9:j + 1]) / 10) / a30 >= IMP_FS_NOSV[1]
+    except Exception: return False
 def imp_nl_txw(tx, ix, pb, tb, t):
     """IMP_NL_TXW:台指期比加權弱 ≥ |th| 且 Ka 離 Kb < k% → True(不做這筆新多);缺資料 → False"""
     try:
@@ -2072,6 +2087,7 @@ def _imp_pick(day, cand, TB, names):
                 continue
             if x.get("fast") and sum(1 for o in op if o.get("fast")) >= IMP_FAST_CAP: continue
             if IMP_FL_WIDE is not None and x["sd"] > 0 and x.get("fast") and imp_fl_wide(TB.get(x["code"]) or [], _pbar(day, x["code"]), x["t"]): continue   # 2026-12-26 使用者「改」IMP_FL_WIDE
+            if IMP_FS_NOSV is not None and x["sd"] < 0 and x.get("fast") and imp_fs_nosv(TB.get(x["code"]) or [], _pbar(day, x["code"]), x["t"]): continue   # 2026-12-26 使用者「改」IMP_FS_NOSV
             if IMP_FAST_SVR and x["sd"] < 0 and x.get("fast"):   # 2026-12-21 00:24 使用者「改」:速空開新倉那根爆量 ≥ 2 倍 → 不做(當加碼不套)
                 _sv = imp_svr(TB.get(x["code"]) or [], _pbar(day, x["code"]), x["t"])
                 if _sv is not None and _sv >= IMP_FAST_SVR: continue

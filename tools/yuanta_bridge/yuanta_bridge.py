@@ -3125,6 +3125,12 @@ class Bridge:
                             if _ZL.imp_os_lowob(_tb, _ZL._pbar(day, code), str(n.get("t") or "")[:5]):
                                 why = f"原空:前一根離 Ka ≤ {_ZL.IMP_OS_LOWOB[0]:g}%、Ob−Oc ≤ {_ZL.IMP_OS_LOWOB[1]:g}(空在低點),這筆不做"
                         except Exception as ex: log(f"[改進版自動] {code} 原空低點判斷出錯 {ex!r}"[:160])
+                    if not why and sd < 0 and fast and code not in t.positions and getattr(_ZL, "IMP_FS_NOSV", None) is not None:   # 2026-12-26 15:22 使用者「改」:速空開新倉 前一根 K 小又沒賣壓 → 這筆不做(加碼一般單不套)
+                        try:
+                            _tb = _ZL.read_bars(day, {}).get(code) or []
+                            if _ZL.imp_fs_nosv(_tb, _ZL._pbar(day, code), str(n.get("t") or "")[:5]):
+                                why = f"速空:前一根 K 振幅 ≤ {_ZL.IMP_FS_NOSV[0]:g}%、OBV 沒跌到 Ob 下(沒賣壓),這筆不做"
+                        except Exception as ex: log(f"[改進版自動] {code} 速空沒賣壓判斷出錯 {ex!r}"[:160])
                     if not why and sd > 0 and fast and code not in t.positions and getattr(_ZL, "IMP_FL_WIDE", None) is not None:   # 2026-12-26 14:03 使用者「改」:速多開新倉 前一根 K 沒力 + Ka/Kb 開口已拉大(漲多追價)→ 這筆不做(加碼一般單不套)
                         try:
                             _tb = _ZL.read_bars(day, {}).get(code) or []

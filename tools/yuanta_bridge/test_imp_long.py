@@ -297,3 +297,8 @@ _ixt = ([], {("09:%02d" % (i + 1)): i * 0.01 for i in range(31)})
 assert _V.imp_nl_topoc(_ixt, _tbt, _pbt, "09:31")
 assert not _V.imp_nl_topoc(([], {**{("09:%02d" % (i + 1)): 1.0 for i in range(10)}, **{("09:%02d" % (i + 1)): 0.5 for i in range(10, 31)}}), _tbt, _pbt, "09:31")
 assert 'imp_nl_topoc(_dix, TB.get(x["code"]) or [], _pbar(day, x["code"]), x["t"]): continue' in inspect.getsource(_V._imp_pick)
+# 2026-12-26 IMP_FS_NOSV:速空 前一根 K 小 + 沒賣壓 → 不做
+_pbs = [("13:%02d" % i, 100, 100, 100, 100 + (i % 2) * 0.1, 1000) for i in range(40)]
+assert _V.imp_fs_nosv([("09:%02d" % (i + 1), 0, 100.05, 100, 100 + 0.01 * i, 1000) for i in range(31)], _pbs, "09:31")
+assert not _V.imp_fs_nosv([("09:%02d" % (i + 1), 0, 101, 99, 100 - 0.2 * i, 5000) for i in range(31)], _pbs, "09:31")
+assert 'imp_fs_nosv(TB.get(x["code"]) or [], _pbar(day, x["code"]), x["t"]): continue' in inspect.getsource(_V._imp_pick)
