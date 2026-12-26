@@ -1725,7 +1725,7 @@ def imp_ns_body(tb, pb, t):
         if q < 0 or j < 5 or not R[j - 5][4]: return False
         o, h, l, c = R[j][1:5]
         br = abs(c - o) / (h - l) if h > l else 0.0
-        return (c / R[j - 5][4] - 1) * 100 >= IMP_NS_BODY[0] and br >= IMP_NS_BODY[1] - 1e-9
+        return c > o and (c / R[j - 5][4] - 1) * 100 >= IMP_NS_BODY[0] and br >= IMP_NS_BODY[1] - 1e-9   # 2026-12-27 00:00 使用者「照建議」:只擋紅 K(收 > 開);整根黑 K 對空單有利不擋(30 天主導 +1,869,消掉 11/25 台塑 誤砍)
     except Exception: return False
 IMP_FS_KIX = (0.305, -0.272)   # 2026-12-26 19:32 使用者「改」(第四輪重做 同一天同進場+大環境 A;11/27~12/24 實跑 不限額 +2,912、主導 0 = 擋 12/18 世紀 5314 −2,090、12/14 緯創 3231 −822,0 誤砍):速空 前一根 K長度倍 ≤ [0](振幅 ÷ 今天前 20 根平均振幅,K 很短)且 加權(對昨收 %)≥ [1](大盤沒在跌)→ 不做;None = 關
 def imp_fs_kix(ix, tb, pb, t):
