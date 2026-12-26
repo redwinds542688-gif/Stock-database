@@ -246,3 +246,10 @@ assert _V.imp_ol_brup(_brw, "09:15")                     # +12 點 → 擋
 assert not _V.imp_ol_brup({"09:10": 0.40, "09:15": 0.45}, "09:15")   # +5 點 → 照做
 assert not _V.imp_ol_brup({}, "09:15")                   # 缺寬度 → 照做
 assert 'if x.get("brup") and x["sd"] > 0 and not x.get("fast") and not x.get("nw"): continue' in inspect.getsource(_V._imp_pick)
+# 2026-12-26 IMP_NS_KAUP:新空 訊號前一根 Ka 往上加速 + 前 10 根漲 → 不做
+_pbk = [("13:%02d" % i, 100, 100, 100, 100, 1000) for i in range(40)]
+_up = [("09:%02d" % (i + 1), 0, 0, 0, 100 + (i * i) * 0.02, 1000) for i in range(30)] + [("09:31", 0, 0, 0, 100, 1000)]
+assert _V.imp_ns_kaup(_up, _pbk, "09:31")                 # 前一根 Ka 加速往上、前 10 根漲 → 擋
+_flat = [("09:%02d" % (i + 1), 0, 0, 0, 100, 1000) for i in range(31)]
+assert not _V.imp_ns_kaup(_flat, _pbk, "09:31")           # 走平 → 照做
+assert 'imp_ns_kaup(TB.get(x["code"]) or [], _pbar(day, x["code"]), x["t"]): continue' in inspect.getsource(_V._imp_pick)

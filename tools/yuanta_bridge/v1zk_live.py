@@ -1511,6 +1511,19 @@ def imp_ol_brup(BR, t):
         if not k0: return False
         return (BR[max(ks)] - BR[max(k0)]) * 100 >= IMP_OL_BRUP
     except Exception: return False
+IMP_NS_KAUP = (0.65, 0.1)   # 2026-12-26 12:47 使用者「改」(究極檢討 再找 ①;11/27~12/24 實跑 主導 +10,033 0 誤砍 = 擋 12/23 啟碁 −9,118、敬鵬 −390、12/15 華經 −1,519,連鎖兆赫多 −994;不限額 −143 = 規則本身 +11,409、連鎖 12/09 台玻沒空改做多停損 −11,552):新空開新倉,訊號前一根 Ka 斜(Ka10 比 5 根前 %)比 5 根前加速 ≥ [0] 且 前一根比 10 根前漲 ≥ [1]% → 這筆不做(漲勢中的回檔,空了被軋);None = 關
+def imp_ns_kaup(tb, pb, t):
+    """IMP_NS_KAUP:用 t 的前一根算 Ka斜變化5 與 前10;缺資料 → False"""
+    try:
+        if IMP_NS_KAUP is None or not tb: return False
+        R = (pb or []) + tb; T = [r[0] for r in tb]
+        if t not in T: return False
+        j = len(pb or []) + T.index(t) - 1; c = [r[4] for r in R]
+        if j < 25: return False
+        ma = lambda k: sum(c[k - 9:k + 1]) / 10
+        ks = lambda k: (ma(k) / ma(k - 5) - 1) * 100
+        return ks(j) - ks(j - 5) >= IMP_NS_KAUP[0] and (c[j] / c[j - 10] - 1) * 100 >= IMP_NS_KAUP[1]
+    except Exception: return False
 def imp_nl_txw(tx, ix, pb, tb, t):
     """IMP_NL_TXW:台指期比加權弱 ≥ |th| 且 Ka 離 Kb < k% → True(不做這筆新多);缺資料 → False"""
     try:
@@ -1956,6 +1969,7 @@ def _imp_pick(day, cand, TB, names):
                 if IMP_NS_DLB is not None and x.get("nw") and x.get("dly"):   # 2026-12-23 19:14 使用者「現在修」:12/22 加 IMP_NS_STRONG 時這段被包進「不是等破低」的區塊,永遠不觸發 → 放回這裡
                     if _dix is None: _dix = imp_ix(day) or ()
                     if imp_ns_dlb(_dix, TB.get(x["code"]) or [], _pbar(day, x["code"]), x["t"]): _sblk.add(x["code"]); continue
+            if IMP_NS_KAUP is not None and x["sd"] < 0 and x.get("nw") and not x.get("fast") and imp_ns_kaup(TB.get(x["code"]) or [], _pbar(day, x["code"]), x["t"]): continue   # 2026-12-26 使用者「改」IMP_NS_KAUP
             if IMP_NS_STRONG is not None and x["sd"] < 0 and x.get("nw") and not x.get("dly") and not x.get("fast"):   # 2026-12-22 14:58 使用者「改」:馬上空新空 比加權強 > 3% 且 站在 VWAP 上(強勢股)→ 這筆不做
                 if _dix is None: _dix = imp_ix(day) or ()
                 if imp_ns_strong(_dix, TB.get(x["code"]) or [], _pbar(day, x["code"]), x["t"]): continue

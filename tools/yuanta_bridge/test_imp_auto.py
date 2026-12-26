@@ -192,3 +192,4 @@ print("加碼後轉弱 中繼 / trader 有接 OK")
 # 2026-12-26 IMP_OL_BRUP:中繼自動 —— 原多通知帶 brup 且要開新倉 → 不下(加碼分支在前面照常)
 import inspect as _insp, yuanta_bridge as _YB
 assert 'elif n.get("brup") and sd > 0 and not fast and not n.get("nw"): why = ' in _insp.getsource(_YB)
+assert '_ZL.imp_ns_kaup(_tb, _ZL._pbar(day, code), str(n.get("t") or "")[:5])' in _insp.getsource(_YB)   # 2026-12-26 IMP_NS_KAUP
