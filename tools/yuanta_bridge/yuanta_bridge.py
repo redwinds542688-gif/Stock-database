@@ -3143,6 +3143,12 @@ class Bridge:
                             if _ZL.imp_nl_topoc(_ZL.imp_ix(day), _tb, _ZL._pbar(day, code), str(n.get("t") or "")[:5]):
                                 why = f"新多:前一根 加權離今高 ≤ {_ZL.IMP_NL_TOPOC[1]:g}%、Oc 斜 ≤ {_ZL.IMP_NL_TOPOC[0]:g}(大盤在頂、個股沒量能),這筆不做"
                         except Exception as ex: log(f"[改進版自動] {code} 新多大盤在頂判斷出錯 {ex!r}"[:160])
+                    if not why and sd > 0 and not fast and n.get("nw") and code not in t.positions and getattr(_ZL, "IMP_NL_OBVW", None) is not None:   # 2026-12-26 16:53 使用者「改」:新多 前一根 OBV 跌破長線 + 股價在 VWAP 下(沒主動買盤)→ 這筆不做
+                        try:
+                            _tb = _ZL.read_bars(day, {}).get(code) or []
+                            if _ZL.imp_nl_obvw(_tb, _ZL._pbar(day, code), str(n.get("t") or "")[:5]):
+                                why = f"新多:前一根 OBV 減 Oc ≤ {_ZL.IMP_NL_OBVW[0]:g}、離 VWAP ≤ {_ZL.IMP_NL_OBVW[1]:g}%(沒主動買盤、在均價下),這筆不做"
+                        except Exception as ex: log(f"[改進版自動] {code} 新多量價弱判斷出錯 {ex!r}"[:160])
                     if not why and sd > 0 and not fast and n.get("nw") and code not in t.positions and getattr(_ZL, "IMP_NL_FUTK", None) is not None:   # 2026-12-26 14:32 使用者「改」:新多 前一根 期貨比現貨拉得快 + 個股 K 沒力(被期貨帶上去)→ 這筆不做
                         try:
                             _tb = _ZL.read_bars(day, {}).get(code) or []

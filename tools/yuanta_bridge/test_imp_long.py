@@ -309,3 +309,9 @@ _ixr = ([], {("09:%02d" % (i + 1)): i * 0.1 for i in range(31)})
 assert _V.imp_ol_nors(_ixr, _tbr, _pbr, "09:31")
 assert not _V.imp_ol_nors(([], {("09:%02d" % (i + 1)): 0.0 for i in range(31)}), [("09:%02d" % (i + 1), 0, 0, 0, 100 + i * 0.1, 1000) for i in range(31)], _pbr, "09:31")
 assert 'imp_ol_nors(_dix, TB.get(x["code"]) or [], _pbar(day, x["code"]), x["t"]): continue' in inspect.getsource(_V._imp_pick)
+# 2026-12-26 IMP_NL_OBVW:新多 前一根 OBV 跌破長線 + 股價在 VWAP 下 → 不做
+_pbw = [("13:%02d" % i, 100, 100, 100, 100 + (i % 2) * 0.1, 1000) for i in range(40)]
+_tbw = [("09:%02d" % (i + 1), 0, 0, 0, 100 - i * 0.1, 1000) for i in range(31)]
+assert _V.imp_nl_obvw(_tbw, _pbw, "09:31")
+assert not _V.imp_nl_obvw([("09:%02d" % (i + 1), 0, 0, 0, 100 + i * 0.1, 1000) for i in range(31)], _pbw, "09:31")
+assert 'imp_nl_obvw(TB.get(x["code"]) or [], _pbar(day, x["code"]), x["t"]): continue' in inspect.getsource(_V._imp_pick)
