@@ -679,7 +679,8 @@ def imp_day(day, cfg, upto="13:31", codes=None):
             dn = sd > 0 and imp_dn(ix, pb, t, e, tb)   # 2026-12-13 18:48 找漏洞 7:大跌止跌獨立判(A 先過也照標)
             g = imp_grade(pb, tb, t, sd, dn)
             pkb = imp_pkb(pb, tb, t) if sd > 0 else None   # 2026-12-14 22:53 使用者「好」:做多前一根 K 實體 %(黑 K ≤ −0.45% 的先記錄觀察,之後再決定要不要加倍)
-            if g and sd > 0: S.append(dict(code=code, sd=sd, t=t, e=e, sig=st, grade=g[0], gsurge=g[1], gdn=g[2], gvr=g[3], pkb=pkb)); continue
+            _bu = sd > 0 and not nw and imp_ol_brup(BR, t)   # 2026-12-26 使用者「改」:原多 寬度 5 分內急拉 ≥ IMP_OL_BRUP 點 → 開新倉不做(加碼照常,_imp_pick 判)
+            if g and sd > 0: S.append(dict(code=code, sd=sd, t=t, e=e, sig=st, grade=g[0], gsurge=g[1], gdn=g[2], gvr=g[3], pkb=pkb, **({"brup": True} if _bu else {}))); continue
             if IMP_NS_DLY and sd < 0 and nw:   # 2026-12-19 19:14 使用者「改」(方向對只是太早):新空離今高 ≥4% 且寬度近 15 分從最高掉 ≥10 點 → 先不空,60 分內收破訊號那根最低才在那根收盤空(過 12:00 / 等不到就不做)
                 _T = [r[0] for r in tb]; _q = _T.index(t); _hh = max(r[2] for r in tb[:_q + 1])
                 _bv = [BR[k] for k in sorted(BR) if mn(k) >= mn(t) - IMP_NS_DLY[1] and k <= t]
@@ -690,7 +691,7 @@ def imp_day(day, cfg, upto="13:31", codes=None):
                         if _r[4] < _lw: _hit = _r; break
                     if _hit is None: continue
                     S.append(dict(code=code, sd=sd, t=_hit[0], e=_hit[4], sig=st, mul=smul, pkb=pkb, nw=nw, dly=t, **({"grade": g[0], "gkb": g[1], "gobv": g[2]} if g else {}))); continue
-            S.append(dict(code=code, sd=sd, t=t, e=e, sig=st, mul=smul if sd < 0 else 1, pkb=pkb, nw=nw, **({"grade": g[0], "gkb": g[1], "gobv": g[2]} if g else {}), **({"ggx": True} if sd < 0 and not nw and imp_gg_red(tb, BR, t) else {})))   # 2026-12-14 22:43 做空 ×2
+            S.append(dict(code=code, sd=sd, t=t, e=e, sig=st, mul=smul if sd < 0 else 1, pkb=pkb, nw=nw, **({"brup": True} if (sd > 0 and _bu) else {}), **({"grade": g[0], "gkb": g[1], "gobv": g[2]} if g else {}), **({"ggx": True} if sd < 0 and not nw and imp_gg_red(tb, BR, t) else {})))   # 2026-12-14 22:43 做空 ×2
     return S
 
 
@@ -1410,7 +1411,7 @@ class ZKLive:
             if label == "改進版" and k in self._imp_noted: pend.append((k, it, r, rk, nm, side)); continue   # 已寫過本機(上一輪推雲端失敗)→ 只重推
             if label == "改進版":   # 2026-12-17 19:xx 使用者「1,2 改這二項」②:先寫本機通知檔(中繼馬上自動進場),再推手機;原本要等推雲端成功(網路來回,失敗重試每次等 2 秒)才寫
                 fill_only = str(self.cfg.get("IMP_NOTIFY_AFTER_FILL", "1")) != "0"   # 2026-12-17 20:5x 使用者「已經是自動交易 先改 要元大確定已經成交 再發通知 監控區」:引擎不推,中繼元大成交後才推這張卡
-                self._imp_noted[k] = r["sd"]; (self._imp_nw.add(k) if r.get("nw") else None); imp_note(day, {"t": r["t"], "sig": r.get("sig", ""), "code": r["code"], "name": nm, "sd": sd, "e": r["e"], "rk": rk, "sent": now_hm, "mul": int(r.get("mul", 1) or 1), "pkb": r.get("pkb"), "nw": bool(r.get("nw")), **({"ggx": True} if r.get("ggx") else {}), **({"ob": True} if r.get("ob") else {}), **({"dly": r["dly"]} if r.get("dly") else {}), **({"fast": True} if grp else {}), **({"card": it} if fill_only else {})})
+                self._imp_noted[k] = r["sd"]; (self._imp_nw.add(k) if r.get("nw") else None); imp_note(day, {"t": r["t"], "sig": r.get("sig", ""), "code": r["code"], "name": nm, "sd": sd, "e": r["e"], "rk": rk, "sent": now_hm, "mul": int(r.get("mul", 1) or 1), "pkb": r.get("pkb"), "nw": bool(r.get("nw")), **({"ggx": True} if r.get("ggx") else {}), **({"brup": True} if r.get("brup") else {}), **({"ob": True} if r.get("ob") else {}), **({"dly": r["dly"]} if r.get("dly") else {}), **({"fast": True} if grp else {}), **({"card": it} if fill_only else {})})
                 if fill_only: S[k] = {"rk": rk, "e": r["e"], "sd": r["sd"], "fill": 1, **({"nw": 1} if r.get("nw") else {})}; self.log(f"[{label}] {word} {nm} {r['code']} {side} {r['t']} {r['e']} 量第{rk}(交給中繼,元大成交後才推)")
                 else: pend.append((k, it, r, rk, nm, side))
                 continue
@@ -1499,6 +1500,17 @@ def imp_ns_warn(tb, ix, t0, n=None):
 def _ixc(day):
     return imp_ix(day)
 IMP_NL_TXW = (-0.2, 0.9)   # 2026-12-20 03:03 使用者「改」(12/01 線索「台指期一整天都比加權弱」「是線索 卻不是絕對」「台指期要低於大盤 又寬度大於85 不多見」):新多進場那根 台指期% − 加權%(都對昨收)≤ −0.2 時,只做 Ka 離 Kb ≥ 0.9% 的(強勢股),其他不做;22 天只有 12/01 觸發(新多 10 筆 → 做定穎 +6,132、華經 +5,278,不做萬海 +5,553 與 7 筆輸單 −10,451),16 天 +4,739、前 6 天 0;放寬到 ≤ −0.1 / ≤ 0 會讓 12/08、12/09、12/15、12/17 變差;None = 關
+IMP_OL_BRUP = 9.0   # 2026-12-26 12:22 使用者「改」(虛擬A 究極檢討;11/27~12/24 實跑 只擋開新倉:不限額 +7,314 0 誤砍、主導 +295 = 規則本身 +4,499 / 連鎖 −4,204):原多訊號那根 寬度比 5 分前拉高 ≥ 9 點 → 這筆不做(寬度急拉的假新高);研究:贏單最多 +6.2、擋到輸單 +12.6~+14.7(12/22 2355、12/08 1301 / 6505);None = 關
+def imp_ol_brup(BR, t):
+    """IMP_OL_BRUP:t 的寬度 − 5 分前寬度(百分點)≥ IMP_OL_BRUP → True;缺資料 → False"""
+    try:
+        if IMP_OL_BRUP is None or not BR: return False
+        ks = [k for k in BR if k <= t]
+        if not ks: return False
+        k0 = [k for k in ks if mn(k) <= mn(t) - 5]
+        if not k0: return False
+        return (BR[max(ks)] - BR[max(k0)]) * 100 >= IMP_OL_BRUP
+    except Exception: return False
 def imp_nl_txw(tx, ix, pb, tb, t):
     """IMP_NL_TXW:台指期比加權弱 ≥ |th| 且 Ka 離 Kb < k% → True(不做這筆新多);缺資料 → False"""
     try:
@@ -1952,6 +1964,7 @@ def _imp_pick(day, cand, TB, names):
                 if imp_ns_high(_dix, TB.get(x["code"]) or [], x["t"], _pbar(day, x["code"])):
                     if len(IMP_NS_HIGH) > 3 and IMP_NS_HIGH[3]: _sblk.add(x["code"])
                     continue
+            if x.get("brup") and x["sd"] > 0 and not x.get("fast") and not x.get("nw"): continue   # 2026-12-26 使用者「改」IMP_OL_BRUP:原多開新倉不做(加碼在上面已處理)
             if IMP_OL_WEAK is not None and x["sd"] > 0 and not x.get("fast") and not x.get("nw"):   # 2026-12-22 00:01 使用者「改」:原多 前 30 根漲 < 1.3% 且 近 15 分比加權 < 0.62%(沒力道)→ 這檔當天不再開新的原多倉
                 if x["code"] in _olw: continue
                 if _dix is None: _dix = imp_ix(day) or ()
@@ -2048,7 +2061,7 @@ def imp_bt_day(day, cfg=None):
         s_ = 0.0
         for r in TB.get(cd) or []: s_ += r[5]; CV[(cd, r[0])] = s_
     rk = lambda c, t: 0 if CV.get((c, t)) is None else 1 + sum(1 for c2 in codes if c2 != c and CV.get((c2, t), 0) > CV[(c, t)])
-    cand = [dict(code=x["code"], sd=x["sd"], t=x["t"], e=x["e"], nw=bool(x.get("nw")), **({"ob": True} if x.get("ob") else {}), **({"dly": x["dly"]} if x.get("dly") else {}), **({"ggx": True} if x.get("ggx") else {})) for x in imp_day(day, cfg) if 1 <= rk(x["code"], x["t"]) <= 30]
+    cand = [dict(code=x["code"], sd=x["sd"], t=x["t"], e=x["e"], nw=bool(x.get("nw")), **({"ob": True} if x.get("ob") else {}), **({"dly": x["dly"]} if x.get("dly") else {}), **({"ggx": True} if x.get("ggx") else {}), **({"brup": True} if x.get("brup") else {})) for x in imp_day(day, cfg) if 1 <= rk(x["code"], x["t"]) <= 30]
     if str(cfg.get("ENGINE_IMP_FAST", "1")) == "1": cand += imp_fast_day(day, cfg, codes=codes)
     return _imp_pick(day, cand, TB, _names(day))
 

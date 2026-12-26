@@ -240,3 +240,9 @@ assert _V.imp_nl_obk(_ixok, _pb, _tbg, "09:15") is True          # 開盤 +2.5% 
 _tbh = [("09:00", 10.15, 10.2, 10.1, 10.15, 100)] + [("09:%02d" % k, 10.15, 10.2, 10.1, 10.15, 100) for k in range(1, 20)]
 assert _V.imp_nl_obk(_ixok, _pb, _tbh, "09:15") is False         # 開盤 +1.5% 照做
 print("NL_OBGAP ok")
+# 2026-12-26 IMP_OL_BRUP:原多 寬度 5 分內急拉 ≥ 9 點 → 開新倉不做(加碼照常)
+_brw = {"09:10": 0.40, "09:15": 0.52}
+assert _V.imp_ol_brup(_brw, "09:15")                     # +12 點 → 擋
+assert not _V.imp_ol_brup({"09:10": 0.40, "09:15": 0.45}, "09:15")   # +5 點 → 照做
+assert not _V.imp_ol_brup({}, "09:15")                   # 缺寬度 → 照做
+assert 'if x.get("brup") and x["sd"] > 0 and not x.get("fast") and not x.get("nw"): continue' in inspect.getsource(_V._imp_pick)

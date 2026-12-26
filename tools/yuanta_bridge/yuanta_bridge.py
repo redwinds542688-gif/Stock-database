@@ -3057,6 +3057,7 @@ class Bridge:
                         self._ia_pend[code] = {"n": n, "k": k, "sd": sd, "e": e, "fast": fast, "gg": _gg, "until": time.time() + 60}
                         res.update(ok=False, pend=True, add=True, why="等第一筆成交完再加碼(60 秒內)"); log(f"[改進版自動] {code} 加碼:第一筆還在成交中 → 等成交完再加(60 秒內)"); why = ""
                 elif code in t.positions: why = "這檔已有部位"
+                elif n.get("brup") and sd > 0 and not fast and not n.get("nw"): why = "原多:寬度 5 分內急拉 ≥ 9 點(假新高),不開新倉"   # 2026-12-26 12:22 使用者「改」IMP_OL_BRUP(加碼在上面照常)
                 elif code in (getattr(t, 'brk_block', None) or {}): why = f"元大今天拒絕過這檔({t.brk_block[code]})"
                 elif any(str(m.get('code')) == code and not m.get('end') for m in (getattr(t, 'man_cards', None) or {}).values()): why = "這檔有手動委託 / 預掛還沒結束"   # 2026-12-17 漏洞:手動掛單在等,不要自動再進同一檔
                 else:
