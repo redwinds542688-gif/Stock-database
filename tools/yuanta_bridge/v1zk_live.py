@@ -1710,6 +1710,22 @@ def imp_ns_body(tb, pb, t):
         br = abs(c - o) / (h - l) if h > l else 0.0
         return (c / R[j - 5][4] - 1) * 100 >= IMP_NS_BODY[0] and br >= IMP_NS_BODY[1] - 1e-9
     except Exception: return False
+IMP_FS_KIX = (0.305, -0.272)   # 2026-12-26 19:32 使用者「改」(第四輪重做 同一天同進場+大環境 A;11/27~12/24 實跑 不限額 +2,912、主導 0 = 擋 12/18 世紀 5314 −2,090、12/14 緯創 3231 −822,0 誤砍):速空 前一根 K長度倍 ≤ [0](振幅 ÷ 今天前 20 根平均振幅,K 很短)且 加權(對昨收 %)≥ [1](大盤沒在跌)→ 不做;None = 關
+def imp_fs_kix(ix, tb, pb, t):
+    """IMP_FS_KIX:用 t 的前一根;缺資料 → False"""
+    try:
+        if IMP_FS_KIX is None or not ix or not tb or not pb or not pb[-1][4]: return False
+        T = [r[0] for r in tb]
+        if t not in T: return False
+        q = T.index(t) - 1
+        if q < 5: return False
+        amp = lambda i: (tb[i][2] - tb[i][3]) / (tb[i - 1][4] if i else pb[-1][4]) * 100
+        pa = [amp(i) for i in range(max(0, q - 20), q)]
+        if len(pa) < 5 or sum(pa) <= 0: return False
+        if amp(q) / (sum(pa) / len(pa)) > IMP_FS_KIX[0]: return False
+        m = ix[1]; a = [k for k in m if k <= T[q]]
+        return bool(a) and m[max(a)] >= IMP_FS_KIX[1]
+    except Exception: return False
 IMP_OL_NORS = (0.16, 0.0996)   # 2026-12-26 15:37 使用者「改」(究極檢討 第三輪 ④;11/27~12/24 實跑 不限額 +994、主導 +9,907 = 擋 12/08 台塑化 −2,183、12/23 兆赫 −994 + 連鎖 12/08 環科停利 +6,506 等,0 誤砍):原多開新倉,訊號前一根 離 Ka ≥ [0]% 且 比加權今 比 5 根前只多 ≤ [1](站上 Ka 但近 5 根沒比大盤強)→ 這筆不做;None = 關
 def imp_ol_nors(ix, tb, pb, t):
     """IMP_OL_NORS:用 t 的前一根;缺資料 → False"""
@@ -2162,6 +2178,9 @@ def _imp_pick(day, cand, TB, names):
                 continue
             if x.get("fast") and sum(1 for o in op if o.get("fast")) >= IMP_FAST_CAP: continue
             if IMP_FL_WIDE is not None and x["sd"] > 0 and x.get("fast") and imp_fl_wide(TB.get(x["code"]) or [], _pbar(day, x["code"]), x["t"]): continue   # 2026-12-26 使用者「改」IMP_FL_WIDE
+            if IMP_FS_KIX is not None and x["sd"] < 0 and x.get("fast"):   # 2026-12-26 使用者「改」IMP_FS_KIX
+                if _dix is None: _dix = imp_ix(day) or ()
+                if imp_fs_kix(_dix, TB.get(x["code"]) or [], _pbar(day, x["code"]), x["t"]): continue
             if IMP_FS_NOSV is not None and x["sd"] < 0 and x.get("fast") and imp_fs_nosv(TB.get(x["code"]) or [], _pbar(day, x["code"]), x["t"]): continue   # 2026-12-26 使用者「改」IMP_FS_NOSV
             if IMP_FAST_SVR and x["sd"] < 0 and x.get("fast"):   # 2026-12-21 00:24 使用者「改」:速空開新倉那根爆量 ≥ 2 倍 → 不做(當加碼不套)
                 _sv = imp_svr(TB.get(x["code"]) or [], _pbar(day, x["code"]), x["t"])

@@ -327,3 +327,9 @@ _tbb = [("09:%02d" % (i + 1), 100 + i * 0.2, 100 + i * 0.2 + 0.2, 100 + i * 0.2,
 assert _V.imp_ns_body(_tbb, _pbw, "09:10")
 assert not _V.imp_ns_body([(r[0], r[1], r[2] + 0.3, r[3], r[4], r[5]) for r in _tbb], _pbw, "09:10")
 assert 'imp_ns_body(TB.get(x["code"]) or [], _pbar(day, x["code"]), x["t"]): continue' in inspect.getsource(_V._imp_pick)
+# 2026-12-26 IMP_FS_KIX:速空 前一根 K 很短 + 加權沒在跌 → 不做
+_tbk = [("09:%02d" % (i + 1), 0, 101, 99, 100, 1000) for i in range(9)] + [("09:10", 0, 100.05, 100, 100, 1000), ("09:11", 0, 100, 99, 99.5, 1000)]
+assert _V.imp_fs_kix(([], {"09:10": 0.1}), _tbk, _pbw, "09:11")
+assert not _V.imp_fs_kix(([], {"09:10": -0.5}), _tbk, _pbw, "09:11")
+assert not _V.imp_fs_kix(([], {"09:10": 0.1}), _tbk[:9] + [("09:10", 0, 101, 99, 100, 1000), _tbk[-1]], _pbw, "09:11")
+assert 'imp_fs_kix(_dix, TB.get(x["code"]) or [], _pbar(day, x["code"]), x["t"]): continue' in inspect.getsource(_V._imp_pick)
