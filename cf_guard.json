@@ -1,5 +1,5 @@
 {
- "at": "2026-12-26 10:52",
+ "at": "2026-12-26 17:41",
  "month": "2026-12",
  "period": [
   "2026-12-01",
@@ -11,18 +11,18 @@
  "rule": "只記錄不動作(使用者 12/04「程式全部正常使用」;超過額度自動計費)。參考等級:推估 ≥90% 或已用 ≥60% → 1;已用 ≥85% → 2;≥97% → 3",
  "usage": {
   "worker": {
-   "used": 1156572,
-   "proj": 1413638,
+   "used": 1156866,
+   "proj": 1408570,
    "quota": 10000000,
    "used_pct": 11.6,
    "proj_pct": 14.1
   },
   "do": {
-   "used": 810194,
-   "proj": 1006104,
+   "used": 810293,
+   "proj": 1001739,
    "quota": 1000000,
    "used_pct": 81.0,
-   "proj_pct": 100.6
+   "proj_pct": 100.2
   }
  },
  "subdomain_off": false,
@@ -30,7 +30,7 @@
  "action": "",
  "top": {
   "2026-12-26": {
-   "tot": 13731,
+   "tot": 13997,
    "top": [
     [
      "do|log=get",
@@ -61,16 +61,16 @@
      376
     ],
     [
+     "pc|gh:",
+     264
+    ],
+    [
      "do|extra=get",
      235
     ],
     [
      "key|extra=get",
      233
-    ],
-    [
-     "pc|gh:",
-     179
     ],
     [
      "do|trade=pos",
@@ -105,6 +105,10 @@
      92
     ],
     [
+     "do|gh:",
+     56
+    ],
+    [
      "do|trade=fills",
      51
     ],
@@ -121,11 +125,15 @@
      46
     ],
     [
+     "pc|gh:tools/yuanta_bridge",
+     36
+    ],
+    [
      "key|keys=me",
      32
     ],
     [
-     "do|gh:",
+     "pc|gh:android/app",
      19
     ],
     [
@@ -133,8 +141,40 @@
      16
     ],
     [
+     "pc|gh:app/viewer.html",
+     12
+    ],
+    [
+     "pc|gh:交接紀錄.md",
+     12
+    ],
+    [
+     "pc|gh:判別式任務.md",
+     12
+    ],
+    [
+     "do|gh:android/app",
+     11
+    ],
+    [
      "do|keys=me",
      10
+    ],
+    [
+     "pc|gh:app/app.html",
+     10
+    ],
+    [
+     "do|gh:tools/yuanta_bridge",
+     8
+    ],
+    [
+     "do|yquote=register",
+     7
+    ],
+    [
+     "pc|db=q",
+     7
     ],
     [
      "do|gh:judge.js",
@@ -145,7 +185,23 @@
      6
     ],
     [
+     "pc|yquote=register",
+     5
+    ],
+    [
+     "do|gh:app/app.html",
+     5
+    ],
+    [
      "key|fbars",
+     4
+    ],
+    [
+     "do|gh:app/viewer.html",
+     4
+    ],
+    [
+     "do|db=q",
      4
     ],
     [
@@ -169,11 +225,11 @@
      3
     ],
     [
-     "pc|gh:交接紀錄.md",
+     "pc|gh:Cloudflare用量.md",
      3
     ],
     [
-     "pc|gh:判別式任務.md",
+     "pc|gh:cf_guard.json",
      3
     ],
     [
@@ -197,10 +253,6 @@
      2
     ],
     [
-     "pc|gh:android/app",
-     2
-    ],
-    [
      "pc|gh:kline/index.json",
      2
     ],
@@ -217,60 +269,8 @@
      2
     ],
     [
-     "pc|gh:Cloudflare用量.md",
-     2
-    ],
-    [
-     "pc|gh:cf_guard.json",
-     2
-    ],
-    [
      "none|/icon-192.png",
      2
-    ],
-    [
-     "do|codes=t00",
-     2
-    ],
-    [
-     "do|push=sub",
-     2
-    ],
-    [
-     "none|iobars=days",
-     1
-    ],
-    [
-     "do|iobars=days",
-     1
-    ],
-    [
-     "none|breadth",
-     1
-    ],
-    [
-     "none|ybars=days",
-     1
-    ],
-    [
-     "do|ybars=days",
-     1
-    ],
-    [
-     "none|ixbars",
-     1
-    ],
-    [
-     "pc|gh:app/app.html",
-     1
-    ],
-    [
-     "pc|gh:app/viewer.html",
-     1
-    ],
-    [
-     "pc|gh:tools/yuanta_bridge",
-     1
     ]
    ]
   },
@@ -521,7 +521,7 @@
   }
  },
  "github": {
-  "repo_mb": 369.5,
+  "repo_mb": 356.4,
   "private": false,
   "warn": ""
  }
