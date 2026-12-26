@@ -259,3 +259,8 @@ _dn = [("09:%02d" % (i + 1), 0, 0, 0, 100 - i * 0.15, 3000) for i in range(25)] 
 assert _V.imp_os_lowob(_dn, _pbo, "09:26")                 # 一路帶量跌、收在 Ka 下 → 擋
 assert not _V.imp_os_lowob([("09:%02d" % (i + 1), 0, 0, 0, 100.5, 1000) for i in range(26)], _pbo, "09:26")   # 沒跌 → 照做
 assert 'imp_os_lowob(TB.get(x["code"]) or [], _pbar(day, x["code"]), x["t"]): continue' in inspect.getsource(_V._imp_pick)
+# 2026-12-26 IMP_OL_VWUP:原多 前一根 VWAP 比 5 根前漲 ≥ 0.5% → 不做
+_vwu = [("09:%02d" % (i + 1), 0, 0, 0, 100 + (2 if i >= 5 else 0) * (i - 4), 1000 * (10 if i >= 5 else 1)) for i in range(12)]
+assert _V.imp_ol_vwup(_vwu, "09:12")
+assert not _V.imp_ol_vwup([("09:%02d" % (i + 1), 0, 0, 0, 100, 1000) for i in range(12)], "09:12")
+assert 'imp_ol_vwup(TB.get(x["code"]) or [], x["t"]): continue' in inspect.getsource(_V._imp_pick)

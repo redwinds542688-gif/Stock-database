@@ -3125,6 +3125,12 @@ class Bridge:
                             if _ZL.imp_ns_kaup(_tb, _ZL._pbar(day, code), str(n.get("t") or "")[:5]):
                                 why = f"新空:前一根 Ka 往上加速 ≥ {_ZL.IMP_NS_KAUP[0]:g}、前 10 根漲 ≥ {_ZL.IMP_NS_KAUP[1]:g}%(漲勢中的回檔),這筆不做"
                         except Exception as ex: log(f"[改進版自動] {code} 新空 Ka 加速判斷出錯 {ex!r}"[:160])
+                    if not why and sd > 0 and not fast and not n.get("nw") and code not in t.positions and getattr(_ZL, "IMP_OL_VWUP", None) is not None:   # 2026-12-26 13:31 使用者「改」:原多開新倉 前一根 VWAP 比 5 根前漲 ≥ 0.5%(追已急拉)→ 這筆不做(加碼速多不套)
+                        try:
+                            _tb = _ZL.read_bars(day, {}).get(code) or []
+                            if _ZL.imp_ol_vwup(_tb, str(n.get("t") or "")[:5]):
+                                why = f"原多:前一根 VWAP 比 5 根前漲 ≥ {_ZL.IMP_OL_VWUP:g}%(追已急拉),這筆不做"
+                        except Exception as ex: log(f"[改進版自動] {code} 原多 VWAP 急拉判斷出錯 {ex!r}"[:160])
                     if not why and sd > 0 and not fast and not n.get("nw") and getattr(_ZL, "IMP_OL_WEAK", None) is not None:   # 2026-12-22 00:01 使用者「改」:原多 前 30 根漲 < 1.3% 且 近 15 分比加權 < 0.62%(沒力道)→ 不做,這檔今天不再開原多
                         try:
                             _ow = getattr(self, "_olw", None)

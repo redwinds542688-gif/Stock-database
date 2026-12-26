@@ -1538,6 +1538,19 @@ def imp_os_lowob(tb, pb, t):
         ka = sum(c[j - 9:j + 1]) / 10; ob = sum(O[j - 9:j + 1]) / 10; oc = sum(O[j - 27:j + 1]) / 28; a30 = sum(v[j - 30:j]) / 30 or 1
         return (c[j] / ka - 1) * 100 <= IMP_OS_LOWOB[0] and (ob - oc) / a30 <= IMP_OS_LOWOB[1]
     except Exception: return False
+IMP_OL_VWUP = 0.5   # 2026-12-26 13:31 使用者「改」(究極檢討 再找 ③;11/27~12/24 實跑 不限額 +1,114、主導 +3,696 = 擋 12/15 協易機 4533 −1,114 + 連鎖南亞空 +2,582,0 誤砍):原多開新倉,訊號前一根 VWAP 比 5 根前漲 ≥ 0.5%(今天均價已被急拉 = 追高)→ 這筆不做;None = 關
+def imp_ol_vwup(tb, t):
+    """IMP_OL_VWUP:VWAP = 今天到那根 Σ收盤×量 ÷ Σ量;用 t 的前一根和再 5 根前比;缺資料 → False"""
+    try:
+        if IMP_OL_VWUP is None or not tb: return False
+        T = [r[0] for r in tb]
+        if t not in T: return False
+        j = T.index(t) - 1
+        if j < 5: return False
+        pv = vv = 0.0; W = []
+        for r in tb[:j + 1]: pv += r[4] * r[5]; vv += r[5]; W.append(pv / vv if vv else r[4])
+        return W[j - 5] > 0 and (W[j] / W[j - 5] - 1) * 100 >= IMP_OL_VWUP
+    except Exception: return False
 def imp_nl_txw(tx, ix, pb, tb, t):
     """IMP_NL_TXW:台指期比加權弱 ≥ |th| 且 Ka 離 Kb < k% → True(不做這筆新多);缺資料 → False"""
     try:
@@ -1993,6 +2006,7 @@ def _imp_pick(day, cand, TB, names):
                 if imp_ns_high(_dix, TB.get(x["code"]) or [], x["t"], _pbar(day, x["code"])):
                     if len(IMP_NS_HIGH) > 3 and IMP_NS_HIGH[3]: _sblk.add(x["code"])
                     continue
+            if IMP_OL_VWUP is not None and x["sd"] > 0 and not x.get("fast") and not x.get("nw") and imp_ol_vwup(TB.get(x["code"]) or [], x["t"]): continue   # 2026-12-26 使用者「改」IMP_OL_VWUP
             if x.get("brup") and x["sd"] > 0 and not x.get("fast") and not x.get("nw"): continue   # 2026-12-26 使用者「改」IMP_OL_BRUP:原多開新倉不做(加碼在上面已處理)
             if IMP_OL_WEAK is not None and x["sd"] > 0 and not x.get("fast") and not x.get("nw"):   # 2026-12-22 00:01 使用者「改」:原多 前 30 根漲 < 1.3% 且 近 15 分比加權 < 0.62%(沒力道)→ 這檔當天不再開新的原多倉
                 if x["code"] in _olw: continue
