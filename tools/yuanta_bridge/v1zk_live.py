@@ -1726,6 +1726,23 @@ def imp_fs_kix(ix, tb, pb, t):
         m = ix[1]; a = [k for k in m if k <= T[q]]
         return bool(a) and m[max(a)] >= IMP_FS_KIX[1]
     except Exception: return False
+IMP_NS_HIBW = (1.209, -4)   # 2026-12-26 19:49 使用者「改」(第四輪重做 同一天同進場+大環境 B;11/27~12/24 實跑 不限額 +2,217、主導 +2,006 = 擋 12/21 力積電 6770 −914、12/10 元太 8069 −1,303,主導連帶 力積電做多 2→3 張 +1,092,0 誤砍):新空 前一根 離今高 ≤ [0]%(個股還在今天高點附近)且 寬度同向數 ≤ [1](寬度比開盤 / 60 / 30 / 10 分前都低 = 大盤一路弱)→ 不做(大盤跌個股撐住 = 個股強);None = 關
+def imp_ns_hibw(BR, tb, t):
+    """IMP_NS_HIBW:用 t 的前一根;缺資料 → False"""
+    try:
+        if IMP_NS_HIBW is None or not BR or not tb: return False
+        T = [r[0] for r in tb]
+        if t not in T: return False
+        q = T.index(t) - 1
+        if q < 0 or not tb[q][4]: return False
+        if (max(r[2] for r in tb[:q + 1]) / tb[q][4] - 1) * 100 > IMP_NS_HIBW[0]: return False
+        vs = [(k, BR[k]) for k in sorted(BR) if k <= T[q]]
+        if len(vs) < 2: return False
+        o = vs[0][1]; now = vs[-1][1]; m = mn(T[q])
+        ago = lambda n: ([z for k, z in vs if mn(k) <= m - n] or [o])[-1]
+        same = sum(1 if now > p else -1 if now < p else 0 for p in (o, ago(60), ago(30), ago(10)))
+        return same <= IMP_NS_HIBW[1]
+    except Exception: return False
 IMP_OL_NORS = (0.16, 0.0996)   # 2026-12-26 15:37 使用者「改」(究極檢討 第三輪 ④;11/27~12/24 實跑 不限額 +994、主導 +9,907 = 擋 12/08 台塑化 −2,183、12/23 兆赫 −994 + 連鎖 12/08 環科停利 +6,506 等,0 誤砍):原多開新倉,訊號前一根 離 Ka ≥ [0]% 且 比加權今 比 5 根前只多 ≤ [1](站上 Ka 但近 5 根沒比大盤強)→ 這筆不做;None = 關
 def imp_ol_nors(ix, tb, pb, t):
     """IMP_OL_NORS:用 t 的前一根;缺資料 → False"""
@@ -2106,7 +2123,7 @@ def _imp_pick(day, cand, TB, names):
        同檔不同時持有、12 檔(有超額扣 1)、分級張數、超額 ≤40 萬且 <4 檔且同時 1 筆、500 萬、加速同時 ≤ IMP_FAST_CAP;
        已平倉 + 帳面 ≤ −28,000 不再進場、≤ −40,000 全平。回傳 {d, log, bt, stop_new, close_all}"""
     _lblk = set()   # IMP_L_P30 當天不再做多的股票
-    _sblk = set(); _dix = None; _txk = None   # IMP_NS_LOW / IMP_NS_DLB 當天不再做空的股票;加權(等破低假跌破用,用到才讀)
+    _sblk = set(); _dix = None; _txk = None; _brk = None   # IMP_NS_LOW / IMP_NS_DLB 當天不再做空的股票;加權(等破低假跌破用,用到才讀)
     _olw = set()   # IMP_OL_WEAK 當天不再開原多的股票
     cand = sorted(cand, key=lambda x: (x["t"], not NEW(x["e"]), x["code"]))
     px = lambda c, m: ([r for r in (TB.get(c) or []) if r[0] <= m] or [[0, 0, 0, 0, 0]])[-1][4]
@@ -2209,6 +2226,11 @@ def _imp_pick(day, cand, TB, names):
                 if _dix is None: _dix = imp_ix(day) or ()
                 if _txk is None: _txk = imp_txf(day) or ()
                 if imp_nl_octx(_txk, _dix, TB.get(x["code"]) or [], _pbar(day, x["code"]), x["t"]): continue
+            if IMP_NS_HIBW is not None and x["sd"] < 0 and x.get("nw") and not x.get("fast"):   # 2026-12-26 使用者「改」IMP_NS_HIBW
+                if _brk is None:
+                    try: _brk = imp_tri_ctx(day, TB)[4] or {}
+                    except Exception: _brk = {}
+                if imp_ns_hibw(_brk, TB.get(x["code"]) or [], x["t"]): continue
             if IMP_NS_BODY is not None and x["sd"] < 0 and x.get("nw") and not x.get("fast") and imp_ns_body(TB.get(x["code"]) or [], _pbar(day, x["code"]), x["t"]): continue   # 2026-12-26 使用者「加」IMP_NS_BODY
             if IMP_NS_OBLO is not None and x["sd"] < 0 and x.get("nw") and not x.get("fast"):   # 2026-12-26 使用者「1 改」IMP_NS_OBLO
                 if _dix is None: _dix = imp_ix(day) or ()

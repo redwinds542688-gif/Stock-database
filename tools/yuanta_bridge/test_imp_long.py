@@ -333,3 +333,10 @@ assert _V.imp_fs_kix(([], {"09:10": 0.1}), _tbk, _pbw, "09:11")
 assert not _V.imp_fs_kix(([], {"09:10": -0.5}), _tbk, _pbw, "09:11")
 assert not _V.imp_fs_kix(([], {"09:10": 0.1}), _tbk[:9] + [("09:10", 0, 101, 99, 100, 1000), _tbk[-1]], _pbw, "09:11")
 assert 'imp_fs_kix(_dix, TB.get(x["code"]) or [], _pbar(day, x["code"]), x["t"]): continue' in inspect.getsource(_V._imp_pick)
+# 2026-12-26 IMP_NS_HIBW:新空 前一根 個股在今天高點附近 + 寬度比開盤 / 60 / 30 / 10 分前都低 → 不做
+_brh = {"%02d:%02d" % divmod(540 + i, 60): 0.8 - i * 0.005 for i in range(1, 80)}
+_tbh = [("%02d:%02d" % divmod(540 + i, 60), 0, 100.5, 99.5, 100, 1000) for i in range(1, 80)]
+assert _V.imp_ns_hibw(_brh, _tbh, "10:19")
+assert not _V.imp_ns_hibw({k: 0.2 + i * 0.005 for i, k in enumerate(sorted(_brh))}, _tbh, "10:19")
+assert not _V.imp_ns_hibw(_brh, [(r[0], 0, 105, r[3], r[4], r[5]) if r[0] == "09:05" else r for r in _tbh], "10:19")
+assert 'imp_ns_hibw(_brk, TB.get(x["code"]) or [], x["t"]): continue' in inspect.getsource(_V._imp_pick)
