@@ -3304,11 +3304,14 @@ class Bridge:
         with t.lock:
             for c, p in list(t.positions.items()):
                 t0 = str(p.get("imp_t0") or "")[:5]
-                if p.get("impns") and not p.get("impnsdl") and not p.get("add_ns") and not p.get("nmk_chk") and int(p.get("qty") or 0) > 0 and re.match(r"^\d\d:\d\d$", t0) and Z.mn(hm) - Z.mn(t0) >= W[2] + 1: todo.append((c, t0))
+                if p.get("impns") and not p.get("impnsdl") and not p.get("add_ns") and not p.get("nmk_chk") and int(p.get("qty") or 0) > 0 and re.match(r"^\d\d:\d\d$", t0):
+                    _dm = Z.mn(hm) - Z.mn(t0)
+                    if _dm >= W[2] + 1: todo.append((c, t0, None))
+                    elif getattr(Z, "IMP_NS_MKT_EARLY", None) and Z.IMP_NS_MKT_EARLY + 1 <= _dm < W[2] + 1: todo.append((c, t0, "%02d:%02d" % divmod(Z.mn(hm) - 1, 60)))   # 2026-12-26 16:22 使用者「改」:第 10~15 分每分看一次(看剛收完那根),成立就出
         TB = Z.read_bars(day, {}, upto=hm) if (todo and getattr(Z, "IMP_NS_MKT_RS", None) is not None) else {}
-        for c, t0 in todo:
-            r = Z.imp_ns_mkt(day, t0, tb=TB.get(c))   # 2026-12-22 10:03 使用者「改」:還要個股比大盤強(IMP_NS_MKT_RS)才出
-            if r is None: continue
+        for c, t0, tq in todo:
+            r = Z.imp_ns_mkt(day, t0, tb=TB.get(c), **({"tq": tq} if tq else {}))   # 2026-12-22 10:03 使用者「改」:還要個股比大盤強(IMP_NS_MKT_RS)才出;2026-12-26 tq = 第 10~15 分提早看
+            if r is None or (tq and not r): continue   # 提早看沒成立 → 下一分再看,第 15 分照原本判
             with t.lock:
                 p = t.positions.get(c)
                 if not p or not p.get("impns") or p.get("nmk_chk"): continue

@@ -543,3 +543,8 @@ ok(_VL.imp_nl_obbr(_BR9, _pb9, _tb9, "09:25", _ixU) is False)                   
 _VL.IMP_NL_OBBR_RS = None; ok(_VL.imp_nl_obbr(_BR9, _pb9, _tb9, "09:25", _ixU) is True)
 _VL.IMP_NL_OBBR, _VL.IMP_NL_OBBR_RS = _svW, _svR
 print("A39 寬度暴衝追高 加 比加權15 OK")
+# 2026-12-26 IMP_NS_MKT_EARLY:新空大盤轉強出 第 10~15 分提早
+import inspect as _ins2
+assert 'IMP_NS_MKT_EARLY <= mn(T[q]) - mn(T[i]) < IMP_NS_MKT[2]' in _ins2.getsource(_VL.imp_sim)
+assert "tq=None" in _ins2.signature(_VL.imp_ns_mkt).__str__()
+print("新空大盤轉強出 第 10~15 分提早 OK")

@@ -409,7 +409,8 @@ def imp_txf(day):
 IMP_NS_MKT = (5, 0.2, 15, 0.3)   # 2026-12-21 12:56 使用者「改」(「沒有把大盤台指期寬度算進來嗎」):馬上空新空(等破低 / 速空 / 原空 / 速單加碼併成的不套)進場後第 5 分 加權(對昨收 %)比進場那刻漲 > 0.2 且 第 15 分 台指期比進場那刻漲 > 0.3 → 第 15 分收盤出(空下去大盤和期貨馬上一起轉強);馬上空 99 筆(16 天 + 12/21)符合的 4 筆全是輸單(11/27 元晶 6443、12/10 資通 2471、12/21 力積電 6770、台玻 1802),門檻 加權 0.17~0.2 / 台指期 0.25~0.3 結果相同;不限額 16 天 +11,399(規則本身 +4,751、連鎖 +6,648,0 誤砍)、主導 16 天 0;不綁時間的版本(任何時候都漲過門檻)誤砍 17~44 筆不採;None = 關
 IMP_NS_MKT_KA = 0.0   # 2026-12-22 10:12 使用者「改」(「我一直在強調要合邏輯 這種ka向下的 做空是對的 這種平倉怎麼有合邏輯」):新空大盤轉強出 第 15 分還要 Ka(10)比 5 根前漲 > 0(個股自己轉強)才出;17 天 4 筆該出的 Ka 斜 +0.27~+0.58,華經 12/22 −0.04;0 誤砍、門檻 −0.04~+0.27 之間一樣;None = 關
 IMP_NS_MKT_RS = 0.0   # 2026-12-22 10:03 使用者「改」(華經 2468 12/22 09:53 被大盤轉強出 72.6,之後跌回 72.1):新空大盤轉強出 第 15 分還要 個股從進場起漲跌 − 加權從進場起漲跌 > 0(個股自己比大盤強)才出;大盤拉、個股沒跟上(比大盤弱)= 空單還對 → 照原本出場;17 天 4 筆大盤轉強出 比大盤 +0.33~+0.88(元晶 11/27、資通 12/10、力積電 12/21、台玻 12/21,照出)、華經 12/22 −0.38(不出);0 誤砍,門檻 −0.3~+0.3 一樣;None = 關(只看大盤)
-def imp_ns_mkt(day, t0, upto=None, tb=None):
+IMP_NS_MKT_EARLY = 10   # 2026-12-26 16:22 使用者「改」(檢討 A 保守版):新空大盤轉強出 不等第 15 分 —— 進場後第 10~15 分之間,第 5 分加權比進場漲 > 0.2 且 台指期從進場漲到當下 > 0.3(含個股比大盤強)一成立就出;11/27~12/24 實跑 主導 +1,500、不限額 +700(12/21 台玻 −3,055→−2,455、力積電 −1,814→−914;12/10 資通 −1,142→−1,942);第 5~10 分就出的版本誤砍 12/15 南亞 / 漢翔(主導 −14,087)不採用;None = 原本只看第 15 分
+def imp_ns_mkt(day, t0, upto=None, tb=None, tq=None):
     """IMP_NS_MKT:True(要出)/ False(不用)/ None(資料不夠或還沒到第 15 分);給 tb 時再看 IMP_NS_MKT_RS(個股比大盤強才出)"""
     try:
         W = IMP_NS_MKT
@@ -417,6 +418,7 @@ def imp_ns_mkt(day, t0, upto=None, tb=None):
         ix = imp_ix(day); tx = imp_txf(day)
         if not ix or not tx: return None
         hm_ = lambda v: "%02d:%02d" % divmod(v, 60); t5, t15 = hm_(mn(t0) + W[0]), hm_(mn(t0) + W[2])
+        if tq: t15 = tq   # 2026-12-26 IMP_NS_MKT_EARLY:看到當下這根
         if upto and upto < t15: return None
         ixv = lambda t: (lambda k: ix[1][k[-1]] if k else None)([z for z in ix[0] if z <= t])
         txv = lambda t: (lambda k: (tx[1][max(k)] / tx[0] - 1) * 100 if k else None)([z for z in tx[1] if z <= t])
@@ -1080,7 +1082,7 @@ def imp_sim(tb, i, d, e, day=None, y=None, ns=False, dl=False, pbr=None, osr=Fal
             if T[q] >= IMP_EXIT_HM: return T[q], c_[q], IMP_EXIT_HM
             if h_[q] >= slx: return T[q], slx, swy
             if ((ns and not dl) or osr) and pbr and IMP_NS_REV and day and mn(T[q]) - mn(T[i]) == IMP_NS_REV[0] and imp_ns_rev(tb, pbr, imp_ix(day), T[i]): return T[q], c_[q], ("原空10分轉強出" if osr else "新空10分轉強出")   # 2026-12-20 12:56 馬上空新空 第 10 分 5 項全轉不利 → 出
-            if ns and not dl and not osr and pbr and IMP_NS_MKT and day and mn(T[q]) - mn(T[i]) == IMP_NS_MKT[2] and imp_ns_mkt(day, T[i], tb=tb[:q + 1]): return T[q], c_[q], "新空大盤轉強出"   # 2026-12-21 12:56 使用者「改」:馬上空新空 進場後 5 分加權漲 > 0.2% 且 15 分台指期漲 > 0.3% → 第 15 分出
+            if ns and not dl and not osr and pbr and IMP_NS_MKT and day and ((mn(T[q]) - mn(T[i]) == IMP_NS_MKT[2] and imp_ns_mkt(day, T[i], tb=tb[:q + 1])) or (IMP_NS_MKT_EARLY and IMP_NS_MKT_EARLY <= mn(T[q]) - mn(T[i]) < IMP_NS_MKT[2] and imp_ns_mkt(day, T[i], tb=tb[:q + 1], tq=T[q]))): return T[q], c_[q], "新空大盤轉強出"   # 2026-12-21 12:56 使用者「改」:馬上空新空 進場後 5 分加權漲 > 0.2% 且 15 分台指期漲 > 0.3% → 第 15 分出
             if dl and IMP_NS_FB and mn(T[q]) - mn(T[i]) == IMP_NS_FB[0] and c_[q] >= e * (1 + IMP_NS_FB[1] / 100): return T[q], c_[q], "等破低假跌破出"   # 2026-12-20 11:50 等破低新空 第 8 分反彈 ≥0.4% → 出
             if ns and IMP_NS_WARN and day:   # 2026-12-20 00:17 使用者「改」:新空 10 分警訊 → 之後回到進場價就出(trader on_tick 同一套,警訊由中繼 imp_ns_warn_tick 判)
                 if _nwf is None and mn(T[q]) - mn(T[i]) == IMP_NS_WARN[0]:
