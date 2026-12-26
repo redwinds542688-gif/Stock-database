@@ -201,3 +201,4 @@ assert '_ZL.imp_os_hikb(_tb, _ZL._pbar(day, code), str(n.get("t") or "")[:5])' i
 assert '_ZL.imp_nl_futk(_ZL.imp_txf(day), _ZL.imp_ix(day), _tb, _ZL._pbar(day, code), str(n.get("t") or "")[:5])' in _insp.getsource(_YB)   # 2026-12-26 IMP_NL_FUTK
 assert '_ZL.imp_nl_topoc(_ZL.imp_ix(day), _tb, _ZL._pbar(day, code), str(n.get("t") or "")[:5])' in _insp.getsource(_YB)   # 2026-12-26 IMP_NL_TOPOC
 assert '_ZL.imp_fs_nosv(_tb, _ZL._pbar(day, code), str(n.get("t") or "")[:5])' in _insp.getsource(_YB)   # 2026-12-26 IMP_FS_NOSV
+assert '_ZL.imp_ol_nors(_ZL.imp_ix(day), _tb, _ZL._pbar(day, code), str(n.get("t") or "")[:5])' in _insp.getsource(_YB)   # 2026-12-26 IMP_OL_NORS

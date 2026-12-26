@@ -1653,6 +1653,24 @@ def imp_fs_nosv(tb, pb, t):
         amp = (R[j][2] - R[j][3]) / c[j - 1] * 100
         return amp <= IMP_FS_NOSV[0] and (O[j] - sum(O[j - 9:j + 1]) / 10) / a30 >= IMP_FS_NOSV[1]
     except Exception: return False
+IMP_OL_NORS = (0.16, 0.0996)   # 2026-12-26 15:37 使用者「改」(究極檢討 第三輪 ④;11/27~12/24 實跑 不限額 +994、主導 +9,907 = 擋 12/08 台塑化 −2,183、12/23 兆赫 −994 + 連鎖 12/08 環科停利 +6,506 等,0 誤砍):原多開新倉,訊號前一根 離 Ka ≥ [0]% 且 比加權今 比 5 根前只多 ≤ [1](站上 Ka 但近 5 根沒比大盤強)→ 這筆不做;None = 關
+def imp_ol_nors(ix, tb, pb, t):
+    """IMP_OL_NORS:用 t 的前一根;缺資料 → False"""
+    try:
+        if IMP_OL_NORS is None or not ix or not tb or not pb or not pb[-1][4]: return False
+        R = pb + tb; T = [r[0] for r in tb]
+        if t not in T: return False
+        q = T.index(t) - 1; j = len(pb) + q; c = [r[4] for r in R]; y = pb[-1][4]
+        if q < 5: return False
+        m = ix[1]
+        def rs(i):
+            ks = [k for k in m if k <= T[i]]
+            return None if not ks else (tb[i][4] / y - 1) * 100 - m[max(ks)]
+        a, b5 = rs(q), rs(q - 5)
+        if a is None or b5 is None: return False
+        ka = sum(c[j - 9:j + 1]) / 10
+        return (c[j] / ka - 1) * 100 >= IMP_OL_NORS[0] and a - b5 <= IMP_OL_NORS[1]
+    except Exception: return False
 def imp_nl_txw(tx, ix, pb, tb, t):
     """IMP_NL_TXW:台指期比加權弱 ≥ |th| 且 Ka 離 Kb < k% → True(不做這筆新多);缺資料 → False"""
     try:
@@ -2121,6 +2139,9 @@ def _imp_pick(day, cand, TB, names):
                 if imp_ns_high(_dix, TB.get(x["code"]) or [], x["t"], _pbar(day, x["code"])):
                     if len(IMP_NS_HIGH) > 3 and IMP_NS_HIGH[3]: _sblk.add(x["code"])
                     continue
+            if IMP_OL_NORS is not None and x["sd"] > 0 and not x.get("fast") and not x.get("nw"):   # 2026-12-26 使用者「改」IMP_OL_NORS
+                if _dix is None: _dix = imp_ix(day) or ()
+                if imp_ol_nors(_dix, TB.get(x["code"]) or [], _pbar(day, x["code"]), x["t"]): continue
             if IMP_OL_VWUP is not None and x["sd"] > 0 and not x.get("fast") and not x.get("nw") and imp_ol_vwup(TB.get(x["code"]) or [], x["t"]): continue   # 2026-12-26 使用者「改」IMP_OL_VWUP
             if x.get("brup") and x["sd"] > 0 and not x.get("fast") and not x.get("nw"): continue   # 2026-12-26 使用者「改」IMP_OL_BRUP:原多開新倉不做(加碼在上面已處理)
             if IMP_OL_WEAK is not None and x["sd"] > 0 and not x.get("fast") and not x.get("nw"):   # 2026-12-22 00:01 使用者「改」:原多 前 30 根漲 < 1.3% 且 近 15 分比加權 < 0.62%(沒力道)→ 這檔當天不再開新的原多倉

@@ -302,3 +302,10 @@ _pbs = [("13:%02d" % i, 100, 100, 100, 100 + (i % 2) * 0.1, 1000) for i in range
 assert _V.imp_fs_nosv([("09:%02d" % (i + 1), 0, 100.05, 100, 100 + 0.01 * i, 1000) for i in range(31)], _pbs, "09:31")
 assert not _V.imp_fs_nosv([("09:%02d" % (i + 1), 0, 101, 99, 100 - 0.2 * i, 5000) for i in range(31)], _pbs, "09:31")
 assert 'imp_fs_nosv(TB.get(x["code"]) or [], _pbar(day, x["code"]), x["t"]): continue' in inspect.getsource(_V._imp_pick)
+# 2026-12-26 IMP_OL_NORS:原多 前一根站上 Ka 但近 5 根沒比大盤強 → 不做
+_pbr = [("13:%02d" % i, 100, 100, 100, 100, 1000) for i in range(40)]
+_tbr = [("09:%02d" % (i + 1), 0, 0, 0, 100 + i * 0.1, 1000) for i in range(31)]
+_ixr = ([], {("09:%02d" % (i + 1)): i * 0.1 for i in range(31)})
+assert _V.imp_ol_nors(_ixr, _tbr, _pbr, "09:31")
+assert not _V.imp_ol_nors(([], {("09:%02d" % (i + 1)): 0.0 for i in range(31)}), [("09:%02d" % (i + 1), 0, 0, 0, 100 + i * 0.1, 1000) for i in range(31)], _pbr, "09:31")
+assert 'imp_ol_nors(_dix, TB.get(x["code"]) or [], _pbar(day, x["code"]), x["t"]): continue' in inspect.getsource(_V._imp_pick)
