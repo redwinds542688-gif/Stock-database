@@ -271,3 +271,9 @@ _ixn = ([], {("09:%02d" % (i + 1)): 0.0 for i in range(31)})
 assert _V.imp_ns_oblo(_ixn, _crash, _pbn, "09:31")
 assert not _V.imp_ns_oblo(_ixn, [("09:%02d" % (i + 1), 0, 0, 0, 100, 1000) for i in range(31)], _pbn, "09:31")
 assert 'imp_ns_oblo(_dix, TB.get(x["code"]) or [], _pbar(day, x["code"]), x["t"]): continue' in inspect.getsource(_V._imp_pick)
+# 2026-12-26 IMP_FL_WIDE:速多 前一根 K 沒力 + Ka/Kb 開口 5 根擴大 → 不做
+_pbw = [("13:%02d" % i, 100, 100, 100, 100, 1000) for i in range(40)]
+_wide = [("09:%02d" % (i + 1), 0, 100 + i * i * 0.02 + 0.05, 100 + i * i * 0.02, 100 + i * i * 0.02, 1000) for i in range(31)]
+assert _V.imp_fl_wide(_wide, _pbw, "09:31")
+assert not _V.imp_fl_wide([("09:%02d" % (i + 1), 0, 101, 99, 100, 1000) for i in range(31)], _pbw, "09:31")
+assert 'imp_fl_wide(TB.get(x["code"]) or [], _pbar(day, x["code"]), x["t"]): continue' in inspect.getsource(_V._imp_pick)

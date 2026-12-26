@@ -1570,6 +1570,20 @@ def imp_ns_oblo(ix, tb, pb, t):
         rs = (c[j] / pb[-1][4] - 1) * 100 - ix[1][max(ks)]
         return (O[j] - O[j - 5]) / a30 <= IMP_NS_OBLO[0] and rs <= IMP_NS_OBLO[1]
     except Exception: return False
+IMP_FL_WIDE = (0.343, 0.626)   # 2026-12-26 14:03 使用者「改」(究極檢討 第二輪 ②;11/27~12/24 實跑 不限額 +5,803、主導 +14,581,規則本身擋 6 筆全輸 0 誤砍:12/07 定穎 −3,325 友達 −163 群創 −221、12/08 台塑 −1,007 / −407、12/24 華通 −394):速多開新倉,訊號前一根 K 振幅 ≤ [0]% 且 Ka 離 Kb 比 5 根前擴大 ≥ [1] 個百分點(開口已拉很大、這根卻沒力 = 漲多追價)→ 這筆不做;None = 關
+def imp_fl_wide(tb, pb, t):
+    """IMP_FL_WIDE:用 t 的前一根;缺資料 → False"""
+    try:
+        if IMP_FL_WIDE is None or not tb: return False
+        R = (pb or []) + tb; T = [r[0] for r in tb]
+        if t not in T: return False
+        j = len(pb or []) + T.index(t) - 1; c = [r[4] for r in R]
+        if j < 34 or not c[j - 1]: return False
+        ma = lambda k, m: sum(c[k - m + 1:k + 1]) / m
+        kk = lambda k: (ma(k, 10) / ma(k, 28) - 1) * 100
+        amp = (R[j][2] - R[j][3]) / c[j - 1] * 100
+        return amp <= IMP_FL_WIDE[0] and kk(j) - kk(j - 5) >= IMP_FL_WIDE[1]
+    except Exception: return False
 def imp_nl_txw(tx, ix, pb, tb, t):
     """IMP_NL_TXW:台指期比加權弱 ≥ |th| 且 Ka 離 Kb < k% → True(不做這筆新多);缺資料 → False"""
     try:
@@ -2003,6 +2017,7 @@ def _imp_pick(day, cand, TB, names):
                         sel.append(dict(x, lots=lots, ov=False, add=True, fast_add=True, xt=o["xt"], xp=o["xp"], why=o["why"]))
                 continue
             if x.get("fast") and sum(1 for o in op if o.get("fast")) >= IMP_FAST_CAP: continue
+            if IMP_FL_WIDE is not None and x["sd"] > 0 and x.get("fast") and imp_fl_wide(TB.get(x["code"]) or [], _pbar(day, x["code"]), x["t"]): continue   # 2026-12-26 使用者「改」IMP_FL_WIDE
             if IMP_FAST_SVR and x["sd"] < 0 and x.get("fast"):   # 2026-12-21 00:24 使用者「改」:速空開新倉那根爆量 ≥ 2 倍 → 不做(當加碼不套)
                 _sv = imp_svr(TB.get(x["code"]) or [], _pbar(day, x["code"]), x["t"])
                 if _sv is not None and _sv >= IMP_FAST_SVR: continue

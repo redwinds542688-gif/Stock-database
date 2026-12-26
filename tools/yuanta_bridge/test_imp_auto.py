@@ -196,3 +196,4 @@ assert '_ZL.imp_ns_kaup(_tb, _ZL._pbar(day, code), str(n.get("t") or "")[:5])' i
 assert '_ZL.imp_os_lowob(_tb, _ZL._pbar(day, code), str(n.get("t") or "")[:5])' in _insp.getsource(_YB)   # 2026-12-26 IMP_OS_LOWOB
 assert '_ZL.imp_ol_vwup(_tb, str(n.get("t") or "")[:5])' in _insp.getsource(_YB)   # 2026-12-26 IMP_OL_VWUP
 assert '_ZL.imp_ns_oblo(_ZL.imp_ix(day), _tb, _ZL._pbar(day, code), str(n.get("t") or "")[:5])' in _insp.getsource(_YB)   # 2026-12-26 IMP_NS_OBLO
+assert '_ZL.imp_fl_wide(_tb, _ZL._pbar(day, code), str(n.get("t") or "")[:5])' in _insp.getsource(_YB)   # 2026-12-26 IMP_FL_WIDE
