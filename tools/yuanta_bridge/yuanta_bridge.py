@@ -3119,6 +3119,12 @@ class Bridge:
                             if _ZL.imp_os_lowob(_tb, _ZL._pbar(day, code), str(n.get("t") or "")[:5]):
                                 why = f"原空:前一根離 Ka ≤ {_ZL.IMP_OS_LOWOB[0]:g}%、Ob−Oc ≤ {_ZL.IMP_OS_LOWOB[1]:g}(空在低點),這筆不做"
                         except Exception as ex: log(f"[改進版自動] {code} 原空低點判斷出錯 {ex!r}"[:160])
+                    if not why and sd < 0 and not fast and n.get("nw") and getattr(_ZL, "IMP_NS_OBLO", None) is not None:   # 2026-12-26 13:56 使用者「1 改」:新空 前一根量能已崩 + 今天已比大盤弱很多(追空在低點)→ 這筆不做
+                        try:
+                            _tb = _ZL.read_bars(day, {}).get(code) or []
+                            if _ZL.imp_ns_oblo(_ZL.imp_ix(day), _tb, _ZL._pbar(day, code), str(n.get("t") or "")[:5]):
+                                why = f"新空:前一根 Oa 斜 ≤ {_ZL.IMP_NS_OBLO[0]:g}、比加權今 ≤ {_ZL.IMP_NS_OBLO[1]:g}%(追空在低點),這筆不做"
+                        except Exception as ex: log(f"[改進版自動] {code} 新空量能已崩判斷出錯 {ex!r}"[:160])
                     if not why and sd < 0 and not fast and n.get("nw") and getattr(_ZL, "IMP_NS_KAUP", None) is not None:   # 2026-12-26 12:47 使用者「改」:新空 訊號前一根 Ka 往上加速 + 前 10 根還在漲(漲勢中的回檔)→ 這筆不做
                         try:
                             _tb = _ZL.read_bars(day, {}).get(code) or []

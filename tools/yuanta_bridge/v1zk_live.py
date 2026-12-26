@@ -1551,6 +1551,25 @@ def imp_ol_vwup(tb, t):
         for r in tb[:j + 1]: pv += r[4] * r[5]; vv += r[5]; W.append(pv / vv if vv else r[4])
         return W[j - 5] > 0 and (W[j] / W[j - 5] - 1) * 100 >= IMP_OL_VWUP
     except Exception: return False
+IMP_NS_OBLO = (-1.32, -1.75)   # 2026-12-26 13:56 使用者「1 改」(究極檢討 第二輪 ①;11/27~12/24 實跑 不限額 +1,989 = 擋 12/24 敬鵬 2355 −1,587、南亞 1303 −402,主導 0,0 誤砍):新空開新倉,訊號前一根 Oa 斜((OBV − 5 根前 OBV)÷ 前 30 根均量)≤ [0] 且 比加權今(個股對昨收 − 加權對昨收)≤ [1]%(量能已崩、今天已比大盤弱很多 = 追空在低點)→ 這筆不做;None = 關
+def imp_ns_oblo(ix, tb, pb, t):
+    """IMP_NS_OBLO:用 t 的前一根;缺資料 → False"""
+    try:
+        if IMP_NS_OBLO is None or not tb or not pb or not ix or not pb[-1][4]: return False
+        R = pb + tb; T = [r[0] for r in tb]
+        if t not in T: return False
+        q = T.index(t) - 1
+        if q < 0: return False
+        j = len(pb) + q; c = [r[4] for r in R]; v = [r[5] for r in R]
+        if j < 31: return False
+        O = [0.0]
+        for k in range(1, j + 1): O.append(O[-1] + (v[k] if c[k] > c[k - 1] else -v[k] if c[k] < c[k - 1] else 0))
+        a30 = sum(v[j - 30:j]) / 30 or 1
+        ks = [k for k in ix[1] if k <= T[q]]
+        if not ks: return False
+        rs = (c[j] / pb[-1][4] - 1) * 100 - ix[1][max(ks)]
+        return (O[j] - O[j - 5]) / a30 <= IMP_NS_OBLO[0] and rs <= IMP_NS_OBLO[1]
+    except Exception: return False
 def imp_nl_txw(tx, ix, pb, tb, t):
     """IMP_NL_TXW:台指期比加權弱 ≥ |th| 且 Ka 離 Kb < k% → True(不做這筆新多);缺資料 → False"""
     try:
@@ -1997,6 +2016,9 @@ def _imp_pick(day, cand, TB, names):
                     if _dix is None: _dix = imp_ix(day) or ()
                     if imp_ns_dlb(_dix, TB.get(x["code"]) or [], _pbar(day, x["code"]), x["t"]): _sblk.add(x["code"]); continue
             if IMP_OS_LOWOB is not None and x["sd"] < 0 and not x.get("nw") and not x.get("fast") and imp_os_lowob(TB.get(x["code"]) or [], _pbar(day, x["code"]), x["t"]): continue   # 2026-12-26 使用者「改」IMP_OS_LOWOB
+            if IMP_NS_OBLO is not None and x["sd"] < 0 and x.get("nw") and not x.get("fast"):   # 2026-12-26 使用者「1 改」IMP_NS_OBLO
+                if _dix is None: _dix = imp_ix(day) or ()
+                if imp_ns_oblo(_dix, TB.get(x["code"]) or [], _pbar(day, x["code"]), x["t"]): continue
             if IMP_NS_KAUP is not None and x["sd"] < 0 and x.get("nw") and not x.get("fast") and imp_ns_kaup(TB.get(x["code"]) or [], _pbar(day, x["code"]), x["t"]): continue   # 2026-12-26 使用者「改」IMP_NS_KAUP
             if IMP_NS_STRONG is not None and x["sd"] < 0 and x.get("nw") and not x.get("dly") and not x.get("fast"):   # 2026-12-22 14:58 使用者「改」:馬上空新空 比加權強 > 3% 且 站在 VWAP 上(強勢股)→ 這筆不做
                 if _dix is None: _dix = imp_ix(day) or ()

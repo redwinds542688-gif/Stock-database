@@ -264,3 +264,10 @@ _vwu = [("09:%02d" % (i + 1), 0, 0, 0, 100 + (2 if i >= 5 else 0) * (i - 4), 100
 assert _V.imp_ol_vwup(_vwu, "09:12")
 assert not _V.imp_ol_vwup([("09:%02d" % (i + 1), 0, 0, 0, 100, 1000) for i in range(12)], "09:12")
 assert 'imp_ol_vwup(TB.get(x["code"]) or [], x["t"]): continue' in inspect.getsource(_V._imp_pick)
+# 2026-12-26 IMP_NS_OBLO:新空 前一根 OBV 急崩 + 比加權弱 → 不做
+_pbn = [("13:%02d" % i, 100, 100, 100, 100 + (i % 2) * 0.1, 1000) for i in range(40)]
+_crash = [("09:%02d" % (i + 1), 0, 0, 0, 100 - i * 0.1, 1000 if i < 25 else 20000) for i in range(31)]
+_ixn = ([], {("09:%02d" % (i + 1)): 0.0 for i in range(31)})
+assert _V.imp_ns_oblo(_ixn, _crash, _pbn, "09:31")
+assert not _V.imp_ns_oblo(_ixn, [("09:%02d" % (i + 1), 0, 0, 0, 100, 1000) for i in range(31)], _pbn, "09:31")
+assert 'imp_ns_oblo(_dix, TB.get(x["code"]) or [], _pbar(day, x["code"]), x["t"]): continue' in inspect.getsource(_V._imp_pick)
