@@ -188,8 +188,8 @@ assert not any(f(_rr({'盤加權': -1.0}, {'相對變15區間位置': 0.0})) for
 print("時時監控版 跨天比 + 大環境 三條 OK")
 # 2026-12-26 22:41 使用者「都加」:時時監控版 同一天比 + 大環境 三條(新空 ×2 / 新多)
 assert _S.SSM_X1226B is True
-assert any(f(_rr({'對昨收': -1.5}, {'前走勢加權反彈': 2.0})) for f in _S.FILT['新空'])
-assert any(f(_rr({'盤台指減加權': -0.3}, {'減中位Ka斜': 0.7})) for f in _S.FILT['新空'])
+assert not any(f(_rr({'對昨收': -1.5, '盤台指減加權斜5': 0, 'OBV減Oc': 9, '盤寬度': 99}, {'前走勢加權反彈': 2.0, '相對變15Ka斜': 9})) for f in _S.FILT['新空'])   # 2026-12-27 ④ 關
+assert not any(f(_rr({'盤台指減加權': -0.3, '盤台指減加權斜5': 0, 'OBV減Oc': 9, '盤寬度': 99}, {'減中位Ka斜': 0.7, '相對變15Ka斜': 9})) for f in _S.FILT['新空'])   # 2026-12-27 ⑤ 關
 assert any(f(_rr({'Ob減Oc': 1.0, '盤台指': -0.8}, {})) for f in _S.FILT['新多'])
 assert not any(f(_rr({'Ob減Oc': 1.0, '盤台指': -0.2, '比加權15': 0, 'OBV減Ob': 0}, {'相對對昨收': 0, '減中位Ka離Kb': 1})) for f in _S.FILT['新多'])
 print("時時監控版 同一天比 + 大環境 三條 OK")

@@ -252,8 +252,9 @@ if SSM_X1226:
 #   擋 11/19 世紀 −1,761、11/20 華經 −10,857、11/23 聯電 −8,858 / 世紀 −4,306 / 華邦電 −5,839、11/24 陽明 −1,271
 SSM_X1226B = True   # False = 這三條都關
 if SSM_X1226B:
-    FILT['新空'].append(lambda r: _P(r, '對昨收', 9) <= -1.013 and _R(r, '前走勢加權反彈', -9) >= 1.678)
-    FILT['新空'].append(lambda r: _R(r, '減中位Ka斜', -9) >= 0.587 and _P(r, '盤台指減加權', 9) <= -0.2577)
+    # 2026-12-27 00:14 使用者「先改」:④⑤ 兩條新空關掉 —— 只在 11/19~11/26 觸發,那幾天加權只有 150~174 / 271 分鐘(缺約 4 成),大環境數字不可信;要開回:把下面兩行的 if False 拿掉
+    if False: FILT['新空'].append(lambda r: _P(r, '對昨收', 9) <= -1.013 and _R(r, '前走勢加權反彈', -9) >= 1.678)
+    if False: FILT['新空'].append(lambda r: _R(r, '減中位Ka斜', -9) >= 0.587 and _P(r, '盤台指減加權', 9) <= -0.2577)
     FILT['新多'].append(lambda r: _P(r, 'Ob減Oc', -9) >= 0.707 and _P(r, '盤台指', 9) <= -0.5902)
 def bar_ok(typ, x, rk, rk5, mfe=99, r0=None):
     F = x['F']; g = lambda k, d: F.get(k) if F.get(k) is not None else d
