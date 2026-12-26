@@ -283,3 +283,10 @@ _hk = [("09:%02d" % (i + 1), 0, 100 if i == 0 else 95, 90, 93 + max(0, i - 20) *
 assert _V.imp_os_hikb(_hk, _pbh, "09:31")
 assert not _V.imp_os_hikb([("09:%02d" % (i + 1), 0, 100, 99, 99.5, 1000) for i in range(31)], _pbh, "09:31")
 assert 'imp_os_hikb(TB.get(x["code"]) or [], _pbar(day, x["code"]), x["t"]): continue' in inspect.getsource(_V._imp_pick)
+# 2026-12-26 IMP_NL_FUTK:新多 前一根 期貨比現貨 15 分擴大 + K 沒力 → 不做
+_tbf = [("09:%02d" % (i + 1), 0, 101, 99, 100, 1000) for i in range(25)] + [("09:26", 0, 100.05, 100, 100, 1000), ("09:27", 0, 100.1, 99.9, 100, 1000)]
+_txf = (100.0, {**{("09:%02d" % (i + 1)): 100.0 for i in range(20)}, **{("09:%02d" % (i + 1)): 100.5 for i in range(20, 27)}})
+_ixf = ([], {("09:%02d" % (i + 1)): 0.0 for i in range(27)})
+assert _V.imp_nl_futk(_txf, _ixf, _tbf, [("13:30", 0, 0, 0, 100, 1000)], "09:27")
+assert not _V.imp_nl_futk((100.0, {("09:%02d" % (i + 1)): 100.0 for i in range(27)}), _ixf, _tbf, [("13:30", 0, 0, 0, 100, 1000)], "09:27")
+assert 'imp_nl_futk(_txk, _dix, TB.get(x["code"]) or [], _pbar(day, x["code"]), x["t"]): continue' in inspect.getsource(_V._imp_pick)

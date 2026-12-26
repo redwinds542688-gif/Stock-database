@@ -1598,6 +1598,29 @@ def imp_os_hikb(tb, pb, t):
         ks = lambda k: (kb(k) / kb(k - 5) - 1) * 100
         return (dh / c[j] - 1) * 100 >= IMP_OS_HIKB[0] and ks(j) - ks(j - 5) >= IMP_OS_HIKB[1]
     except Exception: return False
+IMP_NL_FUTK = (0.123, 0.644)   # 2026-12-26 14:32 使用者「改」(究極檢討 第三輪 ①;11/27~12/24 實跑 不限額 +16,597、主導 +18,732,規則本身擋的全是輸單 0 誤砍:11/30 鴻海 −498、12/01 友達 −2,126、12/09 台玻 −5,776×2、12/17 世紀 −140、12/21 台玻 −1,259):新多開新倉,訊號前一根 (台指期% − 加權%) 比 15 分前擴大 ≥ [0](期貨領漲)且 那根 K 振幅 ÷ 今天前 20 根平均振幅 ≤ [1](個股自己沒力)→ 這筆不做;None = 關
+def imp_nl_futk(tx, ix, tb, pb, t):
+    """IMP_NL_FUTK:用 t 的前一根;缺資料 → False"""
+    try:
+        if IMP_NL_FUTK is None or not tx or not ix or not tb: return False
+        T = [r[0] for r in tb]
+        if t not in T: return False
+        q = T.index(t) - 1
+        if q < 5: return False
+        y, cur = tx; ts, m = ix
+        def sp(u):
+            a = [k for k in cur if k <= u]; b = [k for k in m if k <= u]
+            return None if not a or not b or not y else (cur[max(a)] / y - 1) * 100 - m[max(b)]
+        tq = T[q]; t15 = f"{(mn(tq) - 15) // 60:02d}:{(mn(tq) - 15) % 60:02d}"
+        s0, s15 = sp(tq), sp(t15)
+        if s0 is None or s15 is None: return False
+        y0 = pb[-1][4] if pb else None
+        amp = lambda i: (tb[i][2] - tb[i][3]) / (tb[i - 1][4] if i else y0) * 100 if (tb[i - 1][4] if i else y0) else None
+        pa = [amp(i) for i in range(max(0, q - 20), q)]; pa = [x for x in pa if x is not None]
+        a0 = amp(q)
+        if a0 is None or len(pa) < 5 or sum(pa) <= 0: return False
+        return s0 - s15 >= IMP_NL_FUTK[0] and a0 / (sum(pa) / len(pa)) <= IMP_NL_FUTK[1]
+    except Exception: return False
 def imp_nl_txw(tx, ix, pb, tb, t):
     """IMP_NL_TXW:台指期比加權弱 ≥ |th| 且 Ka 離 Kb < k% → True(不做這筆新多);缺資料 → False"""
     try:
@@ -1960,7 +1983,7 @@ def _imp_pick(day, cand, TB, names):
        同檔不同時持有、12 檔(有超額扣 1)、分級張數、超額 ≤40 萬且 <4 檔且同時 1 筆、500 萬、加速同時 ≤ IMP_FAST_CAP;
        已平倉 + 帳面 ≤ −28,000 不再進場、≤ −40,000 全平。回傳 {d, log, bt, stop_new, close_all}"""
     _lblk = set()   # IMP_L_P30 當天不再做多的股票
-    _sblk = set(); _dix = None   # IMP_NS_LOW / IMP_NS_DLB 當天不再做空的股票;加權(等破低假跌破用,用到才讀)
+    _sblk = set(); _dix = None; _txk = None   # IMP_NS_LOW / IMP_NS_DLB 當天不再做空的股票;加權(等破低假跌破用,用到才讀)
     _olw = set()   # IMP_OL_WEAK 當天不再開原多的股票
     cand = sorted(cand, key=lambda x: (x["t"], not NEW(x["e"]), x["code"]))
     px = lambda c, m: ([r for r in (TB.get(c) or []) if r[0] <= m] or [[0, 0, 0, 0, 0]])[-1][4]
@@ -2046,6 +2069,10 @@ def _imp_pick(day, cand, TB, names):
                     if imp_ns_dlb(_dix, TB.get(x["code"]) or [], _pbar(day, x["code"]), x["t"]): _sblk.add(x["code"]); continue
             if IMP_OS_HIKB is not None and x["sd"] < 0 and not x.get("nw") and not x.get("fast") and imp_os_hikb(TB.get(x["code"]) or [], _pbar(day, x["code"]), x["t"]): continue   # 2026-12-26 使用者「改」IMP_OS_HIKB
             if IMP_OS_LOWOB is not None and x["sd"] < 0 and not x.get("nw") and not x.get("fast") and imp_os_lowob(TB.get(x["code"]) or [], _pbar(day, x["code"]), x["t"]): continue   # 2026-12-26 使用者「改」IMP_OS_LOWOB
+            if IMP_NL_FUTK is not None and x["sd"] > 0 and x.get("nw") and not x.get("fast"):   # 2026-12-26 使用者「改」IMP_NL_FUTK
+                if _txk is None: _txk = imp_txf(day) or ()
+                if _dix is None: _dix = imp_ix(day) or ()
+                if imp_nl_futk(_txk, _dix, TB.get(x["code"]) or [], _pbar(day, x["code"]), x["t"]): continue
             if IMP_NS_OBLO is not None and x["sd"] < 0 and x.get("nw") and not x.get("fast"):   # 2026-12-26 使用者「1 改」IMP_NS_OBLO
                 if _dix is None: _dix = imp_ix(day) or ()
                 if imp_ns_oblo(_dix, TB.get(x["code"]) or [], _pbar(day, x["code"]), x["t"]): continue
