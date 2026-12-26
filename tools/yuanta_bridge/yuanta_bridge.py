@@ -3161,6 +3161,12 @@ class Bridge:
                             if _ZL.imp_nl_futk(_ZL.imp_txf(day), _ZL.imp_ix(day), _tb, _ZL._pbar(day, code), str(n.get("t") or "")[:5]):
                                 why = f"新多:前一根 期貨比現貨 15 分擴大 ≥ {_ZL.IMP_NL_FUTK[0]:g}、K 振幅 ≤ 平均 {_ZL.IMP_NL_FUTK[1]:g} 倍(被期貨帶上去),這筆不做"
                         except Exception as ex: log(f"[改進版自動] {code} 新多期貨領漲判斷出錯 {ex!r}"[:160])
+                    if not why and sd < 0 and not fast and n.get("nw") and getattr(_ZL, "IMP_NS_BODY", None) is not None:   # 2026-12-26 17:41 使用者「加」:新空 前一根 前 5 根漲 + 整根實體 K(剛拉強勢 K)→ 這筆不做
+                        try:
+                            _tb = _ZL.read_bars(day, {}).get(code) or []
+                            if _ZL.imp_ns_body(_tb, _ZL._pbar(day, code), str(n.get("t") or "")[:5]):
+                                why = f"新空:前一根 前5 ≥ {_ZL.IMP_NS_BODY[0]:g}%、實體比 ≥ {_ZL.IMP_NS_BODY[1]:g}(剛拉強勢實體 K,逆勢),這筆不做"
+                        except Exception as ex: log(f"[改進版自動] {code} 新空強勢實體K判斷出錯 {ex!r}"[:160])
                     if not why and sd < 0 and not fast and n.get("nw") and getattr(_ZL, "IMP_NS_OBLO", None) is not None:   # 2026-12-26 13:56 使用者「1 改」:新空 前一根量能已崩 + 今天已比大盤弱很多(追空在低點)→ 這筆不做
                         try:
                             _tb = _ZL.read_bars(day, {}).get(code) or []

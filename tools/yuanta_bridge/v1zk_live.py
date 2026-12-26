@@ -1697,6 +1697,19 @@ def imp_fs_nosv(tb, pb, t):
         amp = (R[j][2] - R[j][3]) / c[j - 1] * 100
         return amp <= IMP_FS_NOSV[0] and (O[j] - sum(O[j - 9:j + 1]) / 10) / a30 >= IMP_FS_NOSV[1]
     except Exception: return False
+IMP_NS_BODY = (0.41, 1.0)   # 2026-12-26 17:41 使用者「加」(究極檢討 第四輪 ④;11/27~12/24 實跑 不限額 +1,118、主導 +3,665 = 擋 11/27 京元電子 −404、12/21 零壹 −357、12/22 台玻 −357(都平盤出),主導連帶 力積電 +2,184、華邦電 +767,0 誤砍):新空 前一根 前5 ≥ [0]%(5 根前到現在漲)且 實體比 ≥ [1](|收−開| ÷ (高−低),整根都是實體)→ 不做;None = 關
+def imp_ns_body(tb, pb, t):
+    """IMP_NS_BODY:用 t 的前一根;缺資料 → False"""
+    try:
+        if IMP_NS_BODY is None or not tb: return False
+        R = (pb or []) + tb; T = [r[0] for r in tb]
+        if t not in T: return False
+        q = T.index(t) - 1; j = len(pb or []) + q
+        if q < 0 or j < 5 or not R[j - 5][4]: return False
+        o, h, l, c = R[j][1:5]
+        br = abs(c - o) / (h - l) if h > l else 0.0
+        return (c / R[j - 5][4] - 1) * 100 >= IMP_NS_BODY[0] and br >= IMP_NS_BODY[1] - 1e-9
+    except Exception: return False
 IMP_OL_NORS = (0.16, 0.0996)   # 2026-12-26 15:37 使用者「改」(究極檢討 第三輪 ④;11/27~12/24 實跑 不限額 +994、主導 +9,907 = 擋 12/08 台塑化 −2,183、12/23 兆赫 −994 + 連鎖 12/08 環科停利 +6,506 等,0 誤砍):原多開新倉,訊號前一根 離 Ka ≥ [0]% 且 比加權今 比 5 根前只多 ≤ [1](站上 Ka 但近 5 根沒比大盤強)→ 這筆不做;None = 關
 def imp_ol_nors(ix, tb, pb, t):
     """IMP_OL_NORS:用 t 的前一根;缺資料 → False"""
@@ -2177,6 +2190,7 @@ def _imp_pick(day, cand, TB, names):
                 if _dix is None: _dix = imp_ix(day) or ()
                 if _txk is None: _txk = imp_txf(day) or ()
                 if imp_nl_octx(_txk, _dix, TB.get(x["code"]) or [], _pbar(day, x["code"]), x["t"]): continue
+            if IMP_NS_BODY is not None and x["sd"] < 0 and x.get("nw") and not x.get("fast") and imp_ns_body(TB.get(x["code"]) or [], _pbar(day, x["code"]), x["t"]): continue   # 2026-12-26 使用者「加」IMP_NS_BODY
             if IMP_NS_OBLO is not None and x["sd"] < 0 and x.get("nw") and not x.get("fast"):   # 2026-12-26 使用者「1 改」IMP_NS_OBLO
                 if _dix is None: _dix = imp_ix(day) or ()
                 if imp_ns_oblo(_dix, TB.get(x["code"]) or [], _pbar(day, x["code"]), x["t"]): continue

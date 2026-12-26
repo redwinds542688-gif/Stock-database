@@ -322,3 +322,8 @@ assert _V.imp_nl_octx((100.0, {("09:%02d" % (i + 1)): 100.0 for i in range(40)})
 assert not _V.imp_nl_octx((100.0, {("09:%02d" % (i + 1)): 100.0 + i for i in range(40)}), _ixx, _tbx, _pbw, "09:40")
 assert not _V.imp_nl_octx((100.0, {("09:%02d" % (i + 1)): 100.0 for i in range(40)}), _ixx, [("09:%02d" % (i + 1), 0, 0, 0, 100 + i * 0.1, 1000) for i in range(40)], _pbw, "09:40")
 assert 'imp_nl_octx(_txk, _dix, TB.get(x["code"]) or [], _pbar(day, x["code"]), x["t"]): continue' in inspect.getsource(_V._imp_pick)
+# 2026-12-26 IMP_NS_BODY:新空 前一根 前 5 根漲 ≥ 0.41% + 整根實體 → 不做
+_tbb = [("09:%02d" % (i + 1), 100 + i * 0.2, 100 + i * 0.2 + 0.2, 100 + i * 0.2, 100 + i * 0.2 + 0.2, 1000) for i in range(10)]
+assert _V.imp_ns_body(_tbb, _pbw, "09:10")
+assert not _V.imp_ns_body([(r[0], r[1], r[2] + 0.3, r[3], r[4], r[5]) for r in _tbb], _pbw, "09:10")
+assert 'imp_ns_body(TB.get(x["code"]) or [], _pbar(day, x["code"]), x["t"]): continue' in inspect.getsource(_V._imp_pick)
