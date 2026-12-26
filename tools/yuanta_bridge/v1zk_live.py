@@ -1760,6 +1760,23 @@ def imp_ns_hibw(BR, tb, t):
         same = sum(1 if now > p else -1 if now < p else 0 for p in (o, ago(60), ago(30), ago(10)))
         return same <= IMP_NS_HIBW[1]
     except Exception: return False
+IMP_FL_KBIX = (1.592, 1.045)   # 2026-12-26 20:05 使用者「D 改」(第四輪重做 同一天同進場+大環境 D;11/27~12/24 實跑 不限額 +2,286、主導 −419 = 擋 12/08 台塑化 6505 −1,384 / −1,784、友達 2409 −16,規則本身 0 誤砍;主導連帶:友達 09:23 從加碼變新倉 −16 → −914、長榮航 −104、力積電 +567):速多 前一根 離 Kb ≥ [0]%(已離 28 根均線很遠)且 加權對10前 ≥ [1](加權對昨收 % 比 10 分前多 ≥ [1] 點,大盤急拉)→ 不做;None = 關
+def imp_fl_kbix(ix, tb, pb, t):
+    """IMP_FL_KBIX:用 t 的前一根;缺資料 → False"""
+    try:
+        if IMP_FL_KBIX is None or not ix or not tb: return False
+        R = (pb or []) + tb; T = [r[0] for r in tb]
+        if t not in T: return False
+        q = T.index(t) - 1; j = len(pb or []) + q
+        if q < 0 or j < 27: return False
+        kb = sum(r[4] for r in R[j - 27:j + 1]) / 28
+        if not kb or (R[j][4] / kb - 1) * 100 < IMP_FL_KBIX[0]: return False
+        m = ix[1]; vs = [(k, m[k]) for k in sorted(m) if k <= T[q] and m[k] is not None]
+        if not vs: return False
+        o = vs[0][1]; now = vs[-1][1]; mq = mn(T[q])
+        a10 = ([z for k, z in vs if mn(k) <= mq - 10] or [o])[-1]
+        return now - a10 >= IMP_FL_KBIX[1]
+    except Exception: return False
 IMP_OL_NORS = (0.16, 0.0996)   # 2026-12-26 15:37 使用者「改」(究極檢討 第三輪 ④;11/27~12/24 實跑 不限額 +994、主導 +9,907 = 擋 12/08 台塑化 −2,183、12/23 兆赫 −994 + 連鎖 12/08 環科停利 +6,506 等,0 誤砍):原多開新倉,訊號前一根 離 Ka ≥ [0]% 且 比加權今 比 5 根前只多 ≤ [1](站上 Ka 但近 5 根沒比大盤強)→ 這筆不做;None = 關
 def imp_ol_nors(ix, tb, pb, t):
     """IMP_OL_NORS:用 t 的前一根;缺資料 → False"""
@@ -2211,6 +2228,9 @@ def _imp_pick(day, cand, TB, names):
                         sel.append(dict(x, lots=lots, ov=False, add=True, fast_add=True, xt=o["xt"], xp=o["xp"], why=o["why"]))
                 continue
             if x.get("fast") and sum(1 for o in op if o.get("fast")) >= IMP_FAST_CAP: continue
+            if IMP_FL_KBIX is not None and x["sd"] > 0 and x.get("fast"):   # 2026-12-26 使用者「D 改」IMP_FL_KBIX
+                if _dix is None: _dix = imp_ix(day) or ()
+                if imp_fl_kbix(_dix, TB.get(x["code"]) or [], _pbar(day, x["code"]), x["t"]): continue
             if IMP_FL_WIDE is not None and x["sd"] > 0 and x.get("fast") and imp_fl_wide(TB.get(x["code"]) or [], _pbar(day, x["code"]), x["t"]): continue   # 2026-12-26 使用者「改」IMP_FL_WIDE
             if IMP_FS_KIX is not None and x["sd"] < 0 and x.get("fast"):   # 2026-12-26 使用者「改」IMP_FS_KIX
                 if _dix is None: _dix = imp_ix(day) or ()

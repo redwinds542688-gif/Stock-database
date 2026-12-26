@@ -348,3 +348,9 @@ assert _V.imp_nl_gaptx((100.0, {**{("09:%02d" % (i + 1)): 100.0 for i in range(6
 assert not _V.imp_nl_gaptx((100.0, {("09:%02d" % (i + 1)): 100.0 for i in range(12)}), _ixg, _tbg, _pbg, "09:12")
 assert not _V.imp_nl_gaptx((100.0, {**{("09:%02d" % (i + 1)): 100.0 for i in range(6)}, **{("09:%02d" % (i + 1)): 99.5 for i in range(6, 12)}}), _ixg, [(r[0], 100, r[2] + 1, r[3], r[4], r[5]) for r in _tbg], _pbg, "09:12")
 assert 'imp_nl_gaptx(_txk, _dix, TB.get(x["code"]) or [], _pbar(day, x["code"]), x["t"]): continue' in inspect.getsource(_V._imp_pick)
+# 2026-12-26 IMP_FL_KBIX:速多 前一根 離 Kb 遠 + 加權 10 分內急拉 → 不做
+_tbq = [("09:%02d" % (i + 1), 0, 0, 0, 104, 1000) for i in range(15)]
+assert _V.imp_fl_kbix(([], {**{("09:%02d" % (i + 1)): 0.0 for i in range(5)}, **{("09:%02d" % (i + 1)): 1.5 for i in range(5, 15)}}), _tbq, _pbg, "09:15")
+assert not _V.imp_fl_kbix(([], {("09:%02d" % (i + 1)): 0.0 for i in range(15)}), _tbq, _pbg, "09:15")
+assert not _V.imp_fl_kbix(([], {**{("09:%02d" % (i + 1)): 0.0 for i in range(5)}, **{("09:%02d" % (i + 1)): 1.5 for i in range(5, 15)}}), [(r[0], 0, 0, 0, 100.2, 1000) for r in _tbq], _pbg, "09:15")
+assert 'imp_fl_kbix(_dix, TB.get(x["code"]) or [], _pbar(day, x["code"]), x["t"]): continue' in inspect.getsource(_V._imp_pick)

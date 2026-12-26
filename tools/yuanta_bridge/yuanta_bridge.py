@@ -3137,6 +3137,12 @@ class Bridge:
                             if _ZL.imp_fs_nosv(_tb, _ZL._pbar(day, code), str(n.get("t") or "")[:5]):
                                 why = f"速空:前一根 K 振幅 ≤ {_ZL.IMP_FS_NOSV[0]:g}%、OBV 沒跌到 Ob 下(沒賣壓),這筆不做"
                         except Exception as ex: log(f"[改進版自動] {code} 速空沒賣壓判斷出錯 {ex!r}"[:160])
+                    if not why and sd > 0 and fast and code not in t.positions and getattr(_ZL, "IMP_FL_KBIX", None) is not None:   # 2026-12-26 20:05 使用者「D 改」:速多開新倉 前一根 已離 Kb 很遠 + 加權 10 分內急拉 → 這筆不做
+                        try:
+                            _tb = _ZL.read_bars(day, {}).get(code) or []
+                            if _ZL.imp_fl_kbix(_ZL.imp_ix(day), _tb, _ZL._pbar(day, code), str(n.get("t") or "")[:5]):
+                                why = f"速多:前一根 離 Kb ≥ {_ZL.IMP_FL_KBIX[0]:g}%、加權比 10 分前多 ≥ {_ZL.IMP_FL_KBIX[1]:g}(大盤急拉追高),這筆不做"
+                        except Exception as ex: log(f"[改進版自動] {code} 速多大盤急拉追高判斷出錯 {ex!r}"[:160])
                     if not why and sd > 0 and fast and code not in t.positions and getattr(_ZL, "IMP_FL_WIDE", None) is not None:   # 2026-12-26 14:03 使用者「改」:速多開新倉 前一根 K 沒力 + Ka/Kb 開口已拉大(漲多追價)→ 這筆不做(加碼一般單不套)
                         try:
                             _tb = _ZL.read_bars(day, {}).get(code) or []
