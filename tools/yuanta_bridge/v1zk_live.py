@@ -1665,6 +1665,23 @@ def imp_nl_octx(tx, ix, tb, pb, t):
         return sum((x - 2) * (yy - my) for x, yy in zip(range(5), ys)) / 10 <= IMP_NL_OCTX[1]
     except Exception:
         return False
+IMP_NL_GAPTX = (-0.599, -0.233)   # 2026-12-26 19:56 使用者「改」(第四輪重做 同一天同進場+大環境 C;11/27~12/24 實跑 不限額 +4,496、主導 0 = 擋 12/16 合勤控 3704 停損 −4,496,0 誤砍;只 1 天、12/16 11:00 同時觸發 8 檔,當保險):新多 個股跳空 ≤ [0]%(開盤對昨收)且 前一根 台指減加權斜5 ≤ [1](台指期對昨收 % − 加權對昨收 %,5 分變化;期貨比現貨轉弱)→ 不做;None = 關
+def imp_nl_gaptx(tx, ix, tb, pb, t):
+    """IMP_NL_GAPTX:用 t 的前一根;缺資料 → False"""
+    try:
+        if IMP_NL_GAPTX is None or not tx or not ix or not tb or not pb or not pb[-1][4]: return False
+        T = [r[0] for r in tb]
+        if t not in T: return False
+        q = T.index(t) - 1
+        if q < 0 or not tb[0][1] or (tb[0][1] / pb[-1][4] - 1) * 100 > IMP_NL_GAPTX[0]: return False
+        y, cur = tx; m = ix[1]
+        def sp(u):
+            a = [k for k in cur if k <= u]; b = [k for k in m if k <= u]
+            return None if not a or not b or not y else (cur[max(a)] / y - 1) * 100 - m[max(b)]
+        tq = T[q]; t5 = f"{(mn(tq) - 5) // 60:02d}:{(mn(tq) - 5) % 60:02d}"
+        s0, s5 = sp(tq), sp(t5)
+        return s0 is not None and s5 is not None and s0 - s5 <= IMP_NL_GAPTX[1]
+    except Exception: return False
 IMP_NL_TOPOC = (0.123, 0.0487)   # 2026-12-26 15:13 使用者「改」(究極檢討 第三輪 ②;11/27~12/24 實跑 不限額 +1,448、主導 +2,482 = 擋 12/03 長榮航 −159、12/21 佳能 −1,289(主導改進頎邦 +1,193),0 誤砍):新多開新倉,訊號前一根 Oc 斜((Oc28 − 5 根前 Oc28)÷ 前 30 根均量)≤ [0] 且 加權離今天最高 ≤ [1]%(大盤在今天高點、個股長線量能沒往上)→ 這筆不做;None = 關
 def imp_nl_topoc(ix, tb, pb, t):
     """IMP_NL_TOPOC:用 t 的前一根;缺資料 → False"""
@@ -2222,6 +2239,10 @@ def _imp_pick(day, cand, TB, names):
                 if imp_nl_topoc(_dix, TB.get(x["code"]) or [], _pbar(day, x["code"]), x["t"]): continue
             if IMP_NL_OBVW is not None and x["sd"] > 0 and x.get("nw") and not x.get("fast"):   # 2026-12-26 使用者「改」IMP_NL_OBVW
                 if imp_nl_obvw(TB.get(x["code"]) or [], _pbar(day, x["code"]), x["t"]): continue
+            if IMP_NL_GAPTX is not None and x["sd"] > 0 and x.get("nw") and not x.get("fast"):   # 2026-12-26 使用者「改」IMP_NL_GAPTX
+                if _dix is None: _dix = imp_ix(day) or ()
+                if _txk is None: _txk = imp_txf(day) or ()
+                if imp_nl_gaptx(_txk, _dix, TB.get(x["code"]) or [], _pbar(day, x["code"]), x["t"]): continue
             if IMP_NL_OCTX is not None and x["sd"] > 0 and x.get("nw") and not x.get("fast"):   # 2026-12-26 使用者「改」IMP_NL_OCTX
                 if _dix is None: _dix = imp_ix(day) or ()
                 if _txk is None: _txk = imp_txf(day) or ()

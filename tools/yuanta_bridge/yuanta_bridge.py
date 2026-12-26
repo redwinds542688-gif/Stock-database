@@ -3155,6 +3155,12 @@ class Bridge:
                             if _ZL.imp_nl_obvw(_tb, _ZL._pbar(day, code), str(n.get("t") or "")[:5]):
                                 why = f"新多:前一根 OBV 減 Oc ≤ {_ZL.IMP_NL_OBVW[0]:g}、離 VWAP ≤ {_ZL.IMP_NL_OBVW[1]:g}%(沒主動買盤、在均價下),這筆不做"
                         except Exception as ex: log(f"[改進版自動] {code} 新多量價弱判斷出錯 {ex!r}"[:160])
+                    if not why and sd > 0 and not fast and n.get("nw") and code not in t.positions and getattr(_ZL, "IMP_NL_GAPTX", None) is not None:   # 2026-12-26 19:56 使用者「改」:新多 個股跳空開低 + 前一根 台指期比現貨轉弱 → 這筆不做
+                        try:
+                            _tb = _ZL.read_bars(day, {}).get(code) or []
+                            if _ZL.imp_nl_gaptx(_ZL.imp_txf(day), _ZL.imp_ix(day), _tb, _ZL._pbar(day, code), str(n.get("t") or "")[:5]):
+                                why = f"新多:跳空 ≤ {_ZL.IMP_NL_GAPTX[0]:g}%、前一根 台指減加權 5 分變化 ≤ {_ZL.IMP_NL_GAPTX[1]:g}(開低 + 期貨轉弱),這筆不做"
+                        except Exception as ex: log(f"[改進版自動] {code} 新多開低期貨轉弱判斷出錯 {ex!r}"[:160])
                     if not why and sd > 0 and not fast and n.get("nw") and code not in t.positions and getattr(_ZL, "IMP_NL_OCTX", None) is not None:   # 2026-12-26 17:03 使用者「改」:新多 前一根 長線 OBV 往下 + 台指期沒在推 → 這筆不做
                         try:
                             _tb = _ZL.read_bars(day, {}).get(code) or []
