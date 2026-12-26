@@ -360,3 +360,13 @@ assert _V.imp_ns_volhi(([], {("09:%02d" % (i + 1)): i * 0.1 for i in range(12)})
 assert not _V.imp_ns_volhi(([], {("09:%02d" % (i + 1)): 1.0 - i * 0.05 for i in range(12)}), _tbv, _pbw, "09:12")
 assert not _V.imp_ns_volhi(([], {("09:%02d" % (i + 1)): i * 0.1 for i in range(12)}), [(r[0], 0, 0, 0, 100, 5000) for r in _tbv], _pbw, "09:12")
 assert 'imp_ns_volhi(_dix, TB.get(x["code"]) or [], _pbar(day, x["code"]), x["t"]): continue' in inspect.getsource(_V._imp_pick)
+# 2026-12-26 IMP_NS_TXEND / IMP_NL_TXEND:新空 / 新多 追在台指期末端 → 不做
+_ixe = ([], {("09:%02d" % (i + 1)): 0.0 for i in range(30)})
+_tbe = [("09:%02d" % (i + 1), 0, 0, 0, 100, 1000) for i in range(30)]
+assert _V.imp_ns_txend((100.0, {("09:%02d" % (i + 1)): 100.0 - (0.08 * (i - 15) if i > 15 else 0) for i in range(30)}), _ixe, _tbe, "09:30")
+assert not _V.imp_ns_txend((100.0, {("09:%02d" % (i + 1)): 100.0 for i in range(30)}), _ixe, _tbe, "09:30")
+_txn = {("09:%02d" % (i + 1)): 100.0 + (0.25 * i if i <= 22 else 5.5 + 0.01 * (i - 22)) for i in range(30)}
+assert _V.imp_nl_txend((100.0, _txn), _ixe, _tbe, "09:30")
+assert not _V.imp_nl_txend((100.0, {k: 100.0 + 0.25 * i for i, k in enumerate(sorted(_txn))}), _ixe, _tbe, "09:30")
+assert 'imp_ns_txend(_txk, _dix, TB.get(x["code"]) or [], x["t"]): continue' in inspect.getsource(_V._imp_pick)
+assert 'imp_nl_txend(_txk, _dix, TB.get(x["code"]) or [], x["t"]): continue' in inspect.getsource(_V._imp_pick)

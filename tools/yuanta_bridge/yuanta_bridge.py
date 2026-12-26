@@ -3161,6 +3161,12 @@ class Bridge:
                             if _ZL.imp_nl_obvw(_tb, _ZL._pbar(day, code), str(n.get("t") or "")[:5]):
                                 why = f"新多:前一根 OBV 減 Oc ≤ {_ZL.IMP_NL_OBVW[0]:g}、離 VWAP ≤ {_ZL.IMP_NL_OBVW[1]:g}%(沒主動買盤、在均價下),這筆不做"
                         except Exception as ex: log(f"[改進版自動] {code} 新多量價弱判斷出錯 {ex!r}"[:160])
+                    if not why and sd > 0 and not fast and n.get("nw") and code not in t.positions and getattr(_ZL, "IMP_NL_TXEND", None) is not None:   # 2026-12-26 20:56 使用者「都改」:新多 前一根 台指期從開盤漲很多 + 力道減弱(追多在末端)→ 這筆不做
+                        try:
+                            _tb = _ZL.read_bars(day, {}).get(code) or []
+                            if _ZL.imp_nl_txend(_ZL.imp_txf(day), _ZL.imp_ix(day), _tb, str(n.get("t") or "")[:5]):
+                                why = f"新多:前一根 台指減加權斜5 變化 ≤ {_ZL.IMP_NL_TXEND[0]:g}、台指期對開盤 ≥ {_ZL.IMP_NL_TXEND[1]:g}(追多在末端),這筆不做"
+                        except Exception as ex: log(f"[改進版自動] {code} 新多末端判斷出錯 {ex!r}"[:160])
                     if not why and sd > 0 and not fast and n.get("nw") and code not in t.positions and getattr(_ZL, "IMP_NL_GAPTX", None) is not None:   # 2026-12-26 19:56 使用者「改」:新多 個股跳空開低 + 前一根 台指期比現貨轉弱 → 這筆不做
                         try:
                             _tb = _ZL.read_bars(day, {}).get(code) or []
@@ -3179,6 +3185,12 @@ class Bridge:
                             if _ZL.imp_nl_futk(_ZL.imp_txf(day), _ZL.imp_ix(day), _tb, _ZL._pbar(day, code), str(n.get("t") or "")[:5]):
                                 why = f"新多:前一根 期貨比現貨 15 分擴大 ≥ {_ZL.IMP_NL_FUTK[0]:g}、K 振幅 ≤ 平均 {_ZL.IMP_NL_FUTK[1]:g} 倍(被期貨帶上去),這筆不做"
                         except Exception as ex: log(f"[改進版自動] {code} 新多期貨領漲判斷出錯 {ex!r}"[:160])
+                    if not why and sd < 0 and not fast and n.get("nw") and getattr(_ZL, "IMP_NS_TXEND", None) is not None:   # 2026-12-26 20:56 使用者「都改」:新空 前一根 台指期已跌很多(追空在末端)→ 這筆不做
+                        try:
+                            _tb = _ZL.read_bars(day, {}).get(code) or []
+                            if _ZL.imp_ns_txend(_ZL.imp_txf(day), _ZL.imp_ix(day), _tb, str(n.get("t") or "")[:5]):
+                                why = f"新空:前一根 台指減加權 15 分變化 ≤ {_ZL.IMP_NS_TXEND[0]:g}、台指期 10 分內 ≤ {_ZL.IMP_NS_TXEND[1]:g}(追空在末端),這筆不做"
+                        except Exception as ex: log(f"[改進版自動] {code} 新空末端判斷出錯 {ex!r}"[:160])
                     if not why and sd < 0 and not fast and n.get("nw") and getattr(_ZL, "IMP_NS_VOLHI", None) is not None:   # 2026-12-26 20:38 使用者「第4先加」:新空 前一根 個股沒量 + 加權在今天最高點 → 這筆不做
                         try:
                             _tb = _ZL.read_bars(day, {}).get(code) or []

@@ -1791,6 +1791,44 @@ def imp_ns_volhi(ix, tb, pb, t):
         m = ix[1]; vals = [m[k] for k in sorted(m) if k <= T[q] and m[k] is not None]
         return bool(vals) and max(vals) - vals[-1] <= IMP_NS_VOLHI[1]
     except Exception: return False
+IMP_NS_TXEND = (-0.1686, -0.4349)   # 2026-12-26 20:56 使用者「都改」(新多空 × 大環境 加強;11/27~12/24 實跑 不限額 +1,942、主導 0 = 擋 12/10 資通 2471 −1,942,0 誤砍):新空開新倉,訊號前一根 台指減加權斜15 ≤ [0] 且 台指對10前 ≤ [1](台指期已跌很多 = 追空在末端)→ 不做;None = 關
+IMP_NL_TXEND = (-0.346, 1.839)   # 2026-12-26 20:56 使用者「都改」(新多空 × 大環境 加強;11/27~12/24 實跑 不限額 +1,208、主導 +737 = 擋 12/01 緯創 3231 −1,370、12/03 聯合再生 3576 −707,連帶 緯創做空 −869,0 誤砍):新多開新倉,訊號前一根 台指減加權斜5變化5 ≤ [0](期貨比現貨力道減弱)且 台指對開盤 ≥ [1](台指期從開盤已漲很多 = 追多在末端)→ 不做;None = 關
+def _txe_tv(tx, u):
+    y, cur = tx; a = [k for k in cur if k <= u]; return (cur[max(a)] / y - 1) * 100 if a and y else None
+def _txe_sp(tx, ix, u):
+    m = ix[1]; b = [k for k in m if k <= u]; v = _txe_tv(tx, u)
+    return None if v is None or not b else v - m[max(b)]
+def _txe_hm(t, n): return f"{(mn(t) - n) // 60:02d}:{(mn(t) - n) % 60:02d}"
+def imp_ns_txend(tx, ix, tb, t):
+    """新空:前一根 台指減加權斜15 ≤ [0](期貨比現貨 15 分內已跌很多)且 台指對10前 ≤ [1](台指期 10 分內已跌)→ 追空在末端"""
+    try:
+        if IMP_NS_TXEND is None or not tx or not ix or not tb: return False
+        T = [r[0] for r in tb]
+        if t not in T: return False
+        q = T.index(t) - 1
+        if q < 0: return False
+        tq = T[q]; s0, s15 = _txe_sp(tx, ix, tq), _txe_sp(tx, ix, _txe_hm(tq, 15))
+        if s0 is None or s15 is None or s0 - s15 > IMP_NS_TXEND[0]: return False
+        G = [k for k in sorted(ix[1]) if k <= tq]
+        vs = [(k, _txe_tv(tx, k)) for k in G]; vs = [(k, z) for k, z in vs if z is not None]
+        if not vs: return False
+        a10 = ([z for k, z in vs if mn(k) <= mn(tq) - 10] or [vs[0][1]])[-1]
+        return vs[-1][1] - a10 <= IMP_NS_TXEND[1]
+    except Exception: return False
+def imp_nl_txend(tx, ix, tb, t):
+    """新多:前一根 台指減加權斜5變化5 ≤ [0](期貨比現貨的力道在減弱)且 台指對開盤 ≥ [1](台指期從開盤已漲很多)→ 追多在末端"""
+    try:
+        if IMP_NL_TXEND is None or not tx or not ix or not tb: return False
+        T = [r[0] for r in tb]
+        if t not in T: return False
+        q = T.index(t) - 1
+        if q < 0: return False
+        tq = T[q]; s = [_txe_sp(tx, ix, _txe_hm(tq, n)) for n in (0, 5, 10)]
+        if None in s or s[0] - 2 * s[1] + s[2] > IMP_NL_TXEND[0]: return False
+        G = [k for k in sorted(ix[1]) if k <= tq]
+        vs = [z for z in (_txe_tv(tx, k) for k in G) if z is not None]
+        return bool(vs) and vs[-1] - vs[0] >= IMP_NL_TXEND[1]
+    except Exception: return False
 IMP_OL_NORS = (0.16, 0.0996)   # 2026-12-26 15:37 使用者「改」(究極檢討 第三輪 ④;11/27~12/24 實跑 不限額 +994、主導 +9,907 = 擋 12/08 台塑化 −2,183、12/23 兆赫 −994 + 連鎖 12/08 環科停利 +6,506 等,0 誤砍):原多開新倉,訊號前一根 離 Ka ≥ [0]% 且 比加權今 比 5 根前只多 ≤ [1](站上 Ka 但近 5 根沒比大盤強)→ 這筆不做;None = 關
 def imp_ol_nors(ix, tb, pb, t):
     """IMP_OL_NORS:用 t 的前一根;缺資料 → False"""
@@ -2273,6 +2311,10 @@ def _imp_pick(day, cand, TB, names):
                 if imp_nl_topoc(_dix, TB.get(x["code"]) or [], _pbar(day, x["code"]), x["t"]): continue
             if IMP_NL_OBVW is not None and x["sd"] > 0 and x.get("nw") and not x.get("fast"):   # 2026-12-26 使用者「改」IMP_NL_OBVW
                 if imp_nl_obvw(TB.get(x["code"]) or [], _pbar(day, x["code"]), x["t"]): continue
+            if IMP_NL_TXEND is not None and x["sd"] > 0 and x.get("nw") and not x.get("fast"):   # 2026-12-26 使用者「都改」
+                if _dix is None: _dix = imp_ix(day) or ()
+                if _txk is None: _txk = imp_txf(day) or ()
+                if imp_nl_txend(_txk, _dix, TB.get(x["code"]) or [], x["t"]): continue
             if IMP_NL_GAPTX is not None and x["sd"] > 0 and x.get("nw") and not x.get("fast"):   # 2026-12-26 使用者「改」IMP_NL_GAPTX
                 if _dix is None: _dix = imp_ix(day) or ()
                 if _txk is None: _txk = imp_txf(day) or ()
@@ -2281,6 +2323,10 @@ def _imp_pick(day, cand, TB, names):
                 if _dix is None: _dix = imp_ix(day) or ()
                 if _txk is None: _txk = imp_txf(day) or ()
                 if imp_nl_octx(_txk, _dix, TB.get(x["code"]) or [], _pbar(day, x["code"]), x["t"]): continue
+            if IMP_NS_TXEND is not None and x["sd"] < 0 and x.get("nw") and not x.get("fast"):   # 2026-12-26 使用者「都改」
+                if _dix is None: _dix = imp_ix(day) or ()
+                if _txk is None: _txk = imp_txf(day) or ()
+                if imp_ns_txend(_txk, _dix, TB.get(x["code"]) or [], x["t"]): continue
             if IMP_NS_VOLHI is not None and x["sd"] < 0 and x.get("nw") and not x.get("fast"):   # 2026-12-26 使用者「第4先加」IMP_NS_VOLHI
                 if _dix is None: _dix = imp_ix(day) or ()
                 if imp_ns_volhi(_dix, TB.get(x["code"]) or [], _pbar(day, x["code"]), x["t"]): continue
