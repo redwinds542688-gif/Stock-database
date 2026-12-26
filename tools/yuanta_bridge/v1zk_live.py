@@ -1639,6 +1639,32 @@ def imp_nl_obvw(tb, pb, t):
         return (O[j] - sum(O[j - 27:j + 1]) / 28) / a30 <= IMP_NL_OBVW[0] and (c[j] / vw - 1) * 100 <= IMP_NL_OBVW[1]
     except Exception:
         return False
+IMP_NL_OCTX = (-1.21, 0.382)   # 2026-12-26 17:03 使用者「改」(究極檢討 第四輪 ②;11/27~12/24 實跑 不限額 +2,433、主導 +4,684 = 擋 12/09 合勤控 3704 −1,919、12/17 群創 3481 −362、友達 2409 −152,0 誤砍):新多 前一根 Oc斜 ≤ [0](28 根 OBV 均線 5 根變化 ÷30 根均量)且 台指期連線斜率 ≤ [1](開盤→60→30→10 分前→現在 5 點回歸,對昨收 % 點)→ 不做;None = 關
+def imp_nl_octx(tx, ix, tb, pb, t):
+    """IMP_NL_OCTX:用 t 的前一根;缺資料 → False"""
+    try:
+        if IMP_NL_OCTX is None or not tx or not ix or not tb: return False
+        R = (pb or []) + tb; T = [r[0] for r in tb]
+        if t not in T: return False
+        q = T.index(t) - 1; j = len(pb or []) + q; c = [r[4] for r in R]; v = [r[5] for r in R]
+        if q < 0 or j < 36: return False
+        O = [0.0]
+        for k in range(1, j + 1): O.append(O[-1] + (v[k] if c[k] > c[k - 1] else -v[k] if c[k] < c[k - 1] else 0))
+        oc = lambda k: sum(O[k - 27:k + 1]) / 28
+        a30 = sum(v[j - 30:j]) / 30 or 1
+        if (oc(j) - oc(j - 5)) / a30 > IMP_NL_OCTX[0]: return False
+        y, cur = tx; ck = sorted(cur); tq = T[q]
+        def tv(u):
+            a = [k for k in ck if k <= u]; return (cur[a[-1]] / y - 1) * 100 if a and y else None
+        G = [k for k in sorted(ix[1]) if k <= tq]
+        vs = [(k, tv(k)) for k in G]; vs = [(k, z) for k, z in vs if z is not None]
+        if len(vs) < 2: return False
+        o = vs[0][1]; now = vs[-1][1]; m = mn(tq)
+        ago = lambda n: ([z for k, z in vs if mn(k) <= m - n] or [o])[-1]
+        ys = [p - o for p in (o, ago(60), ago(30), ago(10), now)]; my = sum(ys) / 5
+        return sum((x - 2) * (yy - my) for x, yy in zip(range(5), ys)) / 10 <= IMP_NL_OCTX[1]
+    except Exception:
+        return False
 IMP_NL_TOPOC = (0.123, 0.0487)   # 2026-12-26 15:13 使用者「改」(究極檢討 第三輪 ②;11/27~12/24 實跑 不限額 +1,448、主導 +2,482 = 擋 12/03 長榮航 −159、12/21 佳能 −1,289(主導改進頎邦 +1,193),0 誤砍):新多開新倉,訊號前一根 Oc 斜((Oc28 − 5 根前 Oc28)÷ 前 30 根均量)≤ [0] 且 加權離今天最高 ≤ [1]%(大盤在今天高點、個股長線量能沒往上)→ 這筆不做;None = 關
 def imp_nl_topoc(ix, tb, pb, t):
     """IMP_NL_TOPOC:用 t 的前一根;缺資料 → False"""
@@ -2147,6 +2173,10 @@ def _imp_pick(day, cand, TB, names):
                 if imp_nl_topoc(_dix, TB.get(x["code"]) or [], _pbar(day, x["code"]), x["t"]): continue
             if IMP_NL_OBVW is not None and x["sd"] > 0 and x.get("nw") and not x.get("fast"):   # 2026-12-26 使用者「改」IMP_NL_OBVW
                 if imp_nl_obvw(TB.get(x["code"]) or [], _pbar(day, x["code"]), x["t"]): continue
+            if IMP_NL_OCTX is not None and x["sd"] > 0 and x.get("nw") and not x.get("fast"):   # 2026-12-26 使用者「改」IMP_NL_OCTX
+                if _dix is None: _dix = imp_ix(day) or ()
+                if _txk is None: _txk = imp_txf(day) or ()
+                if imp_nl_octx(_txk, _dix, TB.get(x["code"]) or [], _pbar(day, x["code"]), x["t"]): continue
             if IMP_NS_OBLO is not None and x["sd"] < 0 and x.get("nw") and not x.get("fast"):   # 2026-12-26 使用者「1 改」IMP_NS_OBLO
                 if _dix is None: _dix = imp_ix(day) or ()
                 if imp_ns_oblo(_dix, TB.get(x["code"]) or [], _pbar(day, x["code"]), x["t"]): continue

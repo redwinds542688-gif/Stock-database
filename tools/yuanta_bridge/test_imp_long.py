@@ -315,3 +315,10 @@ _tbw = [("09:%02d" % (i + 1), 0, 0, 0, 100 - i * 0.1, 1000) for i in range(31)]
 assert _V.imp_nl_obvw(_tbw, _pbw, "09:31")
 assert not _V.imp_nl_obvw([("09:%02d" % (i + 1), 0, 0, 0, 100 + i * 0.1, 1000) for i in range(31)], _pbw, "09:31")
 assert 'imp_nl_obvw(TB.get(x["code"]) or [], _pbar(day, x["code"]), x["t"]): continue' in inspect.getsource(_V._imp_pick)
+# 2026-12-26 IMP_NL_OCTX:新多 前一根 長線 OBV 往下 + 台指期連線斜率小 → 不做
+_tbx = [("09:%02d" % (i + 1), 0, 0, 0, 100 - i * 0.1, 1000) for i in range(40)]
+_ixx = ([], {("09:%02d" % (i + 1)): 0.0 for i in range(40)})
+assert _V.imp_nl_octx((100.0, {("09:%02d" % (i + 1)): 100.0 for i in range(40)}), _ixx, _tbx, _pbw, "09:40")
+assert not _V.imp_nl_octx((100.0, {("09:%02d" % (i + 1)): 100.0 + i for i in range(40)}), _ixx, _tbx, _pbw, "09:40")
+assert not _V.imp_nl_octx((100.0, {("09:%02d" % (i + 1)): 100.0 for i in range(40)}), _ixx, [("09:%02d" % (i + 1), 0, 0, 0, 100 + i * 0.1, 1000) for i in range(40)], _pbw, "09:40")
+assert 'imp_nl_octx(_txk, _dix, TB.get(x["code"]) or [], _pbar(day, x["code"]), x["t"]): continue' in inspect.getsource(_V._imp_pick)

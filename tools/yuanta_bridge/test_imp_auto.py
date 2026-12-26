@@ -204,3 +204,4 @@ assert '_ZL.imp_fs_nosv(_tb, _ZL._pbar(day, code), str(n.get("t") or "")[:5])' i
 assert '_ZL.imp_ol_nors(_ZL.imp_ix(day), _tb, _ZL._pbar(day, code), str(n.get("t") or "")[:5])' in _insp.getsource(_YB)   # 2026-12-26 IMP_OL_NORS
 assert 'Z.IMP_NS_MKT_EARLY + 1 <= _dm < W[2] + 1' in _insp.getsource(_YB)   # 2026-12-26 IMP_NS_MKT_EARLY
 assert '_ZL.imp_nl_obvw(_tb, _ZL._pbar(day, code), str(n.get("t") or "")[:5])' in _insp.getsource(_YB)   # 2026-12-26 IMP_NL_OBVW
+assert '_ZL.imp_nl_octx(_ZL.imp_txf(day), _ZL.imp_ix(day), _tb, _ZL._pbar(day, code), str(n.get("t") or "")[:5])' in _insp.getsource(_YB)   # 2026-12-26 IMP_NL_OCTX
