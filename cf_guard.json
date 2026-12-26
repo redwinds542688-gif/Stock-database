@@ -1,5 +1,5 @@
 {
- "at": "2026-12-26 06:43",
+ "at": "2026-12-26 10:52",
  "month": "2026-12",
  "period": [
   "2026-12-01",
@@ -11,17 +11,17 @@
  "rule": "只記錄不動作(使用者 12/04「程式全部正常使用」;超過額度自動計費)。參考等級:推估 ≥90% 或已用 ≥60% → 1;已用 ≥85% → 2;≥97% → 3",
  "usage": {
   "worker": {
-   "used": 1155273,
+   "used": 1156572,
    "proj": 1413638,
    "quota": 10000000,
    "used_pct": 11.6,
    "proj_pct": 14.1
   },
   "do": {
-   "used": 809219,
+   "used": 810194,
    "proj": 1006104,
    "quota": 1000000,
-   "used_pct": 80.9,
+   "used_pct": 81.0,
    "proj_pct": 100.6
   }
  },
@@ -30,114 +30,150 @@
  "action": "",
  "top": {
   "2026-12-26": {
-   "tot": 11626,
+   "tot": 13731,
    "top": [
     [
      "do|log=get",
-     3589
+     4217
     ],
     [
      "key|log=get",
-     3386
+     3985
     ],
     [
      "key|trade=pos",
-     1331
+     1547
     ],
     [
      "key|trade=fills",
-     742
+     863
     ],
     [
      "key|cap=get",
-     400
+     466
     ],
     [
      "do|engine=get",
-     365
+     427
     ],
     [
      "key|engine=get",
-     323
-    ],
-    [
-     "key|extra=get",
-     200
+     376
     ],
     [
      "do|extra=get",
-     200
+     235
     ],
     [
-     "do|trade=pos",
-     131
+     "key|extra=get",
+     233
     ],
     [
      "pc|gh:",
-     106
+     179
+    ],
+    [
+     "do|trade=pos",
+     148
     ],
     [
      "do|cap=get",
-     103
+     123
     ],
     [
      "do|usmkt=get",
-     85
+     98
     ],
     [
      "do|review=get",
-     83
+     96
     ],
     [
      "key|usmkt=get",
-     81
+     94
     ],
     [
      "key|yref",
-     81
+     94
     ],
     [
      "key|review=get",
-     81
+     94
     ],
     [
      "do|yref",
-     79
+     92
     ],
     [
      "do|trade=fills",
-     43
+     51
     ],
     [
      "do|log=days",
-     41
+     50
     ],
     [
      "key|log=days",
-     40
+     47
     ],
     [
      "pc|gh:tools/research",
-     38
+     46
     ],
     [
      "key|keys=me",
-     27
+     32
+    ],
+    [
+     "do|gh:",
+     19
     ],
     [
      "key|gh:judge.js",
-     13
+     16
     ],
     [
      "do|keys=me",
-     7
+     10
     ],
     [
      "do|gh:judge.js",
      6
     ],
     [
+     "key|codes",
+     6
+    ],
+    [
+     "key|fbars",
+     4
+    ],
+    [
+     "key|ixbars",
+     3
+    ],
+    [
+     "key|codes=t00",
+     3
+    ],
+    [
      "do|breadth",
+     3
+    ],
+    [
+     "pc|gh:app/bt_fill_c.json",
+     3
+    ],
+    [
+     "pc|gh:app/log_backfill_c.json",
+     3
+    ],
+    [
+     "pc|gh:交接紀錄.md",
+     3
+    ],
+    [
+     "pc|gh:判別式任務.md",
      3
     ],
     [
@@ -149,11 +185,15 @@
      2
     ],
     [
-     "key|fbars",
+     "do|ixbars",
      2
     ],
     [
-     "do|gh:",
+     "key|breadth",
+     2
+    ],
+    [
+     "do|fbars",
      2
     ],
     [
@@ -174,6 +214,26 @@
     ],
     [
      "pc|gh:pool.json",
+     2
+    ],
+    [
+     "pc|gh:Cloudflare用量.md",
+     2
+    ],
+    [
+     "pc|gh:cf_guard.json",
+     2
+    ],
+    [
+     "none|/icon-192.png",
+     2
+    ],
+    [
+     "do|codes=t00",
+     2
+    ],
+    [
+     "do|push=sub",
      2
     ],
     [
@@ -201,35 +261,7 @@
      1
     ],
     [
-     "key|ixbars",
-     1
-    ],
-    [
-     "do|ixbars",
-     1
-    ],
-    [
-     "key|codes=t00",
-     1
-    ],
-    [
-     "key|breadth",
-     1
-    ],
-    [
-     "do|fbars",
-     1
-    ],
-    [
      "pc|gh:app/app.html",
-     1
-    ],
-    [
-     "pc|gh:app/bt_fill_c.json",
-     1
-    ],
-    [
-     "pc|gh:app/log_backfill_c.json",
      1
     ],
     [
@@ -238,38 +270,6 @@
     ],
     [
      "pc|gh:tools/yuanta_bridge",
-     1
-    ],
-    [
-     "pc|gh:交接紀錄.md",
-     1
-    ],
-    [
-     "pc|gh:判別式任務.md",
-     1
-    ],
-    [
-     "pc|yquote=register",
-     1
-    ],
-    [
-     "do|yquote=register",
-     1
-    ],
-    [
-     "pc|gh:Cloudflare用量.md",
-     1
-    ],
-    [
-     "pc|gh:app/cf_usage.json",
-     1
-    ],
-    [
-     "pc|gh:cf_guard.json",
-     1
-    ],
-    [
-     "pc|gh:data.json",
      1
     ]
    ]
@@ -521,7 +521,7 @@
   }
  },
  "github": {
-  "repo_mb": 369.4,
+  "repo_mb": 369.5,
   "private": false,
   "warn": ""
  }
