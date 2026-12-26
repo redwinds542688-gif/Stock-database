@@ -176,3 +176,13 @@ print("新空 沒量急崩不加碼 OK")
 # 2026-12-25 01:09 使用者「改」:沒量急崩不開新空(SSM_NS_NEW_CRASH,同 add_crash 條件)
 assert _S.SSM_NS_NEW_CRASH is True
 print("沒量急崩不開新空 開關 OK")
+# 2026-12-26 22:07 使用者「好」:時時監控版 跨天比 + 大環境 三條(速多 / 新空 / 原空)
+assert _S.SSM_X1226 is True
+_rr = lambda P, R: dict(P=P, R=R)
+assert any(f(_rr({'跟動15': 0.3, '盤台指減加權斜5': -0.3}, {})) for f in _S.FILT['速多'])
+assert not any(f(_rr({'跟動15': 0.9, '盤台指減加權斜5': -0.3, '量倍5': 0}, {'相對變15OBV減Ob': 1})) for f in _S.FILT['速多'])
+assert any(f(_rr({'盤台指減加權斜5': -0.2}, {'相對變15Ka斜': 0.1})) for f in _S.FILT['新空'])
+assert not any(f(_rr({'盤台指減加權斜5': 0.2}, {'相對變15Ka斜': 0.1})) for f in _S.FILT['新空'])
+assert any(f(_rr({'盤加權': -2.0}, {'相對變15區間位置': 0.0})) for f in _S.FILT['原空'])
+assert not any(f(_rr({'盤加權': -1.0}, {'相對變15區間位置': 0.0})) for f in _S.FILT['原空'])
+print("時時監控版 跨天比 + 大環境 三條 OK")
