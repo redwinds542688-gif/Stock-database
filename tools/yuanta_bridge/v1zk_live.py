@@ -1524,6 +1524,20 @@ def imp_ns_kaup(tb, pb, t):
         ks = lambda k: (ma(k) / ma(k - 5) - 1) * 100
         return ks(j) - ks(j - 5) >= IMP_NS_KAUP[0] and (c[j] / c[j - 10] - 1) * 100 >= IMP_NS_KAUP[1]
     except Exception: return False
+IMP_OS_LOWOB = (-0.295, -1.15)   # 2026-12-26 13:05 使用者「改」(究極檢討 再找 ②;11/27~12/24 實跑 不限額 +1,879、主導 +6,083 = 擋 12/22 零壹 3029 −1,879 + 連鎖華電網空 +4,204,0 誤砍):原空開新倉,訊號前一根 離 Ka ≤ [0]% 且 (Ob − Oc) ÷ 前 30 根均量 ≤ [1](已跌破 Ka、量能也已轉弱 = 空在低點)→ 這筆不做;None = 關
+def imp_os_lowob(tb, pb, t):
+    """IMP_OS_LOWOB:用 t 的前一根;缺資料 → False"""
+    try:
+        if IMP_OS_LOWOB is None or not tb: return False
+        R = (pb or []) + tb; T = [r[0] for r in tb]
+        if t not in T: return False
+        j = len(pb or []) + T.index(t) - 1; c = [r[4] for r in R]; v = [r[5] for r in R]
+        if j < 31: return False
+        O = [0.0]
+        for k in range(1, j + 1): O.append(O[-1] + (v[k] if c[k] > c[k - 1] else -v[k] if c[k] < c[k - 1] else 0))
+        ka = sum(c[j - 9:j + 1]) / 10; ob = sum(O[j - 9:j + 1]) / 10; oc = sum(O[j - 27:j + 1]) / 28; a30 = sum(v[j - 30:j]) / 30 or 1
+        return (c[j] / ka - 1) * 100 <= IMP_OS_LOWOB[0] and (ob - oc) / a30 <= IMP_OS_LOWOB[1]
+    except Exception: return False
 def imp_nl_txw(tx, ix, pb, tb, t):
     """IMP_NL_TXW:台指期比加權弱 ≥ |th| 且 Ka 離 Kb < k% → True(不做這筆新多);缺資料 → False"""
     try:
@@ -1969,6 +1983,7 @@ def _imp_pick(day, cand, TB, names):
                 if IMP_NS_DLB is not None and x.get("nw") and x.get("dly"):   # 2026-12-23 19:14 使用者「現在修」:12/22 加 IMP_NS_STRONG 時這段被包進「不是等破低」的區塊,永遠不觸發 → 放回這裡
                     if _dix is None: _dix = imp_ix(day) or ()
                     if imp_ns_dlb(_dix, TB.get(x["code"]) or [], _pbar(day, x["code"]), x["t"]): _sblk.add(x["code"]); continue
+            if IMP_OS_LOWOB is not None and x["sd"] < 0 and not x.get("nw") and not x.get("fast") and imp_os_lowob(TB.get(x["code"]) or [], _pbar(day, x["code"]), x["t"]): continue   # 2026-12-26 使用者「改」IMP_OS_LOWOB
             if IMP_NS_KAUP is not None and x["sd"] < 0 and x.get("nw") and not x.get("fast") and imp_ns_kaup(TB.get(x["code"]) or [], _pbar(day, x["code"]), x["t"]): continue   # 2026-12-26 使用者「改」IMP_NS_KAUP
             if IMP_NS_STRONG is not None and x["sd"] < 0 and x.get("nw") and not x.get("dly") and not x.get("fast"):   # 2026-12-22 14:58 使用者「改」:馬上空新空 比加權強 > 3% 且 站在 VWAP 上(強勢股)→ 這筆不做
                 if _dix is None: _dix = imp_ix(day) or ()

@@ -253,3 +253,9 @@ assert _V.imp_ns_kaup(_up, _pbk, "09:31")                 # 前一根 Ka 加速�
 _flat = [("09:%02d" % (i + 1), 0, 0, 0, 100, 1000) for i in range(31)]
 assert not _V.imp_ns_kaup(_flat, _pbk, "09:31")           # 走平 → 照做
 assert 'imp_ns_kaup(TB.get(x["code"]) or [], _pbar(day, x["code"]), x["t"]): continue' in inspect.getsource(_V._imp_pick)
+# 2026-12-26 IMP_OS_LOWOB:原空 前一根已跌破 Ka + 量能轉弱 → 不做
+_pbo = [("13:%02d" % i, 100, 100, 100, 100 + (i % 2), 1000) for i in range(40)]
+_dn = [("09:%02d" % (i + 1), 0, 0, 0, 100 - i * 0.15, 3000) for i in range(25)] + [("09:26", 0, 0, 0, 96, 1000)]
+assert _V.imp_os_lowob(_dn, _pbo, "09:26")                 # 一路帶量跌、收在 Ka 下 → 擋
+assert not _V.imp_os_lowob([("09:%02d" % (i + 1), 0, 0, 0, 100.5, 1000) for i in range(26)], _pbo, "09:26")   # 沒跌 → 照做
+assert 'imp_os_lowob(TB.get(x["code"]) or [], _pbar(day, x["code"]), x["t"]): continue' in inspect.getsource(_V._imp_pick)
