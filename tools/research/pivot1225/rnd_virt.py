@@ -21,6 +21,7 @@ RL={"L1":['m_台指近30創新高≥4','前5量倍≥1.72','跟動15≥1.01'],"L
     "L7":['m_台指連線斜率≥0.241','買量倍≥7.58','Ka斜≤0.171'],"L6":['m_加權近30創新高≥7','前5量倍≥1.72','高後回收比≥1']}
 if os.environ.get('RNDXL')=='1': RL.update({"L11":['m_寬度≤36.3','前5量倍≥1.4'],"L12":['對昨收≤0','前5量倍≥1.4']})   # 研究:較寬的多單
 PRIL={k:10+i for i,k in enumerate(RL)}
+BASE=float(os.environ.get('RNDBASE','2'))   # 2026-12-27 00:32 使用者「多一倍」:全部張數 × 2(再乘 A 級倍數;RNDBASE=1 = 原本)
 LA_COND=['m_加權≤0.508']; KAL=float(os.environ.get('RNDKAL','2'))   # 隨意多 A 級(大盤還沒漲過 0.5%):張數 × KAL(2026-12-26 07:54 使用者「改」= 2 倍)
 ARM,SLOTS,AMT=3.0,12,5_000_000
 def prep(d):
@@ -44,13 +45,14 @@ def cap(tr):
         if len(held)>=SLOTS-(1 if nov else 0): continue
         reserve=sum(z['n']*z['lu']*1000 for z in held)
         n=V.NEW(r['e']); ov=False
-        if n: n=max(1,int(round(n*((KA if r['side']<0 else KAL) if r['A'] else 1))))
+        if n: n=max(1,int(round(n*BASE*((KA if r['side']<0 else KAL) if r['A'] else 1))))
         else:
             if r['e']*1000<=400000 and len(held)<4 and not nov: n,ov=1,True
             else: continue
         while n>=1 and turnover+reserve+(r['e']+r['lu'])*1000*n>AMT: n-=1
         if n<1: continue
         turnover+=(r['e']+r['x'])*1000*n; held.append(dict(xt=r['xt'],n=n,lu=r['lu'],ov=ov,code=r['code']))
+        r['用額']=int(turnover+sum(z['n']*z['lu']*1000 for z in held))
         vn=V.vnet_short(r['e'],r['x'],n) if r['side']<0 else V.vnet(1,r['e'],r['x'],n)
         out.append(dict(r,張=n,ov=ov,vnet=int(round(vn))))
     return out
