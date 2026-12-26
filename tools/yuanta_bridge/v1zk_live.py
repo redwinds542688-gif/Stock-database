@@ -1777,6 +1777,20 @@ def imp_fl_kbix(ix, tb, pb, t):
         a10 = ([z for k, z in vs if mn(k) <= mq - 10] or [o])[-1]
         return now - a10 >= IMP_FL_KBIX[1]
     except Exception: return False
+IMP_NS_VOLHI = (0.319, 0.0)   # 2026-12-26 20:38 使用者「第4先加」(第五輪 跨天比+大環境 ④;11/27~12/24 實跑 不限額 +837、主導 +837 = 擋 12/24 聯電 2303 新空 −365,同檔之後做多 +472,0 誤砍):新空開新倉,訊號前一根 量倍5 ≤ [0](前 5 根平均量 ÷ 再前 30 根平均量,個股沒量)且 加權離今高 ≤ [1](加權正在今天最高點)→ 不做(大盤漲做空,個股量能要夠);None = 關
+def imp_ns_volhi(ix, tb, pb, t):
+    """IMP_NS_VOLHI:用 t 的前一根;缺資料 → False"""
+    try:
+        if IMP_NS_VOLHI is None or not ix or not tb: return False
+        R = (pb or []) + tb; T = [r[0] for r in tb]
+        if t not in T: return False
+        q = T.index(t) - 1; j = len(pb or []) + q
+        if q < 0 or j < 30: return False
+        v = [r[5] for r in R]; a30 = sum(v[j - 30:j]) / 30
+        if not a30 or sum(v[j - 4:j + 1]) / 5 / a30 > IMP_NS_VOLHI[0]: return False
+        m = ix[1]; vals = [m[k] for k in sorted(m) if k <= T[q] and m[k] is not None]
+        return bool(vals) and max(vals) - vals[-1] <= IMP_NS_VOLHI[1]
+    except Exception: return False
 IMP_OL_NORS = (0.16, 0.0996)   # 2026-12-26 15:37 使用者「改」(究極檢討 第三輪 ④;11/27~12/24 實跑 不限額 +994、主導 +9,907 = 擋 12/08 台塑化 −2,183、12/23 兆赫 −994 + 連鎖 12/08 環科停利 +6,506 等,0 誤砍):原多開新倉,訊號前一根 離 Ka ≥ [0]% 且 比加權今 比 5 根前只多 ≤ [1](站上 Ka 但近 5 根沒比大盤強)→ 這筆不做;None = 關
 def imp_ol_nors(ix, tb, pb, t):
     """IMP_OL_NORS:用 t 的前一根;缺資料 → False"""
@@ -2267,6 +2281,9 @@ def _imp_pick(day, cand, TB, names):
                 if _dix is None: _dix = imp_ix(day) or ()
                 if _txk is None: _txk = imp_txf(day) or ()
                 if imp_nl_octx(_txk, _dix, TB.get(x["code"]) or [], _pbar(day, x["code"]), x["t"]): continue
+            if IMP_NS_VOLHI is not None and x["sd"] < 0 and x.get("nw") and not x.get("fast"):   # 2026-12-26 使用者「第4先加」IMP_NS_VOLHI
+                if _dix is None: _dix = imp_ix(day) or ()
+                if imp_ns_volhi(_dix, TB.get(x["code"]) or [], _pbar(day, x["code"]), x["t"]): continue
             if IMP_NS_HIBW is not None and x["sd"] < 0 and x.get("nw") and not x.get("fast"):   # 2026-12-26 使用者「改」IMP_NS_HIBW
                 if _brk is None:
                     try: _brk = imp_tri_ctx(day, TB)[4] or {}

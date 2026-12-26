@@ -354,3 +354,9 @@ assert _V.imp_fl_kbix(([], {**{("09:%02d" % (i + 1)): 0.0 for i in range(5)}, **
 assert not _V.imp_fl_kbix(([], {("09:%02d" % (i + 1)): 0.0 for i in range(15)}), _tbq, _pbg, "09:15")
 assert not _V.imp_fl_kbix(([], {**{("09:%02d" % (i + 1)): 0.0 for i in range(5)}, **{("09:%02d" % (i + 1)): 1.5 for i in range(5, 15)}}), [(r[0], 0, 0, 0, 100.2, 1000) for r in _tbq], _pbg, "09:15")
 assert 'imp_fl_kbix(_dix, TB.get(x["code"]) or [], _pbar(day, x["code"]), x["t"]): continue' in inspect.getsource(_V._imp_pick)
+# 2026-12-26 IMP_NS_VOLHI:新空 前一根 個股沒量 + 加權在今天最高點 → 不做
+_tbv = [("09:%02d" % (i + 1), 0, 0, 0, 100, 10) for i in range(12)]
+assert _V.imp_ns_volhi(([], {("09:%02d" % (i + 1)): i * 0.1 for i in range(12)}), _tbv, _pbw, "09:12")
+assert not _V.imp_ns_volhi(([], {("09:%02d" % (i + 1)): 1.0 - i * 0.05 for i in range(12)}), _tbv, _pbw, "09:12")
+assert not _V.imp_ns_volhi(([], {("09:%02d" % (i + 1)): i * 0.1 for i in range(12)}), [(r[0], 0, 0, 0, 100, 5000) for r in _tbv], _pbw, "09:12")
+assert 'imp_ns_volhi(_dix, TB.get(x["code"]) or [], _pbar(day, x["code"]), x["t"]): continue' in inspect.getsource(_V._imp_pick)

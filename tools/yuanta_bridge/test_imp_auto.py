@@ -210,3 +210,4 @@ assert '_ZL.imp_fs_kix(_ZL.imp_ix(day), _tb, _ZL._pbar(day, code), str(n.get("t"
 assert '_ZL.imp_ns_hibw(_ZL.imp_tri_ctx(day, _tba)[4] or {}, _tb, str(n.get("t") or "")[:5])' in _insp.getsource(_YB)   # 2026-12-26 IMP_NS_HIBW
 assert '_ZL.imp_nl_gaptx(_ZL.imp_txf(day), _ZL.imp_ix(day), _tb, _ZL._pbar(day, code), str(n.get("t") or "")[:5])' in _insp.getsource(_YB)   # 2026-12-26 IMP_NL_GAPTX
 assert '_ZL.imp_fl_kbix(_ZL.imp_ix(day), _tb, _ZL._pbar(day, code), str(n.get("t") or "")[:5])' in _insp.getsource(_YB)   # 2026-12-26 IMP_FL_KBIX
+assert '_ZL.imp_ns_volhi(_ZL.imp_ix(day), _tb, _ZL._pbar(day, code), str(n.get("t") or "")[:5])' in _insp.getsource(_YB)   # 2026-12-26 IMP_NS_VOLHI
