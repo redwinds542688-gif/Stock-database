@@ -1,0 +1,10 @@
+{
+ "name": "sscc_1202",
+ "cwd": "backtest/tools",
+ "cmds": [
+  "cd ~/bt/Stock-database && git pull -q origin main; git fetch -q origin ccr-c0b42bc2-u84ngv && rm -rf /tmp/sccnew && mkdir -p /tmp/sccnew && git archive FETCH_HEAD tools | tar -x -C /tmp/sccnew && git -C /tmp/sccnew init -q 2>/dev/null; OLD_GIT=$HOME/bt/Stock-database python3 /tmp/sccnew/tools/wsl/ssm_cache_chk.py ${BT_BRIDGE:-/mnt/c/Yuanta/bridge} 276ce7569 2026-12-02 2>&1 | cut -c1-220 | tail -40"
+ ],
+ "outputs": [],
+ "timeout_min": 90,
+ "note": "使用者 12/27「進場速度,做 C」:新程式(開發分支)vs 舊程式 逐分鐘結果一字不差 + 秒數(只讀)"
+}
