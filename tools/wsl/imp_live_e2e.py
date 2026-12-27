@@ -98,6 +98,13 @@ def run_day(day):
         try: t.step([])
         except Exception as e: LOG.append(f"step 出錯 {e!r}")
         fill_new()
+        if cur == t.force_exit:   # 中繼 13:24 平倉流程(bridge 叫 trader.close_now)
+            try: t.close_now(cur)
+            except Exception as e: LOG.append(f"close_now 出錯 {e!r}")
+            fill_new()
+            for c in list(ent):
+                p = t.positions.get(c)
+                if c not in ex and (p is None or p.get("state") == T.EXITING or not int(p.get("qty") or 0)): ex[c] = (cur, t.last_px.get(c))
         for c in list(t.positions):
             p = t.positions[c]
             if p.get("qty"):
