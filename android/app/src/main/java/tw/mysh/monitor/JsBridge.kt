@@ -111,6 +111,9 @@ open class JsBridge(private val ctx: Context, private val tag: String, private v
             // 2026-12-27 10:40 使用者「連震動都不需要」:App 靜音(mysh.kv mute = 1)= 完全安靜 —— 不響、不震動、走安靜頻道;
             //   真實交易進出場 / 浮輸贏 / 斷線那幾則 App 網頁會先暫時解除靜音再呼叫,所以照常響 + 震
             val quiet = try { ctx.getSharedPreferences("mysh.kv", Context.MODE_PRIVATE).getString("mute", "") == "1" } catch (e: Exception) { false }
+            if (quiet) {   // 2026-12-27 10:53 使用者「手機也是 非真實進場出場的不需要通知 虛擬版本也不需要通知」:不發通知(不進通知列),只記進今日監控紀錄
+                NotifLog.add(ctx, title ?: "", body ?: "", kind ?: ""); Log.i("mysh", "[$tag] quiet(不通知) $title | $body"); return
+            }
             val n = Notification.Builder(ctx, if (quiet) CH_QUIET else if (danger) CH_DANGER else CH_SIGNAL)
                 .setSmallIcon(R.drawable.ic_stat)
                 .setContentTitle(title ?: "訊號").setContentText(body ?: "")
