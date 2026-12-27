@@ -2565,7 +2565,7 @@ for _c, _p in (("2313", 180.0), ("4958", 300.0), ("1605", 28.8)): _ta.on_tick(_c
 _B = _ty.SimpleNamespace(trader=_ta, codes=[("2313", "TWSE"), ("4958", "TWSE"), ("1605", "TWSE")], pending_sub=[], mkt_of_code=lambda c: "TWSE", imp_auto_lots=_cls.imp_auto_lots)
 _cls.imp_auto_tick(_B, "2026-10-22")
 _sent = [x for x in _ga.sent if x[0] in ("2313", "4958", "1605")]
-ok([x[:3] for x in _sent] == [("2313", "B", 1), ("4958", "B", 1), ("1605", "S", 3)], _sent)
+ok([x[:3] for x in _sent] == [("1605", "S", 3), ("2313", "B", 1), ("4958", "B", 1)], _sent)   # 2026-12-27 同一分鐘照回測順序(買得起的先、超額最後)
 _p1 = _ta.positions["2313"]; ok(_p1.get("imp") and _p1.get("impn") and _p1["tp_pct"] == 4.0 and _p1["sl_pct"] == 3.0 and _p1.get("imp_auto"))
 _p3 = _ta.positions["1605"]; ok(_p3.get("imp") and not _p3.get("impn") and _p3["tp_pct"] == 6.0 and _p3["sl_pct"] == 3.0)   # 2026-12-19 做空停利 6%
 ok(_ta.positions["4958"].get("imp_ov"))

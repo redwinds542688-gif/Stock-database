@@ -3014,6 +3014,10 @@ class Bridge:
             except Exception:
                 if _i == len(_ls) - 1: break
                 if l not in getattr(self, "_ia_bad", set()): self._ia_bad = getattr(self, "_ia_bad", set()) | {l}; log(f"[改進版自動] 通知檔有一行讀不懂,跳過:{l[:80]}")
+        try:   # 2026-12-27 同步(12/24 國巨 2327 模擬開盤):同一分鐘好幾則照回測 _imp_pick 的順序處理 —— 時間、買得起的先 / 超額(一張 > 20 萬)最後、代號、一般先加速後
+            import v1zk_live as _ZL0
+            rows = sorted(rows, key=lambda n: (str(n.get("t") or ""), not _ZL0.NEW(float(n.get("e") or 0)), str(n.get("code") or ""), bool(n.get("fast"))))
+        except Exception as ex: log(f"[改進版自動] 通知排序出錯 {ex!r}"[:160])
         for n in rows:
             fast = bool(n.get("fast"))   # 2026-12-18 19:57 使用者「解鎖改」:改進版加速 —— 自己一組(同一檔同方向一般 / 加速各一次),同時 ≤ IMP_FAST_CAP 檔,出場照原多 / 做空規則
             k = f"{n.get('code')}|{n.get('sd')}|{n.get('t')}" + ("|F" if fast else "")

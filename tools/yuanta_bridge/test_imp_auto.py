@@ -26,8 +26,8 @@ cls.imp_auto_tick(B, '2026-12-17')
 
 print((tmp/'engine_data'/'imp_log'/'2026-12-17_auto.jsonl').read_text())
 B._ia_at=0; NOW[0]=dt.datetime(2026,12,17,10,0,40); n0=len(B.trader.calls); cls.imp_auto_tick(B,'2026-12-17'); assert len(B.trader.calls)==n0, '重複處理'
-assert B.trader.calls[0]==('2313',1,1,'imp',180.0,1) and B.trader.calls[1][:3]==('4958',1,1) and len(B.trader.calls)==3 and B.trader.calls[2][:3]==('1605',-1,3) and B.trader.calls[2][5] is None
-assert B.trader.positions['4958'].get('imp_ov') and not B.trader.positions['2313'].get('imp_ov')
+assert [c[:3] for c in B.trader.calls]==[('1605',-1,3),('2313',1,1),('2327',1,1)] and B.trader.calls[1]==('2313',1,1,'imp',180.0,1) and B.trader.calls[0][5] is None, B.trader.calls   # 2026-12-27 照回測順序:同一分鐘 買得起的先(代號序)、超額最後
+assert B.trader.positions['2327'].get('imp_ov') and not B.trader.positions['2313'].get('imp_ov')   # 2026-12-27 超額照代號序(和回測一樣)→ 2327 先、4958 第二筆超額不做
 print('OK')
 
 # 漏洞修正:max_loss 0 不擋;手動委託在等不進;重開後超額用價格判斷(imp_ov 標記不見也算)
@@ -117,7 +117,8 @@ nl8 = [dict(t='10:39',sent='10:40',code=c,sd=-1,e=(250.0 if c == '4002' else 30.
 (tmp/'engine_data'/'imp_log'/'2026-12-23_notes.jsonl').write_text('\n'.join(json.dumps(n) for n in nl8))
 cls.imp_auto_tick(B8, '2026-12-23')
 au = [json.loads(l) for l in (tmp/'engine_data'/'imp_log'/'2026-12-23_auto.jsonl').read_text().splitlines()]
-assert B8.trader.adds == [('4002', -1, 1, None, 250.0, 'F')] and '手動預掛' in au[0]['why'] and au[1].get('add') and au[2].get('pend') and au[3].get('pend'), au   # 超額照加 1 張
+_a8 = {a['code']: a for a in au}   # 2026-12-27 同一分鐘照回測順序處理(超額 4002 最後)→ 用代號找
+assert B8.trader.adds == [('4002', -1, 1, None, 250.0, 'F')] and '手動預掛' in _a8['4001']['why'] and _a8['4002'].get('add') and _a8['4003'].get('pend') and _a8['4004'].get('pend'), au   # 超額照加 1 張
 B8.trader.positions['4003'].update(state='持倉中', qty=3); B8._ia_at = 0; NOW[0] = dt.datetime(2026,12,17,10,40,50)
 cls.imp_auto_tick(B8, '2026-12-23'); assert B8.trader.adds[1:] == [('4003', -1, 3, None, 30.0, 'F')], B8.trader.adds
 B8._ia_pend['4004']['until'] = 0; B8._ia_at = 0; cls.imp_auto_tick(B8, '2026-12-23')
@@ -140,7 +141,7 @@ nl9 = [dict(t='10:20',sent='10:40',code='5001',sd=-1,e=30.0,nw=True), dict(t='10
 (tmp/'engine_data'/'imp_log'/'2026-12-24_notes.jsonl').write_text('\n'.join(json.dumps(n) for n in nl9))
 cls.imp_auto_tick(B9, '2026-12-24')
 au = [json.loads(l) for l in (tmp/'engine_data'/'imp_log'/'2026-12-24_auto.jsonl').read_text().splitlines()]
-assert B9.trader.adds == [('5001', -1, 3, None, 29.5, 'GG')], (B9.trader.adds, au)
+assert B9.trader.adds == [('5001', -1, 3, None, 29.4, 'GG')], (B9.trader.adds, au)   # 2026-12-27 照時間順序(和回測一樣):10:38 那則先加碼,10:39 的算已處理過
 assert au[2].get('add') and au[2].get('gg') and '已處理過' in au[3]['why'] and '已處理過' in au[4]['why'], au
 print('原空加碼新空路由 OK')
 import inspect
@@ -214,3 +215,11 @@ assert '_ZL.imp_ns_volhi(_ZL.imp_ix(day), _tb, _ZL._pbar(day, code), str(n.get("
 assert '_ZL.imp_ns_txend(_ZL.imp_txf(day), _ZL.imp_ix(day), _tb, str(n.get("t") or "")[:5])' in _insp.getsource(_YB)   # 2026-12-26 IMP_NS_TXEND
 assert '_ZL.imp_nl_txend(_ZL.imp_txf(day), _ZL.imp_ix(day), _tb, str(n.get("t") or "")[:5])' in _insp.getsource(_YB)   # 2026-12-26 IMP_NL_TXEND
 assert '_ZL.imp_ssm_agree(day, code, sd, str(n.get("t") or "")[:5], live=True)' in _insp.getsource(_YB)   # 2026-12-27 IMP_SSM_X2
+
+# 2026-12-27 同步(12/24 國巨 2327):同一分鐘 超額單寫在前面,也要等買得起的先處理 → 已滿 4 檔,超額不做(和回測 _imp_pick 一樣)
+B10 = types.SimpleNamespace(trader=T(), codes=[], pending_sub=[], mkt_of_code=lambda c:'TWSE'); B10.imp_auto_lots = cls.imp_auto_lots
+n10 = [dict(t='09:17',sent='09:18',code='2327',sd=-1,e=320.5,nw=True)] + [dict(t='09:17',sent='09:18',code=c,sd=-1,e=50.0,nw=True) for c in ('1802','2344','3481','1815')]
+(tmp/'engine_data'/'imp_log'/'2026-12-28_notes.jsonl').write_text('\n'.join(json.dumps(n) for n in n10))
+NOW[0]=dt.datetime(2026,12,28,9,18,3); cls.imp_auto_tick(B10, '2026-12-28')
+assert [c[0] for c in B10.trader.calls]==['1802','1815','2344','3481'], B10.trader.calls
+print('同一分鐘照回測順序(超額最後)OK')
