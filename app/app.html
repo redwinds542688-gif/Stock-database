@@ -963,7 +963,7 @@ try{ if (localStorage.getItem('mysh.rw') !== '20261130v'){ ['mysh.backfill', 'my
   }catch(_){}
 }catch(e){} })();
 </script>
-  <meta name="app-build" content="202612271425">   <!-- 網頁版本戳(年月日時分);App 用它判斷下載的網頁是不是比內建的舊 -->
+  <meta name="app-build" content="202612271435">   <!-- 網頁版本戳(年月日時分);App 用它判斷下載的網頁是不是比內建的舊 -->
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="theme-color" content="#12151C">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -9370,7 +9370,10 @@ function andNotify(title, body, kind){
   // 2026-10-31 使用者「要有慶祝的通知」:賺錢分級 win1~win5 —— 新版 App(caps 有 win)綠 → 金、提示音 / 震動越來越熱鬧;舊版 App 當一般「賺錢」通知(綠色)
   { const m = /^win(\d)$/.exec(kind || ''); if (m){ let cap = ''; try{ cap = Android.caps ? String(Android.caps()) : ''; }catch(e){} if (!/\bwin\b/.test(cap)) kind = 'profit'; } }
   const lay = notifLay(title, body, kind);
-  if (loud_) try{ if (Android.setPref) Android.setPref('mute', ''); }catch(e){}   /* 2026-12-27 這則暫時解除靜音,4 秒後恢復 */
+  /* 2026-12-27 14:24 使用者「檢查一下還有什麼漏洞」:App 1.5.78 起有 notify3 → 直接告訴 App 這則是不是真實交易,不再暫時改靜音偏好
+     (舊做法那 4 秒內進來的虛擬通知也會響 / 跳;App 在那 4 秒被關掉,靜音就回不去、之後全部又會響) */
+  if (Android.notify3){ Android.notify3(title, body, kind || '', lay ? JSON.stringify(lay) : null, loud_); return; }
+  if (loud_) try{ if (Android.setPref) Android.setPref('mute', ''); }catch(e){}   /* 舊版 App:這則暫時解除靜音,4 秒後恢復 */
   if (lay && Android.notify2) Android.notify2(title, body, kind || '', JSON.stringify(lay)); else Android.notify(title, body, kind || '');
   if (loud_) setTimeout(() => { try{ if (Android.setPref) Android.setPref('mute', '1'); }catch(e){} }, 4000);
 }

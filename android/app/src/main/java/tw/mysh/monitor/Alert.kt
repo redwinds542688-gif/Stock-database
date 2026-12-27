@@ -19,7 +19,9 @@ object Alert {
     private val h = Handler(Looper.getMainLooper())
     private var rt: Ringtone? = null
     /** 2026-11-08 13:52 使用者「當沖標題的喇叭鍵 … 只改聲音不改震動」:這支手機按了靜音(App 存 mysh.kv 的 mute = 1)→ 不放聲音,震動照舊 */
-    private fun muted(ctx: Context): Boolean = try { ctx.getSharedPreferences("mysh.kv", Context.MODE_PRIVATE).getString("mute", "") == "1" } catch (e: Exception) { false }
+    /** 2026-12-27 14:24 使用者「檢查一下還有什麼漏洞」:真實交易那幾則(JsBridge 判定 loud)在這個時間以前,靜音照響,不再靠網頁暫時改 mute 偏好(那 4 秒內其他通知也會響、App 被關掉 mute 就回不去) */
+    @Volatile @JvmStatic var loudUntil = 0L
+    private fun muted(ctx: Context): Boolean = if (System.currentTimeMillis() < loudUntil) false else try { ctx.getSharedPreferences("mysh.kv", Context.MODE_PRIVATE).getString("mute", "") == "1" } catch (e: Exception) { false }
     private val attrs = AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_ALARM).setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION).build()
 
     /** 2026-11-05 14:16 使用者「通知的音效有辦法統一嗎」→「第一個 只做一般通知 一聲 叮」「輸錢平倉 一次 低 高」→「改」:

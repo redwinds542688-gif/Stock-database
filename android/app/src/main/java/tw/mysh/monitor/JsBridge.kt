@@ -70,13 +70,32 @@ open class JsBridge(private val ctx: Context, private val tag: String, private v
 
     /** 2026-10-31 這版 App 會的功能(網頁用來判斷):lv = 虧損分級通知、win = 賺錢慶祝通知 */
     @JavascriptInterface
-    fun caps(): String = "lv,win,ssm"
+    fun caps(): String = "lv,win,ssm,loud3"   // 2026-12-27 loud3 = 有 notify3(網頁直接告訴 App 這則是不是真實交易)
 
     /** 2026-10-24 使用者:「照這樣的排版 改 判一二三 的訊息 跟 轉折第一則訊息」「安卓系統的通知 也一樣」
      *  lay = {t:[上列 3 欄], b:[下列 3 欄], c:上列顏色, bg:turn/add/alert/long/short/profit/loss}:畫成一張圖放進通知(兩列、三欄「·」上下對齊、字放到最大、底色網紋)。
      *  lay 是 null 或畫圖失敗就照舊的文字通知。點通知一樣開那檔的 K 圖。 */
     @JavascriptInterface
-    fun notify2(title: String?, body: String?, kind: String?, lay: String?) {
+    fun notify2(title: String?, body: String?, kind: String?, lay: String?) = post(title, body, kind, lay, null)
+
+    /** 2026-12-27 14:24 使用者「檢查一下還有什麼漏洞」:網頁直接說這則是不是真實交易(loud),App 靜音時只有 loud 的照常通知 + 響 + 震 */
+    @JavascriptInterface
+    fun notify3(title: String?, body: String?, kind: String?, lay: String?, loud: Boolean) = post(title, body, kind, lay, loud)
+
+    /** 和 app.html sndRealImp 同一套:改進版元大成交進場、真實部位出場 / 強平、元三 / 強三手動交易、浮輸贏分級、斷線 / 恢復。
+     *  推播(FcmService)在監控沒跑時直接叫 notify → 這裡自己判,真實交易不會被靜音吃掉 */
+    private fun isReal(title: String?, body: String?, kind: String?): Boolean {
+        val t = title ?: ""; val b = body ?: ""; val k = kind ?: ""
+        if (t.contains("改進版進場") && b.startsWith("元大成交")) return true
+        if (k == "exit" && Regex("·\\s*強三(\\s|$)").containsMatchIn(b)) return true
+        if (Regex("^(long|short|exit|profit|loss)$").matches(k) && Regex("·\\s*元三(\\s|$)").containsMatchIn(b)) return true
+        if (Regex("^(long|short|profit|loss)$").matches(k) && Regex("·\\s*強三(\\s|$)").containsMatchIn(b) && !Regex("^\\S+ 自動 ·").containsMatchIn(b)) return true
+        if (Regex("^(lv|win)\\d$").matches(k)) return true
+        if (Regex("斷線|中斷|資料停住|連不上|中繼恢復|恢復連線").containsMatchIn(t)) return true
+        return false
+    }
+
+    private fun post(title: String?, body: String?, kind: String?, lay: String?, loudIn: Boolean?) {
         try {
             ensureChannels(ctx)
             val nm = ctx.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
@@ -110,7 +129,9 @@ open class JsBridge(private val ctx: Context, private val tag: String, private v
             val danger = kind == "loss" || lv >= 2
             // 2026-12-27 10:40 使用者「連震動都不需要」:App 靜音(mysh.kv mute = 1)= 完全安靜 —— 不響、不震動、走安靜頻道;
             //   真實交易進出場 / 浮輸贏 / 斷線那幾則 App 網頁會先暫時解除靜音再呼叫,所以照常響 + 震
-            val quiet = try { ctx.getSharedPreferences("mysh.kv", Context.MODE_PRIVATE).getString("mute", "") == "1" } catch (e: Exception) { false }
+            val loud = loudIn ?: isReal(title, body, kind)   // 2026-12-27 14:24 網頁 notify3 帶來的為準;notify / notify2(推播、舊網頁)App 自己判
+            val quiet = !loud && try { ctx.getSharedPreferences("mysh.kv", Context.MODE_PRIVATE).getString("mute", "") == "1" } catch (e: Exception) { false }
+            if (loud) Alert.loudUntil = System.currentTimeMillis() + 3000L
             if (quiet) {   // 2026-12-27 10:53 使用者「手機也是 非真實進場出場的不需要通知 虛擬版本也不需要通知」:不發通知(不進通知列),只記進今日監控紀錄
                 NotifLog.add(ctx, title ?: "", body ?: "", kind ?: ""); Log.i("mysh", "[$tag] quiet(不通知) $title | $body"); return
             }
