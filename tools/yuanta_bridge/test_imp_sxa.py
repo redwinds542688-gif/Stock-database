@@ -82,8 +82,14 @@ for flag, w in (("add_pb", "回本加碼"), ("add_gg", "原空加碼新空"), ("
 print("加碼成交監控區卡 OK")
 # ⑨ 2026-12-27 17:12 使用者「修」:中繼重開接回 —— add_sxa / imp_auto / imp_ov / imp_sx2 存檔接回;加碼過(原空加新空 / 後到加碼)停利停損照原進場價
 _sv = inspect.getsource(TR.Trader.save_state)
-assert all(f'"{k}": p.get("{k}")' in _sv for k in ("add_sxa", "imp_auto", "imp_ov", "imp_sx2", "add_gg", "gg_e0"))
+assert all(f'"{k}": p.get("{k}")' in _sv for k in ("add_sxa", "imp_e0", "imp_auto", "imp_ov", "imp_sx2", "add_gg", "gg_e0"))
 _rs = open(TR.__file__, encoding="utf-8").read()
-assert _rs.count('"add_gg", "gg_e0", "add_sxa", "imp_auto", "imp_ov", "imp_sx2"') == 2
+assert _rs.count('"add_gg", "gg_e0", "add_sxa", "imp_e0", "imp_auto", "imp_ov", "imp_sx2"') == 2
 assert 'self.set_forced_tpsl(p, p["gg_e0"] if ((p.get("add_gg") or p.get("add_sxa")) and p.get("gg_e0")) else avg)' in _rs
 print("重開接回 加碼 / ×2 / 超額標記 OK")
+# ⑩ 2026-12-27 18:50 使用者「改好」:離進場 1% 用改進版訊號價 imp_e0(和回測一樣),沒有才用成交均價
+t, _ = run({"A": P(entry=100.3, imp_e0=100.0)}, [N(e=100.9)]); assert len(t.calls) == 1   # 訊號價算 0.9% → 加(成交均價算 0.6% 也加)
+t, _ = run({"A": P(entry=99.8, imp_e0=100.0)}, [N(e=100.9)]); assert len(t.calls) == 1
+t, _ = run({"A": P(entry=100.3, imp_e0=99.8)}, [N(e=100.9)]); assert not t.calls   # 訊號價算 1.1% → 不加(成交均價只 0.6%)
+assert 'p["imp_e0"] = float(sig) if isinstance(sig, (int, float)) and sig > 0 else None' in open(TR.__file__, encoding="utf-8").read()
+print("後到加碼距離用訊號價 OK")
