@@ -2996,6 +2996,8 @@ class Bridge:
         except Exception as ex: log(f"[改進版自動] 新空 大盤轉強判斷出錯 {ex!r}"[:160])
         try: self.imp_pba_tick(t, day, hm)   # 2026-12-20 13:32 使用者「改」:新多回本加碼
         except Exception as ex: log(f"[改進版自動] 新多回本加碼出錯 {ex!r}"[:160])
+        try: self.imp_sxa_tick(t, day, hm)   # 2026-12-27 13:52 使用者「改」IMP_SSM_ADD:抱著時時監控版才出同向訊號 → 加碼
+        except Exception as ex: log(f"[改進版自動] 時時監控版後到加碼出錯 {ex!r}"[:160])
         d = HERE / "engine_data" / "imp_log"; fn = d / f"{day}_notes.jsonl"; fa = d / f"{day}_auto.jsonl"
         if getattr(self, "_ia_pday", None) != day: self._ia_pday = day; self._ia_pend = {}
         for code_, q in list(self._ia_pend.items()):   # 2026-12-19 02:16 使用者「改」(隔壁找漏洞 4):等第一筆成交完的加碼
@@ -3262,7 +3264,7 @@ class Bridge:
                         try:
                             if _ZL.imp_ssm_agree(day, code, sd, str(n.get("t") or "")[:5], live=True):
                                 _l2 = int(lots * _ZL.IMP_SSM_X2); _u2 = sum(_px(p) * 1000 * int(p.get("qty") or 0) for p in ps)
-                                if _u2 + e * 1000 * _l2 <= IMP_AUTO_BUDGET: log(f"[改進版自動] {code} 時時監控版也進 → 張數 {lots} → {_l2}"); lots = _l2
+                                if _u2 + e * 1000 * _l2 <= IMP_AUTO_BUDGET: log(f"[改進版自動] {code} 時時監控版也進 → 張數 {lots} → {_l2}"); lots = _l2; res["sx2"] = True
                         except Exception as ex: log(f"[改進版自動] {code} 時時監控版同意判斷出錯 {ex!r}"[:160])
                     used = sum(_px(p) * 1000 * int(p.get("qty") or 0) for p in ps)   # 2026-12-17 漏洞:還沒成交的(entry 空)用現價算
                     if not why and used + e * 1000 * lots > IMP_AUTO_BUDGET: why = f"超過總額 {IMP_AUTO_BUDGET:,.0f}"
@@ -3273,7 +3275,7 @@ class Bridge:
                         res.update(ok=ok, lots=lots, ov=ov, msg=msg)
                         if ok:
                             p = t.positions.get(code)
-                            if p is not None: p["imp_auto"] = True; p["imp_ov"] = ov; p["imp_fast"] = fast
+                            if p is not None: p["imp_auto"] = True; p["imp_ov"] = ov; p["imp_fast"] = fast; p["imp_sx2"] = bool(res.get("sx2"))   # 2026-12-27 進場已 ×2 → 時時監控版後到不再加碼
                             log(f"[改進版自動] {code} {'做多' if sd > 0 else '做空'}{'(速多)' if fast and sd > 0 else '(速空)' if fast else ''} {lots} 張{'(超額)' if ov else ''}:{msg}")
                         else:
                             why = msg
@@ -3373,6 +3375,46 @@ class Bridge:
             ok, msg = t.imp_add(c, 1, lots, nl=1, sig=e, sig_t=p.get("imp_t0"), pb=True)
             log(f"[改進版自動] {c} 新多回本加碼 {lots} 張:{msg}")
             try: t.imp_log({"ev": "pba", "code": c, "lots": lots, "e": e, "ok": ok, "msg": msg})
+            except Exception: pass
+
+    def imp_sxa_tick(self, t, day, hm):
+        """2026-12-27 13:52 使用者「改」(v1zk_live.IMP_SSM_ADD):改進版自動單抱著(非超額單、進場沒 ×2、還沒加碼過),時時監控版在進場那分之後才對同一檔、同方向出進場
+           (engine_data/ssm_log/<日>_notes.jsonl)→ 用現價讓 2 檔限價加碼一次,張數同原單;時時監控版進場價離改進版進場價往有利方向 > IMP_SSM_ADD % 不加(追太遠);
+           500 萬照算;出場照原單(停利停損照原進場價)。每則只看一次,送出超過 IMP_AUTO_LATE 秒才讀到的不追"""
+        import v1zk_live as Z
+        from trader import IMP_AUTO_BUDGET, IMP_AUTO_LATE, HOLDING
+        X = getattr(Z, "IMP_SSM_ADD", None)
+        if X is None: return
+        fn = HERE / "engine_data" / "ssm_log" / f"{day}_notes.jsonl"
+        try: sz = fn.stat().st_size
+        except OSError: return
+        if getattr(self, "_sxa_day", None) != day: self._sxa_day = day; self._sxa_done = set(); self._sxa_sz = -1
+        if sz == self._sxa_sz: return
+        self._sxa_sz = sz
+        for n in Z._jl(fn):
+            try: code, sd, ts, se = str(n.get("code") or ""), int(n.get("sd") or 0), str(n.get("t") or "")[:5], float(n.get("e") or 0)
+            except Exception: continue
+            k = f"{code}|{sd}|{ts}"
+            if k in self._sxa_done or not code or sd not in (1, -1) or se <= 0 or not re.match(r"^\d\d:\d\d$", ts): continue
+            self._sxa_done.add(k)
+            with t.lock:
+                p = t.positions.get(code); ok_p = bool(p and int(p.get("dir") or 0) == sd and p.get("imp") and p.get("imp_auto") and not p.get("imp_ov") and not p.get("imp_sx2")
+                                                    and not p.get("impx") and not p.get("add_tag") and p.get("state") == HOLDING and int(p.get("qty") or 0) > 0)
+                t0 = str((p or {}).get("imp_t0") or "")[:5]; e0 = float((p or {}).get("entry") or 0); lots = int((p or {}).get("qty") or 0)
+            if not ok_p or not re.match(r"^\d\d:\d\d$", t0) or not e0: continue
+            if Z.mn(ts) <= Z.mn(t0): continue   # 進場那分以前(含同一分)的訊號歸 ×2 管
+            sent = str(n.get("sent") or ts)
+            try: late = (now_tw() - now_tw().replace(hour=int(sent[:2]), minute=int(sent[3:5]), second=0, microsecond=0)).total_seconds() - 60
+            except Exception: late = 0
+            if late > IMP_AUTO_LATE: log(f"[改進版自動] {code} 時時監控版後到加碼不做:太晚才讀到({sent} 推出)"); continue
+            dist = (se / e0 - 1) * 100 * sd
+            if dist > X: log(f"[改進版自動] {code} 時時監控版後到加碼不做:離進場價已往有利方向 {dist:.2f}% > {X:g}%(追太遠)"); continue
+            ps = list(t.positions.values()); _px = lambda q: float(q.get("entry") or q.get("px_sig") or t.last_px.get(q.get("code")) or 0)
+            used = sum(_px(q) * 1000 * int(q.get("qty") or 0) for q in ps)
+            if used + se * 1000 * lots > IMP_AUTO_BUDGET: log(f"[改進版自動] {code} 時時監控版後到加碼不做:超過總額 {IMP_AUTO_BUDGET:,.0f}"); continue
+            ok, msg = t.imp_add(code, sd, lots, nl=1 if (sd > 0 and p.get("impn")) else None, sig=se, sig_t=ts, sxa=True)
+            log(f"[改進版自動] {code} 時時監控版 {ts} 後到同向 → 加碼 {lots} 張(離進場 {dist:+.2f}%):{msg}")
+            try: t.imp_log({"ev": "sxa", "code": code, "lots": lots, "e": se, "dist": round(dist, 3), "ok": ok, "msg": msg})
             except Exception: pass
 
     def imp_ns_mkt_tick(self, day, t, hm):
@@ -3510,7 +3552,7 @@ class Bridge:
         with t.lock:
             for c, p in list(t.positions.items()):
                 if int(p.get("dir") or 0) <= 0 or int(p.get("qty") or 0) <= 0 or not p.get("add_filled") or p.get("fawk_x") or p.get("pbwk_wf"): continue
-                if FA and p.get("imp_fast") and not p.get("add_nl") and not p.get("add_fast") and not p.get("add_pb") and not p.get("add_gg"):
+                if FA and p.get("imp_fast") and not p.get("add_nl") and not p.get("add_fast") and not p.get("add_pb") and not p.get("add_gg") and not p.get("add_sxa"):   # 2026-12-27 時時監控版後到加碼(add_sxa)不是速多加原多,不套
                     t0 = str(p.get("add_sig_t") or "")[:5]; e = float(p.get("add_sig") or p.get("entry") or 0)
                     if re.match(r"^\d\d:\d\d$", t0) and e: todo.append((c, 'fa', t0, e, FA))
                 elif PA and p.get("impnlob") and p.get("add_pb"):
