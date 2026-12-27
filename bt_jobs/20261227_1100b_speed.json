@@ -1,0 +1,10 @@
+{
+ "name": "speed1224",
+ "cwd": "backtest/tools",
+ "cmds": [
+  "cd ~/bt/Stock-database && git pull -q origin main; git log --oneline -1; python3 tools/wsl/speed_prof.py ${BT_BRIDGE:-/mnt/c/Yuanta/bridge} 2026-12-24 2>&1 | cut -c1-200 | tail -140"
+ ],
+ "outputs": [],
+ "timeout_min": 30,
+ "note": "使用者 12/27「繼續 進場速度問題」:引擎每分鐘 時時監控版 / 改進版 各段計時(只讀)"
+}
