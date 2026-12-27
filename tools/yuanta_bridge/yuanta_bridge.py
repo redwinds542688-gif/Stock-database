@@ -3271,7 +3271,7 @@ class Bridge:
                     if not why:
                         mkt = self.mkt_of_code(code)
                         if code not in [c for c, _ in self.codes]: self.codes.append((code, mkt)); self.pending_sub.append((code, mkt))
-                        ok, msg = t.force_enter(code, sd, lots, None, None, str(mkt), f"impauto-{k}", None, None, mode="imp", sig=e, nl=1 if n.get("nw") else None, card=n.get("card"), sig_t=n.get("t"), fast=fast or None, ob=1 if (sd > 0 and n.get("ob")) else None, dly=1 if (sd < 0 and n.get("dly")) else None)   # 2026-12-20 10:4x 修:新空也要帶 nl(10 分警訊的 impns 標記才會設);ob = 突破開盤路新多
+                        ok, msg = t.force_enter(code, sd, lots, None, None, str(mkt), f"impauto-{k}", None, None, mode="imp", sig=e, nl=1 if n.get("nw") else None, card=(dict(n["card"], body="時時監控版也進 ×2 · " + str(n["card"].get("body") or "")) if (res.get("sx2") and isinstance(n.get("card"), dict)) else n.get("card")), sig_t=n.get("t"), fast=fast or None, ob=1 if (sd > 0 and n.get("ob")) else None, dly=1 if (sd < 0 and n.get("dly")) else None)   # 2026-12-20 10:4x 修:新空也要帶 nl(10 分警訊的 impns 標記才會設);ob = 突破開盤路新多
                         res.update(ok=ok, lots=lots, ov=ov, msg=msg)
                         if ok:
                             p = t.positions.get(code)

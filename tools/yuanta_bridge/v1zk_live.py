@@ -2474,7 +2474,8 @@ def _imp_pick(day, cand, TB, names):
     for o in sel:
         nm = str(names.get(o["code"], o["code"])).rstrip("*"); side = "做多" if o["sd"] > 0 else "做空"
         typ = ("速" if o.get("fast") else "新" if o.get("nw") else "原") + ("多" if o["sd"] > 0 else "空")   # 2026-12-18 21:11 使用者「以後改 速多 跟 速空」
-        tag = f"{'超額單 · ' if o['ov'] else ''}{'加碼 · ' if o.get('add') else ''}{typ} · 改進版"
+        _ak = ("時時監控版後到" if o.get("sx_add") else "回本" if o.get("pb_add") else "原空加新空" if o.get("gg_add") else ("一般加速單" if o.get("fast") else "速單加一般") if o.get("fast_add") else "") if o.get("add") else ""   # 2026-12-27 15:44 使用者「照順序一個一個做」④ 顯示:標出加碼種類、時時監控版也進 ×2
+        tag = f"{'超額單 · ' if o['ov'] else ''}{'時時監控版也進 ×2 · ' if (o.get('sx') and not o.get('add')) else ''}{('加碼 · ' + (_ak + ' · ' if _ak else '')) if o.get('add') else ''}{typ} · 改進版"
         ent.append({"t": o["t"], "title": f"{nm} {o['code']} {side}進場 {o['e']:g}", "body": f"{o['t']} {'多' if o['sd'] > 0 else '空'} · {o['lots']}張 · {tag}", "kind": "long" if o["sd"] > 0 else "short", "bt": 1})
         if not o["xt"]: continue
         net = vnet(o["sd"], o["e"], o["xp"], o["lots"]); pct = (o["xp"] / o["e"] - 1) * 100 * o["sd"]; why = str(o["why"])

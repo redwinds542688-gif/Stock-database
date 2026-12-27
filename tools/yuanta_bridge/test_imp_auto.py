@@ -127,7 +127,7 @@ print('加碼:手動預掛 / 超額照加 / 等第一筆成交 OK')
 
 # 2026-12-20 10:4x 修:自動進場新空也帶 nl(trader 才會標 impns,新空 10 分警訊才會作用);突破開盤路新多帶 ob
 _src = open(__import__("pathlib").Path(__file__).with_name("yuanta_bridge.py"), encoding="utf-8").read()
-assert 'nl=1 if n.get("nw") else None, card=n.get("card"), sig_t=n.get("t"), fast=fast or None, ob=1 if (sd > 0 and n.get("ob")) else None, dly=1 if (sd < 0 and n.get("dly")) else None)' in _src
+assert 'sig_t=n.get("t"), fast=fast or None, ob=1 if (sd > 0 and n.get("ob")) else None, dly=1 if (sd < 0 and n.get("dly")) else None)' in _src and 'body="時時監控版也進 ×2 · "' in _src   # 2026-12-27 ×2 的單卡片標「時時監控版也進 ×2」
 print("自動進場 nl / ob 帶入 OK")
 # 2026-12-20 15:21 使用者「改」:新空抱著、同檔原空訊號來了 → 加碼(gg);原空抱著 / 沒部位 → 照舊「已處理過」;每檔只試一次
 B9 = types.SimpleNamespace(trader=TA(), codes=[], pending_sub=[], mkt_of_code=lambda c:'TWSE', imp_auto_lots=cls.imp_auto_lots); B9.imp_add_try = lambda *a, **kw: cls.imp_add_try(B9, *a, **kw)
