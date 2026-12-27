@@ -1,0 +1,136 @@
+完成 speed1224|2026-12-27 10:47:03|耗時 1.0 分|stock-logic main 264d00a8|結果:桌面 bt_out/jobs/speed1224/
+
+最後 150 行紀錄:
+工作 20261227_1100b_speed.json 開始 2026-12-27 10:46:04
+{
+ "name": "speed1224",
+ "cwd": "backtest/tools",
+ "cmds": [
+  "cd ~/bt/Stock-database && git pull -q origin main; git log --oneline -1; python3 tools/wsl/speed_prof.py ${BT_BRIDGE:-/mnt/c/Yuanta/bridge} 2026-12-24 2>&1 | cut -c1-200 | tail -140"
+ ],
+ "outputs": [],
+ "timeout_min": 30,
+ "note": "使用者 12/27「繼續 進場速度問題」:引擎每分鐘 時時監控版 / 改進版 各段計時(只讀)"
+}
+
+stock-logic main 264d00a8
+
+$ cd ~/bt/Stock-database && git pull -q origin main; git log --oneline -1; python3 tools/wsl/speed_prof.py ${BT_BRIDGE:-/mnt/c/Yuanta/bridge} 2026-12-24 2>&1 | cut -c1-200 | tail -140
+6f4c76e8c 電腦工作 開始:speed1224
+天 2026-12-24 版本 202612271055
+
+09:20(股票 106 檔、訊號 29 則)
+   讀K+昨K+大盤                   3.92 秒
+   build                      0.16 秒
+   Univ                       0.00 秒
+   gv_prepare                 0.01 秒
+   imp_sigs(全部股票)             0.14 秒
+   速單 imp_fast_day            0.35 秒
+   raw_sigs 合計                0.48 秒
+   _one × 25 筆                0.02 秒
+   == ssm compute 整個          0.91 秒
+   == 改進版 imp_day             0.39 秒
+   == 改進版 imp_fast_day        0.35 秒
+
+10:30(股票 106 檔、訊號 169 則)
+   讀K+昨K+大盤                   0.25 秒
+   build                      0.79 秒
+   Univ                       0.00 秒
+   gv_prepare                 0.04 秒
+   imp_sigs(全部股票)             0.24 秒
+   速單 imp_fast_day            0.49 秒
+   raw_sigs 合計                0.73 秒
+   _one × 78 筆                0.14 秒
+   == ssm compute 整個          1.99 秒
+   == 改進版 imp_day             0.59 秒
+   == 改進版 imp_fast_day        0.48 秒
+
+11:30(股票 106 檔、訊號 301 則)
+   讀K+昨K+大盤                   0.27 秒
+   build                      1.25 秒
+   Univ                       0.00 秒
+   gv_prepare                 0.06 秒
+   imp_sigs(全部股票)             0.30 秒
+   速單 imp_fast_day            0.63 秒
+   raw_sigs 合計                0.97 秒
+   _one × 97 筆                0.23 秒
+   == ssm compute 整個          2.86 秒
+   == 改進版 imp_day             0.79 秒
+   == 改進版 imp_fast_day        0.63 秒
+
+12:40(股票 106 檔、訊號 510 則)
+   讀K+昨K+大盤                   0.30 秒
+   build                      1.81 秒
+   Univ                       0.00 秒
+   gv_prepare                 0.08 秒
+   imp_sigs(全部股票)             0.38 秒
+   速單 imp_fast_day            0.87 秒
+   raw_sigs 合計                1.29 秒
+   _one × 113 筆               0.33 秒
+   == ssm compute 整個          3.94 秒
+   == 改進版 imp_day             0.92 秒
+   == 改進版 imp_fast_day        0.87 秒
+
+13:20(股票 106 檔、訊號 520 則)
+   讀K+昨K+大盤                   0.30 秒
+   build                      2.12 秒
+   Univ                       0.01 秒
+   gv_prepare                 0.10 秒
+   imp_sigs(全部股票)             0.42 秒
+   速單 imp_fast_day            1.04 秒
+   raw_sigs 合計                1.54 秒
+   _one × 113 筆               0.38 秒
+   == ssm compute 整個          4.58 秒
+   == 改進版 imp_day             1.00 秒
+   == 改進版 imp_fast_day        1.03 秒
+
+== cProfile ssm compute 13:20
+
+   ncalls  tottime  percall  cumtime  percall filename:lineno(function)
+        1    0.005    0.005    8.890    8.890 /tmp/spd_h4dyz5dp/ssm_live.py:449(compute)
+        1    0.017    0.017    5.127    5.127 /tmp/spd_h4dyz5dp/ssm_live.py:31(build)
+      119    1.367    0.011    5.078    0.043 /tmp/spd_h4dyz5dp/ssm_live.py:71(_stock_rows)
+   903352    1.088    0.000    2.114    0.000 {built-in method builtins.sum}
+        1    0.019    0.019    2.061    2.061 /tmp/spd_h4dyz5dp/ssm_live.py:400(raw_sigs)
+    51958    0.226    0.000    1.851    0.000 /tmp/spd_h4dyz5dp/ssm_live.py:17(_corr_beta)
+        1    0.070    0.070    1.285    1.285 /tmp/spd_h4dyz5dp/v1zk_live.py:1982(imp_fast_day)
+  1181275    0.355    0.000    1.065    0.000 /tmp/spd_h4dyz5dp/ssm_live.py:23(<lambda>)
+      113    0.078    0.001    0.959    0.008 /tmp/spd_h4dyz5dp/ssm_live.py:470(_one)
+        2    0.241    0.120    0.807    0.403 /tmp/spd_h4dyz5dp/v1zk_live.py:41(read_bars)
+  1309759    0.805    0.000    0.805    0.000 {built-in method builtins.round}
+     7363    0.115    0.000    0.777    0.000 {built-in method builtins.sorted}
+      106    0.235    0.002    0.604    0.006 /tmp/spd_h4dyz5dp/v1zk_live.py:297(imp_sigs)
+      686    0.391    0.001    0.518    0.001 /tmp/spd_h4dyz5dp/v1zk_live.py:21(_ma)
+    60540    0.195    0.000    0.510    0.000 /home/redwi/.local/share/uv/python/cpython-3.13.18-linux-x86_64-gnu/lib/python3.13/csv.py:174(__next__)
+        1    0.002    0.002    0.499    0.499 /tmp/spd_h4dyz5dp/ssm_live.py:388(_load_inputs)
+     1899    0.072    0.000    0.421    0.000 /tmp/spd_h4dyz5dp/ssm_live.py:212(bar_rank)
+    26359    0.414    0.000    0.414    0.000 /tmp/spd_h4dyz5dp/v1zk_live.py:2007(<genexpr>)
+    71940    0.267    0.000    0.329    0.000 {built-in method builtins.next}
+    12429    0.011    0.000    0.307    0.000 /tmp/spd_h4dyz5dp/ssm_live.py:182(vals)
+  1555671    0.273    0.000    0.276    0.000 {built-in method builtins.isinstance}
+   789226    0.275    0.000    0.275    0.000 {method 'get' of 'dict' objects}
+    56948    0.071    0.000    0.261    0.000 /tmp/spd_h4dyz5dp/ssm_live.py:39(ago)
+       16    0.013    0.001    0.247    0.015 /tmp/spd_h4dyz5dp/ssm_live.py:191(rel_feats)
+   207832    0.155    0.000    0.247    0.000 /tmp/spd_h4dyz5dp/ssm_live.py:76(<lambda>)
+
+
+
+== cProfile 改進版 imp_day 13:20
+
+   ncalls  tottime  percall  cumtime  percall filename:lineno(function)
+      106    0.235    0.002    0.600    0.006 /tmp/spd_h4dyz5dp/v1zk_live.py:297(imp_sigs)
+      392    0.213    0.001    0.283    0.001 /tmp/spd_h4dyz5dp/v1zk_live.py:21(_ma)
+    30273    0.128    0.000    0.129    0.000 {built-in method builtins.next}
+        1    0.118    0.118    0.399    0.399 /tmp/spd_h4dyz5dp/v1zk_live.py:41(read_bars)
+    30270    0.098    0.000    0.252    0.000 /home/redwi/.local/share/uv/python/cpython-3.13.18-linux-x86_64-gnu/lib/python3.13/csv.py:174(__next__)
+   218478    0.083    0.000    0.089    0.000 {built-in method builtins.sum}
+    69219    0.048    0.000    0.048    0.000 /tmp/spd_h4dyz5dp/v1zk_live.py:29(mn)
+   214947    0.039    0.000    0.039    0.000 {method 'append' of 'list' objects}
+        1    0.038    0.038    1.504    1.504 /tmp/spd_h4dyz5dp/v1zk_live.py:616(imp_day)
+      117    0.036    0.000    0.051    0.000 /tmp/spd_h4dyz5dp/v1zk_live.py:510(imp_sunf)
+    34766    0.032    0.000    0.043    0.000 {built-in method builtins.max}
+        1    0.029    0.029    0.046    0.046 /tmp/spd_h4dyz5dp/v1zk_live.py:585(imp_brd)
+
+
+(結束碼 0,57 秒)
+
