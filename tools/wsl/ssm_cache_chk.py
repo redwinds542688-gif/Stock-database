@@ -60,6 +60,7 @@ for day in DAYS:
     if sn and so:
         print(f"  時時監控版 compute:舊 平均 {sum(so)/len(so):.2f} 最慢 {max(so):.2f} 秒 → 新 平均 {sum(sn)/len(sn):.2f} 最慢 {max(sn):.2f} 秒")
         print(f"  速單 imp_fast_day:舊 平均 {sum(fo)/len(fo):.2f} → 新 平均 {sum(fn_)/len(fn_):.2f} 秒;改進版 imp_day 新 平均 {sum(N[k]['isec'] for k in N)/len(N):.2f} 秒")
+        print("    新 最慢 5 分:", " ".join(f"{k} {N[k]['sec']:.2f}(舊 {O.get(k, {}).get('sec', 0):.2f})" for k in sorted(N, key=lambda k: -N[k]["sec"])[:5]))
         for hm in ("10:00", "11:30", "13:20"):
             if hm in N and hm in O: print(f"    {hm}:時時監控版 舊 {O[hm]['sec']:.2f} → 新 {N[hm]['sec']:.2f} 秒;速單 舊 {O[hm]['fsec']:.2f} → 新 {N[hm]['fsec']:.2f}")
     for hm in bad[:5]:
