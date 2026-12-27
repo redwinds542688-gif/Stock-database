@@ -50,7 +50,7 @@ class MonitorService : Service() {
             ctx.startService(Intent(ctx, MonitorService::class.java).setAction(ACTION_STOP))
         }
         private val TZ: ZoneId = ZoneId.of("Asia/Taipei")
-        /** 服務該不該活著:週一~五 08:45~13:35;其他時間服務自己停掉(通知列就不會掛著),下個交易日 08:50 鬧鐘再叫起來 */
+        /** 服務該不該活著:週一~五 08:45~13:35;其他時間服務自己停掉(通知列就不會掛著),下個交易日 08:45 鬧鐘再叫起來 */
         fun shouldRun(): Boolean {
             val now = ZonedDateTime.now(TZ)
             if (now.dayOfWeek == DayOfWeek.SATURDAY || now.dayOfWeek == DayOfWeek.SUNDAY) return false
@@ -91,8 +91,8 @@ class MonitorService : Service() {
         override fun run() {
             val w = web
             val session = inSession()
-            if (!shouldRun()) {                      // 收盤了:自己停掉,通知列不再掛著;鬧鐘會在下個交易日 08:50 再啟動
-                status = "收盤休眠(下個交易日 08:50 自動啟動)"
+            if (!shouldRun()) {                      // 收盤了:自己停掉,通知列不再掛著;鬧鐘會在下個交易日 08:45 再啟動
+                status = "收盤休眠(下個交易日 08:45 自動啟動)"
                 Log.i("mysh", "out of hours, service sleeps")
                 Watchdog.scheduleDaily(this@MonitorService)
                 stopSelf(); return

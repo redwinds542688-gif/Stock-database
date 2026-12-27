@@ -3011,7 +3011,7 @@ def live():
                         log(f"預判收盤確認 {hm}:候選 {len(cand)} 個,推出 {len(eng.sent) - nb} 則,{time.time() - t0:.1f} 秒" + (f",第一則在整分後 {eng.t_first:.1f} 秒" if eng.__dict__.get("t_first") is not None else ""))
                 except Exception as e: log("預判確認失敗", repr(e))
                 continue
-            if hm in ("08:50", "08:58") and ("cfg" + hm) not in done:   # 2026-11-07 19:32 使用者「開盤中不用追蹤主導機設定 因為開盤中 設定是封閉的」:
+            if hm == "08:55" and ("cfg" + hm) not in done:   # 2026-12-27 使用者「照建議」開盤前時間統一 08:30 / 08:45 / 08:55(原 08:50、08:58 各一次)   # 2026-11-07 19:32 使用者「開盤中不用追蹤主導機設定 因為開盤中 設定是封閉的」:
                 done.add("cfg" + hm)                                       #   開盤前 08:50、08:58 各讀一次主導機設定(最後一次為準),選股設定變了就重選監控股票;09:00 後不再讀
                 try:
                     keys = ("hi", "lo", "amp", "cnt", "lots", "bars", "days"); old = {k: CLOUD_SET.get(k) for k in keys}
@@ -3030,7 +3030,7 @@ def live():
                         log(set_desc(eng.uni.get("j") or j, cap))
                         eng.set_universe(nu)
                 except Exception as e: log("開盤前讀主導機設定失敗", repr(e))
-            if "08:40" <= hm < "09:01" and time.time() - _pre_hb >= 60:   # 2026-12-07 09:00 使用者「電腦也8.45 綠色」→「現在改」:09:01 開算前每分鐘送「準備中」心跳(引擎在跑 = 電腦版燈號 08:45 起就綠,和手機一樣;引擎沒開 / 當掉 3 分鐘才紅)
+            if "08:45" <= hm < "09:01" and time.time() - _pre_hb >= 60:   # 2026-12-07 09:00 使用者「電腦也8.45 綠色」→「現在改」:09:01 開算前每分鐘送「準備中」心跳(引擎在跑 = 電腦版燈號 08:45 起就綠,和手機一樣;引擎沒開 / 當掉 3 分鐘才紅)
                 _pre_hb = time.time(); eng.heartbeat(True, f"{hm} 準備中(09:01 開算)")
             if hm < "09:01" or n.second < start_sec or hm in done:   # 2026-11-07 中繼換分鐘第 1 秒就推 K → 開算從第 4 秒提早到第 2 秒(ENGINE_START_SEC;下面還是會等 hm-1 那根到齊)
                 time.sleep(0.2); continue   # 2026-11-07 等開算 1 → 0.2 秒(第 2 秒準時開)

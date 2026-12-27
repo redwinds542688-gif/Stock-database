@@ -152,7 +152,7 @@ def task_create(name, d):
     ps = f"""
 $ErrorActionPreference = 'Stop'
 $act = New-ScheduledTaskAction -Execute $env:FA_PY -Argument 'yuanta_bridge.py run' -WorkingDirectory $env:FA_DIR
-$trg1 = New-ScheduledTaskTrigger -Weekly -DaysOfWeek Monday,Tuesday,Wednesday,Thursday,Friday -At 08:41
+$trg1 = New-ScheduledTaskTrigger -Weekly -DaysOfWeek Monday,Tuesday,Wednesday,Thursday,Friday -At 08:30
 $trg2 = New-ScheduledTaskTrigger -AtLogOn -User "$env:USERDOMAIN\\$env:USERNAME"; $trg2.Delay = 'PT2M'
 $trg3 = New-ScheduledTaskTrigger -Once -At 08:01 -RepetitionInterval (New-TimeSpan -Minutes 5) -RepetitionDuration (New-TimeSpan -Days 3650)
 $set = New-ScheduledTaskSettingsSet -StartWhenAvailable -MultipleInstances IgnoreNew -ExecutionTimeLimit ([TimeSpan]::Zero) -AllowStartIfOnBatteries -DontStopIfGoingOnBatteries -RestartCount 3 -RestartInterval (New-TimeSpan -Minutes 5)
@@ -253,7 +253,7 @@ def run():
                     log(f"!! 【{n}】處理失敗:", e); api("fam=status", {"name": n, "st": "fail", "msg": str(e)[:150]})
                 api("fam=done", {"name": n})
             # 2026-11-21 漏洞檢查 2:夥伴交易程式只在平日開盤前(08:41)起來登入;晚上 / 假日送的,等到那時候才開始算 30 分鐘
-            inwin = t.weekday() < 5 and "08:25" <= t.strftime("%H:%M") < "23:00"
+            inwin = t.weekday() < 5 and "08:30" <= t.strftime("%H:%M") < "23:00"   # 2026-12-27 使用者「照建議」開盤前時間統一 08:30 / 08:45 / 08:55(原 08:25)
             for n, w in list(watch.items()):
                 ok, msg, chk = login_state(n, w["t0"])
                 if ok is None and not inwin:

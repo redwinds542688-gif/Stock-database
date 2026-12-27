@@ -3947,7 +3947,7 @@ class Bridge:
         return (not r) or bool(r.get("stale", True)) or bool(r.get("err"))
 
     def preopen_verify(self, tag):
-        """2026-12-04 使用者「選股的機制 在開盤前也要一再核實才可以」(判別式聊天轉):08:52、08:59 用當天最新資料核實監控名單,
+        """2026-12-04 使用者「選股的機制 在開盤前也要一再核實才可以」(判別式聊天轉):08:52、08:59 用當天最新資料核實監控名單(2026-12-27 統一改成 08:55 一次),
            沒過就推手機警示(不默默用舊資料):① 今天的資格複檢有結果、來源沒抓失敗(沒有 → 先當場重跑一次)② 名單 pool.json 是前一個交易日收盤後做的當天版、檔數正常
            ③ 電腦引擎的監控名單是今天、照最新複檢選的,裡面沒有今天不能做的股票(處置 / 注意 / 不可當沖)"""
         def _go():
@@ -4439,9 +4439,9 @@ class Bridge:
                 if self.login_fail:
                     raise LoginRejected(self.login_fail)
                 hm_e = now_tw().strftime("%H:%M")
-                if hm_e in ("08:30", "08:44") and hm_e not in self.elig_done: self.elig_done.add(hm_e); self.elig_run(hm_e)
+                if hm_e in ("08:30", "08:55") and hm_e not in self.elig_done: self.elig_done.add(hm_e); self.elig_run(hm_e)   # 2026-12-27 使用者「照建議」開盤前時間統一 08:30 / 08:45 / 08:55(原 08:30、08:44)
                 # 2026-12-04 使用者「選股的機制 在開盤前也要一再核實才可以」:08:52、08:59 核實監控名單(08:59 之後才開機 → 09:30 前補做一次);沒過推手機
-                if ("vf" + hm_e) not in self.elig_done and (hm_e in ("08:52", "08:59") or ("08:59" < hm_e < "09:30" and not any(x.startswith("vf") for x in self.elig_done))) and not is_holiday(now_tw().strftime("%Y-%m-%d")):
+                if ("vf" + hm_e) not in self.elig_done and (hm_e == "08:55" or ("08:55" < hm_e < "09:30" and not any(x.startswith("vf") for x in self.elig_done))) and not is_holiday(now_tw().strftime("%Y-%m-%d")):
                     self.elig_done.add("vf" + hm_e); self.preopen_verify(hm_e)
                 # 2026-10-31 使用者「增加一個開盤後檢查股票是否真能當沖的機制」→「改成需要才查」:09:01 照查(在判四最早進場前);
                 #   09:05 之後只有今天的複檢還沒抓到當天的可當沖名單(stale)或有抓失敗才繼續查,早上正常就不再查(資格盤中不會變,多抓反而可能抓到殘缺名單誤擋)

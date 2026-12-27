@@ -47,7 +47,7 @@ def git(repo, *a, check=True):
 
 def market_open():
     n = tw(); hm = n.strftime("%H:%M")
-    return n.weekday() < 5 and "08:45" <= hm < "13:45"
+    return n.weekday() < 5 and "08:30" <= hm < "13:45"   # 2026-12-27 使用者「照建議」開盤前時間統一 08:30 / 08:45 / 08:55(原 08:45)
 
 
 def push_sd(msg):
@@ -100,7 +100,7 @@ def run_job(path):
         dl = t0 + 60 * float(J.get("timeout_min") or 240); st = "完成"; why = ""
         cmds = list(J.get("cmds") or []) + [("python3 alloc.py 2>&1 | grep -v '^⚠' | tail -40" if r == "alloc" else None) for r in (J.get("report") or [])]
         for c in [x for x in cmds if x]:
-            if market_open(): st, why = "中止", "到了開盤時間(08:45)"; break
+            if market_open(): st, why = "中止", "到了開盤準備時間(08:30)"; break
             L.write(f"$ {c}\n"); L.flush(); ts = time.time()
             try:
                 r = subprocess.run(["nice", "-n", "19", "bash", "-lc", c], cwd=cwd, env=env, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, errors="replace", timeout=max(60, dl - time.time()))

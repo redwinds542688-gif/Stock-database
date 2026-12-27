@@ -96,7 +96,7 @@ Write-Host "  Windows 帳號:$u"
 $sp = Read-Host -AsSecureString '  輸入 Windows 登入密碼(不是 PIN,打的時候不會顯示,打完按 Enter)'
 $c = New-Object System.Management.Automation.PSCredential($u, $sp)
 $act = New-ScheduledTaskAction -Execute '{sys.executable}' -Argument 'yuanta_bridge.py run' -WorkingDirectory '{d}'
-$trg1 = New-ScheduledTaskTrigger -Weekly -DaysOfWeek Monday,Tuesday,Wednesday,Thursday,Friday -At 08:41
+$trg1 = New-ScheduledTaskTrigger -Weekly -DaysOfWeek Monday,Tuesday,Wednesday,Thursday,Friday -At 08:30
 $trg2 = New-ScheduledTaskTrigger -AtStartup; $trg2.Delay = 'PT2M'
 $trg3 = New-ScheduledTaskTrigger -Once -At 08:01 -RepetitionInterval (New-TimeSpan -Minutes 5) -RepetitionDuration (New-TimeSpan -Days 3650)
 $set = New-ScheduledTaskSettingsSet -StartWhenAvailable -MultipleInstances IgnoreNew -ExecutionTimeLimit ([TimeSpan]::Zero) -AllowStartIfOnBatteries -DontStopIfGoingOnBatteries -RestartCount 3 -RestartInterval (New-TimeSpan -Minutes 5)

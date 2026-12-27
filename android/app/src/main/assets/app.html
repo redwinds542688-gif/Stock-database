@@ -963,7 +963,7 @@ try{ if (localStorage.getItem('mysh.rw') !== '20261130v'){ ['mysh.backfill', 'my
   }catch(_){}
 }catch(e){} })();
 </script>
-  <meta name="app-build" content="202612271000">   <!-- 網頁版本戳(年月日時分);App 用它判斷下載的網頁是不是比內建的舊 -->
+  <meta name="app-build" content="202612271015">   <!-- 網頁版本戳(年月日時分);App 用它判斷下載的網頁是不是比內建的舊 -->
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="theme-color" content="#12151C">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -2157,7 +2157,7 @@ function poolJson(fresh){
   const ver = fresh ? String(Date.now()) : undefined;
   /* 2026-12-04 使用者「這樣會不會影響訊號」:GitHub 公開檔有 5 分鐘快取(加參數也打不破,實測)→ 盤前 / 開盤複檢會改名單的時段(台灣 08:15~09:50)
      先問 Worker(60 秒快取,名單換了 1 分鐘內拿到),其他時間名單不會變才直接讀 GitHub */
-  const hm_ = new Date(Date.now() + 8 * 3600e3).toISOString().slice(11, 16), rush_ = hm_ >= '08:15' && hm_ < '09:50';
+  const hm_ = new Date(Date.now() + 8 * 3600e3).toISOString().slice(11, 16), rush_ = hm_ >= '08:30' && hm_ < '09:50';   /* 2026-12-27 使用者「照建議」開盤前時間統一 08:30 / 08:45 / 08:55(原 08:15) */
   const gh_ = () => fetchText('https://raw.githubusercontent.com/redwinds542688-gif/Stock-database/main/pool.json', ver, 15000)
     .then(t => { const j = JSON.parse(t); if (!j || !Array.isArray(j.pool) || !j.pool.length) throw new Error('GitHub pool.json 空的'); return t; });
   const wk_ = () => fetchText(`${REPO_RAW}/pool.json`, ver, 20000);
@@ -9135,7 +9135,7 @@ function poolWatchEvery(d = new Date()){
   const wd = d.getDay(); if (wd === 0 || wd === 6) return 30;   // 2026-10-31 02:51(實際時間)週末 / 半夜也每 30 分鐘看一次(使用者錄影:手機還是 10/30 的舊名單,雲端 02:10 已換新的;原本週末、平日 21:00~08:15 都不看,當天第一次存的名單用到底)
   const t = d.getHours() * 60 + d.getMinutes();
   if (t >= 14 * 60 + 30 && t <= 21 * 60) return 10;
-  if (t >= 8 * 60 + 15 && t <= 9 * 60 + 50) return 5;
+  if (t >= 8 * 60 + 30 && t <= 9 * 60 + 50) return 5;   /* 2026-12-27 使用者「照建議」開盤前時間統一 08:30 / 08:45 / 08:55(原 08:15) */
   if (t > 9 * 60 + 50 && t <= 13 * 60 + 30) return 10;   // 2026-10-30 10:35(實際時間)使用者「東台 今天是處置股 為何還會被挑選進來」→「趕快把它從監控裡刪除」:盤中也每 10 分鐘看一次,資格複檢(新處置股)晚到也套得上
   return 30;
 }
@@ -9245,7 +9245,7 @@ async function scan(){
   let eligNote = '';
   if (ELIG_CHECKED === todayTW()) eligNote = ` · 資格已複檢 ${ELIG_CHECKED_AT.slice(11)}`;
   else if (ELIG_CHECKED_AT.slice(0, 10) === todayTW()) eligNote = ` · ⚠ 資格只複檢了一部分(${ELIG_CHECKED_AT.slice(11)}),另一市場名單尚未更新`;
-  else if (tradingDay && hm >= 8 * 60 + 50) eligNote = ' · ⚠ 今日資格尚未複檢(名單仍為昨日資格)';
+  else if (tradingDay && hm >= 8 * 60 + 55) eligNote = ' · ⚠ 今日資格尚未複檢(名單仍為昨日資格)';
   if (changed){
     setStatus('交易時段:自動交易仍以開盤時鎖定的清單為準,上方僅供檢視。' + eligNote, eligNote.includes('⚠'));
   }else{
@@ -11011,7 +11011,7 @@ const svcCheck = () => { try{
 }catch(e){} };
 svcCheck(); setInterval(svcCheck, 60000);   // 2026-10-27 14:10 每分鐘再看一次(盤中有持倉先不重開,沒持倉了就換)
 setInterval(() => { poolWatch().catch(() => {}); }, 60000);   // 2026-10-19 每分鐘看一次要不要去雲端比對名單(poolWatch 自己管 14:30~21:00 每 10 分、08:15~09:50 每 5 分)
-setTimeout(() => loadEligPC(true), 2500); setInterval(() => { try{ const n = new Date(Date.now() + 8 * 3600000), hm = n.getUTCHours() * 60 + n.getUTCMinutes(), wd = n.getUTCDay(); if (wd >= 1 && wd <= 5 && hm >= 8 * 60 + 15 && hm <= 13 * 60 + 30) loadEligPC(false); }catch(e){} }, 60000);   // 電腦開盤前複檢結果:08:15~13:30 每 5 分鐘讀一次
+setTimeout(() => loadEligPC(true), 2500); setInterval(() => { try{ const n = new Date(Date.now() + 8 * 3600000), hm = n.getUTCHours() * 60 + n.getUTCMinutes(), wd = n.getUTCDay(); if (wd >= 1 && wd <= 5 && hm >= 8 * 60 + 30 && hm <= 13 * 60 + 30) loadEligPC(false);   /* 2026-12-27 使用者「照建議」開盤前時間統一 08:30 / 08:45 / 08:55(原 08:15) */ }catch(e){} }, 60000);   // 電腦開盤前複檢結果:08:15~13:30 每 5 分鐘讀一次
 window.__MAIN_OK = true; try{ window.__bm && __bm('main-end'); window.__stg && __stg('main-end'); }catch(e){}   // 2026-10-31 開機自動回報:主程式跑完
 try{ setTimeout(() => logicLoad(true), 0); setInterval(() => logicLoad(false), 60000); }catch(e){}   // 2026-10-29 18:19 開啟就載判一二三(owner 鑰匙),之後每 30 分鐘看一次有沒有新版
 </script>

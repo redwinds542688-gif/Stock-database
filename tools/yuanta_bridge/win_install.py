@@ -94,7 +94,7 @@ Write-Host "  Windows 帳號:$u"
 $sp = Read-Host -AsSecureString '  輸入 Windows 登入密碼(不是 PIN,打的時候不會顯示,打完按 Enter)'
 $c = New-Object System.Management.Automation.PSCredential($u, $sp)
 $act = New-ScheduledTaskAction -Execute '{sys.executable}' -Argument 'yuanta_bridge.py run' -WorkingDirectory '{APP}'
-$trg1 = New-ScheduledTaskTrigger -Weekly -DaysOfWeek Monday,Tuesday,Wednesday,Thursday,Friday -At 08:40
+$trg1 = New-ScheduledTaskTrigger -Weekly -DaysOfWeek Monday,Tuesday,Wednesday,Thursday,Friday -At 08:30
 # 2026-10-28 10/28 12:08 Windows Update 盤中重開機,開機後程式沒有自己回來(只有 08:40 啟動)→ 加「開機後 1 分鐘」和「每 5 分鐘檢查一次」
 #   (同時只會跑一個:-MultipleInstances IgnoreNew,程式在跑時這兩個觸發什麼都不做;程式本身會看時間,非交易時段只等著)
 $trg2 = New-ScheduledTaskTrigger -AtStartup; $trg2.Delay = 'PT1M'
@@ -118,7 +118,7 @@ Write-Host '工作排程建立完成'
     if logs:
         print(f"  紀錄檔:{logs[-1]}")
         print("  " + "\n  ".join(logs[-1].read_text(encoding="utf-8").splitlines()[-5:]))
-        print("\n完成!週一到週五 08:40 會自動啟動(那時還沒開機就開機後馬上啟動),08:45~13:36 收元大行情。")
+        print("\n完成!週一到週五 08:30 會自動啟動(那時還沒開機就開機後馬上啟動),08:45~13:36 收元大行情。")
         print(f"元大 1 分 K 每天存在 {APP / 'bars_yuanta'}")
     else:
         print("!! 20 秒還沒看到紀錄檔。打開「工作排程器」找 YuantaBridge,看「上次執行結果」,截圖給 Claude")

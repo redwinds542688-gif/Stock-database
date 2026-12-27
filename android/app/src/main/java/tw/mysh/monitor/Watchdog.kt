@@ -15,7 +15,7 @@ import java.time.ZonedDateTime
 
 /** 全自動:
  *  1. 看門狗:每 15 分鐘「精確鬧鐘」叫一次,服務不在就重啟(精確鬧鐘才有權限從背景啟動前景服務)。
- *  2. 每個交易日 08:50 另外一個精確鬧鐘,確保開盤前一定在跑(就算昨天被系統殺掉、使用者沒開 App)。
+ *  2. 每個交易日 08:45(2026-12-27 使用者「照建議」開盤前時間統一 08:30 / 08:45 / 08:55,原 08:50)另外一個精確鬧鐘,確保開盤前一定在跑(就算昨天被系統殺掉、使用者沒開 App)。
  *  3. 開機 / App 更新後自動啟動。
  *  只有使用者自己按「停止背景監控」才會停,停了鬧鐘也取消,直到再按啟動。 */
 object Watchdog {
@@ -35,10 +35,10 @@ object Watchdog {
         exact(am, AlarmManager.ELAPSED_REALTIME_WAKEUP, SystemClock.elapsedRealtime() + 15 * 60_000L, pi(ctx, REQ_WD, "watchdog"))
         scheduleDaily(ctx)
     }
-    /** 下一個交易日(週一~五)08:50 */
+    /** 下一個交易日(週一~五)08:45 */
     fun scheduleDaily(ctx: Context) {
         val am = ctx.getSystemService(Context.ALARM_SERVICE) as AlarmManager
-        var t = ZonedDateTime.now(TZ).withHour(8).withMinute(50).withSecond(0).withNano(0)
+        var t = ZonedDateTime.now(TZ).withHour(8).withMinute(45).withSecond(0).withNano(0)
         if (!t.isAfter(ZonedDateTime.now(TZ))) t = t.plusDays(1)
         while (t.dayOfWeek == DayOfWeek.SATURDAY || t.dayOfWeek == DayOfWeek.SUNDAY) t = t.plusDays(1)
         exact(am, AlarmManager.RTC_WAKEUP, t.toInstant().toEpochMilli(), pi(ctx, REQ_DAILY, "daily"))
