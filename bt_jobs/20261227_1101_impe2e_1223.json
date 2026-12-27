@@ -1,0 +1,10 @@
+{
+ "name": "impe2e_1223",
+ "cwd": "backtest/tools",
+ "cmds": [
+  "cd ~/bt/Stock-database && git pull -q origin main; git log --oneline -1; cat tools/yuanta_bridge/VERSION; python3 tools/wsl/imp_live_e2e.py ${BT_BRIDGE:-/mnt/c/Yuanta/bridge} 2026-12-23 2>&1 | cut -c1-240 | tail -140"
+ ],
+ "outputs": [],
+ "timeout_min": 60,
+ "note": "使用者 12/27「測 最新規則 進出場 訊號 速度 同步」:改進版模擬開盤(時時監控版→改進版訊號→中繼自動進場→trader)vs 收盤後回測(只讀、網路全擋)"
+}
