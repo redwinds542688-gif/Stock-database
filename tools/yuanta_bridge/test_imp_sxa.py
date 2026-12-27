@@ -80,3 +80,10 @@ for flag, w in (("add_pb", "回本加碼"), ("add_gg", "原空加碼新空"), ("
     assert len(cards) == 1 and cards[0]["title"] == "合勤控 3704 改進版加碼 做多 45.10" and cards[0]["body"].startswith("元大加碼成交 2 張 · 共 4 張") and w in cards[0]["body"], cards
     tr.imp_add_fill(p, 1, 45.2); assert len(cards) == 1   # 同一次加碼第二筆成交不再發
 print("加碼成交監控區卡 OK")
+# ⑨ 2026-12-27 17:12 使用者「修」:中繼重開接回 —— add_sxa / imp_auto / imp_ov / imp_sx2 存檔接回;加碼過(原空加新空 / 後到加碼)停利停損照原進場價
+_sv = inspect.getsource(TR.Trader.save_state)
+assert all(f'"{k}": p.get("{k}")' in _sv for k in ("add_sxa", "imp_auto", "imp_ov", "imp_sx2", "add_gg", "gg_e0"))
+_rs = open(TR.__file__, encoding="utf-8").read()
+assert _rs.count('"add_gg", "gg_e0", "add_sxa", "imp_auto", "imp_ov", "imp_sx2"') == 2
+assert 'self.set_forced_tpsl(p, p["gg_e0"] if ((p.get("add_gg") or p.get("add_sxa")) and p.get("gg_e0")) else avg)' in _rs
+print("重開接回 加碼 / ×2 / 超額標記 OK")
