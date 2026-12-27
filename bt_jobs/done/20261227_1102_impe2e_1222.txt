@@ -1,0 +1,37 @@
+完成 impe2e_1222|2026-12-27 12:08:08|耗時 27.2 分|stock-logic main 264d00a8|結果:桌面 bt_out/jobs/impe2e_1222/
+
+最後 150 行紀錄:
+工作 20261227_1102_impe2e_1222.json 開始 2026-12-27 11:40:58
+{
+ "name": "impe2e_1222",
+ "cwd": "backtest/tools",
+ "cmds": [
+  "cd ~/bt/Stock-database && git pull -q origin main; git log --oneline -1; cat tools/yuanta_bridge/VERSION; python3 tools/wsl/imp_live_e2e.py ${BT_BRIDGE:-/mnt/c/Yuanta/bridge} 2026-12-22 2>&1 | cut -c1-240 | tail -140"
+ ],
+ "outputs": [],
+ "timeout_min": 60,
+ "note": "使用者 12/27「測 最新規則 進出場 訊號 速度 同步」:改進版模擬開盤(時時監控版→改進版訊號→中繼自動進場→trader)vs 收盤後回測(只讀、網路全擋)"
+}
+
+stock-logic main 264d00a8
+
+$ cd ~/bt/Stock-database && git pull -q origin main; git log --oneline -1; cat tools/yuanta_bridge/VERSION; python3 tools/wsl/imp_live_e2e.py ${BT_BRIDGE:-/mnt/c/Yuanta/bridge} 2026-12-22 2>&1 | cut -c1-240 | tail -140
+9bc149dec 電腦工作 開始:impe2e_1222
+202612271105
+
+==== 2026-12-22 改進版通知 盤中寫出 28 則 · 收盤後重算沒有的 0 · 不是下一分鐘寫出 0
+  速度(每分鐘,改進版下單要等兩個都算完):時時監控版 平均 3.1 秒 最慢 6.1 · 改進版 平均 1.9 最慢 3.4 · 合計 平均 5.0 中位 4.7 最慢 9.5 秒(13:25)
+  中繼:處理 28 則 · 進場/加碼送出 13 · 不做 15 · 時時監控版加倍 1 次 · 回測選 13 筆(不含回本加碼)
+     不做 5 則:超額不做(一張 > 20 萬且不符超額條件)
+     不做 4 則:名額滿(12 / 12)
+     不做 3 則:強勢股不空(比加權強 > 3%、站在 VWAP 上),這筆不做
+     不做 1 則:原多:寬度 5 分內急拉 ≥ 9 點(假新高),不開新倉
+     不做 1 則:原空:前一根離 Ka ≤ -0.295%、Ob−Oc ≤ -1.15(空在低點),這筆不做
+     不做 1 則:這檔這個方向今天已處理過
+     加倍 [改進版自動] 2303 時時監控版也進 → 張數 2 → 4
+  同步:回測 vs 中繼 進場 / 張數 不一樣 0 檔
+  出場:中繼實際進場 12 檔 · 出場時間對不上(±1 分)0
+  推卡:成交後推的改進版卡 12 張 · trader 今天淨 +37,461 · 回測主導 39196
+  (2026-12-22 跑了 1625 秒)
+(結束碼 0,1627 秒)
+

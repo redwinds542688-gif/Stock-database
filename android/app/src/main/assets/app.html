@@ -963,7 +963,7 @@ try{ if (localStorage.getItem('mysh.rw') !== '20261130v'){ ['mysh.backfill', 'my
   }catch(_){}
 }catch(e){} })();
 </script>
-  <meta name="app-build" content="202612271105">   <!-- 網頁版本戳(年月日時分);App 用它判斷下載的網頁是不是比內建的舊 -->
+  <meta name="app-build" content="202612271500">   <!-- 網頁版本戳(年月日時分);App 用它判斷下載的網頁是不是比內建的舊 -->
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="theme-color" content="#12151C">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -9299,7 +9299,7 @@ window.SND_ALL_OFF = true;   /* 2026-12-27 10:26 使用者「取消所有通知�
    ① 改進版元大成交進場(中繼 imp_card_fill:標題「… 改進版進場 …」、內文「元大成交 N 張 …」)
    ② 真實部位程式出場 / 強平(中繼 _exit_cards:kind exit、內文最後「· 強三」= 改進版自動下單的部位) */
 window.sndRealImp = (title, body, kind) => { const t = String(title || ''), b = String(body || '');
-  if (/改進版進場/.test(t) && /^元大成交/.test(b)) return true;
+  if (/改進版(進場|加碼)/.test(t) && /^元大(加碼)?成交/.test(b)) return true;   /* 2026-12-27 14:55 使用者「改」:加碼成交(「元大加碼成交 …」,5 種加碼)也是真實交易 */
   if (kind === 'exit' && /·\s*強三(\s|$)/.test(b)) return true;
   if (/^(long|short|exit|profit|loss)$/.test(String(kind || '')) && /·\s*元三(\s|$)/.test(b)) return true;
   if (/^(long|short|profit|loss)$/.test(String(kind || '')) && /·\s*強三(\s|$)/.test(b) && !/^\S+ 自動 ·/.test(b)) return true;   /* 2026-12-27 10:59 使用者「手動交易 屬於真實交易範疇」:App 按的強制進場(強三)進場 / 出場也算(強三只有中繼真單才有,虛擬沒有;改進版自動進場那張「自動」卡不重複響,它已有元大成交卡) */   /* 2026-12-27 10:57 使用者「手動進出場呢」:元大手動單(元三)進場 / 加碼 / 對帳接回 / 出場(元平、條件單、預掛成交、鐵律強平)也是真實交易 → 照樣響 + 震 + 通知 */
@@ -9370,7 +9370,10 @@ function andNotify(title, body, kind){
   // 2026-10-31 使用者「要有慶祝的通知」:賺錢分級 win1~win5 —— 新版 App(caps 有 win)綠 → 金、提示音 / 震動越來越熱鬧;舊版 App 當一般「賺錢」通知(綠色)
   { const m = /^win(\d)$/.exec(kind || ''); if (m){ let cap = ''; try{ cap = Android.caps ? String(Android.caps()) : ''; }catch(e){} if (!/\bwin\b/.test(cap)) kind = 'profit'; } }
   const lay = notifLay(title, body, kind);
-  if (loud_) try{ if (Android.setPref) Android.setPref('mute', ''); }catch(e){}   /* 2026-12-27 這則暫時解除靜音,4 秒後恢復 */
+  /* 2026-12-27 14:24 使用者「檢查一下還有什麼漏洞」:App 1.5.78 起有 notify3 → 直接告訴 App 這則是不是真實交易,不再暫時改靜音偏好
+     (舊做法那 4 秒內進來的虛擬通知也會響 / 跳;App 在那 4 秒被關掉,靜音就回不去、之後全部又會響) */
+  if (Android.notify3){ Android.notify3(title, body, kind || '', lay ? JSON.stringify(lay) : null, loud_); return; }
+  if (loud_) try{ if (Android.setPref) Android.setPref('mute', ''); }catch(e){}   /* 舊版 App:這則暫時解除靜音,4 秒後恢復 */
   if (lay && Android.notify2) Android.notify2(title, body, kind || '', JSON.stringify(lay)); else Android.notify(title, body, kind || '');
   if (loud_) setTimeout(() => { try{ if (Android.setPref) Android.setPref('mute', '1'); }catch(e){} }, 4000);
 }

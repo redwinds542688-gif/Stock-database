@@ -796,8 +796,15 @@ def imp_note(day, rec):
 
 
 def _jl(path):
-    try: return [json.loads(x) for x in open(path, encoding="utf-8") if x.strip()]
+    """一行一筆 JSON;壞掉 / 還在寫的那一行跳過,不擋整份(2026-12-27 14:21 使用者「檢查看看」:原本一行壞掉整份回空 → 時時監控版 ×2 / 後到加碼整天讀不到)"""
+    out = []
+    try:
+        for x in open(path, encoding="utf-8"):
+            if not x.strip(): continue
+            try: out.append(json.loads(x))
+            except Exception: continue
     except Exception: return []
+    return out
 
 
 IMP_SNOV = (1.0, 15, 4.0)   # 2026-12-14 13:10 使用者「好 解鎖 改」:改進版除 13:20 總平、鐵律 ②(改進版本來就不套)外,出場遇台指期無量(近 15 分量 < 前 10 日同時段平均 × 1,= trader.slvol 1:15:4)一律先不出,2% 硬停延到 4%(前 8 天 +54,803 → +80,415,最差 −3,540 → −7,904;12/14 定穎 3715 被誤殺)
@@ -1833,26 +1840,37 @@ IMP_SSM_X2 = 2   # 2026-12-27 09:36 使用者「改」:改進版開新倉時,時
 #   30 天實跑(主導$):+1,305,426 → +1,402,515(+97,089;11/27~12/24 +76,518、11/13~11/26 +20,571);兩邊都進的單 20 天勝率 97%、時時監控版那邊 100%。
 #   只做重複的單(兩個方向都測)都比較差;加倍後限制當天累計額度也比較差 → 不限。None = 關
 _SSMX = {}
-def imp_ssm_agree(day, code, sd, t, live=False, win=30):
-    """時時監控版有沒有在 t 之前 win 分內(含同一分)進同一檔、同方向。
+def imp_ssm_rows(day, live=False):
+    """時時監控版當天的新進場 [(代碼, 方向, 時間, 進場價)]。
        live=True 或 day 是今天:讀引擎寫的 engine_data/ssm_log/<日>_notes.jsonl(每次重讀);過去的日子:用 ssm_live.compute(day) 重算(同一份程式,快取);
        研究:環境變數 SSM_X2_DIR 指到 ssm_full_<日>.json 資料夾就用它"""
+    _r = lambda L: [(str(c.get("code")), int(c.get("sd") or 0), str(c.get("t") or "")[:5], float(c.get("e") or 0)) for c in L]
+    if os.environ.get("SSM_X2_DIR"):
+        if day not in _SSMX:
+            fo = os.path.join(os.environ["SSM_X2_DIR"], f"ssm_full_{day}.json")
+            _SSMX[day] = _r(json.load(open(fo, encoding="utf-8"))) if os.path.exists(fo) else []
+        return _SSMX[day]
+    if live or day == datetime.date.today().isoformat():
+        return _r(_jl(HERE / "engine_data" / "ssm_log" / f"{day}_notes.jsonl"))
+    if day not in _SSMX:
+        import ssm_live
+        _SSMX[day] = _r(ssm_live.compute(day, "13:31") or [])
+    return _SSMX[day]
+
+
+def imp_ssm_agree(day, code, sd, t, live=False, win=30):
+    """時時監控版有沒有在 t 之前 win 分內(含同一分)進同一檔、同方向(資料來源見 imp_ssm_rows)"""
     try:
-        m = _hm_m(t); rows = None
-        if os.environ.get("SSM_X2_DIR"):
-            if day not in _SSMX:
-                fo = os.path.join(os.environ["SSM_X2_DIR"], f"ssm_full_{day}.json")
-                _SSMX[day] = [(str(c["code"]), int(c["sd"]), c["t"]) for c in json.load(open(fo, encoding="utf-8"))] if os.path.exists(fo) else []
-            rows = _SSMX[day]
-        elif live or day == datetime.date.today().isoformat():
-            rows = [(str(n.get("code")), int(n.get("sd") or 0), str(n.get("t") or "")[:5]) for n in _jl(HERE / "engine_data" / "ssm_log" / f"{day}_notes.jsonl")]
-        else:
-            if day not in _SSMX:
-                import ssm_live
-                _SSMX[day] = [(str(c["code"]), int(c["sd"]), c["t"]) for c in (ssm_live.compute(day, "13:31") or [])]
-            rows = _SSMX[day]
-        return any(c == str(code) and s_ == sd and 0 <= m - _hm_m(t_) <= win for c, s_, t_ in rows if t_)
+        m = _hm_m(t)
+        return any(c == str(code) and s_ == sd and 0 <= m - _hm_m(t_) <= win for c, s_, t_, _e in imp_ssm_rows(day, live) if t_)
     except Exception: return False
+
+
+IMP_SSM_ADD = 1.0   # 2026-12-27 13:52 使用者「改」(「如果進場之後才出現時時監控的訊號呢」「測看看 測完之後還要再測一個加碼價格進場價格有多遠」):
+#   改進版開新倉後(進場那分之後、還沒出場),時時監控版才對同一檔、同方向出進場 → 用時時監控版進場價加碼一次(張數同原單;超額單 / 進場已 ×2 的不加;
+#   每筆最多加碼一次,和其他加碼共用;出場照原單),但加碼價離改進版進場價往有利方向 > 1.0% 就不加(追太遠搶額度)。
+#   30 天實跑(主導$):不限距離 17 筆 16 贏、自身 +47,416,整體 −657(7 好 2 壞,12/10 −7,173);≤ 0.5% +2,719(4 好 0 壞);≤ 1.0% +5,748(7 好 0 壞)。None = 關
+#   照實盤「一筆只加碼一次」重跑(基準 = 現行 +1,409,660):+4,737(6 好 1 壞:12/02 旺宏 −400,後到加碼先用掉加碼機會、速單加一般加不進來);反方向只有 1 次(−0.35%)不設限。使用者「推」
 IMP_OL_NORS = (0.16, 0.0996)   # 2026-12-26 15:37 使用者「改」(究極檢討 第三輪 ④;11/27~12/24 實跑 不限額 +994、主導 +9,907 = 擋 12/08 台塑化 −2,183、12/23 兆赫 −994 + 連鎖 12/08 環科停利 +6,506 等,0 誤砍):原多開新倉,訊號前一根 離 Ka ≥ [0]% 且 比加權今 比 5 根前只多 ≤ [1](站上 Ka 但近 5 根沒比大盤強)→ 這筆不做;None = 關
 def imp_ol_nors(ix, tb, pb, t):
     """IMP_OL_NORS:用 t 的前一根;缺資料 → False"""
@@ -2266,7 +2284,26 @@ def _imp_pick(day, cand, TB, names):
             u += q["e"] * q["lots"] * 1000 + ((q["xp"] if (q["xt"] and q["xt"] <= m) else _lu(q["code"], q["e"])) * q["lots"] * 1000)
         return min(lots, int((IMP_BT_AMT - u) // ((e + _lu(c, e)) * 1000)))
     mins = sorted({r[0] for rows in TB.values() for r in rows if "09:15" <= r[0] <= IMP_EXIT_HM} | {x["t"] for x in cand})
+    _ssa = {}
+    if IMP_SSM_ADD is not None:   # 2026-12-27 13:52 使用者「改」IMP_SSM_ADD:進場後才出現的時時監控版同向訊號 → 加碼一次
+        try:
+            for c_, s_, t_, e_ in imp_ssm_rows(day):
+                if e_ > 0 and t_: _ssa.setdefault(t_, []).append((c_, s_, e_))
+        except Exception: _ssa = {}
     for m in mins:
+        for sc, ssd, se in _ssa.get(m, ()):
+            if (stop_new and stop_new <= m) or close_all: break
+            for o in sel:
+                if o["code"] == sc and o["sd"] == ssd and not o.get("add") and not o.get("ov") and not o.get("sx") and not o.get("added") and o["t"] < m and xt_(o) > m:
+                    _l = o["lots"]
+                    if (se / o["e"] - 1) * 100 * ssd > IMP_SSM_ADD: _l = 0   # 追太遠不加
+                    if _l and IMP_BT_AMT: _l = _fit(sc, se, _l, m)
+                    if _l and not _pxok(sc, se, ssd, "速" if o.get("fast") else ("新" if (o.get("nw") and ssd > 0) else "原")): _l = 0
+                    if _l >= 1 and not IMP_BT_AMT and sum(q["e"] * q["lots"] * 1000 for q in sel if xt_(q) > m and q["t"] <= m) + se * _l * 1000 > 5e6: _l = 0
+                    if _l >= 1:
+                        o["added"] = True
+                        sel.append(dict(o, t=m, e=se, lots=_l, add=True, sx_add=True, sx=False))
+                    break
         while ci < len(cand) and cand[ci]["t"] <= m:
             x = cand[ci]; ci += 1; k = (x["code"], x["sd"], bool(x.get("fast")))
             if IMP_GG_ADD and x["sd"] < 0 and not x.get("fast") and not x.get("nw") and k in seen and k not in ggs:   # 2026-12-20 15:21 使用者「改」:新空抱著、同檔原空訊號來 → 加碼(出場照新空)
@@ -2385,7 +2422,8 @@ def _imp_pick(day, cand, TB, names):
             if not lots:
                 if x["e"] * 1000 <= 400000 and len({q["code"] for q in op}) < 4 and not any(o["ov"] for o in op): lots, ov = 1, True
                 else: continue
-            if IMP_SSM_X2 and not ov and imp_ssm_agree(day, x["code"], x["sd"], x["t"]): lots = int(lots * IMP_SSM_X2)   # 2026-12-27 使用者「改」:時時監控版也進 → 加倍
+            _sx = bool(IMP_SSM_X2 and not ov and imp_ssm_agree(day, x["code"], x["sd"], x["t"]))
+            if _sx: lots = int(lots * IMP_SSM_X2)   # 2026-12-27 使用者「改」:時時監控版也進 → 加倍
             if len({q["code"] for q in op}) >= IMP_BT_SLOTS - (1 if any(o["ov"] for o in op) else 0): continue   # 加碼同一檔不另佔名額(數檔數)
             if not _pxok(x["code"], x["e"], x["sd"], "速" if x.get("fast") else ("新" if x.get("nw") else "原")): continue
             if IMP_BT_AMT:
@@ -2393,7 +2431,7 @@ def _imp_pick(day, cand, TB, names):
                 if lots < 1: continue
             elif sum(o["e"] * o["lots"] * 1000 for o in op) + x["e"] * lots * 1000 > 5e6: continue
             r_ = _imp_exit(day, TB, x)
-            sel.append(dict(x, lots=lots, ov=ov, xt=r_[0] if r_ else None, xp=r_[1] if r_ else None, why=r_[2] if r_ else None))
+            sel.append(dict(x, lots=lots, ov=ov, sx=_sx, xt=r_[0] if r_ else None, xp=r_[1] if r_ else None, why=r_[2] if r_ else None))
         if close_all: break
         s = sum(vnet(o["sd"], o["e"], o["xp"] if (o["xt"] and o["xt"] <= m) else px(o["code"], m), o["lots"]) for o in sel if o["t"] <= m)
         if s <= -IMP_VIRT_ALL:
