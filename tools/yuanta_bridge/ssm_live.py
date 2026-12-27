@@ -28,7 +28,7 @@ MS = [f'{n}{k}' for n in ('加權', '台指', '寬度') for k in ('Ka', 'Kb', '�
 MS2 = ['台指在上', '台指減加權斜5', '台指減加權斜15', '台指Ka減加權Ka', '台指Ka斜減加權Ka斜']
 MC = MC0 + MS + MS2
 
-def build(TB, PB, ix, tx, BR):
+def build(TB, PB, ix, tx, BR, day=None):
     """回 S[(代碼, 時間)] = dict、M[時間] = dict(數值和 featdb3 寫進 csv 再讀回來一樣:四捨五入到 4 位)"""
     allT = sorted({r[0] for v in TB.values() for r in v})
     def last(D, keys, t):
@@ -64,12 +64,22 @@ def build(TB, PB, ix, tx, BR):
         M[t] = dict(zip(MC, [t] + vals))
     S = {}
     for cd, tb in TB.items():
-        try: _stock_rows(S, cd, tb, PB.get(cd) or [], IX, ago)
+        try: _stock_rows(S, cd, tb, PB.get(cd) or [], IX, ago, day=day)
         except (ZeroDivisionError, TypeError, ValueError, IndexError):   # 一檔資料壞掉(價格 0 / 缺 K)只跳過那一檔,不讓整輪失敗
             for k in [k for k in S if k[0] == cd]: S.pop(k, None)
     return S, M
-def _stock_rows(S, cd, tb, pb, IX, ago):
+# 2026-12-27 使用者「進場速度,做 C」:逐根快取 —— 第 q 根的特徵只看 昨天 K + 今天第 0~q 根 + 加權(第 q 根、15 / 30 分前、前幾根),
+#   舊的 K 不會變就不用重算。每檔記住上一輪每根的「輸入指紋」(那根 K、加權當下 / 15 分前 / 30 分前)和算好的那列;
+#   從第一根指紋不同的地方(新收的 K、斷線補 K、加權晚到)開始重算,前面的直接用 → 結果和整天重算完全一樣。SSM_CACHE = False 關掉。
+SSM_CACHE = True
+_RC = {}
+def _stock_rows(S, cd, tb, pb, IX, ago, day=None):
         if not tb or len(pb) < 30: return
+        ck = (day, cd) if (SSM_CACHE and day) else None
+        C0 = _RC.get(ck) if ck else None
+        psig = (len(pb), tuple(pb[0]), tuple(pb[-1]))
+        if C0 is not None and C0['p'] != psig: C0 = None
+        sigs = []; rows = []
         R = pb + tb; cl = [r[4] for r in R]; v = [r[5] for r in R]; n0 = len(pb); y = pb[-1][4]
         O = [0.0]
         for k in range(1, len(R)): O.append(O[-1] + (v[k] if cl[k] > cl[k - 1] else -v[k] if cl[k] < cl[k - 1] else 0))
@@ -81,16 +91,23 @@ def _stock_rows(S, cd, tb, pb, IX, ago):
             a30 = sum(v[j - 30:j]) / 30 or 1; vw = pv / vv if vv else r[4]
             rets.append((cl[j] / cl[j - 1] - 1) * 100); iv = IX.get(t); ivp = IX.get(tb[q - 1][0]) if q else None
             irets.append((iv - ivp) if (iv is not None and ivp is not None) else 0.0)
+            i15 = ago(IX, t, 15); i30 = ago(IX, t, 30)
+            sg = (tuple(r), iv, i15, i30); sigs.append(sg)
+            if C0 is not None and q < len(C0['s']) and C0['s'][q] == sg and all(sigs[z] == C0['s'][z] for z in range(len(sigs) - 1, len(sigs))):
+                d_ = C0['r'][q]; rows.append(d_); S[(cd, t)] = d_; continue
+            C0 = None   # 這根開始不同 → 之後全部重算
             c15, b15 = _corr_beta(rets[-15:], irets[-15:]); c30, b30 = _corr_beta(rets[-30:], irets[-30:])
             pc = (r[4] / y - 1) * 100
-            i15 = ago(IX, t, 15); i30 = ago(IX, t, 30)
             row = [cd, t, r[1], r[2], r[3], r[4], r[5], pc, KA, KB, (KA / KA5 - 1) * 100, (KB / KB5 - 1) * 100, (KA / KB - 1) * 100, (r[4] / KA - 1) * 100, (r[4] / KB - 1) * 100,
                    OA, OB, OC, (OA - OB) / a30, (OA - OC) / a30, (OB - OC) / a30, (OA - O[j - 5]) / a30, (OB - OB5) / a30, (OC - OC5) / a30, 1 if KA > KB else -1, 1 if OB > OC else -1, vw, (r[4] / vw - 1) * 100,
                    sum(v[j - 4:j + 1]) / 5 / a30, v[j] / a30, (cl[j] / cl[j - 5] - 1) * 100, (cl[j] / cl[j - 10] - 1) * 100, (cl[j] / cl[j - 30] - 1) * 100,
                    dh, dl, (dh / r[4] - 1) * 100, (r[4] / dl - 1) * 100, (r[4] - dl) / ((dh - dl) or 1), None if iv is None else pc - iv,
                    None if (iv is None or i15 is None) else (cl[j] / cl[j - 15] - 1) * 100 - (iv - i15), None if (iv is None or i30 is None) else (cl[j] / cl[j - 30] - 1) * 100 - (iv - i30),
                    c15, b15, c30, b30, y, tb[0][1]]
-            S[(cd, t)] = {k: (x if isinstance(x, str) else r4(x)) for k, x in zip(SC, row)}
+            d_ = {k: (x if isinstance(x, str) else r4(x)) for k, x in zip(SC, row)}; rows.append(d_); S[(cd, t)] = d_
+        if ck:
+            if len(_RC) > 600: _RC.clear()   # 換日 / 太多就清
+            _RC[ck] = {'p': psig, 's': sigs, 'r': rows}
 
 # ---------- 進場組合 / 方向化(= research/rtentry_v2.py)----------
 DIR = ['對昨收', 'Ka斜', 'Kb斜', 'Ka離Kb', '離Ka', '離Kb', 'OBV減Ob', 'OBV減Oc', 'Ob減Oc', 'Oa斜', 'Ob斜', 'Oc斜', '離VWAP', '前5', '前10', '前30', '比加權今', '比加權15', '比加權30']
@@ -452,7 +469,7 @@ def compute(day, hm, cfg=None, codes=None):
     inp = _load_inputs(day, hm, cfg, codes)
     if not inp: return []
     TB, PB, ix, tx, BR, codes = inp
-    S, M = build(TB, PB, ix, tx, BR); U = Univ(S)
+    S, M = build(TB, PB, ix, tx, BR, day=day); U = Univ(S)
     try: gv_prepare(day, TB, M)
     except Exception: _GVC.clear()
     sigs = raw_sigs(day, hm, cfg, TB, PB, codes)

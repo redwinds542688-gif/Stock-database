@@ -2021,8 +2021,10 @@ def imp_fast_day(day, cfg, upto="13:31", codes=None):
         s_ = 0.0
         for r in tb_all.get(cd) or []: s_ += r[5]; CV[(cd, r[0])] = s_
     RK = {}
-    for t in sorted({t for (_, t) in CV}):
-        vs = sorted(((v, c) for (c, tt), v in CV.items() if tt == t), reverse=True)[:30]; RK[t] = {c: j + 1 for j, (_, c) in enumerate(vs)}
+    _byt = {}   # 2026-12-27 使用者「進場速度,做 C」:先照時間分組(原本每個時間點掃一遍全部 CV,平方級);排序結果完全一樣
+    for (c_, tt), v in CV.items(): _byt.setdefault(tt, []).append((v, c_))
+    for t in sorted(_byt):
+        vs = sorted(_byt[t], reverse=True)[:30]; RK[t] = {c: j + 1 for j, (_, c) in enumerate(vs)}
     h5 = [m[x] for x in ts if x <= "09:04"]; h5 = max(h5) if h5 else None
     def ixat(t):
         k = [x for x in ts if x <= t]
