@@ -1,0 +1,10 @@
+{
+ "name": "trace2327b",
+ "cwd": "backtest/tools",
+ "cmds": [
+  "cd ~/bt/Stock-database && git pull -q origin main; python3 tools/wsl/pick_trace.py ${BT_BRIDGE:-/mnt/c/Yuanta/bridge} 2026-12-24 2327 2>&1 | cut -c1-220 | tail -30"
+ ],
+ "outputs": [],
+ "timeout_min": 20,
+ "note": "12/24 2327 回測哪一行擋(只讀)"
+}
