@@ -796,8 +796,15 @@ def imp_note(day, rec):
 
 
 def _jl(path):
-    try: return [json.loads(x) for x in open(path, encoding="utf-8") if x.strip()]
+    """一行一筆 JSON;壞掉 / 還在寫的那一行跳過,不擋整份(2026-12-27 14:21 使用者「檢查看看」:原本一行壞掉整份回空 → 時時監控版 ×2 / 後到加碼整天讀不到)"""
+    out = []
+    try:
+        for x in open(path, encoding="utf-8"):
+            if not x.strip(): continue
+            try: out.append(json.loads(x))
+            except Exception: continue
     except Exception: return []
+    return out
 
 
 IMP_SNOV = (1.0, 15, 4.0)   # 2026-12-14 13:10 使用者「好 解鎖 改」:改進版除 13:20 總平、鐵律 ②(改進版本來就不套)外,出場遇台指期無量(近 15 分量 < 前 10 日同時段平均 × 1,= trader.slvol 1:15:4)一律先不出,2% 硬停延到 4%(前 8 天 +54,803 → +80,415,最差 −3,540 → −7,904;12/14 定穎 3715 被誤殺)
