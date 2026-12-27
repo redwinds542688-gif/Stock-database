@@ -24,6 +24,21 @@ from quotes import QuoteBook
 from http.server import ThreadingHTTPServer, BaseHTTPRequestHandler
 from urllib.parse import urlparse, parse_qs
 
+# 2026-12-27 13:24 使用者「查查現在的新規則 進出場的速度有沒有延遲」:新規則每一條都各自重讀一次當天 1 分 K 檔(整份 csv 約 0.2~0.4 秒),
+#   新空一則訊號最多讀 9 次、整分出場檢查又各讀一次 → 進場最多慢 2~4 秒。改:檔案沒變(同路徑 + 修改時間 + 大小 + 同 upto)就用上一次讀好的,結果完全一樣
+_RBC, _RBC_LK = {}, threading.Lock()
+def _rbc(Z, day, upto="13:31"):
+    try:
+        f = Z._bars_dir({}) / f"{day}.csv"; st = f.stat(); k = (str(f), day, upto, st.st_mtime_ns, st.st_size)
+    except Exception: return Z.read_bars(day, {}, upto=upto)
+    with _RBC_LK:
+        v = _RBC.get(k)
+        if v is None:
+            v = Z.read_bars(day, {}, upto=upto)
+            for k_ in [x for x in _RBC if x[3] != k[3] or x[4] != k[4]]: _RBC.pop(k_, None)   # 檔案變了,舊的丟掉
+            _RBC[k] = v
+        return v
+
 
 def replace_retry(tmp, dst, tries=8):
     """2026-12-01 使用者「異常 修正」:Windows 上引擎 / 其他程式剛好在讀目標檔時 os.replace 會被拒(PermissionError / WinError 5、32;
@@ -3074,7 +3089,7 @@ class Bridge:
                     import v1zk_live as _ZL
                     if not why and fast and sd < 0 and getattr(_ZL, "IMP_FAST_SVR", None):   # 2026-12-21 00:24 使用者「改」:速空開新倉那根量 ≥ 前 30 根均量 2 倍(爆量殺低)→ 不做;當加碼不套(上面加碼分支已處理)
                         try:
-                            _tb = _ZL.read_bars(day, {}).get(code) or []; _sv = _ZL.imp_svr(_tb, _ZL._pbar(day, code), str(n.get("t") or "")[:5])
+                            _tb = _rbc(_ZL, day).get(code) or []; _sv = _ZL.imp_svr(_tb, _ZL._pbar(day, code), str(n.get("t") or "")[:5])
                             if _sv is not None and _sv >= _ZL.IMP_FAST_SVR: why = f"速空進場那根爆量 {_sv:.1f} 倍(≥ {_ZL.IMP_FAST_SVR:g})不做"
                         except Exception as ex: log(f"[改進版自動] {code} 速空爆量判斷出錯 {ex!r}"[:160])
                     if not why and sd > 0 and getattr(_ZL, "IMP_L_P30", None) is not None:   # 2026-12-21 16:30 / 16:45 使用者「改」:開高走低 前 30 根跌 ≥ 1.2% 的原多 / 新多 → 這檔當天不再開新的做多倉(抱著速多時的新多加碼在上面加碼分支,不受影響)
@@ -3083,7 +3098,7 @@ class Bridge:
                             if not _lb or _lb[0] != day: self._lp30 = _lb = (day, set())
                             if code in _lb[1]: why = "這檔今天開高走低被擋過,不再做多"
                             elif not fast:
-                                _tb = _ZL.read_bars(day, {}).get(code) or []
+                                _tb = _rbc(_ZL, day).get(code) or []
                                 if _ZL.imp_l_p30x(_tb, _ZL._pbar(day, code), str(n.get("t") or "")[:5]):
                                     _lb[1].add(code); why = f"開高走低、前 30 根跌 ≥ {abs(_ZL.IMP_L_P30):g}%,這檔今天不再做多"
                         except Exception as ex: log(f"[改進版自動] {code} 開高走低判斷出錯 {ex!r}"[:160])
@@ -3093,143 +3108,143 @@ class Bridge:
                             if not _sb or _sb[0] != day: self._nslo = _sb = (day, set())
                             if code in _sb[1]: why = "這檔今天做空被擋過(空在低點 / 等破低假跌破),不再做空"
                             elif n.get("nw") and not n.get("dly") and getattr(_ZL, "IMP_NS_LOW", None) is not None:
-                                _tb = _ZL.read_bars(day, {}).get(code) or []
+                                _tb = _rbc(_ZL, day).get(code) or []
                                 if _ZL.imp_ns_low(_tb, _ZL._pbar(day, code), str(n.get("t") or "")[:5], float(n.get("e") or e)):
                                     _sb[1].add(code); why = f"空在低點(對昨收已跌 > {abs(_ZL.IMP_NS_LOW[0]):g}%、近 10 根跌不到 {abs(_ZL.IMP_NS_LOW[1]):g}%),這檔今天不再做空"
                             elif n.get("nw") and n.get("dly") and getattr(_ZL, "IMP_NS_DLB", None) is not None:   # 2026-12-21 23:40 使用者「改」:等破低新空 大盤漲 + 跌破沒量(假跌破)→ 不做,這檔今天不再做空
-                                _tb = _ZL.read_bars(day, {}).get(code) or []
+                                _tb = _rbc(_ZL, day).get(code) or []
                                 if _ZL.imp_ns_dlb(_ZL.imp_ix(day), _tb, _ZL._pbar(day, code), str(n.get("t") or "")[:5]):
                                     _sb[1].add(code); why = f"等破低假跌破(大盤漲 > {_ZL.IMP_NS_DLB[0]:g}%、跌破沒帶量 OBV−Oc > {_ZL.IMP_NS_DLB[1]:g}),這檔今天不再做空"
                         except Exception as ex: log(f"[改進版自動] {code} 空在低點判斷出錯 {ex!r}"[:160])
                     if not why and sd < 0 and not fast and n.get("nw") and not n.get("dly") and getattr(_ZL, "IMP_NS_STRONG", None) is not None:   # 2026-12-22 14:58 使用者「改」:馬上空新空 比加權強 > 3% 且 站在 VWAP 上(強者恆強)→ 這筆不做(不封鎖當天)
                         try:
-                            _tb = _ZL.read_bars(day, {}).get(code) or []
+                            _tb = _rbc(_ZL, day).get(code) or []
                             if _ZL.imp_ns_strong(_ZL.imp_ix(day), _tb, _ZL._pbar(day, code), str(n.get("t") or "")[:5]):
                                 why = f"強勢股不空(比加權強 > {_ZL.IMP_NS_STRONG[0]:g}%、站在 VWAP 上),這筆不做"
                         except Exception as ex: log(f"[改進版自動] {code} 強勢股不空判斷出錯 {ex!r}"[:160])
                     if not why and sd < 0 and not fast and n.get("nw") and not n.get("dly") and getattr(_ZL, "IMP_NS_HIGH", None) is not None:   # 2026-12-23 使用者「改」:強勢股高檔小回不空(離今低 > 2.5%、近 15 分沒比大盤弱、比加權強 > 1%)→ 這筆不做(不封鎖當天)
                         try:
-                            _tb = _ZL.read_bars(day, {}).get(code) or []
+                            _tb = _rbc(_ZL, day).get(code) or []
                             if _ZL.imp_ns_high(_ZL.imp_ix(day), _tb, str(n.get("t") or "")[:5], _ZL._pbar(day, code)):
                                 why = f"強勢股高檔小回不空(離今低 > {_ZL.IMP_NS_HIGH[0]:g}%、近 15 分沒比大盤弱、比加權強 > {_ZL.IMP_NS_HIGH[2]:g}%),這筆不做"
                         except Exception as ex: log(f"[改進版自動] {code} 強勢股高檔小回判斷出錯 {ex!r}"[:160])
                     if not why and sd < 0 and not fast and not n.get("nw") and not _gg and code not in t.positions and getattr(_ZL, "IMP_OS_HIKB", None) is not None:   # 2026-12-26 14:14 使用者「改」:原空開新倉 前一根離今高 ≥ 3.83% + Kb 翻上 → 這筆不做(加碼新空不套)
                         try:
-                            _tb = _ZL.read_bars(day, {}).get(code) or []
+                            _tb = _rbc(_ZL, day).get(code) or []
                             if _ZL.imp_os_hikb(_tb, _ZL._pbar(day, code), str(n.get("t") or "")[:5]):
                                 why = f"原空:前一根離今高 ≥ {_ZL.IMP_OS_HIKB[0]:g}%、Kb 翻上(跌一大段後追空),這筆不做"
                         except Exception as ex: log(f"[改進版自動] {code} 原空離高 Kb 翻上判斷出錯 {ex!r}"[:160])
                     if not why and sd < 0 and not fast and not n.get("nw") and not _gg and code not in t.positions and getattr(_ZL, "IMP_OS_LOWOB", None) is not None:   # 2026-12-26 13:05 使用者「改」:原空開新倉 前一根已跌破 Ka + 量能轉弱(空在低點)→ 這筆不做(加碼新空不套)
                         try:
-                            _tb = _ZL.read_bars(day, {}).get(code) or []
+                            _tb = _rbc(_ZL, day).get(code) or []
                             if _ZL.imp_os_lowob(_tb, _ZL._pbar(day, code), str(n.get("t") or "")[:5]):
                                 why = f"原空:前一根離 Ka ≤ {_ZL.IMP_OS_LOWOB[0]:g}%、Ob−Oc ≤ {_ZL.IMP_OS_LOWOB[1]:g}(空在低點),這筆不做"
                         except Exception as ex: log(f"[改進版自動] {code} 原空低點判斷出錯 {ex!r}"[:160])
                     if not why and sd < 0 and fast and code not in t.positions and getattr(_ZL, "IMP_FS_KIX", None) is not None:   # 2026-12-26 19:32 使用者「改」:速空開新倉 前一根 K 很短 + 加權沒在跌 → 這筆不做
                         try:
-                            _tb = _ZL.read_bars(day, {}).get(code) or []
+                            _tb = _rbc(_ZL, day).get(code) or []
                             if _ZL.imp_fs_kix(_ZL.imp_ix(day), _tb, _ZL._pbar(day, code), str(n.get("t") or "")[:5]):
                                 why = f"速空:前一根 K 長度 ≤ 平均 {_ZL.IMP_FS_KIX[0]:g} 倍、加權 ≥ {_ZL.IMP_FS_KIX[1]:g}%(大盤沒跌、個股沒賣壓),這筆不做"
                         except Exception as ex: log(f"[改進版自動] {code} 速空K短大盤沒跌判斷出錯 {ex!r}"[:160])
                     if not why and sd < 0 and fast and code not in t.positions and getattr(_ZL, "IMP_FS_NOSV", None) is not None:   # 2026-12-26 15:22 使用者「改」:速空開新倉 前一根 K 小又沒賣壓 → 這筆不做(加碼一般單不套)
                         try:
-                            _tb = _ZL.read_bars(day, {}).get(code) or []
+                            _tb = _rbc(_ZL, day).get(code) or []
                             if _ZL.imp_fs_nosv(_tb, _ZL._pbar(day, code), str(n.get("t") or "")[:5]):
                                 why = f"速空:前一根 K 振幅 ≤ {_ZL.IMP_FS_NOSV[0]:g}%、OBV 沒跌到 Ob 下(沒賣壓),這筆不做"
                         except Exception as ex: log(f"[改進版自動] {code} 速空沒賣壓判斷出錯 {ex!r}"[:160])
                     if not why and sd > 0 and fast and code not in t.positions and getattr(_ZL, "IMP_FL_KBIX", None) is not None:   # 2026-12-26 20:05 使用者「D 改」:速多開新倉 前一根 已離 Kb 很遠 + 加權 10 分內急拉 → 這筆不做
                         try:
-                            _tb = _ZL.read_bars(day, {}).get(code) or []
+                            _tb = _rbc(_ZL, day).get(code) or []
                             if _ZL.imp_fl_kbix(_ZL.imp_ix(day), _tb, _ZL._pbar(day, code), str(n.get("t") or "")[:5]):
                                 why = f"速多:前一根 離 Kb ≥ {_ZL.IMP_FL_KBIX[0]:g}%、加權比 10 分前多 ≥ {_ZL.IMP_FL_KBIX[1]:g}(大盤急拉追高),這筆不做"
                         except Exception as ex: log(f"[改進版自動] {code} 速多大盤急拉追高判斷出錯 {ex!r}"[:160])
                     if not why and sd > 0 and fast and code not in t.positions and getattr(_ZL, "IMP_FL_WIDE", None) is not None:   # 2026-12-26 14:03 使用者「改」:速多開新倉 前一根 K 沒力 + Ka/Kb 開口已拉大(漲多追價)→ 這筆不做(加碼一般單不套)
                         try:
-                            _tb = _ZL.read_bars(day, {}).get(code) or []
+                            _tb = _rbc(_ZL, day).get(code) or []
                             if _ZL.imp_fl_wide(_tb, _ZL._pbar(day, code), str(n.get("t") or "")[:5]):
                                 why = f"速多:前一根 K 振幅 ≤ {_ZL.IMP_FL_WIDE[0]:g}%、Ka 離 Kb 5 根擴大 ≥ {_ZL.IMP_FL_WIDE[1]:g}(漲多追價),這筆不做"
                         except Exception as ex: log(f"[改進版自動] {code} 速多開口判斷出錯 {ex!r}"[:160])
                     if not why and sd > 0 and not fast and n.get("nw") and code not in t.positions and getattr(_ZL, "IMP_NL_TOPOC", None) is not None:   # 2026-12-26 15:13 使用者「改」:新多 前一根 大盤在今天高點 + 個股 Oc 沒往上 → 這筆不做
                         try:
-                            _tb = _ZL.read_bars(day, {}).get(code) or []
+                            _tb = _rbc(_ZL, day).get(code) or []
                             if _ZL.imp_nl_topoc(_ZL.imp_ix(day), _tb, _ZL._pbar(day, code), str(n.get("t") or "")[:5]):
                                 why = f"新多:前一根 加權離今高 ≤ {_ZL.IMP_NL_TOPOC[1]:g}%、Oc 斜 ≤ {_ZL.IMP_NL_TOPOC[0]:g}(大盤在頂、個股沒量能),這筆不做"
                         except Exception as ex: log(f"[改進版自動] {code} 新多大盤在頂判斷出錯 {ex!r}"[:160])
                     if not why and sd > 0 and not fast and n.get("nw") and code not in t.positions and getattr(_ZL, "IMP_NL_OBVW", None) is not None:   # 2026-12-26 16:53 使用者「改」:新多 前一根 OBV 跌破長線 + 股價在 VWAP 下(沒主動買盤)→ 這筆不做
                         try:
-                            _tb = _ZL.read_bars(day, {}).get(code) or []
+                            _tb = _rbc(_ZL, day).get(code) or []
                             if _ZL.imp_nl_obvw(_tb, _ZL._pbar(day, code), str(n.get("t") or "")[:5]):
                                 why = f"新多:前一根 OBV 減 Oc ≤ {_ZL.IMP_NL_OBVW[0]:g}、離 VWAP ≤ {_ZL.IMP_NL_OBVW[1]:g}%(沒主動買盤、在均價下),這筆不做"
                         except Exception as ex: log(f"[改進版自動] {code} 新多量價弱判斷出錯 {ex!r}"[:160])
                     if not why and sd > 0 and not fast and n.get("nw") and code not in t.positions and getattr(_ZL, "IMP_NL_TXEND", None) is not None:   # 2026-12-26 20:56 使用者「都改」:新多 前一根 台指期從開盤漲很多 + 力道減弱(追多在末端)→ 這筆不做
                         try:
-                            _tb = _ZL.read_bars(day, {}).get(code) or []
+                            _tb = _rbc(_ZL, day).get(code) or []
                             if _ZL.imp_nl_txend(_ZL.imp_txf(day), _ZL.imp_ix(day), _tb, str(n.get("t") or "")[:5]):
                                 why = f"新多:前一根 台指減加權斜5 變化 ≤ {_ZL.IMP_NL_TXEND[0]:g}、台指期對開盤 ≥ {_ZL.IMP_NL_TXEND[1]:g}(追多在末端),這筆不做"
                         except Exception as ex: log(f"[改進版自動] {code} 新多末端判斷出錯 {ex!r}"[:160])
                     if not why and sd > 0 and not fast and n.get("nw") and code not in t.positions and getattr(_ZL, "IMP_NL_GAPTX", None) is not None:   # 2026-12-26 19:56 使用者「改」:新多 個股跳空開低 + 前一根 台指期比現貨轉弱 → 這筆不做
                         try:
-                            _tb = _ZL.read_bars(day, {}).get(code) or []
+                            _tb = _rbc(_ZL, day).get(code) or []
                             if _ZL.imp_nl_gaptx(_ZL.imp_txf(day), _ZL.imp_ix(day), _tb, _ZL._pbar(day, code), str(n.get("t") or "")[:5]):
                                 why = f"新多:跳空 ≤ {_ZL.IMP_NL_GAPTX[0]:g}%、前一根 台指減加權 5 分變化 ≤ {_ZL.IMP_NL_GAPTX[1]:g}(開低 + 期貨轉弱),這筆不做"
                         except Exception as ex: log(f"[改進版自動] {code} 新多開低期貨轉弱判斷出錯 {ex!r}"[:160])
                     if not why and sd > 0 and not fast and n.get("nw") and code not in t.positions and getattr(_ZL, "IMP_NL_OCTX", None) is not None:   # 2026-12-26 17:03 使用者「改」:新多 前一根 長線 OBV 往下 + 台指期沒在推 → 這筆不做
                         try:
-                            _tb = _ZL.read_bars(day, {}).get(code) or []
+                            _tb = _rbc(_ZL, day).get(code) or []
                             if _ZL.imp_nl_octx(_ZL.imp_txf(day), _ZL.imp_ix(day), _tb, _ZL._pbar(day, code), str(n.get("t") or "")[:5]):
                                 why = f"新多:前一根 Oc 斜 ≤ {_ZL.IMP_NL_OCTX[0]:g}、台指期連線斜率 ≤ {_ZL.IMP_NL_OCTX[1]:g}(個股量能往下、大盤沒在拉),這筆不做"
                         except Exception as ex: log(f"[改進版自動] {code} 新多量能弱大盤沒推判斷出錯 {ex!r}"[:160])
                     if not why and sd > 0 and not fast and n.get("nw") and code not in t.positions and getattr(_ZL, "IMP_NL_FUTK", None) is not None:   # 2026-12-26 14:32 使用者「改」:新多 前一根 期貨比現貨拉得快 + 個股 K 沒力(被期貨帶上去)→ 這筆不做
                         try:
-                            _tb = _ZL.read_bars(day, {}).get(code) or []
+                            _tb = _rbc(_ZL, day).get(code) or []
                             if _ZL.imp_nl_futk(_ZL.imp_txf(day), _ZL.imp_ix(day), _tb, _ZL._pbar(day, code), str(n.get("t") or "")[:5]):
                                 why = f"新多:前一根 期貨比現貨 15 分擴大 ≥ {_ZL.IMP_NL_FUTK[0]:g}、K 振幅 ≤ 平均 {_ZL.IMP_NL_FUTK[1]:g} 倍(被期貨帶上去),這筆不做"
                         except Exception as ex: log(f"[改進版自動] {code} 新多期貨領漲判斷出錯 {ex!r}"[:160])
                     if not why and sd < 0 and not fast and n.get("nw") and getattr(_ZL, "IMP_NS_TXEND", None) is not None:   # 2026-12-26 20:56 使用者「都改」:新空 前一根 台指期已跌很多(追空在末端)→ 這筆不做
                         try:
-                            _tb = _ZL.read_bars(day, {}).get(code) or []
+                            _tb = _rbc(_ZL, day).get(code) or []
                             if _ZL.imp_ns_txend(_ZL.imp_txf(day), _ZL.imp_ix(day), _tb, str(n.get("t") or "")[:5]):
                                 why = f"新空:前一根 台指減加權 15 分變化 ≤ {_ZL.IMP_NS_TXEND[0]:g}、台指期 10 分內 ≤ {_ZL.IMP_NS_TXEND[1]:g}(追空在末端),這筆不做"
                         except Exception as ex: log(f"[改進版自動] {code} 新空末端判斷出錯 {ex!r}"[:160])
                     if not why and sd < 0 and not fast and n.get("nw") and getattr(_ZL, "IMP_NS_VOLHI", None) is not None:   # 2026-12-26 20:38 使用者「第4先加」:新空 前一根 個股沒量 + 加權在今天最高點 → 這筆不做
                         try:
-                            _tb = _ZL.read_bars(day, {}).get(code) or []
+                            _tb = _rbc(_ZL, day).get(code) or []
                             if _ZL.imp_ns_volhi(_ZL.imp_ix(day), _tb, _ZL._pbar(day, code), str(n.get("t") or "")[:5]):
                                 why = f"新空:前一根 量倍5 ≤ {_ZL.IMP_NS_VOLHI[0]:g}、加權在今天最高點(大盤漲、個股沒量),這筆不做"
                         except Exception as ex: log(f"[改進版自動] {code} 新空沒量大盤在高判斷出錯 {ex!r}"[:160])
                     if not why and sd < 0 and not fast and n.get("nw") and getattr(_ZL, "IMP_NS_HIBW", None) is not None:   # 2026-12-26 19:49 使用者「改」:新空 前一根 個股還在今天高點附近 + 寬度一路弱(大盤跌個股撐住)→ 這筆不做
                         try:
-                            _tba = _ZL.read_bars(day, {}); _tb = _tba.get(code) or []
+                            _tba = _rbc(_ZL, day); _tb = _tba.get(code) or []
                             if _ZL.imp_ns_hibw(_ZL.imp_tri_ctx(day, _tba)[4] or {}, _tb, str(n.get("t") or "")[:5]):
                                 why = f"新空:前一根 離今高 ≤ {_ZL.IMP_NS_HIBW[0]:g}%、寬度比開盤 / 60 / 30 / 10 分前都低(大盤跌個股撐住),這筆不做"
                         except Exception as ex: log(f"[改進版自動] {code} 新空個股撐高判斷出錯 {ex!r}"[:160])
                     if not why and sd < 0 and not fast and n.get("nw") and getattr(_ZL, "IMP_NS_BODY", None) is not None:   # 2026-12-26 17:41 使用者「加」:新空 前一根 前 5 根漲 + 整根實體 K(剛拉強勢 K)→ 這筆不做
                         try:
-                            _tb = _ZL.read_bars(day, {}).get(code) or []
+                            _tb = _rbc(_ZL, day).get(code) or []
                             if _ZL.imp_ns_body(_tb, _ZL._pbar(day, code), str(n.get("t") or "")[:5]):
                                 why = f"新空:前一根 前5 ≥ {_ZL.IMP_NS_BODY[0]:g}%、實體比 ≥ {_ZL.IMP_NS_BODY[1]:g}(剛拉強勢實體 K,逆勢),這筆不做"
                         except Exception as ex: log(f"[改進版自動] {code} 新空強勢實體K判斷出錯 {ex!r}"[:160])
                     if not why and sd < 0 and not fast and n.get("nw") and getattr(_ZL, "IMP_NS_OBLO", None) is not None:   # 2026-12-26 13:56 使用者「1 改」:新空 前一根量能已崩 + 今天已比大盤弱很多(追空在低點)→ 這筆不做
                         try:
-                            _tb = _ZL.read_bars(day, {}).get(code) or []
+                            _tb = _rbc(_ZL, day).get(code) or []
                             if _ZL.imp_ns_oblo(_ZL.imp_ix(day), _tb, _ZL._pbar(day, code), str(n.get("t") or "")[:5]):
                                 why = f"新空:前一根 Oa 斜 ≤ {_ZL.IMP_NS_OBLO[0]:g}、比加權今 ≤ {_ZL.IMP_NS_OBLO[1]:g}%(追空在低點),這筆不做"
                         except Exception as ex: log(f"[改進版自動] {code} 新空量能已崩判斷出錯 {ex!r}"[:160])
                     if not why and sd < 0 and not fast and n.get("nw") and getattr(_ZL, "IMP_NS_KAUP", None) is not None:   # 2026-12-26 12:47 使用者「改」:新空 訊號前一根 Ka 往上加速 + 前 10 根還在漲(漲勢中的回檔)→ 這筆不做
                         try:
-                            _tb = _ZL.read_bars(day, {}).get(code) or []
+                            _tb = _rbc(_ZL, day).get(code) or []
                             if _ZL.imp_ns_kaup(_tb, _ZL._pbar(day, code), str(n.get("t") or "")[:5]):
                                 why = f"新空:前一根 Ka 往上加速 ≥ {_ZL.IMP_NS_KAUP[0]:g}、前 10 根漲 ≥ {_ZL.IMP_NS_KAUP[1]:g}%(漲勢中的回檔),這筆不做"
                         except Exception as ex: log(f"[改進版自動] {code} 新空 Ka 加速判斷出錯 {ex!r}"[:160])
                     if not why and sd > 0 and not fast and not n.get("nw") and code not in t.positions and getattr(_ZL, "IMP_OL_NORS", None) is not None:   # 2026-12-26 15:37 使用者「改」:原多開新倉 前一根站上 Ka 但近 5 根沒比大盤強 → 這筆不做(加碼速多不套)
                         try:
-                            _tb = _ZL.read_bars(day, {}).get(code) or []
+                            _tb = _rbc(_ZL, day).get(code) or []
                             if _ZL.imp_ol_nors(_ZL.imp_ix(day), _tb, _ZL._pbar(day, code), str(n.get("t") or "")[:5]):
                                 why = f"原多:前一根離 Ka ≥ {_ZL.IMP_OL_NORS[0]:g}%、近 5 根比加權沒變強(≤ {_ZL.IMP_OL_NORS[1]:g}),這筆不做"
                         except Exception as ex: log(f"[改進版自動] {code} 原多沒比大盤強判斷出錯 {ex!r}"[:160])
                     if not why and sd > 0 and not fast and not n.get("nw") and code not in t.positions and getattr(_ZL, "IMP_OL_VWUP", None) is not None:   # 2026-12-26 13:31 使用者「改」:原多開新倉 前一根 VWAP 比 5 根前漲 ≥ 0.5%(追已急拉)→ 這筆不做(加碼速多不套)
                         try:
-                            _tb = _ZL.read_bars(day, {}).get(code) or []
+                            _tb = _rbc(_ZL, day).get(code) or []
                             if _ZL.imp_ol_vwup(_tb, str(n.get("t") or "")[:5]):
                                 why = f"原多:前一根 VWAP 比 5 根前漲 ≥ {_ZL.IMP_OL_VWUP:g}%(追已急拉),這筆不做"
                         except Exception as ex: log(f"[改進版自動] {code} 原多 VWAP 急拉判斷出錯 {ex!r}"[:160])
@@ -3239,7 +3254,7 @@ class Bridge:
                             if not _ow or _ow[0] != day: self._olw = _ow = (day, set())
                             if code in _ow[1]: why = "這檔今天原多沒力道被擋過,不再做原多"
                             else:
-                                _tb = _ZL.read_bars(day, {}).get(code) or []
+                                _tb = _rbc(_ZL, day).get(code) or []
                                 if _ZL.imp_ol_weak(_ZL.imp_ix(day), _ZL._pbar(day, code), _tb, str(n.get("t") or "")[:5]):
                                     _ow[1].add(code); why = f"原多沒力道(前 30 根漲 < {_ZL.IMP_OL_WEAK[0]:g}%、近 15 分比加權 < {_ZL.IMP_OL_WEAK[1]:g}%),這檔今天不再做原多"
                         except Exception as ex: log(f"[改進版自動] {code} 原多沒力道判斷出錯 {ex!r}"[:160])
@@ -3284,7 +3299,7 @@ class Bridge:
                 if (p.get("dir") == 1 and p.get("impn") and p.get("imp") and not p.get("impnlob") and not p.get("imp_fast") and not p.get("impx") and not p.get("nzb_chk")
                         and int(p.get("qty") or 0) > 0 and re.match(r"^\d\d:\d\d$", t0) and Z.mn(hm) - Z.mn(t0) >= W[0] + 1): todo.append((c, t0))
         if not todo: return
-        TB = Z.read_bars(day, {}, upto=hm); _zix = Z.imp_ix(day) if getattr(Z, "IMP_NL_ZB_GO", None) else None
+        TB = _rbc(Z, day, hm); _zix = Z.imp_ix(day) if getattr(Z, "IMP_NL_ZB_GO", None) else None
         for c, t0 in todo:
             r = Z.imp_nl_zb(TB.get(c) or [], t0, Z._prev_close(day, c), Z._pbar(day, c), _zix)   # 2026-12-22 IMP_NL_ZB_GO:大盤還在推 + Ka 往上 → 不判
             if r is None: continue
@@ -3308,7 +3323,7 @@ class Bridge:
                 t0 = str(p.get("imp_t0") or "")[:5]
                 if p.get("impns") and not p.get("nwr_chk") and int(p.get("qty") or 0) > 0 and re.match(r"^\d\d:\d\d$", t0) and Z.mn(hm) - Z.mn(t0) >= W[0] + 1: todo.append((c, t0))
         if not todo: return
-        TB = Z.read_bars(day, {}, upto=hm); ix = Z.imp_ix(day)
+        TB = _rbc(Z, day, hm); ix = Z.imp_ix(day)
         for c, t0 in todo:
             r = Z.imp_ns_warn(TB.get(c) or [], ix, t0)
             if r is None: continue
@@ -3338,7 +3353,7 @@ class Bridge:
                 try:
                     import v1zk_live as Z
                     if getattr(Z, "IMP_PBA_OBV", None):
-                        _tb = (Z.read_bars(day, {}, upto=hm).get(c) or []); t0 = str(p.get("imp_t0") or "")[:5]
+                        _tb = (_rbc(Z, day, hm).get(c) or []); t0 = str(p.get("imp_t0") or "")[:5]
                         _ov = Z.imp_pba_obv(_tb, Z._pbar(day, c), t0, _tb[-1][0]) if _tb else None
                         if _ov is not None and _ov >= Z.IMP_PBA_OBV:
                             if getattr(Z, "IMP_PBA_OBV_X", True):
@@ -3374,7 +3389,7 @@ class Bridge:
                     _dm = Z.mn(hm) - Z.mn(t0)
                     if _dm >= W[2] + 1: todo.append((c, t0, None))
                     elif getattr(Z, "IMP_NS_MKT_EARLY", None) and Z.IMP_NS_MKT_EARLY + 1 <= _dm < W[2] + 1: todo.append((c, t0, "%02d:%02d" % divmod(Z.mn(hm) - 1, 60)))   # 2026-12-26 16:22 使用者「改」:第 10~15 分每分看一次(看剛收完那根),成立就出
-        TB = Z.read_bars(day, {}, upto=hm) if (todo and getattr(Z, "IMP_NS_MKT_RS", None) is not None) else {}
+        TB = _rbc(Z, day, hm) if (todo and getattr(Z, "IMP_NS_MKT_RS", None) is not None) else {}
         for c, t0, tq in todo:
             r = Z.imp_ns_mkt(day, t0, tb=TB.get(c), **({"tq": tq} if tq else {}))   # 2026-12-22 10:03 使用者「改」:還要個股比大盤強(IMP_NS_MKT_RS)才出;2026-12-26 tq = 第 10~15 分提早看
             if r is None or (tq and not r): continue   # 提早看沒成立 → 下一分再看,第 15 分照原本判
@@ -3399,7 +3414,7 @@ class Bridge:
                 _os = bool(getattr(Z, "IMP_OS_REV", None) and p.get("imp") and int(p.get("dir") or 0) < 0 and not p.get("impns") and not p.get("impnsdl") and not p.get("imp_fast") and not p.get("add_fast") and not p.get("impx"))   # 2026-12-21 01:59 原空也套
                 if ((p.get("impns") and not p.get("impnsdl")) or _os) and not p.get("nrv_chk") and int(p.get("qty") or 0) > 0 and re.match(r"^\d\d:\d\d$", t0) and Z.mn(hm) - Z.mn(t0) >= W[0] + 1: todo.append((c, t0))
         if not todo: return
-        TB = Z.read_bars(day, {}, upto=hm); ix = Z.imp_ix(day)
+        TB = _rbc(Z, day, hm); ix = Z.imp_ix(day)
         try: PB = Z.prev_bars(Z.prev_day(day, {}), [c for c, _ in todo])
         except Exception: PB = {}
         for c, t0 in todo:
@@ -3426,7 +3441,7 @@ class Bridge:
                 t0 = str(p.get("imp_t0") or "")[:5]; d = int(p.get("dir") or 0)
                 if d and not p.get("ssm") and not p.get("tri_x") and int(p.get("qty") or 0) > 0 and re.match(r"^\d\d:\d\d$", t0) and Z.mn(hm) - Z.mn(t0) >= 2: todo.append((c, t0, d))
         if not todo: return
-        TB = Z.read_bars(day, {}, upto=hm); ctx = Z.imp_tri_ctx(day, TB)
+        TB = _rbc(Z, day, hm); ctx = Z.imp_tri_ctx(day, TB)
         for c, t0, d in todo:
             tb = TB.get(c) or []; T = [r[0] for r in tb]
             if t0 not in T: continue
@@ -3460,7 +3475,7 @@ class Bridge:
                 t0 = str(p.get("imp_t0") or "")[:5]
                 if p.get("imp_fast") and int(p.get("dir") or 0) > 0 and not p.get("add_tag") and not p.get("fwk_wf") and int(p.get("qty") or 0) > 0 and re.match(r"^\d\d:\d\d$", t0) and Z.mn(hm) - Z.mn(t0) >= 2: todo.append((c, t0))
         if not todo: return
-        TB = Z.read_bars(day, {}, upto=hm); tx = Z.imp_txf(day)
+        TB = _rbc(Z, day, hm); tx = Z.imp_txf(day)
         for c, t0 in todo:
             tb = TB.get(c) or []; T = [r[0] for r in tb]
             if t0 not in T: continue
@@ -3502,7 +3517,7 @@ class Bridge:
                     t0 = str(p.get("add_hm") or "")[:5]; e = float(p.get("pb_e0") or p.get("entry") or 0)
                     if re.match(r"^\d\d:\d\d$", t0) and e: todo.append((c, 'pba', t0, e, PA))
         if not todo: return
-        TB = Z.read_bars(day, {}, upto=hm); ix = Z.imp_ix(day); tx = None
+        TB = _rbc(Z, day, hm); ix = Z.imp_ix(day); tx = None
         for c, kind, t0, e, W in todo:
             tb = TB.get(c) or []; T = [r[0] for r in tb]
             if t0 not in T: continue
@@ -3541,7 +3556,7 @@ class Bridge:
                 t0 = str(p.get("imp_t0") or "")[:5]
                 if p.get("impns") and not p.get("impnsdl") and not p.get("npu_chk") and not p.get("npu_wf") and int(p.get("qty") or 0) > 0 and re.match(r"^\d\d:\d\d$", t0) and Z.mn(hm) - Z.mn(t0) >= 2: todo.append((c, t0))
         if not todo: return
-        TB = Z.read_bars(day, {}, upto=hm); ix = Z.imp_ix(day)
+        TB = _rbc(Z, day, hm); ix = Z.imp_ix(day)
         for c, t0 in todo:
             tb = TB.get(c) or []; T = [r[0] for r in tb]
             if t0 not in T: continue
@@ -3576,7 +3591,7 @@ class Bridge:
                 t0 = str(p.get("imp_t0") or "")[:5]
                 if p.get("impns") and not p.get("impnsdl") and not p.get("npu_wf") and int(p.get("qty") or 0) > 0 and re.match(r"^\d\d:\d\d$", t0) and Z.mn(hm) - Z.mn(t0) >= 2: todo.append((c, t0))
         if not todo: return
-        TB = Z.read_bars(day, {}, upto=hm); ix = Z.imp_ix(day)
+        TB = _rbc(Z, day, hm); ix = Z.imp_ix(day)
         for c, t0 in todo:
             tb = TB.get(c) or []; T = [r[0] for r in tb]
             if t0 not in T: continue
@@ -3610,7 +3625,7 @@ class Bridge:
                 t0 = str(p.get("imp_t0") or "")[:5]
                 if p.get("impns") and not p.get("impnsdl") and not p.get("ncs_chk") and int(p.get("qty") or 0) > 0 and re.match(r"^\d\d:\d\d$", t0) and Z.mn(hm) - Z.mn(t0) >= W[0] + 1: todo.append((c, t0))
         if not todo: return
-        TB = Z.read_bars(day, {}, upto=hm); ix = Z.imp_ix(day)
+        TB = _rbc(Z, day, hm); ix = Z.imp_ix(day)
         for c, t0 in todo:
             r = Z.imp_ns_cs(TB.get(c) or [], Z._pbar(day, c), ix, t0)
             if r is None: continue
@@ -3635,7 +3650,7 @@ class Bridge:
                 t0 = str(p.get("imp_t0") or "")[:5]
                 if p.get("impnsdl") and not p.get("ndz_chk") and int(p.get("qty") or 0) > 0 and re.match(r"^\d\d:\d\d$", t0) and Z.mn(hm) - Z.mn(t0) >= W[0] + 1: todo.append((c, t0))
         if not todo: return
-        TB = Z.read_bars(day, {}, upto=hm); ix = Z.imp_ix(day)
+        TB = _rbc(Z, day, hm); ix = Z.imp_ix(day)
         for c, t0 in todo:
             r = Z.imp_ns_drs(TB.get(c) or [], ix, t0)
             if r is None: continue
@@ -3659,7 +3674,7 @@ class Bridge:
                 t0 = str(p.get("imp_t0") or "")[:5]
                 if p.get("impnsdl") and not p.get("nfb_chk") and int(p.get("qty") or 0) > 0 and re.match(r"^\d\d:\d\d$", t0) and Z.mn(hm) - Z.mn(t0) >= W[0] + 1: todo.append((c, t0))
         if not todo: return
-        TB = Z.read_bars(day, {}, upto=hm)
+        TB = _rbc(Z, day, hm)
         for c, t0 in todo:
             r = Z.imp_ns_fb(TB.get(c) or [], t0)
             if r is None: continue
@@ -3683,7 +3698,7 @@ class Bridge:
                 t0 = str(p.get("imp_t0") or "")[:5]
                 if p.get("impnlob") and not p.get("nlw_chk") and int(p.get("qty") or 0) > 0 and re.match(r"^\d\d:\d\d$", t0) and Z.mn(hm) - Z.mn(t0) >= W[0] + 1: todo.append((c, t0))
         if not todo: return
-        TB = Z.read_bars(day, {}, upto=hm); ix = Z.imp_ix(day)
+        TB = _rbc(Z, day, hm); ix = Z.imp_ix(day)
         for c, t0 in todo:
             r = Z.imp_nl_obw(TB.get(c) or [], ix, t0)
             if r is None: continue
