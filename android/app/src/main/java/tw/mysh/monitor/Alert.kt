@@ -35,7 +35,7 @@ object Alert {
     /** 2026-11-05 14:36 使用者「B改A5」:超額訊號(程式沒下單)用低沉嗡 */
     /** 2026-12-22 21:55 使用者「時時監控在程式裡面已經出現了進場部位 當沖裡面可以看到了 這時候才發出聲音 通知只要震動就好」→「改」:
      *  時時監控版進場(元大成交後才推)= 一般震動 + 叮兩聲,這支手機按了靜音也照響;其他通知照靜音鍵(靜音 = 只震動) */
-    fun buzzSsmEntry(ctx: Context) { h.post { vibrate(ctx, false); soundTimes(ctx, R.raw.mysh_notify, 2, 600L, true) } }
+    fun buzzSsmEntry(ctx: Context) { h.post { vibrate(ctx, false); soundTimes(ctx, R.raw.mysh_notify, 2, 600L) } }   // 2026-12-27 10:26 使用者「取消所有通知聲音」:靜音時也不響了(原本這則強制響)
     fun buzzOver(ctx: Context) { h.post { vibrate(ctx, false); soundTimes(ctx, R.raw.mysh_over, 1) } }
 
     fun buzz(ctx: Context, danger: Boolean) {
