@@ -19,6 +19,13 @@ for d in sys.argv[1:]:
                 while k_ < len(r_) and r_[k_][0] <= t_: last_[c_] = r_[k_][4]; k_ += 1
                 idx_[c_] = k_
             vv_ = [(last_[c_] / op_[c_] - 1) * 100 for c_ in last_ if op_.get(c_)]; P[t_] = sum(vv_) / len(vv_)
+        try: IXP = Z.imp_ix(d)[1]; TXP, TXM = Z.imp_txf(d)
+        except Exception: IXP, TXP, TXM = {}, 0, {}
+        try: _pba = Z.prev_bars(Z.prev_day(d, {}), list(TB)); BRW = Z.imp_brd(TB, {c_: (_pba.get(c_) or [[0] * 5])[-1][4] for c_ in TB})
+        except Exception: BRW = {}
+        def _at(m_, t_):
+            ks_ = [k_ for k_ in m_ if k_ < t_]
+            return m_[max(ks_)] if ks_ else None
     for code, tb in TB.items():
         pb = Z._pbar(d, code)
         if not pb or len(tb) < 5: continue
@@ -40,7 +47,7 @@ for d in sys.argv[1:]:
                     av = sum(v[max(0, i - 20):i]) / max(1, len(v[max(0, i - 20):i])) or 1
                     if FX:
                         hh = [r[2] for r in R[d0:i + 1]]; ll = [r[3] for r in R[d0:i + 1]]; tp_ = [(r[2] + r[3] + r[4]) / 3 for r in R[d0:i + 1]]; vv2 = v[d0:i + 1]
-                        env = dict(大盤=P.get(t, 0), 離今高=(c[i] / max(hh) - 1) * 100, 離今低=(c[i] / min(ll) - 1) * 100, 前15=(c[i] / c[i - 15] - 1) * 100, 離VWAP=(c[i] / (sum(a_ * b_ for a_, b_ in zip(tp_, vv2)) / max(1, sum(vv2))) - 1) * 100)
+                        pk_ = [t2 for t2 in sorted(P) if t2 <= t]; _a = _at(IXP, t); _x = _at(TXM, t); _b = _at(BRW, t); env = dict(寬度=(_b if _b is not None else 0.5), 加權今=(_a if _a is not None else 0), 台指減加權=((_x / TXP - 1) * 100 - _a) if (_a is not None and _x and TXP) else 0, 大盤近15=(P[pk_[-1]] - P[pk_[-16]]) if len(pk_) > 16 else 0, 大盤=P.get(t, 0), 離今高=(c[i] / max(hh) - 1) * 100, 離今低=(c[i] / min(ll) - 1) * 100, 前15=(c[i] / c[i - 15] - 1) * 100, 離VWAP=(c[i] / (sum(a_ * b_ for a_, b_ in zip(tp_, vv2)) / max(1, sum(vv2))) - 1) * 100)
                         if not eval(FX, {}, env): continue
                     if (abs(O[i] - Oc[i]) / av) < float(os.environ.get('OBVSP', '0')): continue   # 研究:三線拉開(Oa 離 Oc,以近 20 根平均量為單位)
                     e = c[i]; xt = xp = why = None
