@@ -2962,6 +2962,14 @@ class Trader:
                                 "body": f"元大成交加碼 {lots} 張 · 共 {p['qty']} 張 均價 {p['entry']:.2f}"})
                 self.log(f"[交易] {p['code']} 時時監控版加碼成交 {lots} 張 @ {price:.2f} → 推監控區通知")
             except Exception as e: self.log(f"[交易] {p['code']} 時時監控版加碼通知出錯 {e!r}")
+        if first and (p.get("add_pb") or p.get("add_gg") or p.get("add_sxa")) and getattr(self, "post_card", None):   # 2026-12-27 14:55 使用者「檢查一下還有什麼程式顯示進出場規則的漏洞」→「改」:回本加碼 / 原空加碼新空 / 時時監控版後到加碼成交原本不發卡(App 看不到加碼)→ 推監控區卡
+            try:
+                _sd = "做多" if p["dir"] > 0 else "做空"; _w = "回本加碼" if p.get("add_pb") else "原空加碼新空" if p.get("add_gg") else "時時監控版後到加碼"
+                self.post_card({"d": self.now().strftime("%Y-%m-%d"), "t": self.hm(), "kind": "sig", "key": f"改進版|{p['code']}|{self.hm()}|加碼",
+                                "title": f"{self.name_of(p['code'])} {p['code']} 改進版加碼 {_sd} {price:.2f}",
+                                "body": f"元大加碼成交 {lots} 張 · 共 {p['qty']} 張 均價 {p['entry']:.2f} · {_w}"})
+                self.log(f"[交易] {p['code']} {_w}成交 {lots} 張 @ {price:.2f} → 推監控區通知")
+            except Exception as e: self.log(f"[交易] {p['code']} 加碼成交通知出錯 {e!r}")
         if first and (p.get("add_pb") or p.get("add_gg") or p.get("add_ssm") or p.get("add_sxa")):   # 2026-12-22 時時監控版加碼:出場照原單   # 2026-12-20 15:21 原空加碼新空:同新多回本加碼,出場照原單(新空)、時間不重算   # 2026-12-20 13:32 新多回本加碼:出場照原單(停利 4% / 停損 3% / 13:24 以均價算;均價 ≈ 原進場價),時間不重算
             try: self.prot_save(p)
             except Exception: pass

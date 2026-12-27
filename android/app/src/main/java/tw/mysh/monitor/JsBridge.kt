@@ -86,7 +86,7 @@ open class JsBridge(private val ctx: Context, private val tag: String, private v
      *  推播(FcmService)在監控沒跑時直接叫 notify → 這裡自己判,真實交易不會被靜音吃掉 */
     private fun isReal(title: String?, body: String?, kind: String?): Boolean {
         val t = title ?: ""; val b = body ?: ""; val k = kind ?: ""
-        if (t.contains("改進版進場") && b.startsWith("元大成交")) return true
+        if ((t.contains("改進版進場") || t.contains("改進版加碼")) && (b.startsWith("元大成交") || b.startsWith("元大加碼成交"))) return true   // 2026-12-27 14:55 加碼成交也算
         if (k == "exit" && Regex("·\\s*強三(\\s|$)").containsMatchIn(b)) return true
         if (Regex("^(long|short|exit|profit|loss)$").matches(k) && Regex("·\\s*元三(\\s|$)").containsMatchIn(b)) return true
         if (Regex("^(long|short|profit|loss)$").matches(k) && Regex("·\\s*強三(\\s|$)").containsMatchIn(b) && !Regex("^\\S+ 自動 ·").containsMatchIn(b)) return true

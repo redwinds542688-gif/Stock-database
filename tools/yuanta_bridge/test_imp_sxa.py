@@ -70,3 +70,13 @@ tr.positions = {"A": P(), "M": P(imp_auto=False, code="M"), "F": P(imp=False, co
 assert tr.imp_add("M", 1, 1, sxa=True) == (False, "沒有可以加碼的部位") and tr.imp_add("F", 1, 1, sxa=True) == (False, "沒有可以加碼的部位")
 tr.positions["A"]["add_tag"] = "F1"; assert tr.imp_add("A", 1, 1, sxa=True) == (False, "這筆已經加碼過")
 print("trader.imp_add(sxa) OK")
+# ⑧ 2026-12-27 14:55 使用者「改」:回本加碼 / 原空加碼新空 / 時時監控版後到加碼成交 → 推監控區卡(標題「改進版加碼」、內文「元大加碼成交」);速單加碼照舊用原卡
+for flag, w in (("add_pb", "回本加碼"), ("add_gg", "原空加碼新空"), ("add_sxa", "時時監控版後到加碼")):
+    tr = TR.Trader.__new__(TR.Trader); cards = []
+    tr.amount_today = 0; tr.state_file = None; tr.post_card = cards.append; tr.log = lambda *a: None; tr.hm = lambda: "10:40"; tr.now = lambda: dt.datetime(2026, 12, 28, 10, 40)
+    tr.name_of = lambda c: "合勤控"; tr.prot_save = lambda p: None; tr.set_forced_tpsl = lambda p, e: None; tr.oco_refresh = lambda p, w: None; tr.resize_exit = lambda p, w: None
+    p = P(code="3704", entry=44.3, qty=2, state=H, add_want=2000, add_got=0, gg_e0=44.3); p[flag] = True
+    tr.imp_add_fill(p, 2, 45.1)
+    assert len(cards) == 1 and cards[0]["title"] == "合勤控 3704 改進版加碼 做多 45.10" and cards[0]["body"].startswith("元大加碼成交 2 張 · 共 4 張") and w in cards[0]["body"], cards
+    tr.imp_add_fill(p, 1, 45.2); assert len(cards) == 1   # 同一次加碼第二筆成交不再發
+print("加碼成交監控區卡 OK")
