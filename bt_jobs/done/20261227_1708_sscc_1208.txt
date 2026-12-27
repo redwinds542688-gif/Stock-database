@@ -1,0 +1,30 @@
+完成 sscc_1208|2026-12-27 18:56:54|耗時 50.9 分|stock-logic main 264d00a8|結果:桌面 bt_out/jobs/sscc_1208/
+
+最後 150 行紀錄:
+工作 20261227_1708_sscc_1208.json 開始 2026-12-27 18:06:02
+{
+ "name": "sscc_1208",
+ "cwd": "backtest/tools",
+ "cmds": [
+  "cd ~/bt/Stock-database && git pull -q origin main; git fetch -q origin ccr-c0b42bc2-u84ngv && rm -rf /tmp/sccnew && mkdir -p /tmp/sccnew && git archive FETCH_HEAD tools | tar -x -C /tmp/sccnew && git -C /tmp/sccnew init -q 2>/dev/null; OLD_GIT=$HOME/bt/Stock-database python3 /tmp/sccnew/tools/wsl/ssm_cache_chk.py ${BT_BRIDGE:-/mnt/c/Yuanta/bridge} 276ce7569 2026-12-08 2>&1 | cut -c1-220 | tail -40"
+ ],
+ "outputs": [],
+ "timeout_min": 90,
+ "note": "使用者 12/27「進場速度,做 C」:新程式(開發分支)vs 舊程式 逐分鐘結果一字不差 + 秒數(只讀)"
+}
+
+stock-logic main 264d00a8
+
+$ cd ~/bt/Stock-database && git pull -q origin main; git fetch -q origin ccr-c0b42bc2-u84ngv && rm -rf /tmp/sccnew && mkdir -p /tmp/sccnew && git archive FETCH_HEAD tools | tar -x -C /tmp/sccnew && git -C /tmp/sccnew init -q 2>/dev/null; OLD_GIT=$HOME/bt/Stock-database python3 /tmp/sccnew/tools/wsl/ssm_cache_chk.py ${BT_BRIDGE:-/mnt/c/Yuanta/bridge} 276ce7569 2026-12-08 2>&1 | cut -c1-220 | tail -40
+
+== 2026-12-08 比 265 個時間點 · 不一樣 0
+  時時監控版 compute:舊 平均 2.88 最慢 5.51 秒 → 新 平均 1.72 最慢 6.75 秒
+  速單 imp_fast_day:舊 平均 0.70 → 新 平均 0.49 秒;改進版 imp_day 新 平均 0.76 秒
+    新 最慢 5 分: 09:01 6.75(舊 4.65) 13:24 2.77(舊 5.51) 13:17 2.75(舊 5.21) 13:09 2.75(舊 4.96) 13:21 2.75(舊 5.19)
+    10:00:時時監控版 舊 1.61 → 新 1.18 秒;速單 舊 0.41 → 新 0.39
+    11:30:時時監控版 舊 3.09 → 新 1.83 秒;速單 舊 0.71 → 新 0.55
+    13:20:時時監控版 舊 5.21 → 新 2.74 秒;速單 舊 1.31 → 新 0.67
+
+合計不一樣 0 個時間點
+(結束碼 0,3050 秒)
+
