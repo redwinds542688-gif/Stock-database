@@ -1,0 +1,31 @@
+完成 trace2327b|2026-12-27 10:56:53|耗時 0.8 分|stock-logic main 264d00a8|結果:桌面 bt_out/jobs/trace2327b/
+
+最後 150 行紀錄:
+工作 20261227_1100d_trace2327b.json 開始 2026-12-27 10:56:08
+{
+ "name": "trace2327b",
+ "cwd": "backtest/tools",
+ "cmds": [
+  "cd ~/bt/Stock-database && git pull -q origin main; python3 tools/wsl/pick_trace.py ${BT_BRIDGE:-/mnt/c/Yuanta/bridge} 2026-12-24 2327 2>&1 | cut -c1-220 | tail -30"
+ ],
+ "outputs": [],
+ "timeout_min": 20,
+ "note": "12/24 2327 回測哪一行擋(只讀)"
+}
+
+stock-logic main 264d00a8
+
+$ cd ~/bt/Stock-database && git pull -q origin main; python3 tools/wsl/pick_trace.py ${BT_BRIDGE:-/mnt/c/Yuanta/bridge} 2026-12-24 2327 2>&1 | cut -c1-220 | tail -30
+候選(進 _imp_pick 的訊號): [('09:17', -1, 320.5, '新')]
+
+== 2327 09:17 空 新:這則走過 68 行,最後 6 行(最後一行 = 被擋 / 選上的地方):
+   2386: if x["e"] * 1000 <= 400000 and len({q["code"] for q in op}) < 4 and not any(o["ov"] for o in op): lots, ov = 1, True
+   2386: if x["e"] * 1000 <= 400000 and len({q["code"] for q in op}) < 4 and not any(o["ov"] for o in op): lots, ov = 1, True
+   2386: if x["e"] * 1000 <= 400000 and len({q["code"] for q in op}) < 4 and not any(o["ov"] for o in op): lots, ov = 1, True
+   2386: if x["e"] * 1000 <= 400000 and len({q["code"] for q in op}) < 4 and not any(o["ov"] for o in op): lots, ov = 1, True
+   2386: if x["e"] * 1000 <= 400000 and len({q["code"] for q in op}) < 4 and not any(o["ov"] for o in op): lots, ov = 1, True
+   2387: else: continue
+
+回測結果這檔: []
+(結束碼 0,43 秒)
+
