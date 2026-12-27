@@ -29,6 +29,7 @@ open class JsBridge(private val ctx: Context, private val tag: String, private v
         const val CH_SIGNAL = "signals2"
         const val CH_MONITOR = "monitor"
         const val CH_DANGER = "danger2"
+        const val CH_QUIET = "quiet1"   // 2026-12-27 10:40 使用者「連震動都不需要 因為只會干擾 真正的交易而已」:不是真實交易的通知走這個(不響、不震、不跳橫幅)
         private val seq = AtomicInteger(100)
         fun ensureChannels(ctx: Context) {
             val nm = ctx.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
@@ -47,6 +48,12 @@ open class JsBridge(private val ctx: Context, private val tag: String, private v
                 ch.enableLights(true); ch.lightColor = 0xFFFF3B3B.toInt()
                 ch.lockscreenVisibility = Notification.VISIBILITY_PUBLIC
                 ch.setBypassDnd(true)
+                nm.createNotificationChannel(ch)
+            }
+            if (nm.getNotificationChannel(CH_QUIET) == null) {
+                val ch = NotificationChannel(CH_QUIET, "一般通知(安靜)", NotificationManager.IMPORTANCE_LOW)
+                ch.description = "虛擬、訊號、一般電腦提醒:不響、不震動、不跳橫幅(只留在通知列)"
+                ch.setSound(null, null); ch.enableVibration(false); ch.setShowBadge(false)
                 nm.createNotificationChannel(ch)
             }
             for (old in listOf("signals", "danger")) try { nm.deleteNotificationChannel(old) } catch (e: Exception) {}
@@ -101,13 +108,16 @@ open class JsBridge(private val ctx: Context, private val tag: String, private v
                 else -> 0xFFD8DEE9.toInt()
             }
             val danger = kind == "loss" || lv >= 2
-            val n = Notification.Builder(ctx, if (danger) CH_DANGER else CH_SIGNAL)
+            // 2026-12-27 10:40 使用者「連震動都不需要」:App 靜音(mysh.kv mute = 1)= 完全安靜 —— 不響、不震動、走安靜頻道;
+            //   真實交易進出場 / 浮輸贏 / 斷線那幾則 App 網頁會先暫時解除靜音再呼叫,所以照常響 + 震
+            val quiet = try { ctx.getSharedPreferences("mysh.kv", Context.MODE_PRIVATE).getString("mute", "") == "1" } catch (e: Exception) { false }
+            val n = Notification.Builder(ctx, if (quiet) CH_QUIET else if (danger) CH_DANGER else CH_SIGNAL)
                 .setSmallIcon(R.drawable.ic_stat)
                 .setContentTitle(title ?: "訊號").setContentText(body ?: "")
                 .setStyle(Notification.BigTextStyle().bigText(body ?: ""))
                 .also { nb -> NotifCard.apply(ctx, nb, lay) }
                 .setColor(color).setColorized(danger || lv >= 1 || win >= 1)
-                .setCategory(Notification.CATEGORY_ALARM).setPriority(Notification.PRIORITY_HIGH)
+                .setCategory(if (quiet) Notification.CATEGORY_STATUS else Notification.CATEGORY_ALARM).setPriority(if (quiet) Notification.PRIORITY_LOW else Notification.PRIORITY_HIGH)
                 .setGroup(if (danger) "danger" else "signals")
                 .setAutoCancel(true).setContentIntent(pi).setWhen(System.currentTimeMillis()).setShowWhen(true)
                 .build()
@@ -118,7 +128,7 @@ open class JsBridge(private val ctx: Context, private val tag: String, private v
             val profit = kind == "profit" || (kind == "exit" && ((title ?: "").startsWith("✅") || ((title ?: "").let { !it.startsWith("⚠") } && xp > 0)))
             val exitLoss = kind == "exit" && ((title ?: "").startsWith("⚠") || xp < 0)
             val ssmEntry = (title ?: "").contains("時時監控版進場") || (body ?: "").contains("時時監控版進場")   // 2026-12-22 21:55 使用者「改」:時時監控版成交進場,靜音也響
-            if (ssmEntry) Alert.buzzSsmEntry(ctx) else if (lv > 0) Alert.buzzLevel(ctx, lv) else if (win > 0) Alert.cheer(ctx, win) else if (profit) Alert.buzzProfit(ctx) else if (exitLoss) Alert.buzz(ctx, true) else if (kind == "pc") Alert.buzzPc(ctx) else if ((kind == "long" || kind == "short") && Regex("·\\s*超額\\s*·").containsMatchIn(body ?: "")) Alert.buzzOver(ctx) else Alert.buzz(ctx, danger)   // 2026-11-05 14:34 使用者「6改A3」:電腦提醒用三連嗶
+            if (quiet) { } else if (ssmEntry) Alert.buzzSsmEntry(ctx) else if (lv > 0) Alert.buzzLevel(ctx, lv) else if (win > 0) Alert.cheer(ctx, win) else if (profit) Alert.buzzProfit(ctx) else if (exitLoss) Alert.buzz(ctx, true) else if (kind == "pc") Alert.buzzPc(ctx) else if ((kind == "long" || kind == "short") && Regex("·\\s*超額\\s*·").containsMatchIn(body ?: "")) Alert.buzzOver(ctx) else Alert.buzz(ctx, danger)   // 2026-11-05 14:34 使用者「6改A3」:電腦提醒用三連嗶
             NotifLog.add(ctx, title ?: "", body ?: "", kind ?: "")
             Log.i("mysh", "[$tag] notify $title | $body")
         } catch (e: Exception) { Log.e("mysh", "notify failed", e) }
