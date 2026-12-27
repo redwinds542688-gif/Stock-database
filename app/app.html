@@ -5,6 +5,7 @@
   自己的 App 用 owner 鑰匙經 Worker 載入 judge.js;看盤版(viewer.html)沒有。交接先讀 交接說明.md。
   ★ 2026-11-03 20:01 使用者「現在所有圖完善 鎖定 不可修改」:K 線圖 / 指標二 / 乖離圖 / 壓力圖 / 漲跌圖 / 轉折圖(含價格刻度、十字線、資訊列、縮放、切換箭頭、線色)全部鎖定,使用者明確說「解鎖」或「改」才可以動;改別的功能也不可以影響到圖(交接說明.md 規矩 8)。
   變更紀錄(2026-10-29 搬家以後,只寫畫面 / 功能,規則細節寫在 Stock-logic):
+  · 2026-12-27 18:57 虛擬A / B / C 的檢討改照該模式的明細算(原本 虛擬A 檢討拿到舊的判別式雲端數字,和明細對不上)
   · 2026-12-25 21:24 停開日都照週末顯示:加 2027 證交所休市日(App + 中繼);颱風等臨時停市 雲端 09:10/09:11 連兩分鐘證交所交易日不是今天 → 自動記成休市,手機 5 分鐘內跟著換
   · 2026-12-25 21:21 國定假日休市照週末一樣顯示:大盤、明細、日期滾輪停在上一個交易日,不算盤中(原本 12/25 顯示今天空白圖、09:09 一筆);雲端休市日不再記前一天的加權
   · 2026-12-23 19:24 明細的 主導$ / 虛擬A / 虛擬B 切換鍵加保險(模式鍵程式沒載到也照樣能切)
@@ -963,7 +964,7 @@ try{ if (localStorage.getItem('mysh.rw') !== '20261130v'){ ['mysh.backfill', 'my
   }catch(_){}
 }catch(e){} })();
 </script>
-  <meta name="app-build" content="202612271720">   <!-- 網頁版本戳(年月日時分);App 用它判斷下載的網頁是不是比內建的舊 -->
+  <meta name="app-build" content="202612271857">   <!-- 網頁版本戳(年月日時分);App 用它判斷下載的網頁是不是比內建的舊 -->
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="theme-color" content="#12151C">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -2435,7 +2436,7 @@ const rvBtn = () => { if (!rvHas()) return ''; let seen = ''; try{ seen = localS
    虛擬:數字用電腦收盤推的虛擬交易(auto),重大發現 notes.virt(不寫判別式條件 / 門檻 / 參數) */
 try{ if (localStorage.getItem('mysh.rvReal') === '0') window.RV_REAL = false; }catch(e){}
 const rvIsReal = () => !vwOnly() && !window.DONE_VIRT && !(((window.__RV || {}).d || '') < '2026-12-07');   /* 2026-11-20 14:20 11/22 以前的檢討元大 = 虛擬同一份 */   /* 2026-11-13 14:10(實際時間)使用者「資訊裡面 不需要 元大 虛擬 切換…明細裡是元大 檢討就是元大的檢討 明細裡是虛擬 檢討就是虛擬」:檢討跟著明細的元大 / 虛擬開關(資訊頁的切換鍵拿掉) */
-const rvHtml = (Y) => { const RR = window.__RV || {}, real = rvIsReal(), vA_ = !real && window.vModeA && vModeA(), N0 = RR.notes || {}, R = (real || vA_) && Y && !Y.none ? Object.assign({}, RR, {auto: Y}) : (vA_ || (real && !((RR.d || '') < '2026-12-07'))) ? Object.assign({}, RR, {auto: null}) : RR, A = R.auto || {}, N = (real ? (N0.real || (Array.isArray(N0.findings) ? N0 : null)) : vA_ ? null : N0.virt) || {}, e = x => String(x == null ? '' : x).replace(/[&<>]/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;'}[c]));
+const rvHtml = (Y) => { const RR = window.__RV || {}, real = rvIsReal(), vA_ = !real && !!window.DONE_VIRT && !vwOnly(),   /* 2026-12-27 18:55 使用者「虛擬A 資料不同」:虛擬 A / B / C 的檢討都照該模式的明細算(原本 虛擬A=改進版 拿到舊的判別式雲端檢討) */ N0 = RR.notes || {}, R = (real || vA_) && Y && !Y.none ? Object.assign({}, RR, {auto: Y}) : (vA_ || (real && !((RR.d || '') < '2026-12-07'))) ? Object.assign({}, RR, {auto: null}) : RR, A = R.auto || {}, N = (real ? (N0.real || (Array.isArray(N0.findings) ? N0 : null)) : vA_ ? null : N0.virt) || {}, e = x => String(x == null ? '' : x).replace(/[&<>]/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;'}[c]));
   const m = v => (v > 0 ? '+' : v < 0 ? '−' : '') + Math.abs(Math.round(v || 0)).toLocaleString('en-US'), cl = v => v > 0 ? 'up' : v < 0 ? 'dn' : '';
   let h = `<div class="rvw"><div class="rvt"><span>${e((R.d || '').slice(5).replace('-', '/'))} ${real ? '主導$' : window.vModeLbl ? vModeLbl() : '虛擬'}收盤檢討</span></div>`;   // 2026-11-07 16:00 使用者「虛擬電腦通知那個不用顯示」
   /* 2026-11-17 23:40 使用者「要的是贏錢 而不是贏筆數」→「改」:金額勝率 = 贏的合計 ÷(贏的合計 + |輸的合計|),50% = 打平 */
@@ -9808,7 +9809,7 @@ window.bgTick = bgTick; window.BG = BG;
   (async () => { try{ const r = await fetch(`${REPO_RAW}/app/log_backfill_real.json?v=${Math.floor(Date.now() / 300000)}`); if (r.ok){ HIST_R = await r.json(); try{ localStorage.setItem('mysh.backfill_r', JSON.stringify(HIST_R)); }catch(e){} render(true); } }catch(e){} })();
   /* 2026-12-23 18:57 使用者「改」(最上面加按鍵 主導$ → 虛擬A → 虛擬B → 夥伴 → 主導$):虛擬A = 時時監控版 20 萬分級虛擬(app/log_backfill_a.json / bt_fill_a.json,今天 ?vssm),
      虛擬B = 改進版 20 萬分級虛擬(原本的虛擬:log_backfill.json / bt_fill.json,今天 ?vimp);兩個都 11/27 起 */
-  window.VMODE = 'B';
+  if (!window.VMODE) window.VMODE = 'B';   /* 2026-12-27 不可蓋掉已經按成的 虛擬A */
   const vModeA = () => !!window.DONE_VIRT && (window.VMODE === 'A' || window.VMODE === 'C') && !vwOnly(); window.vModeA = vModeA;   /* 2026-12-26 虛擬C 也走讀檔這條(資料換 _c 檔) */
   const vModeC = () => vModeA() && window.VMODE === 'C'; window.vModeC = vModeC;
   window.vModeLbl = () => vModeC() ? '虛擬C' : vModeA() ? '虛擬B' : '虛擬A';   /* 2026-12-24 13:32 名稱對調:時時監控版(內部 A)= 虛擬B、改進版(內部 B)= 虛擬A */
@@ -10540,8 +10541,8 @@ window.bgTick = bgTick; window.BG = BG;
         box.classList.toggle('usm', __usx);
         if (__usx){ const __rb = rvBtn(); if (!__rb) window.__rvOn = false;
           // 2026-11-10 15:07 檢討 元大 / 虛擬:元大那份的數字從元大真實成交算(和明細元大同一份;判別式從那天的進場通知對,對不到 = 手動)
-          const __rvY = (() => { if (window.__rvOn && !rvIsReal() && window.vModeA && vModeA()){ try{ const dd = (window.__RV || {}).d, B_ = dd && window.btfOf ? btfOf(dd) : null; if (!B_ || !B_.length) return {none: 1};   /* 2026-12-23 虛擬A 檢討 = 時時監控版虛擬明細(bt_fill_a)算 */
-              const L = B_.map(x => ({name: ((x.title || '').match(/^\S+\s+(\S+)/) || [])[1] || '', net: +x.vnet || 0, rs: x.typ || '時時'})); const by = {}; for (const x of L){ const b = by[x.rs] || (by[x.rs] = {n: 0, w: 0, net: 0}); b.n++; b.w += x.net > 0; b.net += x.net; }
+          const __rvY = (() => { if (window.__rvOn && !rvIsReal() && window.DONE_VIRT && !vwOnly()){ try{ const dd = (window.__RV || {}).d, B_ = dd && window.btfOf ? btfOf(dd) : null; if (!B_ || !B_.length) return {none: 1};   /* 2026-12-23 虛擬A 檢討 = 時時監控版虛擬明細(bt_fill_a)算 */
+              const L = B_.map(x => ({name: ((x.title || '').match(/^\S+\s+(\S+)/) || [])[1] || '', net: +x.vnet || 0, rs: x.typ || ((x.body || '').match(/·\s*(新多|新空|速多|速空|[^\s·]{2,3}[多空])\s*·/) || [])[1] || '其他'})); const by = {}; for (const x of L){ const b = by[x.rs] || (by[x.rs] = {n: 0, w: 0, net: 0}); b.n++; b.w += x.net > 0; b.net += x.net; }
               const so = [...L].sort((a, b) => b.net - a.net); return {n: L.length, w: L.filter(x => x.net > 0).length, net: L.reduce((a, x) => a + x.net, 0), by, best: so[0].net > 0 ? so[0] : null, worst: so[so.length - 1].net < 0 ? so[so.length - 1] : null}; }catch(e){ return {none: 1}; } }
             if (!window.__rvOn || !rvIsReal()) return null; const dd = (window.__RV || {}).d; if (!dd) return null; try{ yfillsFix(dd); const yf = yFillsOf(dd); if (!yf) return {none: 1};
             const r0 = Array.isArray(yf.legs) && (yf.legs.length || !(yf.rows || []).some(r => r.lots > 0)) ? yf.legs : yf.rows, rows = (r0 === yf.legs ? yLegMerge(r0) : (r0 || [])).filter(r => r.lots > 0);
