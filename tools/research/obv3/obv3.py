@@ -1,0 +1,73 @@
+# 2026-12-27 20:28 使用者「我們再創一個新版本 只看 oa ob oc」→ 進場「三線排列剛成立 + 三條線斜率同向」同時成立;出場「Ob 反穿 Oc」;另 13:24 收盤平(停損 3% 兩種都算)
+# Oa = OBV、Ob = OBV 10 均、Oc = OBV 28 均(和 v1zk_live 同算法,含前一天 K);進場 09:15~12:45、訊號那根收盤進;主導$ 20 萬分級 3/2/1 張(一張 > 20 萬不做)、同時 12 檔、當天買賣合計 500 萬
+# 用法:python3.12 obv3.py <日…> → obv3_<日>.json
+import sys, os, json
+sys.path.insert(0, 'rwmods'); sys.path.insert(1, os.environ['ZK_HERE'])
+import v1zk_live as Z
+SL = float(os.environ.get('OBVSL', '3'))
+def lots_of(e):
+    a = e * 1000
+    return 3 if a <= 66000 else 2 if a <= 100000 else 1 if a <= 200000 else 0
+for d in sys.argv[1:]:
+    TB = Z.read_bars(d, {}); cands = []
+    FX = os.environ.get('OBVF', '')   # 研究:進場濾網(Python 運算式,變數 大盤 / 離今低 / 前15 / 離VWAP)
+    if FX:
+        op_ = {c_: r_[0][1] for c_, r_ in TB.items() if r_}; P = {}; last_ = {}; idx_ = {c_: 0 for c_ in TB}
+        for t_ in sorted({q[0] for r_ in TB.values() for q in r_}):
+            for c_, r_ in TB.items():
+                k_ = idx_[c_]
+                while k_ < len(r_) and r_[k_][0] <= t_: last_[c_] = r_[k_][4]; k_ += 1
+                idx_[c_] = k_
+            vv_ = [(last_[c_] / op_[c_] - 1) * 100 for c_ in last_ if op_.get(c_)]; P[t_] = sum(vv_) / len(vv_)
+    for code, tb in TB.items():
+        pb = Z._pbar(d, code)
+        if not pb or len(tb) < 5: continue
+        R = pb + tb; c = [r[4] for r in R]; v = [r[5] for r in R]; d0 = len(pb)
+        O = [0.0]
+        for i in range(1, len(c)): O.append(O[-1] + (v[i] if c[i] > c[i - 1] else -v[i] if c[i] < c[i - 1] else 0))
+        Ob, Oc = Z._ma(O, 10), Z._ma(O, 28); y = c[d0 - 1]
+        def al(i, sd):
+            if None in (Ob[i], Oc[i], Ob[i - 1], Oc[i - 1]): return False
+            order = O[i] > Ob[i] > Oc[i] if sd > 0 else O[i] < Ob[i] < Oc[i]
+            slope = (O[i] > O[i - 1] and Ob[i] > Ob[i - 1] and Oc[i] > Oc[i - 1]) if sd > 0 else (O[i] < O[i - 1] and Ob[i] < Ob[i - 1] and Oc[i] < Oc[i - 1])
+            return order and slope
+        for sd in ((-1,) if os.environ.get('OBVSIDE') == 'short' else (1, -1)):
+            for i in range(d0 + 1, len(R)):
+                t = R[i][0]
+                if not ("09:15" <= t <= "12:45"): continue
+                if not (-7 <= (c[i] / y - 1) * 100 <= 7): continue
+                if al(i, sd) and not al(i - 1, sd):
+                    av = sum(v[max(0, i - 20):i]) / max(1, len(v[max(0, i - 20):i])) or 1
+                    if FX:
+                        hh = [r[2] for r in R[d0:i + 1]]; ll = [r[3] for r in R[d0:i + 1]]; tp_ = [(r[2] + r[3] + r[4]) / 3 for r in R[d0:i + 1]]; vv2 = v[d0:i + 1]
+                        env = dict(大盤=P.get(t, 0), 離今高=(c[i] / max(hh) - 1) * 100, 離今低=(c[i] / min(ll) - 1) * 100, 前15=(c[i] / c[i - 15] - 1) * 100, 離VWAP=(c[i] / (sum(a_ * b_ for a_, b_ in zip(tp_, vv2)) / max(1, sum(vv2))) - 1) * 100)
+                        if not eval(FX, {}, env): continue
+                    if (abs(O[i] - Oc[i]) / av) < float(os.environ.get('OBVSP', '0')): continue   # 研究:三線拉開(Oa 離 Oc,以近 20 根平均量為單位)
+                    e = c[i]; xt = xp = why = None
+                    for j in range(i + 1, len(R)):
+                        tj = R[j][0]
+                        if tj >= "13:24": xt, xp, why = tj, c[j], "13:24"; break
+                        adv = (R[j][2] / e - 1) * 100 if sd < 0 else (1 - R[j][3] / e) * 100
+                        if SL and adv >= SL: xt, xp, why = tj, round(e * (1 + SL / 100 * (-1 if sd > 0 else 1)), 2), f"停損{SL:g}%"; break
+                        TPx = float(os.environ.get('OBVTP', '0'))
+                        fav = (1 - R[j][3] / e) * 100 if sd < 0 else (R[j][2] / e - 1) * 100
+                        if TPx and fav >= TPx: xt, xp, why = tj, round(e * (1 - TPx / 100 * (1 if sd < 0 else -1)), 2), f"停利{TPx:g}%"; break
+                        if os.environ.get('OBVX', 'rev') == 'none': continue
+                        if os.environ.get('OBVX', 'rev') == 'rev':
+                            if al(j, -sd): xt, xp, why = tj, c[j], "反向訊號"; break   # 2026-12-27 20:38 使用者「改出場是進場的反向」
+                        elif Ob[j] is not None and Oc[j] is not None and ((Ob[j] < Oc[j]) if sd > 0 else (Ob[j] > Oc[j])): xt, xp, why = tj, c[j], "Ob反穿Oc"; break
+                    if xt is None: xt, xp, why = R[-1][0], c[-1], "收盤"
+                    cands.append(dict(code=code, sd=sd, t=t, e=e, xt=xt, xp=xp, why=why))
+                    break   # 一檔一個方向一天只做第一次
+    cands.sort(key=lambda z: (z['t'], z['code'])); sel = []; turn = 0.0
+    for z in cands:
+        n = lots_of(z['e'])
+        if not n: continue
+        held = [q for q in sel if q['t'] <= z['t'] < q['xt']]
+        if len(held) >= 12 or any(q['code'] == z['code'] for q in held): continue
+        if turn + (z['e'] + z['xp']) * n * 1000 > 5_000_000: continue
+        turn += (z['e'] + z['xp']) * n * 1000
+        z['lots'] = n; z['vnet'] = int(round(Z.vnet(1, z['e'], z['xp'], n) if z['sd'] > 0 else Z.vnet_short(z['e'], z['xp'], n)))
+        sel.append(z)
+    json.dump(dict(d=d, cands=len(cands), trades=sel, total=sum(z['vnet'] for z in sel)), open(f'obv3/{os.environ.get("OBVTAG","rev")}{"_nosl" if not SL else ""}_{d}.json', 'w', encoding='utf-8'), ensure_ascii=False)
+    print(d, '候選', len(cands), '成交', len(sel), f"{sum(z['vnet'] for z in sel):+,}", flush=True)
