@@ -2229,7 +2229,7 @@ def _imp_exit(day, TB, x):
                 run = run + 1 if imp_tri(ctx, x["code"], T[q], x["sd"]) else 0
                 if run >= int(IMP_TRI[2]): r = (T[q], tb[q][4], "三層不利出"); break
         except Exception: pass
-    if not IMP_FAST_WK or not x.get("fast") or x["sd"] < 0 or x.get("add"): return r
+    if not IMP_FAST_WK or not x.get("fast") or x["sd"] < 0 or x.get("add") or x.get("nofwk"): return r
     try:
         tb = TB.get(x["code"]) or []; T = [z[0] for z in tb]; i = T.index(x["t"]); e = x["e"]; pb = _pbar(day, x["code"]); tx = imp_txf(day)
         if not pb or not tx: return r
@@ -2333,7 +2333,7 @@ def _imp_pick(day, cand, TB, names):
                     if IMP_BT_AMT: lots = _fit(x["code"], x["e"], lots, x["t"])
                     if not _pxok(x["code"], x["e"], x["sd"], "速" if x.get("fast") else ("新" if (x.get("nw") and x["sd"] > 0) else "原")): lots = 0
                     if (lots >= 1) if IMP_BT_AMT else (lots >= 1 and sum(q["e"] * q["lots"] * 1000 for q in op) + x["e"] * lots * 1000 <= 5e6):
-                        avg = (o["e"] * o["lots"] + x["e"] * lots) / (o["lots"] + lots); r_ = _imp_exit(day, TB, dict(x, e=avg, ob=False, dly=None, norev=True))
+                        avg = (o["e"] * o["lots"] + x["e"] * lots) / (o["lots"] + lots); r_ = _imp_exit(day, TB, dict(x, e=avg, ob=False, dly=None, norev=True, nofwk=True))   # 2026-12-27 15:31 使用者「照順序一個一個做」(隔壁實盤模擬 12/24 4540):加碼併成的不套速多轉弱(IMP_FAST_WK「加碼併成的不套」,中繼 imp_fast_wk_tick 有 not add_tag);30 天主導$ −1,198(只 12/24 4540 −301 → −900),回測和實盤一致
                         o.update(added=True, xt=r_[0] if r_ else None, xp=r_[1] if r_ else None, why=r_[2] if r_ else None)
                         if IMP_FA_WK and o.get("fast") and not x.get("fast") and not x.get("nw") and x["sd"] > 0:   # 2026-12-22 08:09 使用者「改」:速多加碼原多後 連 3 根 跌破 Kb + Ka 往下 + 比加權弱 → 整筆出
                             _w = imp_add_wk_exit(day, x["code"], TB[x["code"]], x["t"], x["e"], o["xt"], 'fa')
@@ -2474,7 +2474,8 @@ def _imp_pick(day, cand, TB, names):
     for o in sel:
         nm = str(names.get(o["code"], o["code"])).rstrip("*"); side = "做多" if o["sd"] > 0 else "做空"
         typ = ("速" if o.get("fast") else "新" if o.get("nw") else "原") + ("多" if o["sd"] > 0 else "空")   # 2026-12-18 21:11 使用者「以後改 速多 跟 速空」
-        tag = f"{'超額單 · ' if o['ov'] else ''}{'加碼 · ' if o.get('add') else ''}{typ} · 改進版"
+        _ak = ("時時監控版後到" if o.get("sx_add") else "回本" if o.get("pb_add") else "原空加新空" if o.get("gg_add") else ("一般加速單" if o.get("fast") else "速單加一般") if o.get("fast_add") else "") if o.get("add") else ""   # 2026-12-27 15:44 使用者「照順序一個一個做」④ 顯示:標出加碼種類、時時監控版也進 ×2
+        tag = f"{'超額單 · ' if o['ov'] else ''}{'時時監控版也進 ×2 · ' if (o.get('sx') and not o.get('add')) else ''}{('加碼 · ' + (_ak + ' · ' if _ak else '')) if o.get('add') else ''}{typ} · 改進版"
         ent.append({"t": o["t"], "title": f"{nm} {o['code']} {side}進場 {o['e']:g}", "body": f"{o['t']} {'多' if o['sd'] > 0 else '空'} · {o['lots']}張 · {tag}", "kind": "long" if o["sd"] > 0 else "short", "bt": 1})
         if not o["xt"]: continue
         net = vnet(o["sd"], o["e"], o["xp"], o["lots"]); pct = (o["xp"] / o["e"] - 1) * 100 * o["sd"]; why = str(o["why"])
