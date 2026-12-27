@@ -3243,6 +3243,12 @@ class Bridge:
                                 if _ZL.imp_ol_weak(_ZL.imp_ix(day), _ZL._pbar(day, code), _tb, str(n.get("t") or "")[:5]):
                                     _ow[1].add(code); why = f"原多沒力道(前 30 根漲 < {_ZL.IMP_OL_WEAK[0]:g}%、近 15 分比加權 < {_ZL.IMP_OL_WEAK[1]:g}%),這檔今天不再做原多"
                         except Exception as ex: log(f"[改進版自動] {code} 原多沒力道判斷出錯 {ex!r}"[:160])
+                    if not why and not ov and getattr(_ZL, "IMP_SSM_X2", None):   # 2026-12-27 09:36 使用者「改」:時時監控版 30 分內(含同一分)已進同一檔、同方向 → 張數 × 2(總額不夠就照原張數)
+                        try:
+                            if _ZL.imp_ssm_agree(day, code, sd, str(n.get("t") or "")[:5], live=True):
+                                _l2 = int(lots * _ZL.IMP_SSM_X2); _u2 = sum(_px(p) * 1000 * int(p.get("qty") or 0) for p in ps)
+                                if _u2 + e * 1000 * _l2 <= IMP_AUTO_BUDGET: log(f"[改進版自動] {code} 時時監控版也進 → 張數 {lots} → {_l2}"); lots = _l2
+                        except Exception as ex: log(f"[改進版自動] {code} 時時監控版同意判斷出錯 {ex!r}"[:160])
                     used = sum(_px(p) * 1000 * int(p.get("qty") or 0) for p in ps)   # 2026-12-17 漏洞:還沒成交的(entry 空)用現價算
                     if not why and used + e * 1000 * lots > IMP_AUTO_BUDGET: why = f"超過總額 {IMP_AUTO_BUDGET:,.0f}"
                     if not why:

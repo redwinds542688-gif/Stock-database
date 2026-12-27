@@ -1829,6 +1829,30 @@ def imp_nl_txend(tx, ix, tb, t):
         vs = [z for z in (_txe_tv(tx, k) for k in G) if z is not None]
         return bool(vs) and vs[-1] - vs[0] >= IMP_NL_TXEND[1]
     except Exception: return False
+IMP_SSM_X2 = 2   # 2026-12-27 09:36 使用者「改」:改進版開新倉時,時時監控版 30 分內(含同一分)已先進同一檔、同方向 → 這筆張數 × 2(超額單不加倍;500 萬照算)。
+#   30 天實跑(主導$):+1,305,426 → +1,402,515(+97,089;11/27~12/24 +76,518、11/13~11/26 +20,571);兩邊都進的單 20 天勝率 97%、時時監控版那邊 100%。
+#   只做重複的單(兩個方向都測)都比較差;加倍後限制當天累計額度也比較差 → 不限。None = 關
+_SSMX = {}
+def imp_ssm_agree(day, code, sd, t, live=False, win=30):
+    """時時監控版有沒有在 t 之前 win 分內(含同一分)進同一檔、同方向。
+       live=True 或 day 是今天:讀引擎寫的 engine_data/ssm_log/<日>_notes.jsonl(每次重讀);過去的日子:用 ssm_live.compute(day) 重算(同一份程式,快取);
+       研究:環境變數 SSM_X2_DIR 指到 ssm_full_<日>.json 資料夾就用它"""
+    try:
+        m = _hm_m(t); rows = None
+        if os.environ.get("SSM_X2_DIR"):
+            if day not in _SSMX:
+                fo = os.path.join(os.environ["SSM_X2_DIR"], f"ssm_full_{day}.json")
+                _SSMX[day] = [(str(c["code"]), int(c["sd"]), c["t"]) for c in json.load(open(fo, encoding="utf-8"))] if os.path.exists(fo) else []
+            rows = _SSMX[day]
+        elif live or day == datetime.date.today().isoformat():
+            rows = [(str(n.get("code")), int(n.get("sd") or 0), str(n.get("t") or "")[:5]) for n in _jl(HERE / "engine_data" / "ssm_log" / f"{day}_notes.jsonl")]
+        else:
+            if day not in _SSMX:
+                import ssm_live
+                _SSMX[day] = [(str(c["code"]), int(c["sd"]), c["t"]) for c in (ssm_live.compute(day, "13:31") or [])]
+            rows = _SSMX[day]
+        return any(c == str(code) and s_ == sd and 0 <= m - _hm_m(t_) <= win for c, s_, t_ in rows if t_)
+    except Exception: return False
 IMP_OL_NORS = (0.16, 0.0996)   # 2026-12-26 15:37 使用者「改」(究極檢討 第三輪 ④;11/27~12/24 實跑 不限額 +994、主導 +9,907 = 擋 12/08 台塑化 −2,183、12/23 兆赫 −994 + 連鎖 12/08 環科停利 +6,506 等,0 誤砍):原多開新倉,訊號前一根 離 Ka ≥ [0]% 且 比加權今 比 5 根前只多 ≤ [1](站上 Ka 但近 5 根沒比大盤強)→ 這筆不做;None = 關
 def imp_ol_nors(ix, tb, pb, t):
     """IMP_OL_NORS:用 t 的前一根;缺資料 → False"""
@@ -2361,6 +2385,7 @@ def _imp_pick(day, cand, TB, names):
             if not lots:
                 if x["e"] * 1000 <= 400000 and len({q["code"] for q in op}) < 4 and not any(o["ov"] for o in op): lots, ov = 1, True
                 else: continue
+            if IMP_SSM_X2 and not ov and imp_ssm_agree(day, x["code"], x["sd"], x["t"]): lots = int(lots * IMP_SSM_X2)   # 2026-12-27 使用者「改」:時時監控版也進 → 加倍
             if len({q["code"] for q in op}) >= IMP_BT_SLOTS - (1 if any(o["ov"] for o in op) else 0): continue   # 加碼同一檔不另佔名額(數檔數)
             if not _pxok(x["code"], x["e"], x["sd"], "速" if x.get("fast") else ("新" if x.get("nw") else "原")): continue
             if IMP_BT_AMT:

@@ -374,3 +374,13 @@ assert _V.imp_nl_txend((100.0, _txn), _ixe, _tbe, "09:30")
 assert not _V.imp_nl_txend((100.0, {k: 100.0 + 0.25 * i for i, k in enumerate(sorted(_txn))}), _ixe, _tbe, "09:30")
 assert 'imp_ns_txend(_txk, _dix, TB.get(x["code"]) or [], x["t"]): continue' in inspect.getsource(_V._imp_pick)
 assert 'imp_nl_txend(_txk, _dix, TB.get(x["code"]) or [], x["t"]): continue' in inspect.getsource(_V._imp_pick)
+# 2026-12-27 IMP_SSM_X2:時時監控版 30 分內已進同一檔、同方向 → 改進版張數 × 2
+import tempfile as _tf, json as _js, os as _os
+_dx = _tf.mkdtemp(); _js.dump([{"code": "2330", "sd": 1, "t": "09:40"}], open(_os.path.join(_dx, "ssm_full_2026-01-05.json"), "w"))
+_os.environ["SSM_X2_DIR"] = _dx; _V._SSMX.clear()
+assert _V.IMP_SSM_X2 == 2
+assert _V.imp_ssm_agree("2026-01-05", "2330", 1, "09:40") and _V.imp_ssm_agree("2026-01-05", "2330", 1, "10:10")
+assert not _V.imp_ssm_agree("2026-01-05", "2330", 1, "10:11") and not _V.imp_ssm_agree("2026-01-05", "2330", 1, "09:39")
+assert not _V.imp_ssm_agree("2026-01-05", "2330", -1, "09:45") and not _V.imp_ssm_agree("2026-01-05", "2317", 1, "09:45")
+del _os.environ["SSM_X2_DIR"]; _V._SSMX.clear()
+assert 'if IMP_SSM_X2 and not ov and imp_ssm_agree(day, x["code"], x["sd"], x["t"]): lots = int(lots * IMP_SSM_X2)' in inspect.getsource(_V._imp_pick)
