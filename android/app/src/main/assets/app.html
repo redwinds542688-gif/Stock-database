@@ -963,7 +963,7 @@ try{ if (localStorage.getItem('mysh.rw') !== '20261130v'){ ['mysh.backfill', 'my
   }catch(_){}
 }catch(e){} })();
 </script>
-  <meta name="app-build" content="202612271030">   <!-- 網頁版本戳(年月日時分);App 用它判斷下載的網頁是不是比內建的舊 -->
+  <meta name="app-build" content="202612271040">   <!-- 網頁版本戳(年月日時分);App 用它判斷下載的網頁是不是比內建的舊 -->
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="theme-color" content="#12151C">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -9295,6 +9295,13 @@ function notifLay(title, body, kind){
 /* 2026-11-08 13:10 使用者「(當沖標題)不用顯示虛擬也不用顯示元大 這位置固定 改一個聲音按鍵 一樣要有框 … 喇叭符號 切換通知有聲音或是靜音 這聲音按鍵只針對該使用設備」
    → 13:31「符號太小 框裡面最大化」→ 13:52「只改聲音不改震動」:靜音 = 這台不響(手機 App 1.5.65 起 Alert 看 mysh.kv 的 mute;震動照舊);電腦網頁自己放的分級音效也停 */
 window.SND_ALL_OFF = true;   /* 2026-12-27 10:26 使用者「取消所有通知聲音」:手機、電腦、平板全部通知都不響(震動照舊);要恢復把這行改 false */
+/* 2026-12-27 10:29 使用者「只有 改進版真實交易 確實 進出場 才有聲音」:SND_ALL_OFF 時只有這兩種會響 ——
+   ① 改進版元大成交進場(中繼 imp_card_fill:標題「… 改進版進場 …」、內文「元大成交 N 張 …」)
+   ② 真實部位程式出場 / 強平(中繼 _exit_cards:kind exit、內文最後「· 強三」= 改進版自動下單的部位) */
+window.sndRealImp = (title, body, kind) => { const t = String(title || ''), b = String(body || '');
+  if (/改進版進場/.test(t) && /^元大成交/.test(b)) return true;
+  if (kind === 'exit' && /·\s*強三(\s|$)/.test(b)) return true;
+  return false; };
 const sndMuted = () => { if (window.SND_ALL_OFF) return true; try{ const v = localStorage.getItem('mysh.mute'); return window.Android ? v !== '0' : v === '1'; }catch(e){ return !!window.Android; } };   // 2026-11-09 09:58 使用者「改」(電腦版通知):電腦沒按過 = 有聲音(手機照舊初始靜音)   // 13:58 使用者「初始關閉」:沒按過 = 靜音(存 '0' 才是有聲音)
 const sndSet = m => { if (window.SND_ALL_OFF) m = true; try{ localStorage.setItem('mysh.mute', m ? '1' : '0'); }catch(e){} try{ if (window.Android && Android.setPref) Android.setPref('mute', m ? '1' : ''); }catch(e){} };
 try{ if (!localStorage.getItem('mysh.mute.r1222')){ localStorage.setItem('mysh.mute.r1222', '1'); sndSet(true); } }catch(e){}   // 2026-12-22 22:03 使用者「暫時全部把通知聲音 改成 靜音 震動」:每台(手機 / 電腦)先改成靜音一次(只震動);時時監控版成交進場照響(App 1.5.75);之後按喇叭鍵可再開
@@ -9330,8 +9337,8 @@ document.addEventListener('pointerdown', ev => { try{ if (ev.button > 0) return;
 function exitSync(kind){ try{ if (!/^(exit|loss|profit|win\d|lv\d|long|short|pc)$/.test(String(kind || ''))) return; try{ if (window.Android && Android.isService && Android.isService()) return; }catch(e){}
   const now = Date.now(); if (window.__exSyncAt && now - window.__exSyncAt < 1500) return; window.__exSyncAt = now;
   for (const ms of [1500, 4000, 9000, 20000]) setTimeout(() => { try{ window.__tposAt = 0; tposPoll(true); tfillsPoll(true); if (window.svSync) svSync(); }catch(e){} }, ms); }catch(e){} }
-function webSnd(kind, title){ try{ exitSync(kind);
-  if (window.Android || sndMuted() || !kind || kind === 'warn' || kind === 'sys') return; const c = wsCtx(); if (!c || c.state !== 'running') return;
+function webSnd(kind, title, body){ try{ exitSync(kind);
+  if (window.Android || (sndMuted() && !(window.SND_ALL_OFF && window.sndRealImp && sndRealImp(title, body, kind))) || !kind || kind === 'warn' || kind === 'sys') return; const c = wsCtx(); if (!c || c.state !== 'running') return;
   const tone = (f, t0, d, v = 0.22, type = 'sine') => { const o = c.createOscillator(), g = c.createGain(); o.type = type; o.frequency.value = f; o.connect(g); g.connect(c.destination);
     const t = c.currentTime + t0; g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(v, t + 0.015); g.gain.exponentialRampToValueAtTime(0.0001, t + d); o.start(t); o.stop(t + d + 0.02); };
   const lv = +((/^lv(\d)$/.exec(kind) || [])[1] || 0), win = +((/^win(\d)$/.exec(kind) || [])[1] || 0);
@@ -9346,6 +9353,7 @@ window.webSnd = webSnd;
 setInterval(() => { try{ if (window.NL_VIEW === 'pos' && document.visibilityState !== 'hidden' && inSession() && window.nlRender){ if (window.Android && Android.isService && Android.isService()) return; nlRender(); } }catch(e){} }, 3000);
 function andNotify(title, body, kind){
   exitSync(kind);
+  const loud_ = !!(window.SND_ALL_OFF && window.sndRealImp && sndRealImp(title, body, kind));   /* 2026-12-27 只有改進版真實進出場響(先判斷,下面會改標題) */
   /* 2026-12-17 10:09 使用者「字句不要太長 比如 合勤控 就寫『合勤控 44.30 做多 09:33』這樣就好」:改進版進場的手機通知只留「名稱 價格 多空 時間」(通知欄裡的卡片照舊完整) */
   const SSM_LOUD = false;   /* 2026-12-22 22:12 使用者「時時監控版成交進場那一則 … 一樣關閉聲音」:false = 內文不帶「時時監控版進場」,App 不強制響,照靜音鍵(現在全部只震動);改回 true 就恢復靜音也響 */
   /* 2026-12-22 21:55 使用者「改」:時時監控版進場(元大成交、當沖頁有部位才推)→ 標題「名稱（代號） 價 多空 時間」,內文留「時時監控版進場」(App 1.5.75 起手機靜音也響) */
@@ -9358,7 +9366,9 @@ function andNotify(title, body, kind){
   // 2026-10-31 使用者「要有慶祝的通知」:賺錢分級 win1~win5 —— 新版 App(caps 有 win)綠 → 金、提示音 / 震動越來越熱鬧;舊版 App 當一般「賺錢」通知(綠色)
   { const m = /^win(\d)$/.exec(kind || ''); if (m){ let cap = ''; try{ cap = Android.caps ? String(Android.caps()) : ''; }catch(e){} if (!/\bwin\b/.test(cap)) kind = 'profit'; } }
   const lay = notifLay(title, body, kind);
+  if (loud_) try{ if (Android.setPref) Android.setPref('mute', ''); }catch(e){}   /* 2026-12-27 這則暫時解除靜音,4 秒後恢復 */
   if (lay && Android.notify2) Android.notify2(title, body, kind || '', JSON.stringify(lay)); else Android.notify(title, body, kind || '');
+  if (loud_) setTimeout(() => { try{ if (Android.setPref) Android.setPref('mute', '1'); }catch(e){} }, 4000);
 }
 function bgNotify(title, body, kind, pos){ body = (body || '') + ' · ' + RULESET.btn;
   if (window.engineOn && engineOn()){ bgLog('[通知·電腦在算,手機不發] ' + title + ' | ' + body); return; }   // 2026-10-29 公式在電腦:訊號由電腦推上雲端,手機這份只留紀錄
@@ -9549,7 +9559,7 @@ async function cloudNotifyNew(force, wv){
     if (BG.vDay !== d){ BG.vDay = d; BG.vSeen = new Set(arr.map(cloudLogKey)); BG.vN = arr.length; return 'init ' + arr.length; }   // 第一輪(或換日):已有的不重發
     for (const x of arr.slice().reverse()){ const k = cloudLogKey(x); if (BG.vSeen.has(k)) continue; BG.vSeen.add(k);
       try{ if (/改進版進場/.test(x.title || '') && !freeRes) impPush(x); }catch(e){}   /* 2026-12-12 改進版進場 → 彈出視窗 */
-      if (x.kind && x.kind !== 'warn' && x.kind !== 'sys' && !freeRes && !/未進場:額度不夠/.test(x.body || '') && !(!vwOnly() && /·\s*未進場/.test(x.body || ''))){ if (await realGone(x)) continue; const fire = () => { try{ if (!(window.Android && !(Android.isService && Android.isService()) && Android.monitorRunning && Android.monitorRunning())) andNotify(x.title, x.body, x.kind); }catch(e){} try{ webSnd(x.kind, x.title); }catch(e){} try{ pcNotify(x.title, x.body, x.kind); }catch(e){} };
+      if (x.kind && x.kind !== 'warn' && x.kind !== 'sys' && !freeRes && !/未進場:額度不夠/.test(x.body || '') && !(!vwOnly() && /·\s*未進場/.test(x.body || ''))){ if (await realGone(x)) continue; const fire = () => { try{ if (!(window.Android && !(Android.isService && Android.isService()) && Android.monitorRunning && Android.monitorRunning())) andNotify(x.title, x.body, x.kind); }catch(e){} try{ webSnd(x.kind, x.title, x.body); }catch(e){} try{ pcNotify(x.title, x.body, x.kind); }catch(e){} };
         if (entryWaitNeed(x)) entryReal(x).then(ok => { if (ok) notifQ(fire); else bgLog('[通知·中繼沒進場,不跳] ' + x.title + ' | ' + x.body); }); else notifQ(fire); }
       { const mw = /^win(\d)$/.exec(x.kind || ''); if (mw) try{ celebrate(x.title, +mw[1]); }catch(e){} } }
     BG.vN = arr.length; try{ if (window.nlRenderBg) nlRenderBg(); else if (window.nlRender) nlRender(); }catch(e){}
