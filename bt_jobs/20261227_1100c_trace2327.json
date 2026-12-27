@@ -1,0 +1,11 @@
+{
+ "name": "trace2327",
+ "cwd": "backtest/tools",
+ "cmds": [
+  "cd ~/bt/Stock-database && git pull -q origin main; python3 tools/wsl/pick_trace.py ${BT_BRIDGE:-/mnt/c/Yuanta/bridge} 2026-12-24 2327 2>&1 | cut -c1-220 | tail -60",
+  "cd ~/bt/Stock-database && python3 tools/wsl/pick_trace.py ${BT_BRIDGE:-/mnt/c/Yuanta/bridge} 2026-12-24 4540 2>&1 | cut -c1-220 | tail -40"
+ ],
+ "outputs": [],
+ "timeout_min": 30,
+ "note": "12/24 模擬開盤:2327 中繼做了、回測沒做 → 查回測哪一行擋;4540 速多加碼後出場(只讀)"
+}
