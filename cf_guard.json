@@ -1,5 +1,5 @@
 {
- "at": "2026-12-27 14:59",
+ "at": "2026-12-27 22:23",
  "month": "2026-12",
  "period": [
   "2026-12-01",
@@ -11,18 +11,18 @@
  "rule": "只記錄不動作(使用者 12/04「程式全部正常使用」;超過額度自動計費)。參考等級:推估 ≥90% 或已用 ≥60% → 1;已用 ≥85% → 2;≥97% → 3",
  "usage": {
   "worker": {
-   "used": 1171954,
-   "proj": 1409698,
+   "used": 1172699,
+   "proj": 1410443,
    "quota": 10000000,
    "used_pct": 11.7,
    "proj_pct": 14.1
   },
   "do": {
-   "used": 820961,
-   "proj": 1001481,
+   "used": 821836,
+   "proj": 1002356,
    "quota": 1000000,
-   "used_pct": 82.1,
-   "proj_pct": 100.1
+   "used_pct": 82.2,
+   "proj_pct": 100.2
   }
  },
  "subdomain_off": false,
@@ -30,27 +30,27 @@
  "action": "",
  "top": {
   "2026-12-27": {
-   "tot": 19826,
+   "tot": 20945,
    "top": [
     [
      "do|log=get",
-     6084
+     6210
     ],
     [
      "key|log=get",
-     5709
+     5847
     ],
     [
      "key|trade=pos",
-     2253
+     2273
     ],
     [
      "key|trade=fills",
-     1249
+     1321
     ],
     [
      "key|cap=get",
-     677
+     688
     ],
     [
      "do|engine=get",
@@ -62,106 +62,138 @@
     ],
     [
      "do|extra=get",
-     345
+     350
     ],
     [
      "key|extra=get",
-     341
+     347
     ],
     [
      "pc|gh:",
-     238
-    ],
-    [
-     "do|trade=pos",
-     206
+     344
     ],
     [
      "do|cap=get",
-     204
+     222
     ],
     [
-     "do|review=get",
-     146
+     "do|trade=pos",
+     209
     ],
     [
-     "do|usmkt=get",
-     136
-    ],
-    [
-     "key|review=get",
-     136
-    ],
-    [
-     "key|yref",
-     135
-    ],
-    [
-     "do|yref",
-     135
-    ],
-    [
-     "key|usmkt=get",
-     135
-    ],
-    [
-     "do|trade=fills",
-     96
+     "do|codes",
+     165
     ],
     [
      "do|log=days",
-     69
+     158
+    ],
+    [
+     "do|review=get",
+     155
+    ],
+    [
+     "key|usmkt=get",
+     141
+    ],
+    [
+     "key|review=get",
+     141
+    ],
+    [
+     "do|usmkt=get",
+     140
+    ],
+    [
+     "do|yref",
+     139
+    ],
+    [
+     "key|yref",
+     138
+    ],
+    [
+     "do|trade=fills",
+     122
     ],
     [
      "key|log=days",
-     68
-    ],
-    [
-     "key|keys=me",
-     43
+     73
     ],
     [
      "do|gh:",
-     27
+     72
     ],
     [
-     "pc|gh:android/app",
-     26
+     "key|keys=me",
+     49
     ],
     [
      "pc|gh:tools/yuanta_bridge",
-     26
-    ],
-    [
-     "key|gh:judge.js",
-     20
-    ],
-    [
-     "pc|gh:app/apk",
-     14
-    ],
-    [
-     "pc|gh:bt_jobs/done",
-     14
+     39
     ],
     [
      "do|gh:judge.js",
-     11
+     37
+    ],
+    [
+     "pc|gh:android/app",
+     35
+    ],
+    [
+     "do|acct=list",
+     25
     ],
     [
      "pc|gh:交接紀錄.md",
-     10
+     24
     ],
     [
-     "pc|gh:app/viewer.html",
-     9
+     "key|gh:judge.js",
+     23
+    ],
+    [
+     "pc|gh:bt_jobs/done",
+     20
     ],
     [
      "pc|gh:判別式任務.md",
-     9
+     18
+    ],
+    [
+     "pc|gh:app/apk",
+     16
+    ],
+    [
+     "pc|gh:app/viewer.html",
+     15
     ],
     [
      "pc|gh:app/app.html",
+     12
+    ],
+    [
+     "key|codes",
+     12
+    ],
+    [
+     "pc|gh:bt_jobs/running.txt",
+     11
+    ],
+    [
+     "do|gh:android/app",
+     9
+    ],
+    [
+     "do|gh:app/app.html",
+     9
+    ],
+    [
+     "do|gh:tools/yuanta_bridge",
+     8
+    ],
+    [
+     "pc|yquote=register",
      7
     ],
     [
@@ -169,108 +201,76 @@
      7
     ],
     [
-     "pc|gh:bt_jobs/running.txt",
+     "do|gh:交接紀錄.md",
      7
+    ],
+    [
+     "do|hol=list",
+     6
     ],
     [
      "do|keys=me",
      6
     ],
     [
+     "do|gh:bt_jobs/done",
+     6
+    ],
+    [
+     "key|hol=list",
+     5
+    ],
+    [
+     "pc|gh:app/log_backfill.json",
+     5
+    ],
+    [
+     "pc|gh:tools/research",
+     5
+    ],
+    [
+     "pc|gh:cf_guard.json",
+     4
+    ],
+    [
      "do|yquote=register",
      4
     ],
     [
-     "pc|gh:cf_guard.json",
-     3
+     "pc|gh:app/bt_fill.json",
+     4
     ],
     [
-     "pc|yquote=register",
+     "key|gh:app/apk",
+     4
+    ],
+    [
+     "key|gh:app/app.html",
+     4
+    ],
+    [
+     "do|push=dev",
+     4
+    ],
+    [
+     "do|gh:app/apk",
+     4
+    ],
+    [
+     "key|acct=list",
+     4
+    ],
+    [
+     "do|push=sub",
+     4
+    ],
+    [
+     "pc|gh:Cloudflare用量.md",
      3
     ],
     [
      "key|gh:pool.json",
      3
-    ],
-    [
-     "do|gh:bt_jobs/done",
-     3
-    ],
-    [
-     "pc|db=q",
-     3
-    ],
-    [
-     "do|db=q",
-     3
-    ],
-    [
-     "key|hol=list",
-     2
-    ],
-    [
-     "do|hol=list",
-     2
-    ],
-    [
-     "pc|gh:app/bt_fill.json",
-     2
-    ],
-    [
-     "pc|gh:app/log_backfill.json",
-     2
-    ],
-    [
-     "pc|gh:Cloudflare用量.md",
-     2
-    ],
-    [
-     "do|gh:android/app",
-     2
-    ],
-    [
-     "pc|gh:app/cf_usage.json",
-     1
-    ],
-    [
-     "do|gh:app/cf_usage.json",
-     1
-    ],
-    [
-     "do|gh:app/log_backfill.json",
-     1
-    ],
-    [
-     "pc|gh:app/log_backfill_c.json",
-     1
-    ],
-    [
-     "pc|gh:tools/research",
-     1
-    ],
-    [
-     "do|gh:app/bt_fill.json",
-     1
-    ],
-    [
-     "do|gh:pool.json",
-     1
-    ],
-    [
-     "do|gh:tools/yuanta_bridge",
-     1
-    ],
-    [
-     "pc|gh:bt_jobs/20261227_1100_impe2e_1224.json",
-     1
-    ],
-    [
-     "pc|gh:bt_jobs/20261227_1101_impe2e_1223.json",
-     1
-    ],
-    [
-     "pc|gh:bt_jobs/20261227_1102_impe2e_1222.json",
-     1
     ]
    ]
   },
@@ -521,7 +521,7 @@
   }
  },
  "github": {
-  "repo_mb": 382.9,
+  "repo_mb": 400.5,
   "private": false,
   "warn": ""
  }
