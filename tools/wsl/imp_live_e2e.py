@@ -139,6 +139,8 @@ def run_day(day):
         if o.get("pb_add"): continue
         BT.setdefault((o["code"], o["sd"]), []).append(o)
     ok_in = [a for a in au if a.get("ok")]
+    # 2026-12-27 18:50 使用者「改好」:時時監控版後到加碼(中繼 imp_sxa_tick)記在 <日>_trades.jsonl ev=sxa,也算中繼的加碼
+    ok_in += [dict(a, add=True) for a in jl(os.path.join(str(t.state_file.parent), "engine_data", "imp_log", f"{day}_trades.jsonl")) if a.get("ev") == "sxa" and a.get("ok") and a.get("sd")]
     x2 = [l for l in LOG if "時時監控版也進" in l]
     print(f"  中繼:處理 {len(au)} 則 · 進場/加碼送出 {len(ok_in)} · 不做 {len(au) - len(ok_in)} · 時時監控版加倍 {len(x2)} 次 · 回測選 {sum(len(v) for v in BT.values())} 筆(不含回本加碼)")
     for w, n in Counter(str(a.get("why"))[:46] for a in au if not a.get("ok")).most_common(12): print(f"     不做 {n} 則:{w}")

@@ -3404,7 +3404,7 @@ class Bridge:
             with t.lock:
                 p = t.positions.get(code); ok_p = bool(p and int(p.get("dir") or 0) == sd and p.get("imp") and p.get("imp_auto") and not p.get("imp_ov") and not p.get("imp_sx2")
                                                     and not p.get("impx") and not p.get("add_tag") and p.get("state") == HOLDING and int(p.get("qty") or 0) > 0)
-                t0 = str((p or {}).get("imp_t0") or "")[:5]; e0 = float((p or {}).get("entry") or 0); lots = int((p or {}).get("qty") or 0)
+                t0 = str((p or {}).get("imp_t0") or "")[:5]; e0 = float((p or {}).get("imp_e0") or (p or {}).get("entry") or 0); lots = int((p or {}).get("qty") or 0)   # 2026-12-27 18:50 使用者「改好」:離進場 1% 用改進版訊號價(和回測一樣),沒有才用成交均價
             if not ok_p or not re.match(r"^\d\d:\d\d$", t0) or not e0: continue
             if Z.mn(ts) <= Z.mn(t0): continue   # 進場那分以前(含同一分)的訊號歸 ×2 管
             sent = str(n.get("sent") or ts)
@@ -3418,7 +3418,7 @@ class Bridge:
             if used + se * 1000 * lots > IMP_AUTO_BUDGET: log(f"[改進版自動] {code} 時時監控版後到加碼不做:超過總額 {IMP_AUTO_BUDGET:,.0f}"); continue
             ok, msg = t.imp_add(code, sd, lots, nl=1 if (sd > 0 and p.get("impn")) else None, sig=se, sig_t=ts, sxa=True)
             log(f"[改進版自動] {code} 時時監控版 {ts} 後到同向 → 加碼 {lots} 張(離進場 {dist:+.2f}%):{msg}")
-            try: t.imp_log({"ev": "sxa", "code": code, "lots": lots, "e": se, "dist": round(dist, 3), "ok": ok, "msg": msg})
+            try: t.imp_log({"ev": "sxa", "code": code, "sd": sd, "k": f"{code}|{sd}|{ts}", "add": True, "lots": lots, "e": se, "dist": round(dist, 3), "ok": ok, "msg": msg})   # 2026-12-27 sd / k / add:模擬開盤比對工具認得
             except Exception: pass
 
     def imp_ns_mkt_tick(self, day, t, hm):
