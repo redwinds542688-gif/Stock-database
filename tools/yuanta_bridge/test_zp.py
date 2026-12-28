@@ -86,3 +86,10 @@ del t.positions["A"]; t.last_px["B"] = 99.0; run(t); assert len(t.out) == 1   # 
 _src = open(TR.__file__, encoding="utf-8").read(); assert '"tdone": bool(' in _src
 TR.Trader.ZP_MID = None; TR.Trader.ZP_SMALL = None; TR.Trader.ZP_GATE = None
 print("浮贏回落平最賺 OK")
+# ⑰ 2026-12-28 20:35 回落類平倉先看大盤:zp_conf[-1] = False(空單、大盤還沒反彈)→ 先不平;True → 照平
+TR.Trader.ZP_MID = (15000, 12000); TR.Trader.ZP_SMALL = (10000, 7000); TR.Trader.ZP_GATE = (2.0, 0.20)
+t = mk({"A": P("A", -1, 100, 10), "B": P("B", -1, 100, 6)}, {"A": 99.0, "B": 99.0}); run(t); assert not t.out
+t.zp_conf = {1: True, -1: False}; t.last_px.update({"A": 99.2, "B": 99.5}); run(t); assert not t.out, t.out
+t.zp_conf = {1: True, -1: True}; run(t); assert [o[0] for o in t.out] == ["A"] and "浮贏回落" in t.out[0][1], t.out
+TR.Trader.ZP_MID = None; TR.Trader.ZP_SMALL = None; TR.Trader.ZP_GATE = None
+print("回落平倉先看大盤 OK")

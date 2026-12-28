@@ -18,3 +18,12 @@ assert Z.imp_zp_gate(ix, br, "09:30", -3) and not Z.imp_zp_gate(ix, br, "09:30",
 assert "imp_zp_gate(" in inspect.getsource(Z._imp_pick)
 src = inspect.getsource(Z._imp_pick); assert 'why="浮贏消退"' in src and Z.IMP_ZP_SMALL == (10000, 7000) and 'why="浮贏回落平最賺"' in src and Z.IMP_ZP_MID == (15000, 12000)
 print("虛擬A 賺平 / 浮平 / 縮停損 / 大盤極端條件 / 浮贏消退 OK")
+# 2026-12-28 20:35 IMP_ZP_CONF
+_c = Z.IMP_ZP_CONF; assert _c == (0.10, 2.0, 30)
+ixd = {"09:00": 0.0, "09:20": -1.0, "09:30": -0.9}; brd = {"09:10": 0.30, "09:20": 0.20, "09:30": 0.25}
+assert not Z.imp_zp_conf(ixd, brd, "09:30", -1)            # 空:寬度只回升 5%、離今高 0.9 → 先不平
+brd["09:30"] = 0.31; assert Z.imp_zp_conf(ixd, brd, "09:30", -1)   # 寬度回升 11% → 平
+ixd2 = {"09:00": 0.5, "09:20": -2.0, "09:30": -1.9}; assert Z.imp_zp_conf(ixd2, {"09:30": 0.2, "09:20": 0.2}, "09:30", -1)   # 離今高 2.4 → 馬上平
+assert Z.imp_zp_conf({}, {}, "09:30", -1) and Z.imp_zp_conf(ixd, brd, "09:30", 0)
+assert not Z.imp_zp_conf({"09:00": 0.0, "09:30": 1.0}, {"09:10": 0.80, "09:30": 0.75}, "09:30", 1)   # 多:寬度只降 5% → 先不平
+print("回落平倉先看大盤(虛擬A)OK")

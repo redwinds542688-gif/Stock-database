@@ -1541,9 +1541,11 @@ class Trader:
             rows.append(((px - p["entry"]) * p["dir"] * p["qty"] * 1000 - self.cost_amt(b_, s_, p["qty"]), p, px))
         tot = sum(r[0] for r in rows)
         if not rows: return
+        _cf = getattr(self, "zp_conf", None) or {}; _sd = sum(r[1]["dir"] for r in rows)
+        conf = True if not _sd else _cf.get(-1 if _sd < 0 else 1, True)   # 2026-12-28 20:35 回落類平倉先看大盤(中繼每分鐘給 zp_conf;沒資料 = 照平)
         self.zps_pk = max(getattr(self, "zps_pk", 0.0), tot)
         self.zpm_pk = max(getattr(self, "zpm_pk", 0.0), tot)
-        if Trader.ZP_MID and not getattr(self, "zpm_done", False) and self.zpm_pk >= Trader.ZP_MID[0] and tot <= Trader.ZP_MID[1]:   # 2026-12-28 19:06 1.5 萬回到 1.2 萬 → 平最賺那檔
+        if Trader.ZP_MID and conf and not getattr(self, "zpm_done", False) and self.zpm_pk >= Trader.ZP_MID[0] and tot <= Trader.ZP_MID[1]:   # 2026-12-28 19:06 1.5 萬回到 1.2 萬 → 平最賺那檔
             u, p, px = max(rows, key=lambda r: r[0])
             if u > 0:
                 why = f"浮贏回落:開著部位帳面今天最高 {self.zpm_pk:+,.0f} 回到 {tot:+,.0f}(≤ {Trader.ZP_MID[1]:,.0f}),平帳面最賺那檔(帳面 {u:+,.0f})"
@@ -1553,7 +1555,7 @@ class Trader:
                 self.zpm_done = True; self.zpm_pk = tot - u; self.zps_pk = tot - u; self.save_state()   # 2026-12-28 19:39 浮贏消退最高點從剩下部位重算
                 p["zp_x"] = True; self.exit_pos(p, why, px, force_limit=True, kill_ph=True)
                 return
-        if Trader.ZP_SMALL and not getattr(self, "zps_done", False) and self.zps_pk >= Trader.ZP_SMALL[0] and tot <= Trader.ZP_SMALL[1]:   # 2026-12-28 18:51 浮贏消退
+        if Trader.ZP_SMALL and conf and not getattr(self, "zps_done", False) and self.zps_pk >= Trader.ZP_SMALL[0] and tot <= Trader.ZP_SMALL[1]:   # 2026-12-28 18:51 浮贏消退
             w = [r for r in rows if (r[2] - r[1]["entry"]) * r[1]["dir"] >= 2 * tick_size(r[1]["entry"]) - 1e-9]
             if w:
                 why = f"浮贏消退:開著部位帳面今天最高 {self.zps_pk:+,.0f} 回到 {tot:+,.0f}(≤ {Trader.ZP_SMALL[1]:,.0f}),賺 2 檔以上的全平"
@@ -1566,7 +1568,7 @@ class Trader:
         gate = self.zp_gate_ok(sum(r[1]["dir"] for r in rows))   # 2026-12-28 18:16 使用者「改」:賺平 / 浮平只在大盤極端時啟動(中繼每分鐘給 zp_mkt)
         if tot < Trader.ZP_WIN or max(r[0] for r in rows) <= 0 or not gate:
             self.zp_pk = max(getattr(self, "zp_pk", 0.0), tot)
-            if gate and Trader.ZP_FADE and getattr(self, "zp_on", False) and self.zp_pk > 0 and tot <= self.zp_pk * (1 - Trader.ZP_FADE):
+            if gate and conf and Trader.ZP_FADE and getattr(self, "zp_on", False) and self.zp_pk > 0 and tot <= self.zp_pk * (1 - Trader.ZP_FADE):
                 w = [r for r in rows if (r[2] - r[1]["entry"]) * r[1]["dir"] >= 2 * tick_size(r[1]["entry"]) - 1e-9]
                 if w:
                     why = f"浮平:開著部位帳面 {tot:+,.0f} 從最高 {self.zp_pk:+,.0f} 回落 ≥ {Trader.ZP_FADE * 100:g}%,賺 2 檔以上的全平"

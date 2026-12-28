@@ -2093,6 +2093,21 @@ def imp_fast_day(day, cfg, upto="13:31", codes=None):
 
 IMP_VIRT_STOP, IMP_VIRT_ALL = 28000, 40000   # 2026-12-18 12:54 使用者「虛擬照主導的規則走 2.8萬停進 4萬全平 全部都一樣」
 IMP_BT_ZP, IMP_BT_ZP_FADE, IMP_BT_ZP_BLOCK, IMP_BT_TS_S = 20000, 0.25, True, (2.5, 1.5)   # 2026-12-28 14:14 使用者「改」(虛擬A 也套主導$ 今天上的四條,和 trader 同一套):
+IMP_ZP_CONF = (0.10, 2.0, 30)   # 2026-12-28 20:35 使用者「改」:浮贏回落平最賺 / 浮贏消退 / 浮平 平倉前先看大盤 —— 空單要寬度 30 分內從低點回升 ≥ 10%、多單要寬度從高點下降 ≥ 10% 才平;
+#   但加權已離今高(空)/ 離今低(多)≥ 2%(殺盤 / 急拉末段)→ 不等馬上平;沒資料 = 照平。完整回測 20 天 +828,496 → +866,161、輸天 0、最差 +2,124 → +219(12/07)、12/28 不變;None = 關
+def imp_zp_conf(ixd, brd, t, sd_sum):
+    """2026-12-28 IMP_ZP_CONF:t 那分(含)之前,回落類平倉可以平了嗎?sd_sum < 0 = 空單為主(要看大盤有沒有反彈)"""
+    if not IMP_ZP_CONF or not sd_sum or not t: return True
+    th, H, W = IMP_ZP_CONF; m0 = mn(t); up = sd_sum < 0
+    if ixd:
+        p_ = [v for k, v in ixd.items() if mn(k) <= m0]
+        if p_:
+            now = ixd[max((k for k in ixd if mn(k) <= m0), key=mn)]
+            if (max(p_) - now if up else now - min(p_)) >= H: return True
+    ks = [k for k in (brd or {}) if m0 - W <= mn(k) <= m0]
+    if not ks: return True
+    v = [brd[k] for k in ks]; now = brd[max(ks, key=mn)]
+    return (now - min(v) if up else max(v) - now) >= th
 IMP_ZP_MID = (15000, 12000)   # 2026-12-28 19:06 使用者「改」(「1.5萬也加一個」→ 測「只平最賺那檔」→「改」):開著部位帳面今天曾 ≥ 1.5 萬、回到 ≤ 1.2 萬 → 只平帳面最賺那一檔(一天一次、不看大盤);
 #   2026-12-28 19:39 使用者「改」:平最賺後,浮贏消退的最高點從剩下部位重算(剩下的要重新到 1 萬再回 7 千才全平),完整回測 20 天 +828,496
 #   近似回測 20 天 +16,232、輸的天數 / 最差一天 / 12/28 不變;None = 關
@@ -2505,14 +2520,15 @@ def _imp_pick(day, cand, TB, names):
                         _zg = (_di[1] if len(_di) > 1 else {}, _bk)
                     _gt = imp_zp_gate(_zg[0], _zg[1], m, sum(L[0]["sd"] for L in grp.values()))
                 else: _gt = True
+                _ck = imp_zp_conf(_zg[0], _zg[1], m, sum(L[0]["sd"] for L in grp.values())) if _zg else True   # 2026-12-28 20:35 回落類平倉先看大盤
                 if _gt and tot >= IMP_BT_ZP and u[top] > 0:
                     for o in grp[top]: o.update(xt=m, xp=px(top, m), why="賺平")
                     _zp["on"] = True; _zp["pk"] = max(_zp["pk"], tot) - u[top]; _zp["spk"] = max(_zp["spk"], tot) - u[top]; _zp["tpk"] = max(_zp["tpk"], tot) - u[top]; continue
                 _zp["pk"] = max(_zp["pk"], tot); _zp["spk"] = max(_zp["spk"], tot); _zp["tpk"] = max(_zp["tpk"], tot)
-                if IMP_ZP_MID and not _zp["tdone"] and _zp["tpk"] >= IMP_ZP_MID[0] and tot <= IMP_ZP_MID[1] and u[top] > 0:   # 2026-12-28 19:06 1.5 萬回到 1.2 萬 → 平最賺那檔
+                if IMP_ZP_MID and _ck and not _zp["tdone"] and _zp["tpk"] >= IMP_ZP_MID[0] and tot <= IMP_ZP_MID[1] and u[top] > 0:   # 2026-12-28 19:06 1.5 萬回到 1.2 萬 → 平最賺那檔
                     for o in grp[top]: o.update(xt=m, xp=px(top, m), why="浮贏回落平最賺")
                     _zp["tdone"] = True; _zp["tpk"] = tot - u[top]; _zp["spk"] = tot - u[top]; continue   # 2026-12-28 19:39 浮贏消退的最高點從剩下部位重算
-                if IMP_ZP_SMALL and not _zp["sdone"] and _zp["spk"] >= IMP_ZP_SMALL[0] and tot <= IMP_ZP_SMALL[1]:   # 2026-12-28 浮贏消退:曾 ≥ 1 萬回到 ≤ 7 千 → 賺 2 檔以上的全平
+                if IMP_ZP_SMALL and _ck and not _zp["sdone"] and _zp["spk"] >= IMP_ZP_SMALL[0] and tot <= IMP_ZP_SMALL[1]:   # 2026-12-28 浮贏消退:曾 ≥ 1 萬回到 ≤ 7 千 → 賺 2 檔以上的全平
                     w = []
                     for c, L in grp.items():
                         lt = sum(o["lots"] for o in L); avg = sum(o["e"] * o["lots"] for o in L) / lt
@@ -2521,7 +2537,7 @@ def _imp_pick(day, cand, TB, names):
                         for c in w:
                             for o in grp[c]: o.update(xt=m, xp=px(c, m), why="浮贏消退")
                         _zp["sdone"] = True; _zp["spk"] = sum(v for c, v in u.items() if c not in w); continue
-                if _gt and IMP_BT_ZP_FADE and _zp["on"] and _zp["pk"] > 0 and tot <= _zp["pk"] * (1 - IMP_BT_ZP_FADE):
+                if _gt and _ck and IMP_BT_ZP_FADE and _zp["on"] and _zp["pk"] > 0 and tot <= _zp["pk"] * (1 - IMP_BT_ZP_FADE):
                     w = []
                     for c, L in grp.items():
                         lt = sum(o["lots"] for o in L); avg = sum(o["e"] * o["lots"] for o in L) / lt; sd_ = L[0]["sd"]

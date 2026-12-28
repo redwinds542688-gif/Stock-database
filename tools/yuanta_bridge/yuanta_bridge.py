@@ -2987,6 +2987,7 @@ class Bridge:
                 if _ixd and _bk:
                     _ks = sorted(_ixd); _now = _ixd[_ks[-1]]; _vs = list(_ixd.values())
                     t.zp_mkt = (_ks[-1], max(_vs) - _now, _now - min(_vs), _bk[max(_bk)])
+                    if getattr(_ZL, "IMP_ZP_CONF", None): t.zp_conf = {d_: _ZL.imp_zp_conf(_ixd, _bk, _ks[-1], d_) for d_ in (1, -1)}   # 2026-12-28 20:35 回落類平倉先看大盤
         except Exception as ex: log(f"[改進版自動] 賺平大盤條件出錯 {ex!r}"[:160])
         try: self.imp_add_wk_tick(day, t, hm)   # 2026-12-22 15:33 使用者「改」:加碼後轉弱(速多加碼原多 連 3 根 → 整筆出;突破開盤路回本加碼 連 5 根 → 回本整筆出)
         except Exception as ex: log(f"[改進版自動] 加碼後轉弱判斷出錯 {ex!r}"[:160])
