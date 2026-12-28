@@ -37,3 +37,8 @@ assert Z.imp_press_ok("2099-01-01", "Y", TB, "10:00", 1)   # 沒資料 → 照�
 print("個股 PT 轉向才平(虛擬A)OK")
 assert Z.IMP_ZP_FADE_BLK2 is True and "w0 = True" in open(Z.__file__, encoding="utf-8").read()
 print("浮平條件成立就擋 OK")
+assert Z.IMP_ZP_LOWB == 0.06 and Z.IMP_ZP_NOREV is True
+assert Z.imp_zp_lowb({"10:00": 0.04, "10:10": 0.05, "10:18": 0.03}, "10:18", 1)
+assert not Z.imp_zp_lowb({"10:00": 0.04, "10:10": 0.08}, "10:18", 1)
+assert Z.imp_zp_lowb({"10:00": 0.97, "10:10": 0.95}, "10:18", -1)
+print("寬度一面倒(虛擬A)OK")

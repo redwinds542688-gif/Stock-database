@@ -2988,6 +2988,7 @@ class Bridge:
                     _ks = sorted(_ixd); _now = _ixd[_ks[-1]]; _vs = list(_ixd.values())
                     t.zp_mkt = (_ks[-1], max(_vs) - _now, _now - min(_vs), _bk[max(_bk)])
                     if getattr(_ZL, "IMP_ZP_CONF", None): t.zp_conf = {d_: _ZL.imp_zp_conf(_ixd, _bk, _ks[-1], d_) for d_ in (1, -1)}   # 2026-12-28 20:35 回落類平倉先看大盤
+                    if getattr(_ZL, "IMP_ZP_LOWB", None): t.zp_lowb = {d_: _ZL.imp_zp_lowb(_bk, _ks[-1], d_) for d_ in (1, -1)}   # 2026-12-29 寬度一面倒 → 回落類平倉不看 PT
             if getattr(_ZL, "IMP_ZP_PT", None):   # 2026-12-28 22:19 回落類平倉:個股壓力圖 PT 往不利方向斜才平
                 _TB = _rbc(_ZL, day); _hm = max((r[0] for c_ in _TB for r in (_TB.get(c_) or [])[-1:]), default=hm)
                 t.zp_press = {(p_["code"], p_["dir"]): _ZL.imp_press_ok(day, p_["code"], _TB, _hm, p_["dir"]) for p_ in list(t.positions.values()) if p_.get("state") == "持倉中" and p_.get("dir")}

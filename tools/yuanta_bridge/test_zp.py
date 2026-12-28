@@ -9,7 +9,7 @@ def mk(pos, px, hm="10:00"):
     t.hm = lambda: hm; t.save_state = lambda: None; t.zp_on = False; t.zp_pk = 0.0; t.zp_blk = set(); t.cost_amt = lambda b, s, q: 0.0; t.name_of = lambda c: c
     t.log = lambda *a: t.logs.append(" ".join(map(str, a))); t.alert = lambda *a, **k: t.al.append(a)
     def ex(p, why, px_, force_limit=False, kill_ph=False): t.out.append((p["code"], why, px_, force_limit, kill_ph)); p["state"] = X
-    t.exit_pos = ex; t.zp_gate_ok = lambda sd: TR.Trader.zp_gate_ok(t, sd); return t
+    t.exit_pos = ex; t.zp_gate_ok = lambda sd: TR.Trader.zp_gate_ok(t, sd); t.zp_rev_add = lambda cds: TR.Trader.zp_rev_add(t, cds); return t
 P = lambda c, d, e, q, **k: {**dict(code=c, dir=d, entry=e, qty=q, state=H), **k}
 run = lambda t: TR.Trader.zp_check(t)
 # ① 合計 +2.1 萬 → 平賺最多那檔(B 空 +1.5 萬),強制價 / 取消預掛
@@ -108,3 +108,11 @@ t.zp_press = {("A", -1): False}; run(t); assert not t.out and -1 in t.zp_blk, (t
 t.zp_press = {("A", -1): True}; run(t); assert [o[0] for o in t.out] == ["A"] and "浮平" in t.out[0][1], t.out
 TR.Trader.ZP_FADE_BLK2 = False
 print("浮平條件成立就擋 OK")
+# ⑳ 2026-12-29 01:37 寬度一面倒不看 PT + 回落平倉後不反手
+TR.Trader.ZP_MID = None; TR.Trader.ZP_SMALL = (10000, 7000); TR.Trader.ZP_GATE = None; TR.Trader.ZP_NOREV = True
+t = mk({"A": P("A", 1, 40, 10)}, {"A": 41.2}); run(t); assert not t.out   # 多 帳面 1.2 萬
+t.zp_press = {("A", 1): False}; t.zp_lowb = {1: True, -1: False}; t.last_px["A"] = 40.6; run(t)   # 回到 6 千、PT 沒轉向,但寬度一面倒 → 照平
+assert [o[0] for o in t.out] == ["A"] and ("A", -1) in t.zp_rev, (t.out, getattr(t, "zp_rev", None))
+_src = open(TR.__file__, encoding="utf-8").read(); assert "不開反方向" in _src and '"rev": sorted(' in _src
+TR.Trader.ZP_SMALL = None
+print("寬度一面倒 / 不反手 OK")
