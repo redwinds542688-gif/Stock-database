@@ -35,3 +35,5 @@ P = Z.imp_press("2099-01-01", "X", TB); ks = sorted(k for k in P if P[k][1] is n
 up = [k for k in ks if Z.imp_press_ok("2099-01-01", "X", TB, k, 1) is False]; assert up   # 漲段:做多 PT 往上 → 不平
 assert Z.imp_press_ok("2099-01-01", "Y", TB, "10:00", 1)   # 沒資料 → 照平
 print("個股 PT 轉向才平(虛擬A)OK")
+assert Z.IMP_ZP_FADE_BLK2 is True and "w0 = True" in open(Z.__file__, encoding="utf-8").read()
+print("浮平條件成立就擋 OK")

@@ -248,6 +248,7 @@ class Trader:
     #   改進版回測 / 虛擬A(v1zk_live)不套。20 天回測:少賺 213,549、輸的天數不變(1 天 −80);12/28 V 轉日少輸 17,678
     ZP_FADE_BLOCK = True   # 2026-12-28 13:59 使用者「改」(#15 浮平啟動後暫停不利方向進場):浮平觸發後,當時部位的方向(做多 / 做空)改進版自動新倉當天都不進;加碼不擋、App 手動強制進場不擋;只做主導$。
     #   20 天(以賺平 + 浮平為基準)再少賺 97,106、擋 39 筆(贏 34 輸 5)、輸的天數不變(1 天 −80);12/28 −2,757 → +9,479(擋大聯大 / 楠梓電 / 所羅門)
+    ZP_FADE_BLK2 = True   # 2026-12-28 22:44 使用者「先改」:浮平條件成立(有賺 2 檔以上的部位)就擋同方向新倉,不管個股 PT 有沒有讓它平
     ZP_MID = (15000, 12000)   # 2026-12-28 19:06 使用者「改」:開著部位帳面今天曾 ≥ 1.5 萬、回到 ≤ 1.2 萬 → 只平帳面最賺那一檔(一天一次、不看大盤);None = 關
     ZP_SMALL = (10000, 7000)   # 2026-12-28 18:51 使用者「改」浮贏消退:開著部位帳面今天曾 ≥ 1 萬、之後回到 ≤ 7 千 → 帳面賺 ≥ 2 檔的全平(一天一次、不看大盤);None = 關
     ZP_GATE = (2.0, 0.20)   # 2026-12-28 18:16 使用者「改」:賺平 / 浮平只在大盤極端時啟動(空單為主:加權離今高 ≥ 2% 且寬度 ≤ 20%;多單為主:離今低 ≥ 2% 且寬度 ≥ 80%);None = 一直開
@@ -1570,7 +1571,12 @@ class Trader:
         if tot < Trader.ZP_WIN or max(r[0] for r in rows) <= 0 or not gate:
             self.zp_pk = max(getattr(self, "zp_pk", 0.0), tot)
             if gate and conf and Trader.ZP_FADE and getattr(self, "zp_on", False) and self.zp_pk > 0 and tot <= self.zp_pk * (1 - Trader.ZP_FADE):
-                w = [r for r in rows if (r[2] - r[1]["entry"]) * r[1]["dir"] >= 2 * tick_size(r[1]["entry"]) - 1e-9 and pok(r)]
+                w0 = [r for r in rows if (r[2] - r[1]["entry"]) * r[1]["dir"] >= 2 * tick_size(r[1]["entry"]) - 1e-9]; w = [r for r in w0 if pok(r)]
+                if Trader.ZP_FADE_BLK2 and w0 and not w:   # 2026-12-28 22:44 浮平條件成立、但個股 PT 都還沒轉向 → 先不平,同方向新倉照擋
+                    _nb = {r[1]["dir"] for r in rows} - set(getattr(self, "zp_blk", None) or set())
+                    if _nb:
+                        self.zp_blk = set(getattr(self, "zp_blk", None) or set()) | _nb; self.save_state()
+                        self.log(f"[交易] 浮平條件成立(帳面 {tot:+,.0f} 從最高 {self.zp_pk:+,.0f} 回落 ≥ {Trader.ZP_FADE * 100:g}%),個股壓力圖 PT 還沒轉向先不平;今天不再開新倉的方向:{'、'.join('做多' if x > 0 else '做空' for x in sorted(self.zp_blk))}")
                 if w:
                     why = f"浮平:開著部位帳面 {tot:+,.0f} 從最高 {self.zp_pk:+,.0f} 回落 ≥ {Trader.ZP_FADE * 100:g}%,賺 2 檔以上的全平"
                     self.log(f"[交易] {why}:" + "、".join(f"{r[1]['code']}({r[0]:+,.0f})" for r in w))

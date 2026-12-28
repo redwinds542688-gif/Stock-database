@@ -2,7 +2,7 @@
 import sys, os, types
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import trader as TR
-TR.Trader.ZP_MID = None; TR.Trader.ZP_SMALL = None; TR.Trader.ZP_GATE = None   # 舊測試:一直開;大盤極端條件在最後測
+TR.Trader.ZP_FADE_BLK2 = False; TR.Trader.ZP_MID = None; TR.Trader.ZP_SMALL = None; TR.Trader.ZP_GATE = None   # 舊測試:一直開;大盤極端條件在最後測
 H, X = TR.HOLDING, TR.EXITING
 def mk(pos, px, hm="10:00"):
     t = types.SimpleNamespace(positions=pos, last_px=px, ignore={"YY0070"}, force_exit="13:20", out=[], logs=[], al=[])
@@ -101,3 +101,10 @@ assert all(o[0] != "A" for o in t.out), t.out
 t.zp_press = {("A", -1): True, ("B", -1): True}; t.out.clear(); run(t); assert t.out and t.out[0][0] == "A", t.out
 TR.Trader.ZP_MID = None; TR.Trader.ZP_SMALL = None; TR.Trader.ZP_GATE = None
 print("個股 PT 轉向才平 OK")
+# ⑲ 2026-12-28 22:44 浮平條件成立、PT 都沒轉向 → 不平但擋同方向
+TR.Trader.ZP_FADE_BLK2 = True; TR.Trader.ZP_GATE = None; TR.Trader.ZP_MID = None; TR.Trader.ZP_SMALL = None
+t = mk({"A": P("A", -1, 100, 10)}, {"A": 99.0}); t.zp_on = True; t.zp_pk = 20000.0; t.zp_blk = set()
+t.zp_press = {("A", -1): False}; run(t); assert not t.out and -1 in t.zp_blk, (t.out, t.zp_blk)
+t.zp_press = {("A", -1): True}; run(t); assert [o[0] for o in t.out] == ["A"] and "浮平" in t.out[0][1], t.out
+TR.Trader.ZP_FADE_BLK2 = False
+print("浮平條件成立就擋 OK")

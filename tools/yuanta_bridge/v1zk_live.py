@@ -2095,6 +2095,7 @@ IMP_VIRT_STOP, IMP_VIRT_ALL = 28000, 40000   # 2026-12-18 12:54 使用者「虛�
 IMP_BT_ZP, IMP_BT_ZP_FADE, IMP_BT_ZP_BLOCK, IMP_BT_TS_S = 20000, 0.25, True, (2.5, 1.5)   # 2026-12-28 14:14 使用者「改」(虛擬A 也套主導$ 今天上的四條,和 trader 同一套):
 IMP_ZP_CONF = (0.10, 2.0, 30)   # 2026-12-28 20:35 使用者「改」:浮贏回落平最賺 / 浮贏消退 / 浮平 平倉前先看大盤 —— 空單要寬度 30 分內從低點回升 ≥ 10%、多單要寬度從高點下降 ≥ 10% 才平;
 #   但加權已離今高(空)/ 離今低(多)≥ 2%(殺盤 / 急拉末段)→ 不等馬上平;沒資料 = 照平。完整回測 20 天 +828,496 → +866,161、輸天 0、最差 +2,124 → +219(12/07)、12/28 不變;None = 關
+IMP_ZP_FADE_BLK2 = True   # 2026-12-28 22:44 使用者「先改」:浮平條件成立(有賺 2 檔以上的部位)就擋同方向新倉,不管個股 PT 有沒有讓它平;完整回測 20 天不變、12/28 +2,139 → +2,976;False = 關
 IMP_ZP_PT = 3   # 2026-12-28 22:19 使用者「加」:回落類平倉(浮贏回落平最賺 / 浮贏消退 / 浮平)只平「個股壓力圖 PT(紫線)比 3 根前往不利方向斜」的那幾檔,PT 還沒轉向的繼續抱(沒資料 = 照平);
 #   完整回測 20 天 +866,161 → +945,945、輸天 0、最差 +219 → +519、12/18 +33,202 → +85,172,但 12/28(V 轉)+10,068 → +2,139;None = 關
 _PRC = {}
@@ -2578,10 +2579,13 @@ def _imp_pick(day, cand, TB, names):
                             for o in grp[c]: o.update(xt=m, xp=px(c, m), why="浮贏消退")
                         _zp["sdone"] = True; _zp["spk"] = sum(v for c, v in u.items() if c not in w); continue
                 if _gt and _ck and IMP_BT_ZP_FADE and _zp["on"] and _zp["pk"] > 0 and tot <= _zp["pk"] * (1 - IMP_BT_ZP_FADE):
-                    w = []
+                    w = []; w0 = False
                     for c, L in grp.items():
                         lt = sum(o["lots"] for o in L); avg = sum(o["e"] * o["lots"] for o in L) / lt; sd_ = L[0]["sd"]
-                        if (px(c, m) - avg) * sd_ >= 2 * tick(avg) - 1e-9 and imp_press_ok(day, c, TB, m, sd_): w.append(c)   # 2026-12-28 22:19 個股 PT 轉向才平
+                        if (px(c, m) - avg) * sd_ >= 2 * tick(avg) - 1e-9:
+                            w0 = True
+                            if imp_press_ok(day, c, TB, m, sd_): w.append(c)   # 2026-12-28 22:19 個股 PT 轉向才平
+                    if IMP_ZP_FADE_BLK2 and w0: _zpb.update(L[0]["sd"] for L in grp.values())   # 2026-12-28 22:44 浮平條件成立就擋同方向新倉
                     if w:
                         _zpb.update(L[0]["sd"] for L in grp.values())
                         for c in w:
