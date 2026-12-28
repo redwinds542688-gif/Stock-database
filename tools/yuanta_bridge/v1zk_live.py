@@ -2078,6 +2078,9 @@ def imp_fast_day(day, cfg, upto="13:31", codes=None):
 
 
 IMP_VIRT_STOP, IMP_VIRT_ALL = 28000, 40000   # 2026-12-18 12:54 使用者「虛擬照主導的規則走 2.8萬停進 4萬全平 全部都一樣」
+IMP_BT_ZP, IMP_BT_ZP_FADE, IMP_BT_ZP_BLOCK, IMP_BT_TS_S = 20000, 0.25, True, (2.5, 1.5)   # 2026-12-28 14:14 使用者「改」(虛擬A 也套主導$ 今天上的四條,和 trader 同一套):
+#   賺平 —— 開著部位(同檔合併)帳面合計 ≥ IMP_BT_ZP → 那分鐘收盤平帳面最多那檔,反覆;浮平 —— 賺平後帳面從最高(平掉那檔從最高扣掉)回落 IMP_BT_ZP_FADE → 賺 ≥ 2 檔的全平、最高從剩下的重算;
+#   浮平後當時部位方向的新倉當天不進(IMP_BT_ZP_BLOCK,加碼不擋);做空曾賺 2.5% → 停損縮到成本 +1.5%(IMP_BT_TS_S)。None / 0 = 關(回到舊虛擬)
 PUSH = None   # engine.py 啟動時設成 lambda q, data: http(worker_url(q), data, key=True)
 _VIMP = {"d": "", "sig": ""}
 
@@ -2248,6 +2251,17 @@ def _imp_exit(day, TB, x):
             if not bad and tb[q][3] <= e: return T[q], min(e, tb[q][1]), "速多轉弱回本出"
         return r
     except Exception: return r
+def _imp_ts(tb, t, e, r_):
+    """2026-12-28 做空曾賺到 IMP_BT_TS_S[0]% → 停損縮到成本 +IMP_BT_TS_S[1]%(往上取到升降單位);碰到就用那個價出(在原出場之前才換)"""
+    g, k = IMP_BT_TS_S; v = e * (1 + k / 100); tk = tick(v); st_ = round(math.ceil(v / tk - 1e-6) * tk, 2); on = False
+    for r in tb:
+        if r[0] <= t: continue
+        if r[0] >= r_[0]: break
+        if on and r[2] >= st_ and st_ < (r_[1] if str(r_[2]).startswith("停損") else 1e18): return (r[0], st_, "停損縮小")
+        if r[3] <= e * (1 - g / 100): on = True
+    return r_
+
+
 def _imp_pick(day, cand, TB, names):
     """主導$ 照時間一筆一筆選(和中繼自動進場同一套):每檔每方向每組(一般 / 加速)只處理第一則,被擋也算處理過;
        同檔不同時持有、12 檔(有超額扣 1)、分級張數、超額 ≤40 萬且 <4 檔且同時 1 筆、500 萬、加速同時 ≤ IMP_FAST_CAP;
@@ -2286,6 +2300,7 @@ def _imp_pick(day, cand, TB, names):
             u += q["e"] * q["lots"] * 1000 + ((q["xp"] if (q["xt"] and q["xt"] <= m) else _lu(q["code"], q["e"])) * q["lots"] * 1000)
         return min(lots, int((IMP_BT_AMT - u) // ((e + _lu(c, e)) * 1000)))
     mins = sorted({r[0] for rows in TB.values() for r in rows if "09:15" <= r[0] <= IMP_EXIT_HM} | {x["t"] for x in cand})
+    _zp = {"on": False, "pk": 0.0}; _zpb = set()   # 2026-12-28 賺平 / 浮平狀態、浮平後不進的方向
     _ssa = {}
     if IMP_SSM_ADD is not None:   # 2026-12-27 13:52 使用者「改」IMP_SSM_ADD:進場後才出現的時時監控版同向訊號 → 加碼一次
         try:
@@ -2432,8 +2447,33 @@ def _imp_pick(day, cand, TB, names):
                 lots = _fit(x["code"], x["e"], lots, x["t"])
                 if lots < 1: continue
             elif sum(o["e"] * o["lots"] * 1000 for o in op) + x["e"] * lots * 1000 > 5e6: continue
+            if IMP_BT_ZP_BLOCK and IMP_BT_ZP and x["sd"] in _zpb: continue   # 2026-12-28 浮平後同方向不進
             r_ = _imp_exit(day, TB, x)
+            if r_ and IMP_BT_TS_S and x["sd"] < 0: r_ = _imp_ts(TB.get(x["code"]) or [], x["t"], x["e"], r_)
             sel.append(dict(x, lots=lots, ov=ov, sx=_sx, xt=r_[0] if r_ else None, xp=r_[1] if r_ else None, why=r_[2] if r_ else None))
+        if IMP_BT_ZP and not close_all:   # 2026-12-28 賺平 / 浮平(同 trader.zp_check;同檔的單合併成一個部位)
+            while True:
+                grp = {}
+                for o in sel:
+                    if o["t"] < m < xt_(o): grp.setdefault(o["code"], []).append(o)
+                if not grp: break
+                u = {c: sum(vnet(o["sd"], o["e"], px(c, m), o["lots"]) for o in L) for c, L in grp.items()}
+                tot = sum(u.values()); top = max(u, key=u.get)
+                if tot >= IMP_BT_ZP and u[top] > 0:
+                    for o in grp[top]: o.update(xt=m, xp=px(top, m), why="賺平")
+                    _zp["on"] = True; _zp["pk"] = max(_zp["pk"], tot) - u[top]; continue
+                _zp["pk"] = max(_zp["pk"], tot)
+                if IMP_BT_ZP_FADE and _zp["on"] and _zp["pk"] > 0 and tot <= _zp["pk"] * (1 - IMP_BT_ZP_FADE):
+                    w = []
+                    for c, L in grp.items():
+                        lt = sum(o["lots"] for o in L); avg = sum(o["e"] * o["lots"] for o in L) / lt; sd_ = L[0]["sd"]
+                        if (px(c, m) - avg) * sd_ >= 2 * tick(avg) - 1e-9: w.append(c)
+                    if w:
+                        _zpb.update(L[0]["sd"] for L in grp.values())
+                        for c in w:
+                            for o in grp[c]: o.update(xt=m, xp=px(c, m), why="浮平")
+                        _zp["pk"] = sum(v for c, v in u.items() if c not in w); _zp["on"] = False; continue
+                break
         if close_all: break
         s = sum(vnet(o["sd"], o["e"], o["xp"] if (o["xt"] and o["xt"] <= m) else px(o["code"], m), o["lots"]) for o in sel if o["t"] <= m)
         if s <= -IMP_VIRT_ALL:
