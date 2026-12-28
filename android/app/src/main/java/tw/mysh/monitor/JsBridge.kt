@@ -91,6 +91,7 @@ open class JsBridge(private val ctx: Context, private val tag: String, private v
         if (Regex("^(long|short|exit|profit|loss)$").matches(k) && Regex("·\\s*元三(\\s|$)").containsMatchIn(b)) return true
         if (Regex("^(long|short|profit|loss)$").matches(k) && Regex("·\\s*強三(\\s|$)").containsMatchIn(b) && !Regex("^\\S+ 自動 ·").containsMatchIn(b)) return true
         if (Regex("^(lv|win)\\d$").matches(k)) return true
+        if (k == "warn" && Regex("預掛(加碼)?(做多|做空|買回|賣出) ([\\d.]+|市價)$").containsMatchIn(t)) return true   // 2026-12-28 元大手動預掛掛出去也響
         if (Regex("斷線|中斷|資料停住|連不上|中繼恢復|恢復連線").containsMatchIn(t)) return true
         return false
     }
