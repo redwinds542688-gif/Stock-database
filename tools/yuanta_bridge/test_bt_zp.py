@@ -27,3 +27,11 @@ ixd2 = {"09:00": 0.5, "09:20": -2.0, "09:30": -1.9}; assert Z.imp_zp_conf(ixd2, 
 assert Z.imp_zp_conf({}, {}, "09:30", -1) and Z.imp_zp_conf(ixd, brd, "09:30", 0)
 assert not Z.imp_zp_conf({"09:00": 0.0, "09:30": 1.0}, {"09:10": 0.80, "09:30": 0.75}, "09:30", 1)   # 多:寬度只降 5% → 先不平
 print("回落平倉先看大盤(虛擬A)OK")
+# 2026-12-28 22:19 IMP_ZP_PT
+assert Z.IMP_ZP_PT == 3
+TB = {"X": [("%02d:%02d" % (9 + (i // 60), i % 60), 0, 0, 0, 100 + (i if i < 60 else 120 - i) * 0.5, 1000 + (5000 if i % 7 == 0 else 0)) for i in range(100)]}
+Z.prev_bars = lambda pd, codes: {c: [] for c in codes}
+P = Z.imp_press("2099-01-01", "X", TB); ks = sorted(k for k in P if P[k][1] is not None); assert ks, "壓力圖要算得出 PT"
+up = [k for k in ks if Z.imp_press_ok("2099-01-01", "X", TB, k, 1) is False]; assert up   # 漲段:做多 PT 往上 → 不平
+assert Z.imp_press_ok("2099-01-01", "Y", TB, "10:00", 1)   # 沒資料 → 照平
+print("個股 PT 轉向才平(虛擬A)OK")

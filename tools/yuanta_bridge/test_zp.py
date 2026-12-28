@@ -93,3 +93,11 @@ t.zp_conf = {1: True, -1: False}; t.last_px.update({"A": 99.2, "B": 99.5}); run(
 t.zp_conf = {1: True, -1: True}; run(t); assert [o[0] for o in t.out] == ["A"] and "浮贏回落" in t.out[0][1], t.out
 TR.Trader.ZP_MID = None; TR.Trader.ZP_SMALL = None; TR.Trader.ZP_GATE = None
 print("回落平倉先看大盤 OK")
+# ⑱ 2026-12-28 22:19 個股 PT 往不利方向斜才平:zp_press[(A,-1)] = False → 浮贏回落不平 A
+TR.Trader.ZP_MID = (15000, 12000); TR.Trader.ZP_SMALL = (10000, 7000); TR.Trader.ZP_GATE = (2.0, 0.20)
+t = mk({"A": P("A", -1, 100, 10), "B": P("B", -1, 100, 6)}, {"A": 99.0, "B": 99.0}); run(t); assert not t.out
+t.zp_press = {("A", -1): False, ("B", -1): True}; t.last_px.update({"A": 99.2, "B": 99.5}); run(t)
+assert all(o[0] != "A" for o in t.out), t.out
+t.zp_press = {("A", -1): True, ("B", -1): True}; t.out.clear(); run(t); assert t.out and t.out[0][0] == "A", t.out
+TR.Trader.ZP_MID = None; TR.Trader.ZP_SMALL = None; TR.Trader.ZP_GATE = None
+print("個股 PT 轉向才平 OK")

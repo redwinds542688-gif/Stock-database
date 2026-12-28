@@ -2095,6 +2095,46 @@ IMP_VIRT_STOP, IMP_VIRT_ALL = 28000, 40000   # 2026-12-18 12:54 使用者「虛�
 IMP_BT_ZP, IMP_BT_ZP_FADE, IMP_BT_ZP_BLOCK, IMP_BT_TS_S = 20000, 0.25, True, (2.5, 1.5)   # 2026-12-28 14:14 使用者「改」(虛擬A 也套主導$ 今天上的四條,和 trader 同一套):
 IMP_ZP_CONF = (0.10, 2.0, 30)   # 2026-12-28 20:35 使用者「改」:浮贏回落平最賺 / 浮贏消退 / 浮平 平倉前先看大盤 —— 空單要寬度 30 分內從低點回升 ≥ 10%、多單要寬度從高點下降 ≥ 10% 才平;
 #   但加權已離今高(空)/ 離今低(多)≥ 2%(殺盤 / 急拉末段)→ 不等馬上平;沒資料 = 照平。完整回測 20 天 +828,496 → +866,161、輸天 0、最差 +2,124 → +219(12/07)、12/28 不變;None = 關
+IMP_ZP_PT = 3   # 2026-12-28 22:19 使用者「加」:回落類平倉(浮贏回落平最賺 / 浮贏消退 / 浮平)只平「個股壓力圖 PT(紫線)比 3 根前往不利方向斜」的那幾檔,PT 還沒轉向的繼續抱(沒資料 = 照平);
+#   完整回測 20 天 +866,161 → +945,945、輸天 0、最差 +219 → +519、12/18 +33,202 → +85,172,但 12/28(V 轉)+10,068 → +2,139;None = 關
+_PRC = {}
+def imp_press(day, code, TB):
+    """App 壓力圖同一套(個股):PR = min(8, 量 ÷ 前 30 根均量 ÷ (|收 − 前收| ÷ 跳動 + 1)),前 10 根(同一天)漲 = +、跌 = −,13:25 後不算;
+       PL = PR 10 根均(至少 5)− 28 根均(至少 10)、PT = PL 10 根均(至少 5);昨天 K 接在前面。回 {hm: (PL, PT)}"""
+    rows = TB.get(code) or []; k = (day, code, len(rows), rows[-1][0] if rows else "")
+    if k in _PRC: return _PRC[k]
+    try: pb = prev_bars(prev_day(day, {}), [code]).get(code) or []
+    except Exception: pb = []
+    B = [("P" + r[0], r[4], r[5]) for r in pb] + [(r[0], r[4], r[5]) for r in rows]
+    n = len(B); PR = [None] * n; vs = 0.0
+    for i in range(n):
+        if i >= 1: vs += B[i - 1][2] or 0
+        if i >= 31: vs -= B[i - 31][2] or 0
+        if i < 30 or (B[i - 10][0][0] == "P") != (B[i][0][0] == "P") or B[i][0][-5:] >= "13:25": continue
+        vm = vs / 30; vmul = (B[i][2] or 0) / vm if vm > 0 else 0
+        tk = abs(B[i][1] - B[i - 1][1]) / tick(B[i][1]); pre = (B[i][1] - B[i - 10][1]) / B[i - 10][1]
+        sc = min(8, vmul / (tk + 1)); PR[i] = sc if pre > 0 else -sc if pre < 0 else 0
+    def ma(arr, kk, m_):
+        o = [None] * n; q = []; sm = 0.0
+        for i in range(n):
+            if arr[i] is None: continue
+            q.append(arr[i]); sm += arr[i]
+            if len(q) > kk: sm -= q.pop(0)
+            if len(q) >= m_: o[i] = sm / len(q)
+        return o
+    PA = ma(PR, 10, 5); PB_ = ma(PR, 28, 10); PL = [a_ - b_ if a_ is not None and b_ is not None else None for a_, b_ in zip(PA, PB_)]
+    PT = ma(PL, 10, 5)
+    r = {B[i][0]: (PL[i], PT[i]) for i in range(n) if B[i][0][0] != "P"}
+    if len(_PRC) > 3000: _PRC.clear()
+    _PRC[k] = r; return r
+def imp_press_ok(day, code, TB, m, sd):
+    """2026-12-28 IMP_ZP_PT:回落類平倉,這檔壓力圖 PT 已經往對部位不利的方向斜了嗎?(做多:PT 比 N 根前低;做空:高)沒資料 = 照平"""
+    if not IMP_ZP_PT: return True
+    P = imp_press(day, code, TB); ks = sorted(k for k in P if k <= m)
+    if len(ks) < IMP_ZP_PT + 1: return True
+    pt = P[ks[-1]][1]; pt0 = P[ks[-1 - IMP_ZP_PT]][1]
+    if pt is None or pt0 is None: return True
+    return (pt - pt0) * sd < 0
 def imp_zp_conf(ixd, brd, t, sd_sum):
     """2026-12-28 IMP_ZP_CONF:t 那分(含)之前,回落類平倉可以平了嗎?sd_sum < 0 = 空單為主(要看大盤有沒有反彈)"""
     if not IMP_ZP_CONF or not sd_sum or not t: return True
@@ -2525,14 +2565,14 @@ def _imp_pick(day, cand, TB, names):
                     for o in grp[top]: o.update(xt=m, xp=px(top, m), why="賺平")
                     _zp["on"] = True; _zp["pk"] = max(_zp["pk"], tot) - u[top]; _zp["spk"] = max(_zp["spk"], tot) - u[top]; _zp["tpk"] = max(_zp["tpk"], tot) - u[top]; continue
                 _zp["pk"] = max(_zp["pk"], tot); _zp["spk"] = max(_zp["spk"], tot); _zp["tpk"] = max(_zp["tpk"], tot)
-                if IMP_ZP_MID and _ck and not _zp["tdone"] and _zp["tpk"] >= IMP_ZP_MID[0] and tot <= IMP_ZP_MID[1] and u[top] > 0:   # 2026-12-28 19:06 1.5 萬回到 1.2 萬 → 平最賺那檔
+                if IMP_ZP_MID and _ck and not _zp["tdone"] and _zp["tpk"] >= IMP_ZP_MID[0] and tot <= IMP_ZP_MID[1] and u[top] > 0 and imp_press_ok(day, top, TB, m, grp[top][0]["sd"]):   # 2026-12-28 22:19 個股 PT 轉向才平   # 2026-12-28 19:06 1.5 萬回到 1.2 萬 → 平最賺那檔
                     for o in grp[top]: o.update(xt=m, xp=px(top, m), why="浮贏回落平最賺")
                     _zp["tdone"] = True; _zp["tpk"] = tot - u[top]; _zp["spk"] = tot - u[top]; continue   # 2026-12-28 19:39 浮贏消退的最高點從剩下部位重算
                 if IMP_ZP_SMALL and _ck and not _zp["sdone"] and _zp["spk"] >= IMP_ZP_SMALL[0] and tot <= IMP_ZP_SMALL[1]:   # 2026-12-28 浮贏消退:曾 ≥ 1 萬回到 ≤ 7 千 → 賺 2 檔以上的全平
                     w = []
                     for c, L in grp.items():
                         lt = sum(o["lots"] for o in L); avg = sum(o["e"] * o["lots"] for o in L) / lt
-                        if (px(c, m) - avg) * L[0]["sd"] >= 2 * tick(avg) - 1e-9: w.append(c)
+                        if (px(c, m) - avg) * L[0]["sd"] >= 2 * tick(avg) - 1e-9 and imp_press_ok(day, c, TB, m, L[0]["sd"]): w.append(c)   # 2026-12-28 22:19 個股 PT 轉向才平
                     if w:
                         for c in w:
                             for o in grp[c]: o.update(xt=m, xp=px(c, m), why="浮贏消退")
@@ -2541,7 +2581,7 @@ def _imp_pick(day, cand, TB, names):
                     w = []
                     for c, L in grp.items():
                         lt = sum(o["lots"] for o in L); avg = sum(o["e"] * o["lots"] for o in L) / lt; sd_ = L[0]["sd"]
-                        if (px(c, m) - avg) * sd_ >= 2 * tick(avg) - 1e-9: w.append(c)
+                        if (px(c, m) - avg) * sd_ >= 2 * tick(avg) - 1e-9 and imp_press_ok(day, c, TB, m, sd_): w.append(c)   # 2026-12-28 22:19 個股 PT 轉向才平
                     if w:
                         _zpb.update(L[0]["sd"] for L in grp.values())
                         for c in w:
