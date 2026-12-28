@@ -1,0 +1,144 @@
+diff --git a/tools/yuanta_bridge/v1zk_live.py b/tools/yuanta_bridge/v1zk_live.py
+index fba64f39c..22662324b 100644
+--- a/tools/yuanta_bridge/v1zk_live.py
++++ b/tools/yuanta_bridge/v1zk_live.py
+@@ -1986,6 +1986,65 @@ IMP_OS_KAUP = True   # 2026-12-19 15:28 使用者「改」(「這是合理的擋
+ IMP_FAST_SKS, IMP_FAST_SM10 = True, 2.0   # 2026-12-19 14:23 使用者「改」(速空輸單):確認那根 Ka 斜率 ≥ 0 或近 10 分已跌 ≥ 2% → 不做速空;22 天完整回測 16 天 +749,243 → +779,544(11/27 +6,969、12/02 +5,545、12/14 +4,536、12/18 +13,251,沒有一天變差;前 6 天速空只 1 筆無法驗證)
+ IMP_GEN_FAST_ADD = True   # 2026-12-19 00:20 使用者「B 改」:一般單(原多 / 新多 / 原空 / 新空)抱著、同檔同方向速單訊號來了 → 合併加碼,出場改照速單規則
+ IMP_FAST_SVR = 2.0   # 2026-12-21 00:24 使用者「改」(第 6 組 速空 35 筆 28 贏 7 輸,用參數不用時間):速空要開新倉時,進場那根量 ≥ 前 30 根均量 × 2(空在爆量那根 = 殺在恐慌量,容易反彈)→ 不做;速空當加碼(加到同檔一般空單)不套;贏單最大 1.64 倍、輸單 2.47 / 3.20 / 6.21 倍,門檻 1.7~2.4 結果相同;不限額(Python 3.12)16 天 +9,581(11/27 長榮航 2618 −4,344、華航 2610 −1,490、12/18 事欣科 4916 −3,747,0 誤砍);主導 +747(規則本身 +4,344、連鎖 −3,597:空出名額接到 11/27 華邦電 2344 新空停損);None = 關
++IMP_L_OF = (0.444, 2.15)   # 2026-12-28 16:38 使用者「改」(16:11 指定、16:38 看完門檻不穩的說明後再「改」):多單開新倉那根,大盤(監控區全部個股)近 30 分 主動買 ÷(主動買 + 主動賣)≤ 0.444
++#   且 這檔近 5 分 每筆平均張數 ≤ 2.15(大盤主動賣壓、個股沒有大單)→ 這筆不做(加碼不套)。20 天擋 3 筆全輸(12/07 旺宏速多 −297、12/24 4540 新多 / 速多 各 −900),⚠ 張數放寬到 2.3 會誤砍 1 筆 +14,805(門檻不穩,觀察);None = 關
++IMP_L_OF_OV = False   # 研究(12/28 16:59「都測」):True = 超額單多單在 大盤近 30 分主動買比 ≤ IMP_L_OF[0] 時也不做(不看每筆張數)
++_OFD = {}
++
++
++def imp_of_day(day):
++    """2026-12-28 逐筆 ticks_yuanta/<日>.csv → ({分: [大盤主動買, 主動賣]}, {代號: {分: [量, 筆數]}});判法同 orderflow.py / 中繼 tf_add(價 ≥ 委賣 = 主動買、價 ≤ 委買 = 主動賣);
++       檔案大小沒變就用快取(盤中今天的檔會一直長)"""
++    f = HERE / "ticks_yuanta" / f"{day}.csv"
++    try: sz = f.stat().st_size
++    except Exception: return None
++    c_ = _OFD.get(day)
++    if c_ and c_[0] == sz: return c_[1]
++    mkt, stk, seen = {}, {}, set()
++    try:
++        with open(f, encoding="utf-8", errors="replace") as fh:
++            for x in csv.reader(fh):
++                if len(x) < 8 or x[0] == "code": continue
++                try: code, hm_, sn, px, v, bid, ask = x[0], x[1][:5], x[2], float(x[3]), int(float(x[4])), float(x[6]), float(x[7])
++                except Exception: continue
++                if not ("09:00" <= hm_ <= "13:30") or px <= 0 or v <= 0 or (code, sn) in seen: continue
++                seen.add((code, sn))
++                sd = 1 if ask <= 0 < bid else -1 if bid <= 0 < ask else 1 if ask > 0 and px >= ask - 1e-9 else -1 if bid > 0 and px <= bid + 1e-9 else 0
++                m_ = mkt.setdefault(hm_, [0, 0])
++                if sd > 0: m_[0] += v
++                elif sd < 0: m_[1] += v
++                r_ = stk.setdefault(code, {}).setdefault(hm_, [0, 0]); r_[0] += v; r_[1] += 1
++    except Exception: return None
++    _OFD.clear(); _OFD[day] = (sz, (mkt, stk))
++    return mkt, stk
++
++
++def imp_mkt_br(mkt, t, n=30):
++    """大盤近 n 分(含 t)主動買比;沒資料回 None"""
++    if not mkt or not t: return None
++    m0 = mn(t); b = s = 0
++    for k in range(m0 - n + 1, m0 + 1):
++        r = mkt.get(f"{k // 60:02d}:{k % 60:02d}")
++        if r: b += r[0]; s += r[1]
++    return b / (b + s) if b + s > 0 else None
++
++
++def imp_l_of(mkt, stk, t):
++    """2026-12-28 IMP_L_OF:t 那分(含)往前 30 分大盤主動買比 ≤ IMP_L_OF[0] 且 這檔往前 5 分每筆平均張數 ≤ IMP_L_OF[1] → True(擋)"""
++    if IMP_L_OF is None or not mkt or not stk or not t: return False
++    m0 = mn(t); f_ = lambda k: f"{k // 60:02d}:{k % 60:02d}"
++    b = s = 0
++    for k in range(m0 - 29, m0 + 1):
++        r = mkt.get(f_(k))
++        if r: b += r[0]; s += r[1]
++    v = n = 0
++    for k in range(m0 - 4, m0 + 1):
++        r = stk.get(f_(k))
++        if r: v += r[0]; n += r[1]
++    if b + s <= 0 or n <= 0: return False
++    return b / (b + s) <= IMP_L_OF[0] and v / n <= IMP_L_OF[1]
++
++
+ def imp_svr(tb, pb, t):
+     """進場那根量 ÷ 前 30 根均量(含昨天的 K);資料不夠回 None"""
+     try:
+@@ -2269,6 +2328,7 @@ def _imp_pick(day, cand, TB, names):
+     _lblk = set()   # IMP_L_P30 當天不再做多的股票
+     _sblk = set(); _dix = None; _txk = None; _brk = None   # IMP_NS_LOW / IMP_NS_DLB 當天不再做空的股票;加權(等破低假跌破用,用到才讀)
+     _olw = set()   # IMP_OL_WEAK 當天不再開原多的股票
++    _ofd = None   # 2026-12-28 IMP_L_OF 主動買賣(用到才讀逐筆)
+     cand = sorted(cand, key=lambda x: (x["t"], not NEW(x["e"]), x["code"]))
+     px = lambda c, m: ([r for r in (TB.get(c) or []) if r[0] <= m] or [[0, 0, 0, 0, 0]])[-1][4]
+     xt_ = lambda x: x["xt"] or "99:99"
+@@ -2369,6 +2429,9 @@ def _imp_pick(day, cand, TB, names):
+             if IMP_FAST_SVR and x["sd"] < 0 and x.get("fast"):   # 2026-12-21 00:24 使用者「改」:速空開新倉那根爆量 ≥ 2 倍 → 不做(當加碼不套)
+                 _sv = imp_svr(TB.get(x["code"]) or [], _pbar(day, x["code"]), x["t"])
+                 if _sv is not None and _sv >= IMP_FAST_SVR: continue
++            if IMP_L_OF is not None and x["sd"] > 0:   # 2026-12-28 16:38 使用者「改」IMP_L_OF:大盤主動賣壓 + 個股沒大單 → 多單這筆不做
++                if _ofd is None: _ofd = imp_of_day(day) or ({}, {})
++                if imp_l_of(_ofd[0], _ofd[1].get(x["code"]) or {}, x["t"]): continue
+             if IMP_L_P30 is not None and x["sd"] > 0:   # 2026-12-21 16:30 / 16:45 使用者「改」:開高走低 前 30 根跌 ≥ 1.2% 的原多 / 新多 → 這檔當天不再開新的做多倉(抱著速多來的新多照常加碼,上面已處理)
+                 if x["code"] in _lblk: continue
+                 if not x.get("fast") and imp_l_p30x(TB.get(x["code"]) or [], _pbar(day, x["code"]), x["t"]): _lblk.add(x["code"]); continue
+@@ -2439,6 +2502,10 @@ def _imp_pick(day, cand, TB, names):
+             if not lots:
+                 if x["e"] * 1000 <= 400000 and len({q["code"] for q in op}) < 4 and not any(o["ov"] for o in op): lots, ov = 1, True
+                 else: continue
++            if ov and IMP_L_OF_OV and IMP_L_OF is not None and x["sd"] > 0:
++                if _ofd is None: _ofd = imp_of_day(day) or ({}, {})
++                _br = imp_mkt_br(_ofd[0], x["t"])
++                if _br is not None and _br <= IMP_L_OF[0]: continue
+             _sx = bool(IMP_SSM_X2 and not ov and imp_ssm_agree(day, x["code"], x["sd"], x["t"]))
+             if _sx: lots = int(lots * IMP_SSM_X2)   # 2026-12-27 使用者「改」:時時監控版也進 → 加倍
+             if len({q["code"] for q in op}) >= IMP_BT_SLOTS - (1 if any(o["ov"] for o in op) else 0): continue   # 加碼同一檔不另佔名額(數檔數)
+diff --git a/tools/yuanta_bridge/yuanta_bridge.py b/tools/yuanta_bridge/yuanta_bridge.py
+index b91523d46..d595d0b39 100644
+--- a/tools/yuanta_bridge/yuanta_bridge.py
++++ b/tools/yuanta_bridge/yuanta_bridge.py
+@@ -1279,15 +1279,25 @@ class Bridge:
+             day = now_tw().strftime("%Y-%m-%d")
+             if getattr(self, "_tf_day", None) != day: self._tf_day = day; self._tf = {}; self._tf_dirty = set(); self._tf_sent = set()
+             row = self._tf.setdefault(mm, {}); a = row.get(code)
+-            if a is None: a = row[code] = [0, 0, 0, 0, px, px, px, px, 0, [], 0.0, 0.0]
++            if a is None: a = row[code] = [0, 0, 0, 0, px, px, px, px, 0, [], 0.0, 0.0, 0]
+             if len(a) < 12: a.extend([0.0, 0.0][len(a) - 10:])
++            if len(a) < 13: a.append(0)
+             if sd > 0: a[0] += vol; a[10] += px * vol   # 2026-12-22 12:09 使用者「買的位置顯示買的價格 賣的位置顯示賣的價格」:主動買 / 主動賣各自的成交金額 → 手機算均價
+             elif sd < 0: a[1] += vol; a[11] += px * vol
+             if vol >= self.TF_BIG and sd: a[2 if sd > 0 else 3] += 1
+             if vol >= self.TF_LIST and sd: a[9].append([int(sec), px, int(vol), sd])
+-            a[5] = max(a[5], px); a[6] = min(a[6], px); a[7] = px; a[8] += vol
++            a[5] = max(a[5], px); a[6] = min(a[6], px); a[7] = px; a[8] += vol; a[12] += 1   # 2026-12-28 a[12] = 成交筆數(IMP_L_OF 每筆平均張數)
+             self._tf_dirty.add(mm)
+ 
++    def tf_of(self, code):
++        """2026-12-28 IMP_L_OF:逐筆彙總 → ({分: [大盤主動買, 主動賣]}, {分: [這檔量, 筆數]}),和 v1zk_live.imp_of_day 同格式"""
++        lk = self.__dict__.setdefault("_tf_lk", threading.Lock())
++        with lk:
++            tf = getattr(self, "_tf", None) or {}
++            mkt = {mm: [sum(v[0] for v in row.values()), sum(v[1] for v in row.values())] for mm, row in tf.items()}
++            stk = {mm: [row[code][8], row[code][12] if len(row[code]) > 12 else 0] for mm, row in tf.items() if code in row}
++        return mkt, stk
++
+     def tf_push(self):
+         """收完的分鐘(< 現在這分鐘)有新的 / 晚到成交改過 → 整分鐘(全部股票一筆)推 Worker ?tflow=push(背景、不等;一分鐘約一次寫入)"""
+         if FAMILY or not CFG.get("PUSH_KEY") or CFG.get("TFLOW", "1") != "1": return
+@@ -3264,6 +3274,12 @@ class Bridge:
+                                 if _ZL.imp_ol_weak(_ZL.imp_ix(day), _ZL._pbar(day, code), _tb, str(n.get("t") or "")[:5]):
+                                     _ow[1].add(code); why = f"原多沒力道(前 30 根漲 < {_ZL.IMP_OL_WEAK[0]:g}%、近 15 分比加權 < {_ZL.IMP_OL_WEAK[1]:g}%),這檔今天不再做原多"
+                         except Exception as ex: log(f"[改進版自動] {code} 原多沒力道判斷出錯 {ex!r}"[:160])
++                    if not why and sd > 0 and code not in t.positions and getattr(_ZL, "IMP_L_OF", None) is not None:   # 2026-12-28 16:38 使用者「改」IMP_L_OF:多單開新倉 大盤近 30 分主動買比 ≤ 0.444 且 這檔近 5 分每筆 ≤ 2.15 張 → 這筆不做(加碼不套)
++                        try:
++                            _mk, _sk = self.tf_of(code)
++                            if _ZL.imp_l_of(_mk, _sk, str(n.get("t") or "")[:5]):
++                                why = f"多單:大盤近 30 分主動買比 ≤ {_ZL.IMP_L_OF[0]:g}、這檔近 5 分每筆 ≤ {_ZL.IMP_L_OF[1]:g} 張(大盤賣壓、沒大單),這筆不做"
++                        except Exception as ex: log(f"[改進版自動] {code} 主動買賣判斷出錯 {ex!r}"[:160])
+                     if not why and not ov and getattr(_ZL, "IMP_SSM_X2", None):   # 2026-12-27 09:36 使用者「改」:時時監控版 30 分內(含同一分)已進同一檔、同方向 → 張數 × 2(總額不夠就照原張數)
+                         try:
+                             if _ZL.imp_ssm_agree(day, code, sd, str(n.get("t") or "")[:5], live=True):
