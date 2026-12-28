@@ -1550,7 +1550,7 @@ class Trader:
                 self.log(f"[交易] {p['code']} {why}")
                 try: self.alert(f"💰 {self.name_of(p['code'])} {p['code']} 浮贏回落平最賺", f"帳面最高 {self.zpm_pk:+,.0f} 回到 {tot:+,.0f} → 平這檔 {p['qty']} 張(帳面 {u:+,.0f})")
                 except Exception: pass
-                self.zpm_done = True; self.zpm_pk = tot - u; self.zps_pk -= u; self.save_state()
+                self.zpm_done = True; self.zpm_pk = tot - u; self.zps_pk = tot - u; self.save_state()   # 2026-12-28 19:39 浮贏消退最高點從剩下部位重算
                 p["zp_x"] = True; self.exit_pos(p, why, px, force_limit=True, kill_ph=True)
                 return
         if Trader.ZP_SMALL and not getattr(self, "zps_done", False) and self.zps_pk >= Trader.ZP_SMALL[0] and tot <= Trader.ZP_SMALL[1]:   # 2026-12-28 18:51 浮贏消退

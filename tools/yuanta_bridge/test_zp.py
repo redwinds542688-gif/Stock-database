@@ -81,7 +81,7 @@ print("浮贏消退 OK")
 TR.Trader.ZP_MID = (15000, 12000); TR.Trader.ZP_SMALL = (10000, 7000); TR.Trader.ZP_GATE = (2.0, 0.20)
 t = mk({"A": P("A", -1, 100, 10), "B": P("B", -1, 100, 6)}, {"A": 99.0, "B": 99.0}); run(t); assert not t.out   # 16,000:記最高
 t.last_px.update({"A": 99.2, "B": 99.5}); run(t)   # 8,000+3,000 = 11,000 ≤ 12,000 → 平最賺的 A
-assert [o[0] for o in t.out] == ["A"] and "浮贏回落" in t.out[0][1] and t.zpm_done and abs(t.zps_pk - (16000 - 8000)) < 1, (t.out, t.zps_pk)
+assert [o[0] for o in t.out] == ["A"] and "浮贏回落" in t.out[0][1] and t.zpm_done and abs(t.zps_pk - (11000 - 8000)) < 1, (t.out, t.zps_pk)
 del t.positions["A"]; t.last_px["B"] = 99.0; run(t); assert len(t.out) == 1   # 一天一次
 _src = open(TR.__file__, encoding="utf-8").read(); assert '"tdone": bool(' in _src
 TR.Trader.ZP_MID = None; TR.Trader.ZP_SMALL = None; TR.Trader.ZP_GATE = None
