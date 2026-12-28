@@ -112,6 +112,7 @@ tlong = [100.0] * 40 + [101.0, 104.0, 106.0]
 xt_, xp_, why_ = _VL.imp_sim([[f"09:{i:02d}" if i < 60 else f"10:{i-60:02d}", c_, c_ + 0.2, c_ - 0.2, c_, 1] for i, c_ in enumerate(tlong)], 39, 1, 100.0, None, 94.0)   # 原多:昨收 94(漲停 103)、停利 4.5% = 104.5 → 收到 103 − 0.5 = 102.5
 ok(why_.startswith("停利") and xp_ == 102.5, (xt_, xp_, why_))
 print("A10 做空停利 6% / 停利不超過漲跌停讓 1 檔 OK")
+import trader as _TRm; _ts0 = _TRm.IMP_TS_S; _TRm.IMP_TS_S = None   # A11 測舊的 4% 保本(縮停損另在 A11b)
 # A11) 2026-12-19 12:16 使用者「要保本 改」:改進版做空賺到 4% → 停損移到成本;回到成本就出
 t11, g11 = _imp_mk([86.6] * 12 + [86.5 - i * 0.02 for i in range(28)], code="6269"); t11.ref_of = lambda c: 90.0; t11.on_tick("6269", 86.0)
 r = t11.force_enter("6269", -1, 1, mode="imp"); p11 = t11.positions["6269"]; t11.on_report(51, "A0001", 0, 1000, 86.0)
@@ -121,6 +122,21 @@ at(10, 3); t11.on_tick("6269", 85.9); ok(p11["state"] == HOLDING); t11.on_tick("
 xt_, xp_, why_ = _VL.imp_sim([[f"10:{i:02d}", c_, c_ + 0.1, c_ - 0.1, c_, 1] for i, c_ in enumerate([86.0, 85.0, 82.5, 84.0, 86.2, 80.0])], 0, -1, 86.0, None, 90.0)
 ok(why_ == "保本" and xp_ == 86.0 and xt_ == "10:04", (xt_, xp_, why_))
 print("A11 做空到 4% 保本 OK")
+_TRm.IMP_TS_S = _ts0
+# A11b) 2026-12-28 12:19 使用者「改 只改主導$」:改進版做空賺到 2.5% → 停損從成本 +3% 縮到成本 +1.5%;回到那裡就出;到 4% 再保本到成本
+t11b, _ = _imp_mk([86.6] * 12 + [86.5 - i * 0.02 for i in range(28)], code="6269"); t11b.ref_of = lambda c: 90.0; t11b.on_tick("6269", 86.0)
+t11b.force_enter("6269", -1, 1, mode="imp"); p11b = t11b.positions["6269"]; t11b.on_report(51, "A0001", 0, 1000, 86.0)
+at(10, 1); t11b.on_tick("6269", 83.9); ok(not p11b.get("ts_on") and p11b["sl"] == 88.6, p11b.get("sl"))   # 賺 2.44%:還沒
+t11b.on_tick("6269", 83.8); ok(p11b.get("ts_on") and p11b["sl"] == 87.3 and p11b["state"] == HOLDING, (p11b.get("sl"), p11b["state"]))   # 賺 2.56%:86 × 1.015 = 87.29 → 87.3
+t11b.on_tick("6269", 82.5); ok(p11b.get("be_on") and p11b["sl"] == 86.0, p11b.get("sl"))   # 再到 4%:保本到成本(比 87.3 近)
+t11c, _ = _imp_mk([86.6] * 12 + [86.5 - i * 0.02 for i in range(28)], code="6269"); t11c.ref_of = lambda c: 90.0; t11c.on_tick("6269", 86.0)
+t11c.force_enter("6269", -1, 1, mode="imp"); p11c = t11c.positions["6269"]; t11c.on_report(51, "A0001", 0, 1000, 86.0)
+at(10, 1); t11c.on_tick("6269", 83.8); at(10, 3); t11c.on_tick("6269", 87.2); ok(p11c["state"] == HOLDING); t11c.on_tick("6269", 87.3); ok(p11c["state"] == EXITING, p11c["state"])   # 反彈到 87.3 → 出
+t11d, _ = _imp_mk([105.0] * 40, code="2330"); t11d.ref_of = lambda c: 100.0; t11d.on_tick("2330", 100.0)
+t11d.force_enter("2330", 1, 1, mode="imp"); p11d = t11d.positions["2330"]; t11d.on_report(51, "A0001", 0, 1000, 100.0)
+at(10, 1); t11d.on_tick("2330", 103.0); ok(not p11d.get("ts_on"), p11d.get("sl"))   # 做多不套
+t11c.save_state(); _js = t11c.load_state(); ok(any(v.get("ts_on") for v in (_js.get("forced") or {}).values()), _js.get("forced"))   # 存檔有 ts_on
+print("A11b 做空到 2.5% 停損縮到成本 +1.5% OK")
 # A12) 2026-12-20 00:17 使用者「改」:新空 10 分警訊(比大盤強 ≥0.5%、OBV−Oc >−2、Ob 往上)→ 回到進場價就出;速空 / 原空不套
 t12, g12 = _imp_mk([86.6] * 12 + [86.5 - i * 0.02 for i in range(28)], code="6269"); t12.ref_of = lambda c: 90.0; t12.on_tick("6269", 86.0)
 t12.force_enter("6269", -1, 1, mode="imp", nl=1, sig_t="10:00"); p12 = t12.positions["6269"]; t12.on_report(51, "A0001", 0, 1000, 86.0)
