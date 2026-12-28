@@ -28,6 +28,12 @@
 "lots": 67527
 },
 {
+"code": "2303",
+"name": "聯電",
+"market": "twse",
+"lots": 58732
+},
+{
 "code": "3702",
 "name": "大聯大",
 "market": "twse",
@@ -55,13 +61,13 @@
 "code": "3481",
 "name": "群創",
 "market": "twse",
-"lots": 44747
+"lots": 45635
 },
 {
 "code": "2344",
 "name": "華邦電",
 "market": "twse",
-"lots": 44278
+"lots": 44778
 },
 {
 "code": "4540",
@@ -80,12 +86,6 @@
 "name": "富喬",
 "market": "tpex",
 "lots": 36089
-},
-{
-"code": "2303",
-"name": "聯電",
-"market": "twse",
-"lots": 35832
 },
 {
 "code": "6770",
@@ -163,7 +163,7 @@
 "code": "3231",
 "name": "緯創",
 "market": "twse",
-"lots": 17663
+"lots": 17926
 },
 {
 "code": "2327",
@@ -217,7 +217,7 @@
 "code": "2301",
 "name": "光寶科",
 "market": "twse",
-"lots": 15442
+"lots": 15606
 },
 {
 "code": "2356",
@@ -230,6 +230,12 @@
 "name": "楠梓電",
 "market": "twse",
 "lots": 14355
+},
+{
+"code": "3711",
+"name": "日月光投控",
+"market": "twse",
+"lots": 14234
 },
 {
 "code": "4938",
@@ -248,12 +254,6 @@
 "name": "同亨",
 "market": "tpex",
 "lots": 13772
-},
-{
-"code": "3711",
-"name": "日月光投控",
-"market": "twse",
-"lots": 13754
 },
 {
 "code": "6108",
@@ -289,7 +289,7 @@
 "code": "2376",
 "name": "技嘉",
 "market": "twse",
-"lots": 12947
+"lots": 13050
 },
 {
 "code": "8234",
@@ -307,7 +307,7 @@
 "code": "6505",
 "name": "台塑化",
 "market": "twse",
-"lots": 11752
+"lots": 11978
 },
 {
 "code": "4919",
@@ -368,6 +368,12 @@
 "name": "聯強",
 "market": "twse",
 "lots": 10223
+},
+{
+"code": "6919",
+"name": "康霈*",
+"market": "twse",
+"lots": 10207
 },
 {
 "code": "5347",
@@ -493,7 +499,7 @@
 "code": "8358",
 "name": "金居",
 "market": "tpex",
-"lots": 7592
+"lots": 7712
 },
 {
 "code": "1301",
@@ -530,12 +536,6 @@
 "name": "華固",
 "market": "twse",
 "lots": 7213
-},
-{
-"code": "6919",
-"name": "康霈*",
-"market": "twse",
-"lots": 7207
 },
 {
 "code": "5212",
@@ -925,7 +925,7 @@
 "code": "3374",
 "name": "精材",
 "market": "tpex",
-"lots": 3354,
+"lots": 3477,
 "from_prev": true
 },
 {
