@@ -1992,6 +1992,14 @@ IMP_S_IXEND = (2.0, 0.8)   # 2026-12-28 17:18 使用者「改」(「南亞進場
 
 IMP_L_IXREB = (1.9, 0.3)   # 2026-12-28 23:21 使用者「改」:多單開新倉(新多 / 原多 / 速多,加碼不套)那根,加權離今低 ≥ 1.9%(從低點急拉一大段)且 離今高 ≥ 0.3%(還沒過今高)
 #   = V 轉反彈末段 → 這筆不做(殺盤末段不追空的鏡像);完整回測 20 天不變(0 誤砍、1.75/0.2 ~ 1.9/0.3 一樣)、12/28 +2,976 → +14,212(擋 合勤控 / 所羅門 / 華通 / 國巨);None = 關
+IMP_L_IXHI = 2.0   # 2026-12-29 00:18 使用者「改」:原多 / 新多開新倉(速多不套、加碼不套)那根,加權離今高 ≥ 2.0%(重挫日)→ 這筆不做(不逆勢做多);
+#   安全區 1.59%(12/10 資通贏單)~ 2.36%(12/23 國巨 / 南亞輸單),速多排除(12/07 仁寶速多 2.13% 被擋會連鎖變輸);完整回測 20 天 +945,945 → +954,564、0 誤砍;None = 關
+def imp_l_ixhi(ixd, t):
+    """2026-12-29 IMP_L_IXHI:t 那分(含)之前 加權離今高 ≥ 門檻 → True(擋)"""
+    if IMP_L_IXHI is None or not ixd or not t: return False
+    m0 = mn(t); past = [v for k, v in ixd.items() if mn(k) <= m0]
+    if not past: return False
+    return max(past) - ixd[max((k for k in ixd if mn(k) <= m0), key=mn)] >= IMP_L_IXHI
 def imp_l_ixreb(ixd, t):
     """2026-12-28 IMP_L_IXREB:t 那分(含)之前 → True(擋)"""
     if IMP_L_IXREB is None or not ixd or not t: return False
@@ -2475,6 +2483,9 @@ def _imp_pick(day, cand, TB, names):
             if IMP_L_IXREB is not None and x["sd"] > 0:   # 2026-12-28 23:21 使用者「改」IMP_L_IXREB:急拉反彈還沒過今高不追多
                 if _dix is None: _dix = imp_ix(day) or ()
                 if _dix and imp_l_ixreb(_dix[1] if isinstance(_dix, (tuple, list)) and len(_dix) > 1 else {}, x["t"]): continue
+            if IMP_L_IXHI is not None and x["sd"] > 0 and not x.get("fast"):   # 2026-12-29 00:18 使用者「改」IMP_L_IXHI:重挫日不開原多 / 新多
+                if _dix is None: _dix = imp_ix(day) or ()
+                if _dix and imp_l_ixhi(_dix[1] if isinstance(_dix, (tuple, list)) and len(_dix) > 1 else {}, x["t"]): continue
             if IMP_L_P30 is not None and x["sd"] > 0:   # 2026-12-21 16:30 / 16:45 使用者「改」:開高走低 前 30 根跌 ≥ 1.2% 的原多 / 新多 → 這檔當天不再開新的做多倉(抱著速多來的新多照常加碼,上面已處理)
                 if x["code"] in _lblk: continue
                 if not x.get("fast") and imp_l_p30x(TB.get(x["code"]) or [], _pbar(day, x["code"]), x["t"]): _lblk.add(x["code"]); continue
