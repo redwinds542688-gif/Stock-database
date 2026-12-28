@@ -248,6 +248,7 @@ class Trader:
     #   改進版回測 / 虛擬A(v1zk_live)不套。20 天回測:少賺 213,549、輸的天數不變(1 天 −80);12/28 V 轉日少輸 17,678
     ZP_FADE_BLOCK = True   # 2026-12-28 13:59 使用者「改」(#15 浮平啟動後暫停不利方向進場):浮平觸發後,當時部位的方向(做多 / 做空)改進版自動新倉當天都不進;加碼不擋、App 手動強制進場不擋;只做主導$。
     #   20 天(以賺平 + 浮平為基準)再少賺 97,106、擋 39 筆(贏 34 輸 5)、輸的天數不變(1 天 −80);12/28 −2,757 → +9,479(擋大聯大 / 楠梓電 / 所羅門)
+    ZP_MID = (15000, 12000)   # 2026-12-28 19:06 使用者「改」:開著部位帳面今天曾 ≥ 1.5 萬、回到 ≤ 1.2 萬 → 只平帳面最賺那一檔(一天一次、不看大盤);None = 關
     ZP_SMALL = (10000, 7000)   # 2026-12-28 18:51 使用者「改」浮贏消退:開著部位帳面今天曾 ≥ 1 萬、之後回到 ≤ 7 千 → 帳面賺 ≥ 2 檔的全平(一天一次、不看大盤);None = 關
     ZP_GATE = (2.0, 0.20)   # 2026-12-28 18:16 使用者「改」:賺平 / 浮平只在大盤極端時啟動(空單為主:加權離今高 ≥ 2% 且寬度 ≤ 20%;多單為主:離今低 ≥ 2% 且寬度 ≥ 80%);None = 一直開
     ZP_FADE = 0.25   # 2026-12-28 12:02 使用者「改」(「扣除最賺 回到15000 贏2檔以上者全平」= 判別式任務 #14 浮平):賺平啟動後,開著部位帳面從最高(賺平平掉那檔的帳面從最高扣掉)回落 25% →
@@ -491,7 +492,7 @@ class Trader:
         self.entered_keys = set(self.load_state().get("entered") or [])
         self.killed = bool(self.load_state().get("killed"))   # 2026-10-31 今天已經虧到 TRADE_KILL_LOSS 全部平倉過(程式重開還記得)
         self.loss_hit = {float(x) for x in (self.load_state().get("loss_hit") or [])}   # 2026-10-31 今天已經通知過的虧損級距
-        _zp = self.load_state().get("zp") or {}; self.zp_on = bool(_zp.get("on")); self.zp_pk = float(_zp.get("pk") or 0.0); self.zp_blk = {int(x) for x in (_zp.get("blk") or [])}; self.zps_pk = float(_zp.get("spk") or 0.0); self.zps_done = bool(_zp.get("sdone"))   # 2026-12-28 浮平(同一天重開接回)
+        _zp = self.load_state().get("zp") or {}; self.zp_on = bool(_zp.get("on")); self.zp_pk = float(_zp.get("pk") or 0.0); self.zp_blk = {int(x) for x in (_zp.get("blk") or [])}; self.zps_pk = float(_zp.get("spk") or 0.0); self.zps_done = bool(_zp.get("sdone")); self.zpm_pk = float(_zp.get("tpk") or 0.0); self.zpm_done = bool(_zp.get("tdone"))   # 2026-12-28 浮平(同一天重開接回)
         self.win_hit = {float(x) for x in (self.load_state().get("win_hit") or [])}     # 2026-10-31 今天已經慶祝過的賺錢級距
         # 2026-10-31 使用者「增加一個開盤後檢查股票是否真能當沖的機制」:元大以「資格」類原因(不可當沖 / 暫停先賣後買 / 處置 / 全額交割…)拒絕進場單的股票,
         #   今天不再自動進場(元大才是最後的真相;官方名單、雲端 / 電腦複檢都漏掉時,第一次被拒就記住,不會整天一直送一直被拒);存狀態檔(程式重開還在)
@@ -568,7 +569,7 @@ class Trader:
             js["entered"] = sorted(set(old.get("entered") or []) | self.entered_keys)   # 2026-10-29 稽核 #3
             js["killed"] = bool(getattr(self, "killed", False) or old.get("killed"))
             js["late_exits"] = {c: v for c, v in (getattr(self, "late_exits", None) or {}).items() if c in self.positions}   # 2026-12-07 晚到、再算不成立先不平的平倉通知(重開接回照樣每輪再算)
-            js["zp"] = {"on": bool(getattr(self, "zp_on", False)), "pk": round(float(getattr(self, "zp_pk", 0.0) or 0.0), 1), "blk": sorted(getattr(self, "zp_blk", None) or set()), "spk": round(float(getattr(self, "zps_pk", 0.0) or 0.0), 1), "sdone": bool(getattr(self, "zps_done", False))}   # 2026-12-28 浮平
+            js["zp"] = {"on": bool(getattr(self, "zp_on", False)), "pk": round(float(getattr(self, "zp_pk", 0.0) or 0.0), 1), "blk": sorted(getattr(self, "zp_blk", None) or set()), "spk": round(float(getattr(self, "zps_pk", 0.0) or 0.0), 1), "sdone": bool(getattr(self, "zps_done", False)), "tpk": round(float(getattr(self, "zpm_pk", 0.0) or 0.0), 1), "tdone": bool(getattr(self, "zpm_done", False))}   # 2026-12-28 浮平
             js["win_hit"] = sorted({float(x) for x in (old.get("win_hit") or [])} | getattr(self, "win_hit", set()))      # 2026-10-31 賺錢慶祝
             js["loss_hit"] = sorted({float(x) for x in (old.get("loss_hit") or [])} | getattr(self, "loss_hit", set()))   # 2026-10-31 虧損級距通知
             js["closed_ok"] = sorted(set(old.get("closed_ok") or []) | getattr(self, "closed_ok", set()))   # 2026-11-03 程式自己平掉的部位(手機照常顯示平倉卡)
@@ -1541,6 +1542,17 @@ class Trader:
         tot = sum(r[0] for r in rows)
         if not rows: return
         self.zps_pk = max(getattr(self, "zps_pk", 0.0), tot)
+        self.zpm_pk = max(getattr(self, "zpm_pk", 0.0), tot)
+        if Trader.ZP_MID and not getattr(self, "zpm_done", False) and self.zpm_pk >= Trader.ZP_MID[0] and tot <= Trader.ZP_MID[1]:   # 2026-12-28 19:06 1.5 萬回到 1.2 萬 → 平最賺那檔
+            u, p, px = max(rows, key=lambda r: r[0])
+            if u > 0:
+                why = f"浮贏回落:開著部位帳面今天最高 {self.zpm_pk:+,.0f} 回到 {tot:+,.0f}(≤ {Trader.ZP_MID[1]:,.0f}),平帳面最賺那檔(帳面 {u:+,.0f})"
+                self.log(f"[交易] {p['code']} {why}")
+                try: self.alert(f"💰 {self.name_of(p['code'])} {p['code']} 浮贏回落平最賺", f"帳面最高 {self.zpm_pk:+,.0f} 回到 {tot:+,.0f} → 平這檔 {p['qty']} 張(帳面 {u:+,.0f})")
+                except Exception: pass
+                self.zpm_done = True; self.zpm_pk = tot - u; self.zps_pk -= u; self.save_state()
+                p["zp_x"] = True; self.exit_pos(p, why, px, force_limit=True, kill_ph=True)
+                return
         if Trader.ZP_SMALL and not getattr(self, "zps_done", False) and self.zps_pk >= Trader.ZP_SMALL[0] and tot <= Trader.ZP_SMALL[1]:   # 2026-12-28 18:51 浮贏消退
             w = [r for r in rows if (r[2] - r[1]["entry"]) * r[1]["dir"] >= 2 * tick_size(r[1]["entry"]) - 1e-9]
             if w:
@@ -1567,7 +1579,7 @@ class Trader:
                     for _u, q, qx in w: q["zp_x"] = True; self.exit_pos(q, why, qx, force_limit=True, kill_ph=True)
             return
         u, p, px = max(rows, key=lambda r: r[0])
-        self.zp_on = True; self.zp_pk = max(getattr(self, "zp_pk", 0.0), tot) - u; self.zps_pk = max(getattr(self, "zps_pk", 0.0), tot) - u; self.save_state()   # 2026-12-28 浮平:平掉那檔的帳面從最高扣掉(平倉造成的下降不算回落)
+        self.zp_on = True; self.zp_pk = max(getattr(self, "zp_pk", 0.0), tot) - u; self.zps_pk = max(getattr(self, "zps_pk", 0.0), tot) - u; self.zpm_pk = max(getattr(self, "zpm_pk", 0.0), tot) - u; self.save_state()   # 2026-12-28 浮平:平掉那檔的帳面從最高扣掉(平倉造成的下降不算回落)
         why = f"賺平:開著部位帳面合計 {tot:+,.0f} ≥ {Trader.ZP_WIN:,.0f},平賺最多那檔(帳面 {u:+,.0f})"
         self.log(f"[交易] {p['code']} {why}")
         try: self.alert(f"💰 {self.name_of(p['code'])} {p['code']} 賺平", f"開著部位帳面合計 {tot:+,.0f} ≥ {Trader.ZP_WIN / 10000:g} 萬 → 平賺最多的這檔 {p['qty']} 張(帳面 {u:+,.0f})")

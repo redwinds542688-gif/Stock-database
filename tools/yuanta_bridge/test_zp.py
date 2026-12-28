@@ -2,7 +2,7 @@
 import sys, os, types
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import trader as TR
-TR.Trader.ZP_SMALL = None; TR.Trader.ZP_GATE = None   # 舊測試:一直開;大盤極端條件在最後測
+TR.Trader.ZP_MID = None; TR.Trader.ZP_SMALL = None; TR.Trader.ZP_GATE = None   # 舊測試:一直開;大盤極端條件在最後測
 H, X = TR.HOLDING, TR.EXITING
 def mk(pos, px, hm="10:00"):
     t = types.SimpleNamespace(positions=pos, last_px=px, ignore={"YY0070"}, force_exit="13:20", out=[], logs=[], al=[])
@@ -77,3 +77,12 @@ t = mk({"A": P("A", -1, 100, 6)}, {"A": 98.9}); run(t); t.last_px["A"] = 99.0; r
 _src = open(TR.__file__, encoding="utf-8").read(); assert '"sdone": bool(' in _src and 'self.zps_done = bool(_zp.get("sdone"))' in _src
 TR.Trader.ZP_SMALL = None; TR.Trader.ZP_GATE = None
 print("浮贏消退 OK")
+# ⑯ 2026-12-28 19:06 浮贏回落:曾 ≥ 1.5 萬、回到 ≤ 1.2 萬 → 只平最賺那檔(一天一次)
+TR.Trader.ZP_MID = (15000, 12000); TR.Trader.ZP_SMALL = (10000, 7000); TR.Trader.ZP_GATE = (2.0, 0.20)
+t = mk({"A": P("A", -1, 100, 10), "B": P("B", -1, 100, 6)}, {"A": 99.0, "B": 99.0}); run(t); assert not t.out   # 16,000:記最高
+t.last_px.update({"A": 99.2, "B": 99.5}); run(t)   # 8,000+3,000 = 11,000 ≤ 12,000 → 平最賺的 A
+assert [o[0] for o in t.out] == ["A"] and "浮贏回落" in t.out[0][1] and t.zpm_done and abs(t.zps_pk - (16000 - 8000)) < 1, (t.out, t.zps_pk)
+del t.positions["A"]; t.last_px["B"] = 99.0; run(t); assert len(t.out) == 1   # 一天一次
+_src = open(TR.__file__, encoding="utf-8").read(); assert '"tdone": bool(' in _src
+TR.Trader.ZP_MID = None; TR.Trader.ZP_SMALL = None; TR.Trader.ZP_GATE = None
+print("浮贏回落平最賺 OK")

@@ -2093,6 +2093,8 @@ def imp_fast_day(day, cfg, upto="13:31", codes=None):
 
 IMP_VIRT_STOP, IMP_VIRT_ALL = 28000, 40000   # 2026-12-18 12:54 使用者「虛擬照主導的規則走 2.8萬停進 4萬全平 全部都一樣」
 IMP_BT_ZP, IMP_BT_ZP_FADE, IMP_BT_ZP_BLOCK, IMP_BT_TS_S = 20000, 0.25, True, (2.5, 1.5)   # 2026-12-28 14:14 使用者「改」(虛擬A 也套主導$ 今天上的四條,和 trader 同一套):
+IMP_ZP_MID = (15000, 12000)   # 2026-12-28 19:06 使用者「改」(「1.5萬也加一個」→ 測「只平最賺那檔」→「改」):開著部位帳面今天曾 ≥ 1.5 萬、回到 ≤ 1.2 萬 → 只平帳面最賺那一檔(一天一次、不看大盤);
+#   近似回測 20 天 +16,232、輸的天數 / 最差一天 / 12/28 不變;None = 關
 IMP_ZP_SMALL = (10000, 7000)   # 2026-12-28 18:51 使用者「改」(「浮贏超1萬 又消退回7000 就啟動贏單平倉」):開著部位帳面(同檔合併)今天曾 ≥ 1 萬、之後回到 ≤ 7 千 → 帳面賺 ≥ 2 檔的全平(一天一次;不看大盤);
 #   賺平平掉的那檔帳面從最高扣掉。近似回測 20 天 +1,033,649 → +797,639、輸的天數 1 → 0(12/07 −80 → +5,260);None = 關
 IMP_ZP_GATE = (2.0, 0.20)   # 2026-12-28 18:16 使用者「改」:賺平 / 浮平只在大盤極端時啟動 —— 開著部位以空單為主:加權離今天最高已跌 ≥ 2.0 個百分點 且 寬度 ≤ 20%;
@@ -2331,7 +2333,7 @@ def _imp_pick(day, cand, TB, names):
             u += q["e"] * q["lots"] * 1000 + ((q["xp"] if (q["xt"] and q["xt"] <= m) else _lu(q["code"], q["e"])) * q["lots"] * 1000)
         return min(lots, int((IMP_BT_AMT - u) // ((e + _lu(c, e)) * 1000)))
     mins = sorted({r[0] for rows in TB.values() for r in rows if "09:15" <= r[0] <= IMP_EXIT_HM} | {x["t"] for x in cand})
-    _zp = {"on": False, "pk": 0.0, "spk": 0.0, "sdone": False}; _zpb = set()   # 2026-12-28 賺平 / 浮平狀態、浮平後不進的方向
+    _zp = {"on": False, "pk": 0.0, "spk": 0.0, "sdone": False, "tpk": 0.0, "tdone": False}; _zpb = set()   # 2026-12-28 賺平 / 浮平狀態、浮平後不進的方向
     _zg = None   # 2026-12-28 IMP_ZP_GATE 用的 (加權, 寬度)
     _ssa = {}
     if IMP_SSM_ADD is not None:   # 2026-12-27 13:52 使用者「改」IMP_SSM_ADD:進場後才出現的時時監控版同向訊號 → 加碼一次
@@ -2504,8 +2506,11 @@ def _imp_pick(day, cand, TB, names):
                 else: _gt = True
                 if _gt and tot >= IMP_BT_ZP and u[top] > 0:
                     for o in grp[top]: o.update(xt=m, xp=px(top, m), why="賺平")
-                    _zp["on"] = True; _zp["pk"] = max(_zp["pk"], tot) - u[top]; _zp["spk"] = max(_zp["spk"], tot) - u[top]; continue
-                _zp["pk"] = max(_zp["pk"], tot); _zp["spk"] = max(_zp["spk"], tot)
+                    _zp["on"] = True; _zp["pk"] = max(_zp["pk"], tot) - u[top]; _zp["spk"] = max(_zp["spk"], tot) - u[top]; _zp["tpk"] = max(_zp["tpk"], tot) - u[top]; continue
+                _zp["pk"] = max(_zp["pk"], tot); _zp["spk"] = max(_zp["spk"], tot); _zp["tpk"] = max(_zp["tpk"], tot)
+                if IMP_ZP_MID and not _zp["tdone"] and _zp["tpk"] >= IMP_ZP_MID[0] and tot <= IMP_ZP_MID[1] and u[top] > 0:   # 2026-12-28 19:06 1.5 萬回到 1.2 萬 → 平最賺那檔
+                    for o in grp[top]: o.update(xt=m, xp=px(top, m), why="浮贏回落平最賺")
+                    _zp["tdone"] = True; _zp["tpk"] = tot - u[top]; _zp["spk"] = _zp["spk"] - u[top]; continue
                 if IMP_ZP_SMALL and not _zp["sdone"] and _zp["spk"] >= IMP_ZP_SMALL[0] and tot <= IMP_ZP_SMALL[1]:   # 2026-12-28 浮贏消退:曾 ≥ 1 萬回到 ≤ 7 千 → 賺 2 檔以上的全平
                     w = []
                     for c, L in grp.items():
