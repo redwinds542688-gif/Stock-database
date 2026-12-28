@@ -16,4 +16,5 @@ f_ = lambda k: f"{k // 60:02d}:{k % 60:02d}"
 ix = {f_(540 + i): 0.5 - i * 0.1 for i in range(31)}; br = {f_(540 + i): 0.6 - i * 0.017 for i in range(31)}   # 09:30 離今高 3.0、寬度 9%
 assert Z.imp_zp_gate(ix, br, "09:30", -3) and not Z.imp_zp_gate(ix, br, "09:30", 2) and not Z.imp_zp_gate(ix, br, "09:10", -3)
 assert "imp_zp_gate(" in inspect.getsource(Z._imp_pick)
-print("虛擬A 賺平 / 浮平 / 縮停損 / 大盤極端條件 OK")
+src = inspect.getsource(Z._imp_pick); assert 'why="浮贏消退"' in src and Z.IMP_ZP_SMALL == (10000, 7000)
+print("虛擬A 賺平 / 浮平 / 縮停損 / 大盤極端條件 / 浮贏消退 OK")
