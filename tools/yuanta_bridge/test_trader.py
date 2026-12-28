@@ -5,6 +5,7 @@ import datetime as dt, tempfile, os, time
 from pathlib import Path
 from trader import Trader, shift, tick_size, ENTERING, HOLDING, EXITING, amount_reject, fetch_signals
 import trader as _tr_off; _tr_off.AUTO_OFF_ALL = False   # 2026-12-08 正式設定「以後都不自動進場」;其他測試照舊測自動進場邏輯,關的行為在 A1b 測
+Trader.ZP_WIN = 0   # 2026-12-28 賺平另在 test_zp.py 測;這裡照舊測其他行為(帳面 ≥ 2 萬的測試不要被賺平平掉)
 _ELIGM0, _POOLM0 = Trader.elig_missing, Trader.pool_missing; Trader.elig_missing = lambda self: ""; Trader.pool_missing = lambda self: ""   # 2026-11-26 缺資料改擋:舊案例當作今天的資格複檢 / 選股規則檔都在(缺檔改擋的測試在檔案最後另外測)
 _MTPX0 = Trader.mt_px_hit; Trader.mt_px_hit = lambda self, *a: _MTPX0(self, *a) if getattr(self, "_mt_test", False) else False   # 2026-11-13 ⑥ 改股價 3% 後會蓋過其他測試的停損情境:只在 ⑥ 專用測試打開
 

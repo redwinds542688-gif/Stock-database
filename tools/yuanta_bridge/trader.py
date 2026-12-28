@@ -242,6 +242,9 @@ AUTO_OFF_ALL = True   # 2026-12-08 使用者「不是只有明天 以後都一�
 
 
 class Trader:
+    ZP_WIN = 20000.0   # 2026-12-28 11:51 使用者「改 只改主導$」「虛擬A 還是照舊」:賺平(判別式任務 #13,11/27 使用者「2萬啟動 平 贏最多那筆 扣除後 再觸發 再平 最多那筆 如此反覆 2萬只計當沖 不包含已經平倉」)——
+    #   只在元大真實部位(主導$)做:還開著的當沖部位帳面合計(現價、扣手續費 / 稅;已平倉不算、留倉不算)≥ ZP_WIN → 平掉帳面賺最多的那一檔,平完再看,反覆;0 = 關。
+    #   改進版回測 / 虛擬A(v1zk_live)不套。20 天回測:少賺 213,549、輸的天數不變(1 天 −80);12/28 V 轉日少輸 17,678
     SL_KILL_PH = True   # 2026-12-15 17:53 使用者「改1」:停損不讓位給手動預掛(取消預掛再平;測試舊讓位行為時關掉)
     Y3_IMPX = True   # 2026-12-15 15:59 元三 / 強三改照改進版停損停利出場(測試舊判三行為時關掉)
     IRON_LOTS = True   # 鐵律 ⑤(測試舊案例用固定張數時才由 test_trader.py 關掉;bridge.env 沒有開關)
@@ -1496,6 +1499,7 @@ class Trader:
                     body += ";大部分還在帳面上,還沒落袋"
                 self.log(f"[交易] 當天賺到 {w(amt)}(第 {n} 級):{body}")
                 self.alert(f"{head}!當天賺 {w(amt)}", body, f"win{min(n, 5)}")
+            if not kill: self.zp_check()
             if not kill:
                 return
             self.killed = True; self.save_state()
@@ -1503,6 +1507,26 @@ class Trader:
             self.log(f"[交易] !!!! {why}:已平倉 {self.pnl:+,.0f}、持倉帳面 {unreal:+,.0f};今天不再自動進場")
             self.alert("🚨🚨🚨🚨🚨 當天虧損到上限,全部平倉", f"已平倉 {self.pnl:+,.0f}、持倉帳面 {unreal:+,.0f},合計 {total:+,.0f};今天不再自動進場", "lv5")
             self.close_all(why)
+
+    def zp_check(self):
+        """2026-12-28 賺平(ZP_WIN):開著的當沖部位帳面合計 ≥ ZP_WIN → 平帳面賺最多那檔;那檔平倉中(還沒成交)先不再平下一檔。呼叫時已拿著 self.lock"""
+        if Trader.ZP_WIN <= 0 or not ("09:00" <= self.hm() < self.force_exit): return
+        if any(q.get("zp_x") and q["state"] == EXITING for q in self.positions.values()): return
+        rows = []
+        for p in self.positions.values():
+            if p["state"] != HOLDING or not p.get("entry") or not p.get("qty") or p.get("carry") or p["code"] in self.ignore: continue
+            px = self.last_px.get(p["code"]) or p["entry"]; b_, s_ = (p["entry"], px) if p["dir"] > 0 else (px, p["entry"])
+            rows.append(((px - p["entry"]) * p["dir"] * p["qty"] * 1000 - self.cost_amt(b_, s_, p["qty"]), p, px))
+        tot = sum(r[0] for r in rows)
+        if not rows or tot < Trader.ZP_WIN: return
+        u, p, px = max(rows, key=lambda r: r[0])
+        if u <= 0: return
+        why = f"賺平:開著部位帳面合計 {tot:+,.0f} ≥ {Trader.ZP_WIN:,.0f},平賺最多那檔(帳面 {u:+,.0f})"
+        self.log(f"[交易] {p['code']} {why}")
+        try: self.alert(f"💰 {self.name_of(p['code'])} {p['code']} 賺平", f"開著部位帳面合計 {tot:+,.0f} ≥ {Trader.ZP_WIN / 10000:g} 萬 → 平賺最多的這檔 {p['qty']} 張(帳面 {u:+,.0f})")
+        except Exception: pass
+        p["zp_x"] = True
+        self.exit_pos(p, why, px, force_limit=True, kill_ph=True)
 
     def close_all(self, why, lock=False):
         """全部平倉(漲停買回 / 跌停賣出);進場單還沒成交的,成交轉持倉後馬上平。回傳處理的檔數。

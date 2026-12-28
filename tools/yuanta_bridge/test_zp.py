@@ -1,0 +1,37 @@
+"""2026-12-28 11:51 使用者「改 只改主導$」:賺平 trader.zp_check(開著部位帳面合計 ≥ 2 萬 → 平賺最多那檔,反覆)。python3 test_zp.py"""
+import sys, os, types
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import trader as TR
+H, X = TR.HOLDING, TR.EXITING
+def mk(pos, px, hm="10:00"):
+    t = types.SimpleNamespace(positions=pos, last_px=px, ignore={"YY0070"}, force_exit="13:20", out=[], logs=[], al=[])
+    t.hm = lambda: hm; t.cost_amt = lambda b, s, q: 0.0; t.name_of = lambda c: c
+    t.log = lambda *a: t.logs.append(" ".join(map(str, a))); t.alert = lambda *a, **k: t.al.append(a)
+    def ex(p, why, px_, force_limit=False, kill_ph=False): t.out.append((p["code"], why, px_, force_limit, kill_ph)); p["state"] = X
+    t.exit_pos = ex; return t
+P = lambda c, d, e, q, **k: {**dict(code=c, dir=d, entry=e, qty=q, state=H), **k}
+run = lambda t: TR.Trader.zp_check(t)
+# ① 合計 +2.1 萬 → 平賺最多那檔(B 空 +1.5 萬),強制價 / 取消預掛
+t = mk({"A": P("A", 1, 100, 2), "B": P("B", -1, 50, 5), "C": P("C", 1, 80, 1)}, {"A": 103, "B": 47, "C": 79}); run(t)
+assert [o[0] for o in t.out] == ["B"] and t.out[0][3] and t.out[0][4] and t.positions["B"]["zp_x"], t.out
+# ② 那檔平倉中 → 不再平下一檔;成交拿掉後剩下 A +6,000 −C 1,000 < 2 萬 → 不平
+run(t); assert len(t.out) == 1
+del t.positions["B"]; run(t); assert len(t.out) == 1
+# ③ 反覆:剩下的又 ≥ 2 萬 → 再平最多的
+t = mk({"A": P("A", 1, 100, 10), "B": P("B", 1, 100, 10)}, {"A": 103, "B": 102}); run(t); assert t.out[-1][0] == "A"
+del t.positions["A"]; run(t); assert t.out[-1][0] == "B"   # B +20,000 ≥ 2 萬
+# ④ 不到 2 萬不平
+t = mk({"A": P("A", 1, 100, 1)}, {"A": 119}); run(t); assert not t.out
+# ⑤ 留倉 / 不管名單不算
+t = mk({"A": P("A", 1, 100, 10, carry=True), "Y": P("YY0070", 1, 100, 10), "C": P("C", 1, 100, 1)}, {"A": 110, "YY0070": 110, "C": 101}); run(t); assert not t.out
+# ⑥ 13:20 後 / 09:00 前不做;ZP_WIN = 0 關
+for hm in ("13:20", "08:59"):
+    t = mk({"A": P("A", 1, 100, 10)}, {"A": 103}, hm); run(t); assert not t.out, hm
+TR.Trader.ZP_WIN, o_ = 0, TR.Trader.ZP_WIN; t = mk({"A": P("A", 1, 100, 10)}, {"A": 103}); run(t); assert not t.out; TR.Trader.ZP_WIN = o_
+# ⑦ 平倉中 / 進場中的部位不算進合計
+t = mk({"A": P("A", 1, 100, 10, state=X), "B": P("B", 1, 100, 1)}, {"A": 110, "B": 101}); run(t); assert not t.out
+# ⑧ 沒現價用均價(帳面 0)
+t = mk({"A": P("A", 1, 100, 10)}, {}); run(t); assert not t.out
+# ⑨ check_kill 沒到全平時有呼叫 zp_check
+import inspect; src = inspect.getsource(TR.Trader.check_kill); assert "self.zp_check()" in src
+print("賺平 zp_check OK")
