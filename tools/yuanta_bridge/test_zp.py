@@ -2,13 +2,14 @@
 import sys, os, types
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import trader as TR
+TR.Trader.ZP_GATE = None   # 舊測試:一直開;大盤極端條件在最後測
 H, X = TR.HOLDING, TR.EXITING
 def mk(pos, px, hm="10:00"):
     t = types.SimpleNamespace(positions=pos, last_px=px, ignore={"YY0070"}, force_exit="13:20", out=[], logs=[], al=[])
     t.hm = lambda: hm; t.save_state = lambda: None; t.zp_on = False; t.zp_pk = 0.0; t.zp_blk = set(); t.cost_amt = lambda b, s, q: 0.0; t.name_of = lambda c: c
     t.log = lambda *a: t.logs.append(" ".join(map(str, a))); t.alert = lambda *a, **k: t.al.append(a)
     def ex(p, why, px_, force_limit=False, kill_ph=False): t.out.append((p["code"], why, px_, force_limit, kill_ph)); p["state"] = X
-    t.exit_pos = ex; return t
+    t.exit_pos = ex; t.zp_gate_ok = lambda sd: TR.Trader.zp_gate_ok(t, sd); return t
 P = lambda c, d, e, q, **k: {**dict(code=c, dir=d, entry=e, qty=q, state=H), **k}
 run = lambda t: TR.Trader.zp_check(t)
 # ① 合計 +2.1 萬 → 平賺最多那檔(B 空 +1.5 萬),強制價 / 取消預掛
@@ -54,3 +55,13 @@ TR.Trader.ZP_FADE = o_
 # ⑬ 存檔 / 接回
 _src = open(TR.__file__, encoding='utf-8').read(); assert '"blk": sorted(' in _src and 'self.zp_blk = {int(x)' in _src and 'js["zp"] = ' in _src and 'self.load_state().get("zp")' in _src
 print("浮平 OK")
+# ⑭ 2026-12-28 18:16 大盤極端才啟動(ZP_GATE):空單為主要 加權離今高 ≥ 2 且 寬度 ≤ 20%
+TR.Trader.ZP_GATE = (2.0, 0.20)
+t = mk({"A": P("A", -1, 100, 10)}, {"A": 97}); run(t); assert not t.out   # 沒有 zp_mkt → 不啟動
+t.zp_mkt = ("09:30", 1.5, 0.0, 0.15); run(t); assert not t.out            # 離今高 1.5 不夠
+t.zp_mkt = ("09:30", 2.2, 0.0, 0.35); run(t); assert not t.out            # 寬度 35% 不夠低
+t.zp_mkt = ("09:30", 2.2, 0.0, 0.12); run(t); assert t.out and t.out[-1][0] == "A", t.out   # 都成立 → 賺平
+t = mk({"A": P("A", 1, 100, 10)}, {"A": 103}); t.zp_mkt = ("10:00", 0.0, 2.5, 0.85); run(t); assert t.out   # 多單為主:離今低 2.5、寬度 85%
+t = mk({"A": P("A", 1, 100, 10)}, {"A": 103}); t.zp_mkt = ("10:00", 2.5, 0.5, 0.10); run(t); assert not t.out   # 多單但大盤是殺盤 → 不啟動
+TR.Trader.ZP_GATE = None
+print("賺平大盤極端條件 OK")

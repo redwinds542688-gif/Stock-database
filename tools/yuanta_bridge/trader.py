@@ -248,6 +248,7 @@ class Trader:
     #   改進版回測 / 虛擬A(v1zk_live)不套。20 天回測:少賺 213,549、輸的天數不變(1 天 −80);12/28 V 轉日少輸 17,678
     ZP_FADE_BLOCK = True   # 2026-12-28 13:59 使用者「改」(#15 浮平啟動後暫停不利方向進場):浮平觸發後,當時部位的方向(做多 / 做空)改進版自動新倉當天都不進;加碼不擋、App 手動強制進場不擋;只做主導$。
     #   20 天(以賺平 + 浮平為基準)再少賺 97,106、擋 39 筆(贏 34 輸 5)、輸的天數不變(1 天 −80);12/28 −2,757 → +9,479(擋大聯大 / 楠梓電 / 所羅門)
+    ZP_GATE = (2.0, 0.20)   # 2026-12-28 18:16 使用者「改」:賺平 / 浮平只在大盤極端時啟動(空單為主:加權離今高 ≥ 2% 且寬度 ≤ 20%;多單為主:離今低 ≥ 2% 且寬度 ≥ 80%);None = 一直開
     ZP_FADE = 0.25   # 2026-12-28 12:02 使用者「改」(「扣除最賺 回到15000 贏2檔以上者全平」= 判別式任務 #14 浮平):賺平啟動後,開著部位帳面從最高(賺平平掉那檔的帳面從最高扣掉)回落 25% →
     #   帳面賺 ≥ 2 檔的部位全部平倉(沒賺 / 不到 2 檔照原規則續抱),最高改從剩下的重算;只做主導$;None / 0 = 關。20 天(和賺平一起):再少賺約 21 萬、輸的天數不變;12/28 −35,262 → −2,757
     SL_KILL_PH = True   # 2026-12-15 17:53 使用者「改1」:停損不讓位給手動預掛(取消預掛再平;測試舊讓位行為時關掉)
@@ -1517,6 +1518,16 @@ class Trader:
             self.alert("🚨🚨🚨🚨🚨 當天虧損到上限,全部平倉", f"已平倉 {self.pnl:+,.0f}、持倉帳面 {unreal:+,.0f},合計 {total:+,.0f};今天不再自動進場", "lv5")
             self.close_all(why)
 
+    def zp_gate_ok(self, sd_sum):
+        """2026-12-28 IMP_ZP_GATE(v1zk_live 同一套):中繼每分鐘設 self.zp_mkt = (時間, 加權離今高, 加權離今低, 寬度 0~1);空單為主要 離今高 ≥ G 且 寬度 ≤ B,多單為主要 離今低 ≥ G 且 寬度 ≥ 1−B;
+           沒設定 = 一直開;設定了但中繼還沒給資料 = 不啟動"""
+        g = Trader.ZP_GATE
+        if not g: return True
+        mk = getattr(self, "zp_mkt", None)
+        if not mk: return False
+        _t, hi, lo, b = mk
+        return (hi >= g[0] and b <= g[1]) if sd_sum < 0 else (lo >= g[0] and b >= 1 - g[1])
+
     def zp_check(self):
         """2026-12-28 賺平(ZP_WIN):開著的當沖部位帳面合計 ≥ ZP_WIN → 平帳面賺最多那檔;那檔平倉中(還沒成交)先不再平下一檔。呼叫時已拿著 self.lock"""
         if Trader.ZP_WIN <= 0 or not ("09:00" <= self.hm() < self.force_exit): return
@@ -1528,9 +1539,10 @@ class Trader:
             rows.append(((px - p["entry"]) * p["dir"] * p["qty"] * 1000 - self.cost_amt(b_, s_, p["qty"]), p, px))
         tot = sum(r[0] for r in rows)
         if not rows: return
-        if tot < Trader.ZP_WIN or max(r[0] for r in rows) <= 0:
+        gate = self.zp_gate_ok(sum(r[1]["dir"] for r in rows))   # 2026-12-28 18:16 使用者「改」:賺平 / 浮平只在大盤極端時啟動(中繼每分鐘給 zp_mkt)
+        if tot < Trader.ZP_WIN or max(r[0] for r in rows) <= 0 or not gate:
             self.zp_pk = max(getattr(self, "zp_pk", 0.0), tot)
-            if Trader.ZP_FADE and getattr(self, "zp_on", False) and self.zp_pk > 0 and tot <= self.zp_pk * (1 - Trader.ZP_FADE):
+            if gate and Trader.ZP_FADE and getattr(self, "zp_on", False) and self.zp_pk > 0 and tot <= self.zp_pk * (1 - Trader.ZP_FADE):
                 w = [r for r in rows if (r[2] - r[1]["entry"]) * r[1]["dir"] >= 2 * tick_size(r[1]["entry"]) - 1e-9]
                 if w:
                     why = f"浮平:開著部位帳面 {tot:+,.0f} 從最高 {self.zp_pk:+,.0f} 回落 ≥ {Trader.ZP_FADE * 100:g}%,賺 2 檔以上的全平"

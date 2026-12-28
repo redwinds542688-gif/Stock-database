@@ -12,4 +12,8 @@ assert Z._imp_ts(tb, "10:00", 100.0, ("10:01", 98.0, "出場")) == ("10:01", 98.
 src = inspect.getsource(Z._imp_pick)
 assert 'why="賺平"' in src and 'why="浮平"' in src and "_zpb.update" in src and 'x["sd"] in _zpb' in src and "_imp_ts(" in src
 assert (Z.IMP_BT_ZP, Z.IMP_BT_ZP_FADE, Z.IMP_BT_ZP_BLOCK, Z.IMP_BT_TS_S) == (20000, 0.25, True, (2.5, 1.5))
-print("虛擬A 賺平 / 浮平 / 縮停損 OK")
+f_ = lambda k: f"{k // 60:02d}:{k % 60:02d}"
+ix = {f_(540 + i): 0.5 - i * 0.1 for i in range(31)}; br = {f_(540 + i): 0.6 - i * 0.017 for i in range(31)}   # 09:30 離今高 3.0、寬度 9%
+assert Z.imp_zp_gate(ix, br, "09:30", -3) and not Z.imp_zp_gate(ix, br, "09:30", 2) and not Z.imp_zp_gate(ix, br, "09:10", -3)
+assert "imp_zp_gate(" in inspect.getsource(Z._imp_pick)
+print("虛擬A 賺平 / 浮平 / 縮停損 / 大盤極端條件 OK")

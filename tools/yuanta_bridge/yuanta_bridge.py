@@ -2980,6 +2980,14 @@ class Bridge:
         except Exception as ex: log(f"[改進版自動] 等破低新空 比大盤強判斷出錯 {ex!r}"[:160])
         try: self.imp_fast_wk_tick(day, t, hm)   # 2026-12-21 20:22 使用者「改」:速多 反彈失敗 + 台指轉弱 連 3 根 → 回本就出
         except Exception as ex: log(f"[改進版自動] 速多轉弱判斷出錯 {ex!r}"[:160])
+        try:   # 2026-12-28 18:16 使用者「改」:賺平 / 浮平的大盤極端條件(加權離今高 / 今低、寬度)每分鐘給 trader
+            if getattr(_ZL, "IMP_ZP_GATE", None) is not None:
+                _di = _ZL.imp_ix(day) or ((), {}); _ixd = _di[1] if len(_di) > 1 else {}
+                _bk = _ZL.imp_tri_ctx(day, _rbc(_ZL, day))[4] or {}
+                if _ixd and _bk:
+                    _ks = sorted(_ixd); _now = _ixd[_ks[-1]]; _vs = list(_ixd.values())
+                    t.zp_mkt = (_ks[-1], max(_vs) - _now, _now - min(_vs), _bk[max(_bk)])
+        except Exception as ex: log(f"[改進版自動] 賺平大盤條件出錯 {ex!r}"[:160])
         try: self.imp_add_wk_tick(day, t, hm)   # 2026-12-22 15:33 使用者「改」:加碼後轉弱(速多加碼原多 連 3 根 → 整筆出;突破開盤路回本加碼 連 5 根 → 回本整筆出)
         except Exception as ex: log(f"[改進版自動] 加碼後轉弱判斷出錯 {ex!r}"[:160])
         try: self.imp_ns_pu_tick(day, t, hm)   # 2026-12-21 19:29 使用者「改」:追空 大盤漲 + 個股帶量自己往上推 連 2 根 → 回本就出

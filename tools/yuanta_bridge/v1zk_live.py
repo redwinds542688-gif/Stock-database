@@ -2093,6 +2093,21 @@ def imp_fast_day(day, cfg, upto="13:31", codes=None):
 
 IMP_VIRT_STOP, IMP_VIRT_ALL = 28000, 40000   # 2026-12-18 12:54 使用者「虛擬照主導的規則走 2.8萬停進 4萬全平 全部都一樣」
 IMP_BT_ZP, IMP_BT_ZP_FADE, IMP_BT_ZP_BLOCK, IMP_BT_TS_S = 20000, 0.25, True, (2.5, 1.5)   # 2026-12-28 14:14 使用者「改」(虛擬A 也套主導$ 今天上的四條,和 trader 同一套):
+IMP_ZP_GATE = (2.0, 0.20)   # 2026-12-28 18:16 使用者「改」:賺平 / 浮平只在大盤極端時啟動 —— 開著部位以空單為主:加權離今天最高已跌 ≥ 2.0 個百分點 且 寬度 ≤ 20%;
+#   以多單為主:加權離今天最低已漲 ≥ 2.0 且 寬度 ≥ 80%;不成立時只記最高、不平(趨勢日讓獲利跑)。中繼 trader.zp_check 同一套(中繼每分鐘給 zp_mkt)。
+#   近似回測 20 天 +746,635 → +1,033,649、12/28 照樣 −2,757(保護還在);None = 一直開(舊)
+
+
+def imp_zp_gate(ixd, brd, t, sd_sum):
+    """2026-12-28 IMP_ZP_GATE:t 那分(含)之前 加權離今高 / 今低、寬度 → 賺平 / 浮平可以啟動?sd_sum < 0 = 空單為主"""
+    if IMP_ZP_GATE is None: return True
+    if not ixd or not brd or not t: return False
+    m0 = mn(t); past = [v for k, v in ixd.items() if mn(k) <= m0]
+    kb = [k for k in brd if mn(k) <= m0]
+    if not past or not kb: return False
+    now = ixd[max(k for k in ixd if mn(k) <= m0)]; b = brd[max(kb)]
+    if sd_sum < 0: return max(past) - now >= IMP_ZP_GATE[0] and b <= IMP_ZP_GATE[1]
+    return now - min(past) >= IMP_ZP_GATE[0] and b >= 1 - IMP_ZP_GATE[1]
 #   賺平 —— 開著部位(同檔合併)帳面合計 ≥ IMP_BT_ZP → 那分鐘收盤平帳面最多那檔,反覆;浮平 —— 賺平後帳面從最高(平掉那檔從最高扣掉)回落 IMP_BT_ZP_FADE → 賺 ≥ 2 檔的全平、最高從剩下的重算;
 #   浮平後當時部位方向的新倉當天不進(IMP_BT_ZP_BLOCK,加碼不擋);做空曾賺 2.5% → 停損縮到成本 +1.5%(IMP_BT_TS_S)。None / 0 = 關(回到舊虛擬)
 PUSH = None   # engine.py 啟動時設成 lambda q, data: http(worker_url(q), data, key=True)
@@ -2315,6 +2330,7 @@ def _imp_pick(day, cand, TB, names):
         return min(lots, int((IMP_BT_AMT - u) // ((e + _lu(c, e)) * 1000)))
     mins = sorted({r[0] for rows in TB.values() for r in rows if "09:15" <= r[0] <= IMP_EXIT_HM} | {x["t"] for x in cand})
     _zp = {"on": False, "pk": 0.0}; _zpb = set()   # 2026-12-28 賺平 / 浮平狀態、浮平後不進的方向
+    _zg = None   # 2026-12-28 IMP_ZP_GATE 用的 (加權, 寬度)
     _ssa = {}
     if IMP_SSM_ADD is not None:   # 2026-12-27 13:52 使用者「改」IMP_SSM_ADD:進場後才出現的時時監控版同向訊號 → 加碼一次
         try:
@@ -2476,11 +2492,19 @@ def _imp_pick(day, cand, TB, names):
                 if not grp: break
                 u = {c: sum(vnet(o["sd"], o["e"], px(c, m), o["lots"]) for o in L) for c, L in grp.items()}
                 tot = sum(u.values()); top = max(u, key=u.get)
-                if tot >= IMP_BT_ZP and u[top] > 0:
+                if IMP_ZP_GATE is not None:   # 2026-12-28 賺平 / 浮平只在大盤極端時啟動
+                    if _zg is None:
+                        _di = imp_ix(day) or ((), {})
+                        try: _bk = imp_tri_ctx(day, TB)[4] or {}
+                        except Exception: _bk = {}
+                        _zg = (_di[1] if len(_di) > 1 else {}, _bk)
+                    _gt = imp_zp_gate(_zg[0], _zg[1], m, sum(L[0]["sd"] for L in grp.values()))
+                else: _gt = True
+                if _gt and tot >= IMP_BT_ZP and u[top] > 0:
                     for o in grp[top]: o.update(xt=m, xp=px(top, m), why="賺平")
                     _zp["on"] = True; _zp["pk"] = max(_zp["pk"], tot) - u[top]; continue
                 _zp["pk"] = max(_zp["pk"], tot)
-                if IMP_BT_ZP_FADE and _zp["on"] and _zp["pk"] > 0 and tot <= _zp["pk"] * (1 - IMP_BT_ZP_FADE):
+                if _gt and IMP_BT_ZP_FADE and _zp["on"] and _zp["pk"] > 0 and tot <= _zp["pk"] * (1 - IMP_BT_ZP_FADE):
                     w = []
                     for c, L in grp.items():
                         lt = sum(o["lots"] for o in L); avg = sum(o["e"] * o["lots"] for o in L) / lt; sd_ = L[0]["sd"]
