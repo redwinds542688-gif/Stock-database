@@ -964,7 +964,7 @@ try{ if (localStorage.getItem('mysh.rw') !== '20261130v'){ ['mysh.backfill', 'my
   }catch(_){}
 }catch(e){} })();
 </script>
-  <meta name="app-build" content="202612272215">   <!-- 網頁版本戳(年月日時分);App 用它判斷下載的網頁是不是比內建的舊 -->
+  <meta name="app-build" content="202612281015">   <!-- 網頁版本戳(年月日時分);App 用它判斷下載的網頁是不是比內建的舊 -->
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="theme-color" content="#12151C">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -10593,7 +10593,8 @@ window.bgTick = bgTick; window.BG = BG;
         const dayTot = {[d0]: t0}, dayCnt = {[d0]: c0};   // 2026-10-27 14:15 每天的總輸贏(捲到哪天,標題列右邊就顯示哪天的)
         let sessD = false;   // 2026-10-28 12:10 使用者「開盤中 明細無法滑動看昨天嗎」:開盤中也接前幾天,往上滑就看得到(原 10-27 11:40 開盤中只列今天)
         // 2026-11-02 23:27 使用者「我要的是你說重新這二份資料」:前幾天的虛擬交易改用現行判別式重算的(app/bt_fill.json,10/06 起 17 天元大 K 重跑),沒有重算的日子才用當天的雲端通知;最多往前 40 天
-        for (const dd of (sessD ? [] : [...new Set([...ds, ...Object.keys(BTF_() || {})])].filter(x => x < d0).sort().reverse().slice(0, 40))){
+        // 2026-12-28 10:12 使用者「改」:明細往前列的日子跳過週末 / 休市日(手機那天有收到通知就會出現在日期清單,原本顯示「元大成交還沒拿到」,例 12/27 星期日、12/25 行憲紀念日)
+        for (const dd of (sessD ? [] : [...new Set([...ds, ...Object.keys(BTF_() || {})])].filter(x => x < d0 && !tdClosed(x)).sort().reverse().slice(0, 40))){
           /* 2026-11-09 22:05 前幾天也用 doneSrc(和燈號同一份) */
           const pp = doneSrc(dd);
           const [h, t, c, cm] = dayRows(dd, pp); if (!c) continue;
