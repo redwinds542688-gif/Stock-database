@@ -164,8 +164,8 @@
 },
 {
 "code": "2347",
-"name": "2347",
-"market": "",
+"name": "聯強",
+"market": "twse",
 "close": 73.9,
 "prev": 73.9,
 "date": ""
@@ -348,8 +348,8 @@
 },
 {
 "code": "2542",
-"name": "2542",
-"market": "",
+"name": "興富發",
+"market": "twse",
 "close": 38.25,
 "prev": 38.25,
 "date": ""
