@@ -5,7 +5,7 @@ import trader as TR
 H, X = TR.HOLDING, TR.EXITING
 def mk(pos, px, hm="10:00"):
     t = types.SimpleNamespace(positions=pos, last_px=px, ignore={"YY0070"}, force_exit="13:20", out=[], logs=[], al=[])
-    t.hm = lambda: hm; t.save_state = lambda: None; t.zp_on = False; t.zp_pk = 0.0; t.cost_amt = lambda b, s, q: 0.0; t.name_of = lambda c: c
+    t.hm = lambda: hm; t.save_state = lambda: None; t.zp_on = False; t.zp_pk = 0.0; t.zp_blk = set(); t.cost_amt = lambda b, s, q: 0.0; t.name_of = lambda c: c
     t.log = lambda *a: t.logs.append(" ".join(map(str, a))); t.alert = lambda *a, **k: t.al.append(a)
     def ex(p, why, px_, force_limit=False, kill_ph=False): t.out.append((p["code"], why, px_, force_limit, kill_ph)); p["state"] = X
     t.exit_pos = ex; return t
@@ -44,6 +44,7 @@ t.last_px.update({"B": 98.7, "C": 98.7}); run(t); assert len(t.out) == 1, t.out 
 t.last_px.update({"B": 99.0, "C": 99.9}); run(t)   # 6,000 + 600 − 100 = 6,500 ≤ 13,425 → 浮平:B 賺 10 檔;C 只 1 檔、D 賠 → 續抱
 assert [o[0] for o in t.out[1:]] == ["B"] and "浮平" in t.out[-1][1] and t.out[-1][4] and not t.zp_on and abs(t.zp_pk - 500) < 1, (t.out, t.zp_pk)
 run(t); assert len(t.out) == 2   # 平倉中不再動
+assert t.zp_blk == {-1}, t.zp_blk   # 浮平後記下當時部位方向(做空)
 # ⑪ 沒啟動過賺平(沒到 2 萬)不浮平
 t = mk({"A": P("A", 1, 100, 6)}, {"A": 103}); run(t); t.last_px["A"] = 101; run(t); assert not t.out
 # ⑫ ZP_FADE 關掉只賺平
@@ -51,5 +52,5 @@ TR.Trader.ZP_FADE, o_ = 0, TR.Trader.ZP_FADE
 t = mk({"A": P("A", 1, 100, 10), "B": P("B", 1, 100, 10)}, {"A": 103, "B": 101.5}); run(t); del t.positions["A"]; t.last_px["B"] = 100.5; run(t); assert len(t.out) == 1
 TR.Trader.ZP_FADE = o_
 # ⑬ 存檔 / 接回
-_src = open(TR.__file__, encoding='utf-8').read(); assert 'js["zp"] = ' in _src and 'self.load_state().get("zp")' in _src
+_src = open(TR.__file__, encoding='utf-8').read(); assert '"blk": sorted(' in _src and 'self.zp_blk = {int(x)' in _src and 'js["zp"] = ' in _src and 'self.load_state().get("zp")' in _src
 print("浮平 OK")

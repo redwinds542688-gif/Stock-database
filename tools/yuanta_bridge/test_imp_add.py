@@ -137,6 +137,13 @@ t11d.force_enter("2330", 1, 1, mode="imp"); p11d = t11d.positions["2330"]; t11d.
 at(10, 1); t11d.on_tick("2330", 103.0); ok(not p11d.get("ts_on"), p11d.get("sl"))   # 做多不套
 t11c.save_state(); _js = t11c.load_state(); ok(any(v.get("ts_on") for v in (_js.get("forced") or {}).values()), _js.get("forced"))   # 存檔有 ts_on
 print("A11b 做空到 2.5% 停損縮到成本 +1.5% OK")
+# A11e) 2026-12-28 13:59 使用者「改」:浮平後同方向的改進版新倉不進;反方向、App 手動強制進場照進
+t11e, _ = _imp_mk([86.6] * 40, code="6269"); t11e.ref_of = lambda c: 90.0; t11e.on_tick("6269", 86.0); t11e.zp_blk = {-1}
+r = t11e.force_enter("6269", -1, 1, mode="imp"); ok(not r[0] and "浮平" in r[1] and "6269" not in t11e.positions, r)
+r = t11e.force_enter("6269", 1, 1, mode="imp"); ok(r[0], r)   # 反方向照進
+t11f, _ = _imp_mk([86.6] * 40, code="6269"); t11f.ref_of = lambda c: 90.0; t11f.on_tick("6269", 86.0); t11f.zp_blk = {-1}
+r = t11f.force_enter("6269", -1, 1); ok(r[0], r)   # 手動強制進場不擋
+print("A11e 浮平後同方向不進 OK")
 # A12) 2026-12-20 00:17 使用者「改」:新空 10 分警訊(比大盤強 ≥0.5%、OBV−Oc >−2、Ob 往上)→ 回到進場價就出;速空 / 原空不套
 t12, g12 = _imp_mk([86.6] * 12 + [86.5 - i * 0.02 for i in range(28)], code="6269"); t12.ref_of = lambda c: 90.0; t12.on_tick("6269", 86.0)
 t12.force_enter("6269", -1, 1, mode="imp", nl=1, sig_t="10:00"); p12 = t12.positions["6269"]; t12.on_report(51, "A0001", 0, 1000, 86.0)

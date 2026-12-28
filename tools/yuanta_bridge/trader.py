@@ -246,6 +246,8 @@ class Trader:
     ZP_WIN = 20000.0   # 2026-12-28 11:51 使用者「改 只改主導$」「虛擬A 還是照舊」:賺平(判別式任務 #13,11/27 使用者「2萬啟動 平 贏最多那筆 扣除後 再觸發 再平 最多那筆 如此反覆 2萬只計當沖 不包含已經平倉」)——
     #   只在元大真實部位(主導$)做:還開著的當沖部位帳面合計(現價、扣手續費 / 稅;已平倉不算、留倉不算)≥ ZP_WIN → 平掉帳面賺最多的那一檔,平完再看,反覆;0 = 關。
     #   改進版回測 / 虛擬A(v1zk_live)不套。20 天回測:少賺 213,549、輸的天數不變(1 天 −80);12/28 V 轉日少輸 17,678
+    ZP_FADE_BLOCK = True   # 2026-12-28 13:59 使用者「改」(#15 浮平啟動後暫停不利方向進場):浮平觸發後,當時部位的方向(做多 / 做空)改進版自動新倉當天都不進;加碼不擋、App 手動強制進場不擋;只做主導$。
+    #   20 天(以賺平 + 浮平為基準)再少賺 97,106、擋 39 筆(贏 34 輸 5)、輸的天數不變(1 天 −80);12/28 −2,757 → +9,479(擋大聯大 / 楠梓電 / 所羅門)
     ZP_FADE = 0.25   # 2026-12-28 12:02 使用者「改」(「扣除最賺 回到15000 贏2檔以上者全平」= 判別式任務 #14 浮平):賺平啟動後,開著部位帳面從最高(賺平平掉那檔的帳面從最高扣掉)回落 25% →
     #   帳面賺 ≥ 2 檔的部位全部平倉(沒賺 / 不到 2 檔照原規則續抱),最高改從剩下的重算;只做主導$;None / 0 = 關。20 天(和賺平一起):再少賺約 21 萬、輸的天數不變;12/28 −35,262 → −2,757
     SL_KILL_PH = True   # 2026-12-15 17:53 使用者「改1」:停損不讓位給手動預掛(取消預掛再平;測試舊讓位行為時關掉)
@@ -487,7 +489,7 @@ class Trader:
         self.entered_keys = set(self.load_state().get("entered") or [])
         self.killed = bool(self.load_state().get("killed"))   # 2026-10-31 今天已經虧到 TRADE_KILL_LOSS 全部平倉過(程式重開還記得)
         self.loss_hit = {float(x) for x in (self.load_state().get("loss_hit") or [])}   # 2026-10-31 今天已經通知過的虧損級距
-        _zp = self.load_state().get("zp") or {}; self.zp_on = bool(_zp.get("on")); self.zp_pk = float(_zp.get("pk") or 0.0)   # 2026-12-28 浮平(同一天重開接回)
+        _zp = self.load_state().get("zp") or {}; self.zp_on = bool(_zp.get("on")); self.zp_pk = float(_zp.get("pk") or 0.0); self.zp_blk = {int(x) for x in (_zp.get("blk") or [])}   # 2026-12-28 浮平(同一天重開接回)
         self.win_hit = {float(x) for x in (self.load_state().get("win_hit") or [])}     # 2026-10-31 今天已經慶祝過的賺錢級距
         # 2026-10-31 使用者「增加一個開盤後檢查股票是否真能當沖的機制」:元大以「資格」類原因(不可當沖 / 暫停先賣後買 / 處置 / 全額交割…)拒絕進場單的股票,
         #   今天不再自動進場(元大才是最後的真相;官方名單、雲端 / 電腦複檢都漏掉時,第一次被拒就記住,不會整天一直送一直被拒);存狀態檔(程式重開還在)
@@ -564,7 +566,7 @@ class Trader:
             js["entered"] = sorted(set(old.get("entered") or []) | self.entered_keys)   # 2026-10-29 稽核 #3
             js["killed"] = bool(getattr(self, "killed", False) or old.get("killed"))
             js["late_exits"] = {c: v for c, v in (getattr(self, "late_exits", None) or {}).items() if c in self.positions}   # 2026-12-07 晚到、再算不成立先不平的平倉通知(重開接回照樣每輪再算)
-            js["zp"] = {"on": bool(getattr(self, "zp_on", False)), "pk": round(float(getattr(self, "zp_pk", 0.0) or 0.0), 1)}   # 2026-12-28 浮平
+            js["zp"] = {"on": bool(getattr(self, "zp_on", False)), "pk": round(float(getattr(self, "zp_pk", 0.0) or 0.0), 1), "blk": sorted(getattr(self, "zp_blk", None) or set())}   # 2026-12-28 浮平
             js["win_hit"] = sorted({float(x) for x in (old.get("win_hit") or [])} | getattr(self, "win_hit", set()))      # 2026-10-31 賺錢慶祝
             js["loss_hit"] = sorted({float(x) for x in (old.get("loss_hit") or [])} | getattr(self, "loss_hit", set()))   # 2026-10-31 虧損級距通知
             js["closed_ok"] = sorted(set(old.get("closed_ok") or []) | getattr(self, "closed_ok", set()))   # 2026-11-03 程式自己平掉的部位(手機照常顯示平倉卡)
@@ -1535,6 +1537,8 @@ class Trader:
                     self.log(f"[交易] {why}:" + "、".join(f"{r[1]['code']}({r[0]:+,.0f})" for r in w))
                     try: self.alert(f"💰 浮平 {len(w)} 檔", f"開著部位帳面 {tot:+,.0f},從最高 {self.zp_pk:+,.0f} 回落 ≥ {Trader.ZP_FADE * 100:g}% → 賺 2 檔以上的全平:" + "、".join(f"{self.name_of(r[1]['code'])} {r[0]:+,.0f}" for r in w))
                     except Exception: pass
+                    self.zp_blk = set(getattr(self, "zp_blk", None) or set()) | {r[1]["dir"] for r in rows}
+                    if Trader.ZP_FADE_BLOCK: self.log(f"[交易] 浮平後今天不再開新倉的方向:{'、'.join('做多' if x > 0 else '做空' for x in sorted(self.zp_blk))}(改進版自動新倉;加碼 / 手動不擋)")
                     self.zp_pk = sum(r[0] for r in rows if r not in w); self.zp_on = False; self.save_state()
                     for _u, q, qx in w: q["zp_x"] = True; self.exit_pos(q, why, qx, force_limit=True, kill_ph=True)
             return
@@ -2908,6 +2912,8 @@ class Trader:
                 r = (False, f"還沒開盤(現在 {self.hm()})")
             elif self.hm() >= self.last_entry:                         # 2026-10-29 稽核 #8:強制進場原本沒有時間限制(13:20 前一刻進場馬上又被平)
                 r = (False, f"已過最後進場時間 {self.last_entry}(TRADE_LAST_ENTRY),不接受強制進場")
+            elif mode == "imp" and Trader.ZP_FADE_BLOCK and d in (getattr(self, "zp_blk", None) or set()):   # 2026-12-28 13:59 使用者「改」:浮平後同方向的改進版新倉當天不進(加碼走 imp_add 不擋;App 手動強制進場不擋)
+                r = (False, f"浮平後同方向({'做多' if d > 0 else '做空'})今天不再開新倉")
             elif code in self.positions:
                 r = (False, "這檔已經有部位(只能強制平倉)")
             elif code in self.ignore:
