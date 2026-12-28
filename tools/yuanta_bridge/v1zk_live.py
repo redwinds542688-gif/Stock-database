@@ -1986,6 +1986,20 @@ IMP_OS_KAUP = True   # 2026-12-19 15:28 使用者「改」(「這是合理的擋
 IMP_FAST_SKS, IMP_FAST_SM10 = True, 2.0   # 2026-12-19 14:23 使用者「改」(速空輸單):確認那根 Ka 斜率 ≥ 0 或近 10 分已跌 ≥ 2% → 不做速空;22 天完整回測 16 天 +749,243 → +779,544(11/27 +6,969、12/02 +5,545、12/14 +4,536、12/18 +13,251,沒有一天變差;前 6 天速空只 1 筆無法驗證)
 IMP_GEN_FAST_ADD = True   # 2026-12-19 00:20 使用者「B 改」:一般單(原多 / 新多 / 原空 / 新空)抱著、同檔同方向速單訊號來了 → 合併加碼,出場改照速單規則
 IMP_FAST_SVR = 2.0   # 2026-12-21 00:24 使用者「改」(第 6 組 速空 35 筆 28 贏 7 輸,用參數不用時間):速空要開新倉時,進場那根量 ≥ 前 30 根均量 × 2(空在爆量那根 = 殺在恐慌量,容易反彈)→ 不做;速空當加碼(加到同檔一般空單)不套;贏單最大 1.64 倍、輸單 2.47 / 3.20 / 6.21 倍,門檻 1.7~2.4 結果相同;不限額(Python 3.12)16 天 +9,581(11/27 長榮航 2618 −4,344、華航 2610 −1,490、12/18 事欣科 4916 −3,747,0 誤砍);主導 +747(規則本身 +4,344、連鎖 −3,597:空出名額接到 11/27 華邦電 2344 新空停損);None = 關
+IMP_S_IXEND = (2.0, 0.8)   # 2026-12-28 17:18 使用者「改」(「南亞進場都已經大跌的末段了」「離今高 沒擋」):空單開新倉(速空 / 新空 / 原空,加碼不套)那根,
+#   加權離今天最高已跌 ≥ 2.0 個百分點 且 近 30 分(含)從高點跌 ≥ 0.8 → 大盤殺盤末段,這筆不做。20 天只碰到 1 筆(+15,誤砍),12/28 擋南亞速空 −5,890(樣本少,觀察);None = 關
+
+
+def imp_s_ixend(ixd, t):
+    """2026-12-28 IMP_S_IXEND:ixd = {分: 加權對昨收 %};t 那分(含)之前 → True(擋)"""
+    if IMP_S_IXEND is None or not ixd or not t: return False
+    m0 = mn(t); past = [v for k, v in ixd.items() if mn(k) <= m0]
+    if not past: return False
+    now = ixd.get(max(k for k in ixd if mn(k) <= m0))
+    p30 = [v for k, v in ixd.items() if m0 - 30 <= mn(k) <= m0]
+    return max(past) - now >= IMP_S_IXEND[0] and (now - max(p30)) <= -IMP_S_IXEND[1]
+
+
 def imp_svr(tb, pb, t):
     """進場那根量 ÷ 前 30 根均量(含昨天的 K);資料不夠回 None"""
     try:
@@ -2369,6 +2383,9 @@ def _imp_pick(day, cand, TB, names):
             if IMP_FAST_SVR and x["sd"] < 0 and x.get("fast"):   # 2026-12-21 00:24 使用者「改」:速空開新倉那根爆量 ≥ 2 倍 → 不做(當加碼不套)
                 _sv = imp_svr(TB.get(x["code"]) or [], _pbar(day, x["code"]), x["t"])
                 if _sv is not None and _sv >= IMP_FAST_SVR: continue
+            if IMP_S_IXEND is not None and x["sd"] < 0:   # 2026-12-28 17:18 使用者「改」IMP_S_IXEND:大盤殺盤末段不追空
+                if _dix is None: _dix = imp_ix(day) or ()
+                if _dix and imp_s_ixend(_dix[1] if isinstance(_dix, (tuple, list)) and len(_dix) > 1 else {}, x["t"]): continue
             if IMP_L_P30 is not None and x["sd"] > 0:   # 2026-12-21 16:30 / 16:45 使用者「改」:開高走低 前 30 根跌 ≥ 1.2% 的原多 / 新多 → 這檔當天不再開新的做多倉(抱著速多來的新多照常加碼,上面已處理)
                 if x["code"] in _lblk: continue
                 if not x.get("fast") and imp_l_p30x(TB.get(x["code"]) or [], _pbar(day, x["code"]), x["t"]): _lblk.add(x["code"]); continue

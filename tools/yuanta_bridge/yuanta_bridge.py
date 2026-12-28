@@ -3264,6 +3264,12 @@ class Bridge:
                                 if _ZL.imp_ol_weak(_ZL.imp_ix(day), _ZL._pbar(day, code), _tb, str(n.get("t") or "")[:5]):
                                     _ow[1].add(code); why = f"原多沒力道(前 30 根漲 < {_ZL.IMP_OL_WEAK[0]:g}%、近 15 分比加權 < {_ZL.IMP_OL_WEAK[1]:g}%),這檔今天不再做原多"
                         except Exception as ex: log(f"[改進版自動] {code} 原多沒力道判斷出錯 {ex!r}"[:160])
+                    if not why and sd < 0 and code not in t.positions and getattr(_ZL, "IMP_S_IXEND", None) is not None:   # 2026-12-28 17:18 使用者「改」IMP_S_IXEND:空單開新倉 加權離今高已跌 ≥ 2%、近 30 分跌 ≥ 0.8 → 殺盤末段不追空(加碼不套)
+                        try:
+                            _ixd = (_ZL.imp_ix(day) or ((), {}))[1]
+                            if _ZL.imp_s_ixend(_ixd, str(n.get("t") or "")[:5]):
+                                why = f"空單:加權離今高已跌 ≥ {_ZL.IMP_S_IXEND[0]:g}%、近 30 分跌 ≥ {_ZL.IMP_S_IXEND[1]:g}(殺盤末段),這筆不做"
+                        except Exception as ex: log(f"[改進版自動] {code} 殺盤末段判斷出錯 {ex!r}"[:160])
                     if not why and not ov and getattr(_ZL, "IMP_SSM_X2", None):   # 2026-12-27 09:36 使用者「改」:時時監控版 30 分內(含同一分)已進同一檔、同方向 → 張數 × 2(總額不夠就照原張數)
                         try:
                             if _ZL.imp_ssm_agree(day, code, sd, str(n.get("t") or "")[:5], live=True):
