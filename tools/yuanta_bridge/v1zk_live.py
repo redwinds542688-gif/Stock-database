@@ -2053,6 +2053,52 @@ def imp_ns_weakvol(day, code, TB, t):
     if len(R) < 35: return False
     a30 = sum(r[5] for r in R[-35:-5]) / 30 or 1; v5 = sum(r[5] for r in R[-5:]) / 5 / a30
     return (rows[-1][4] / pb[-1][4] - 1) * 100 - m[k[-1]] <= -a and v5 <= v
+IMP_L_HIPT = (0.1, 0.08)   # 2026-12-29 21:29 使用者「改」(「有一道很難跨越的壓力擋在前面 再怎麼衝也衝不破 乾脆不要做」「此類股票不再做」):
+#   多單開新倉(原多 / 新多 / 速多都算)時 個股追在今天最高點(離今高 ≤ 0.1%)而且 大盤 PT 比 3 根前上升 ≥ 0.08(上面壓力變大)→ 這筆不做,這檔今天不再做多;
+#   究極檢討 12/29 力積電 6770 / 富喬 1815(擋一次會換訊號更高追進去 → 改成當天不再做);完整回測 22 天只動 12/29 +24,166 → +37,175、0 誤砍;
+#   離今高 0.05~0.15% × PT 升 0.05~0.10 一樣(0.3% / 0.03 太寬誤砍 12/03)。大盤 PT = App 壓力圖算法套在加權指數(價 = ix_live 每分鐘點數,量 = kline_index/MKTVOL,跨前一天,跳動 5 點)。None = 關
+_MPT = {"d": None, "last": None, "pt": {}}
+def _mkt_bars(day):
+    """加權指數每分鐘 (時間, 點數, 大盤量):點數 engine_data/ix_live/<日>.json 的 m,量 engine_data/kline_index/MKTVOL/<日>.csv(沒有就 kline_mktvol/<日>.csv)"""
+    try: m = json.loads((HERE / "engine_data" / "ix_live" / f"{day}.json").read_text(encoding="utf-8")).get("m") or {}
+    except Exception: m = {}
+    vol = {}
+    for f in (HERE / "engine_data" / "kline_index" / "MKTVOL" / f"{day}.csv", HERE / "kline_mktvol" / f"{day}.csv"):
+        try:
+            v = {r["time"][:5]: float(r.get("vol") or 0) for r in csv.DictReader(open(f, encoding="utf-8"))}
+            if len(v) > len(vol): vol = v
+        except Exception: pass
+    return [(t, float(m[t]), vol.get(t, 0.0)) for t in sorted(m) if "09:00" <= t <= "13:30"]
+def imp_mkt_pt(day, t):
+    """加權指數 PT(App 壓力圖:PR = min(8, 量 ÷ 前 30 根均量 ÷ (|收 − 前收| ÷ 5 + 1)) 依前 10 根漲跌給正負,PL = PR 10 根均 − 28 根均,PT = PL 10 根均)在 t 的值;算不出來 None"""
+    if _MPT["d"] != day or not _MPT["last"] or _MPT["last"] < t:
+        try: pd = prev_day(day, {})
+        except Exception: pd = ""
+        P = _mkt_bars(pd) if pd else []; B = [("p",) + b for b in P] + [("d",) + b for b in _mkt_bars(day)]
+        n = len(B); CL = [b[2] for b in B]; PR = [None] * n
+        for i in range(30, n):
+            if B[i - 10][0] != B[i][0] or B[i][1] >= "13:25": continue
+            vm = sum(b[3] for b in B[i - 30:i]) / 30; vx = B[i][3] / vm if vm > 0 else 0
+            sc = min(8, vx / (abs(CL[i] - CL[i - 1]) / 5 + 1)); pre = CL[i] - CL[i - 10]; PR[i] = sc if pre > 0 else -sc if pre < 0 else 0
+        def _ma(a, k, mn_):
+            o = [None] * len(a); q = []
+            for i, x in enumerate(a):
+                if x is None: continue
+                q.append(x); q = q[-k:]
+                if len(q) >= mn_: o[i] = sum(q) / len(q)
+            return o
+        A_, B_ = _ma(PR, 10, 5), _ma(PR, 28, 10); PL = [a - b if a is not None and b is not None else None for a, b in zip(A_, B_)]; PT = _ma(PL, 10, 5)
+        _MPT.update(d=day, last=max([b[1] for b in B if b[0] == "d"] or [""]), pt={B[i][1]: PT[i] for i in range(n) if B[i][0] == "d"})
+    return _MPT["pt"].get(t)
+def imp_l_hipt(day, code, TB, t):
+    """2026-12-29 IMP_L_HIPT:t 那根 個股離今高 ≤ a% 且 大盤 PT − 3 根前 ≥ b → True(擋)"""
+    if not IMP_L_HIPT: return False
+    a, b = IMP_L_HIPT
+    rows = [r for r in (TB.get(code) or []) if r[0] <= t]
+    if not rows or not rows[-1][4]: return False
+    if (max(r[2] for r in rows) / rows[-1][4] - 1) * 100 > a: return False
+    p1, p0 = imp_mkt_pt(day, t), imp_mkt_pt(day, "%02d:%02d" % divmod(_hm_m(t) - 3, 60))
+    return p1 is not None and p0 is not None and p1 - p0 >= b
 def imp_l_pullback(day, code, TB, t):
     """2026-12-29 IMP_L_PULLBACK:t 那根(含昨天 K 算 Ka / OBV)收在 Ka 下、Ka 比 3 根前低、OBV 在 Ob(10)下 → True(擋)"""
     if not IMP_L_PULLBACK: return False
@@ -2462,6 +2508,7 @@ def _imp_pick(day, cand, TB, names):
     _lblk = set()   # IMP_L_P30 當天不再做多的股票
     _sblk = set(); _dix = None; _txk = None; _brk = None   # IMP_NS_LOW / IMP_NS_DLB 當天不再做空的股票;加權(等破低假跌破用,用到才讀)
     _olw = set()   # IMP_OL_WEAK 當天不再開原多的股票
+    _hpb = set()   # 2026-12-29 IMP_L_HIPT 當天不再做多的股票
     cand = sorted(cand, key=lambda x: (x["t"], not NEW(x["e"]), x["code"]))
     if IMP_L_PULLBACK: cand = [x for x in cand if not (x["sd"] > 0 and not x.get("fast") and imp_l_pullback(day, x["code"], TB, x["t"]))]   # 2026-12-29 11:08 回檔還在走不做原多 / 新多
     if IMP_NS_UPNOLOW: cand = [x for x in cand if not (x["sd"] < 0 and not x.get("fast") and x.get("nw") and imp_ns_upnolow(day, x["code"], TB, x["t"]))]   # 2026-12-29 19:27 強勢盤大盤沒回檔不做新空
@@ -2643,6 +2690,9 @@ def _imp_pick(day, cand, TB, names):
                 if x["code"] in _olw: continue
                 if _dix is None: _dix = imp_ix(day) or ()
                 if imp_ol_weak(_dix, _pbar(day, x["code"]), TB.get(x["code"]) or [], x["t"]): _olw.add(x["code"]); continue
+            if IMP_L_HIPT and x["sd"] > 0:   # 2026-12-29 21:29 追在今高 + 大盤壓力變大 → 這檔今天不再做多(原多 / 新多 / 速多)
+                if x["code"] in _hpb: continue
+                if imp_l_hipt(day, x["code"], TB, x["t"]): _hpb.add(x["code"]); continue
             lots = NEW(x["e"]); ov = False
             if not lots:
                 _ovn = 4

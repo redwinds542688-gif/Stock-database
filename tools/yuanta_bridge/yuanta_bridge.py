@@ -3294,6 +3294,14 @@ class Bridge:
                             if _ZL.imp_l_ixreb(_ixd, str(n.get("t") or "")[:5]):
                                 why = f"多單:加權離今低已漲 ≥ {_ZL.IMP_L_IXREB[0]:g}%、還在今高下 ≥ {_ZL.IMP_L_IXREB[1]:g}%(急拉反彈末段),這筆不做"
                         except Exception as ex: log(f"[改進版自動] {code} 急拉反彈判斷出錯 {ex!r}"[:160])
+                    if not why and sd > 0 and code not in t.positions and getattr(_ZL, "IMP_L_HIPT", None):   # 2026-12-29 21:29 使用者「改」IMP_L_HIPT:多單開新倉(原多 / 新多 / 速多)個股追在今高 + 大盤 PT 3 根內上升 → 上面壓力衝不破,這檔今天不再做多
+                        try:
+                            _hp = getattr(self, "_hipt", None)
+                            if not _hp or _hp[0] != day: self._hipt = _hp = (day, set())
+                            if code in _hp[1]: why = "這檔今天追在今高碰到大盤壓力變大被擋過,今天不再做多"
+                            elif _ZL.imp_l_hipt(day, code, _rbc(_ZL, day), str(n.get("t") or "")[:5]):
+                                _hp[1].add(code); why = f"多單:追在今天最高點(離今高 ≤ {_ZL.IMP_L_HIPT[0]:g}%)且大盤 PT 3 分內上升 ≥ {_ZL.IMP_L_HIPT[1]:g}(上面壓力變大),這檔今天不再做多"
+                        except Exception as ex: log(f"[改進版自動] {code} 今高壓力判斷出錯 {ex!r}"[:160])
                     if not why and sd > 0 and not fast and code not in t.positions and getattr(_ZL, "IMP_L_PULLBACK", False):   # 2026-12-29 11:08 使用者「改」IMP_L_PULLBACK:原多 / 新多開新倉 收在 Ka 下 + Ka 往下 + OBV 在 Ob 下 → 回檔還在走,這筆不做(速多 / 加碼不套)
                         try:
                             if _ZL.imp_l_pullback(day, code, _rbc(_ZL, day), str(n.get("t") or "")[:5]):
