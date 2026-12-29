@@ -527,6 +527,20 @@ VIRT_NS_FALL10 = 3.0
 #   究極檢討 12/24 國巨 2327(320.5 空,曾賺 1.7% 後抱到收盤 −5,711);20 天 +3,001、0 誤砍、12/24 −2,639 → +362;
 #   曾賺 0.8~1.5% 結果一樣,縮到 +0.7% / +1.0% 效果變小,縮到 +0.3% 誤砍 12/04 −21,030。單一樣本,觀察。None = 關
 VIRT_OV_TS = (1.0, 0.5)
+# 2026-12-29 18:03 使用者「改 b改了 互補版也要改」:新空進場那根是長黑(K 實體 = 收 ÷ 開 − 1 ≤ −0.8%)但沒量(這根量 ÷ 前 30 根均量 ≤ 0.4,不足 30 根接前一天)= 假跌,不追空
+#   究極檢討 12/28 中磊 5388(K 實體 −0.92%、量倍 0.29;最像的贏單 12/15 盟立 / 合勤控 量倍 0.59~0.87);22 天只動 12/28 +3,958、0 誤砍;
+#   量倍 ≤ 0.3~0.5 × 長黑 ≤ −0.7~−0.9% 六組結果一樣(長黑放到 −0.5% 誤砍 12/04)。單一樣本,觀察。None = 關
+VIRT_NS_NOVOL = (0.4, 0.8)
+_VPB = {"d": None, "pb": {}}
+def _vol_body(day, cfg, TB, code, t):
+    """(這根量 ÷ 前 30 根均量, K 實體 %);前面不夠 30 根接前一天 1 分 K;算不出來回 None"""
+    tb = TB.get(code) or []; j = [q for q, b in enumerate(tb) if b[0] == t]
+    if not j: return None
+    if _VPB["d"] != day: _VPB.update(d=day, pb=Z.prev_bars(Z.prev_day(day, cfg), list(TB)) or {})
+    R = list(_VPB["pb"].get(code) or []) + tb[:j[0] + 1]
+    if len(R) < 31 or not R[-1][1]: return None
+    a30 = sum(r[5] for r in R[-31:-1]) / 30 or 1
+    return R[-1][5] / a30, (R[-1][4] / R[-1][1] - 1) * 100
 def _virt_ts(tb, t, e, r_, gk):
     """= v1zk_live._imp_ts,但 (曾賺 %, 縮到成本 + %) 用參數傳(不改 Z 的全域常數):做空曾賺 g% → 停損縮到成本 +k%(往上取到升降單位),在原出場之前碰到就用那個價出"""
     g, k = gk; v = e * (1 + k / 100); tk = Z.tick(v); st_ = round(math.ceil(v / tk - 1e-6) * tk, 2); on = False
@@ -583,6 +597,10 @@ def ssm_virt(day, hm, cfg=None, names=None, C=None):
             if VIRT_NS_FALL10 and c['sd'] < 0 and c['typ'] == '新空':
                 _p0 = px(c['code'], hm_(mn(c['t']) - 10)); _p1 = px(c['code'], c['t'])
                 if _p0 and _p1 and (_p1 / _p0 - 1) * 100 <= -VIRT_NS_FALL10: continue
+            if VIRT_NS_NOVOL and c['sd'] < 0 and c['typ'] == '新空':
+                try: _vb = _vol_body(day, cfg, TB, c['code'], c['t'])
+                except Exception: _vb = None
+                if _vb and _vb[0] <= VIRT_NS_NOVOL[0] and _vb[1] <= -VIRT_NS_NOVOL[1]: continue
             ov_open = any(o['ov'] for o in openp)
             if len(openp) >= VIRT_MAXPOS - (1 if ov_open else 0): continue
             if fast and sum(1 for o in openp if o['fast']) >= VIRT_FAST: continue
