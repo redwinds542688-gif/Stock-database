@@ -3315,6 +3315,11 @@ class Bridge:
                             if _ZL.imp_l_pullback(day, code, _rbc(_ZL, day), str(n.get("t") or "")[:5]):
                                 why = "多單:收在 Ka 下、Ka 往下、OBV 在 Ob 下(回檔還在走),原多 / 新多這筆不做"
                         except Exception as ex: log(f"[改進版自動] {code} 回檔判斷出錯 {ex!r}"[:160])
+                    if not why and sd > 0 and fast and code not in t.positions and getattr(_ZL, "IMP_FL_SOLO", None):   # 2026-12-30 00:01 使用者「改」IMP_FL_SOLO:速多開新倉 族群近 15 分沒有在漲 + 這檔比族群強 ≥ 1% → 獨衝,這筆不做(原多 / 新多 / 加碼不套)
+                        try:
+                            if _ZL.imp_fl_solo(code, _rbc(_ZL, day), str(n.get("t") or "")[:5]):
+                                why = f"速多:族群近 15 分沒跟漲、這檔自己獨衝(比族群 ≥ {_ZL.IMP_FL_SOLO[1]:g}%),這筆不做"
+                        except Exception as ex: log(f"[改進版自動] {code} 速多族群判斷出錯 {ex!r}"[:160])
                     if not why and sd < 0 and not fast and not n.get("nw") and code not in t.positions and getattr(_ZL, "IMP_OS_VWAP", None) is not None:   # 2026-12-29 23:21 使用者「好 改」IMP_OS_VWAP:原空開新倉 收盤還在今天 VWAP 上 0.2% 以上 → 沒轉弱,這筆不做(速空 / 新空 / 加碼不套)
                         try:
                             if _ZL.imp_os_vwap(code, _rbc(_ZL, day), str(n.get("t") or "")[:5]):

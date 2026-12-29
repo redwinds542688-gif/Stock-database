@@ -2022,6 +2022,26 @@ def imp_ns_upnolow(day, code, TB, t):
     rows = [r for r in (TB.get(code) or []) if r[0] <= t]
     if not rows or not rows[0][1]: return False
     return (rows[-1][4] / rows[0][1] - 1) * 100 <= -o
+IMP_FL_SOLO = (0.0, 1.0)   # 2026-12-30 00:01 使用者「改」(「不同進場 應該是不同特例方式」;究極檢討 12/29 能率亞洲 7777 速多 09:33 −1,415,對 23 筆速多贏單):
+#   速多開新倉時 族群上漲比15 ≤ [0](同產業其他股票近 15 分在漲的比例,監控區至少 2 檔)且 比族群15 ≥ [1]%(這檔近 15 分 − 族群平均)→ 自己一檔獨衝、族群沒跟,這筆不做;
+#   完整回測 22 天只動 12/29 +53,937 → +55,352,其他天不變、0 誤砍;上漲比門檻 0 / 0.2 一樣。族群 = industry_map.IND。None = 關
+def imp_fl_solo(code, TB, t):
+    """2026-12-30 IMP_FL_SOLO:t 那根 族群上漲比15 ≤ a 且 比族群15 ≥ b% → True(擋);族群不足 2 檔不擋"""
+    if not IMP_FL_SOLO: return False
+    try:
+        from industry_map import IND
+    except Exception: return False
+    g = IND.get(code)
+    if not g: return False
+    def c15(cd):
+        rows = [r for r in (TB.get(cd) or []) if r[0] <= t]
+        if len(rows) < 16 or not rows[-16][4]: return None
+        return (rows[-1][4] / rows[-16][4] - 1) * 100
+    me = c15(code)
+    if me is None: return False
+    oth = [v for v in (c15(cd) for cd in TB if cd != code and IND.get(cd) == g) if v is not None]
+    if len(oth) < 2: return False
+    return sum(1 for v in oth if v > 0) / len(oth) <= IMP_FL_SOLO[0] and me - sum(oth) / len(oth) >= IMP_FL_SOLO[1]
 IMP_OS_VWAP = 0.2   # 2026-12-29 23:21 使用者「好 改」(究極檢討 12/29 力積電 6770 原空 10:11 47.55 → 48.05 −3,632):原空開新倉(速空 / 新空不套)時
 #   個股收盤 ≥ 今天 VWAP × (1 + 0.2%) → 還站在均價上、沒轉弱,這筆不做。VWAP = 今天到這根 (高+低+收)/3 以量加權。A 12 筆原空 11 筆贏單都在 VWAP 下(−0.3~−3.8%),
 #   只有力積電在上 +0.37%;完整回測 22 天只動 12/29 +46,310 → +53,937,其他天不變、0 誤砍;0.1~0.3% 一樣(0% 會誤砍 12/22 漢翔 +0.02%,0.5% 抓不到)。None = 關
@@ -2550,6 +2570,7 @@ def _imp_pick(day, cand, TB, names):
     cand = sorted(cand, key=lambda x: (x["t"], not NEW(x["e"]), x["code"]))
     if IMP_L_PULLBACK: cand = [x for x in cand if not (x["sd"] > 0 and not x.get("fast") and imp_l_pullback(day, x["code"], TB, x["t"]))]   # 2026-12-29 11:08 回檔還在走不做原多 / 新多
     if IMP_NS_UPNOLOW: cand = [x for x in cand if not (x["sd"] < 0 and not x.get("fast") and x.get("nw") and imp_ns_upnolow(day, x["code"], TB, x["t"]))]   # 2026-12-29 19:27 強勢盤大盤沒回檔不做新空
+    if IMP_FL_SOLO: cand = [x for x in cand if not (x["sd"] > 0 and x.get("fast") and imp_fl_solo(x["code"], TB, x["t"]))]   # 2026-12-30 00:01 速多族群沒跟獨衝不做
     if IMP_OS_VWAP is not None: cand = [x for x in cand if not (x["sd"] < 0 and not x.get("fast") and not x.get("nw") and imp_os_vwap(x["code"], TB, x["t"]))]   # 2026-12-29 23:21 原空在 VWAP 上不做
     if IMP_OL_RSNEG is not None: cand = [x for x in cand if not (x["sd"] > 0 and not x.get("fast") and not x.get("nw") and imp_ol_rsneg(day, x["code"], TB, x["t"]))]   # 2026-12-29 19:48 原多比大盤弱不做
     if IMP_NS_WEAKVOL: cand = [x for x in cand if not (x["sd"] < 0 and not x.get("fast") and x.get("nw") and imp_ns_weakvol(day, x["code"], TB, x["t"]))]   # 2026-12-29 20:06 新空比大盤弱又沒量不做
