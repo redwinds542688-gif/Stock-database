@@ -2000,6 +2000,22 @@ def imp_l_ixhi(ixd, t):
     m0 = mn(t); past = [v for k, v in ixd.items() if mn(k) <= m0]
     if not past: return False
     return max(past) - ixd[max((k for k in ixd if mn(k) <= m0), key=mn)] >= IMP_L_IXHI
+IMP_L_PULLBACK = True   # 2026-12-29 11:08 使用者「改」:原多 / 新多開新倉(速多 / 加碼不套)那根 收盤在 Ka 下 + Ka 比 3 根前低 + OBV 在 Ob 下(回檔還在走)→ 這筆不做;
+#   完整回測 20 天 +973,014 不變(0 誤砍)、12/29(到 10:55)−1,644 → +3,755(擋 4576 大銀微系統 −6,644);False = 關
+def imp_l_pullback(day, code, TB, t):
+    """2026-12-29 IMP_L_PULLBACK:t 那根(含昨天 K 算 Ka / OBV)收在 Ka 下、Ka 比 3 根前低、OBV 在 Ob(10)下 → True(擋)"""
+    if not IMP_L_PULLBACK: return False
+    rows = [r for r in (TB.get(code) or []) if r[0] <= t]
+    if not rows or rows[-1][0] != t: return False
+    try: pb = prev_bars(prev_day(day, {}), [code]).get(code) or []
+    except Exception: pb = []
+    cl = [r[4] for r in pb] + [r[4] for r in rows]; vv = [r[5] for r in pb] + [r[5] for r in rows]
+    n = len(cl) - 1
+    if n < 40: return False
+    O = [0.0]
+    for j in range(1, n + 1): O.append(O[-1] + (vv[j] if cl[j] > cl[j - 1] else -vv[j] if cl[j] < cl[j - 1] else 0))
+    ka = lambda j: sum(cl[j - 9:j + 1]) / 10
+    return cl[n] < ka(n) and ka(n) < ka(n - 3) and O[n] < sum(O[n - 9:n + 1]) / 10
 def imp_l_ixreb(ixd, t):
     """2026-12-28 IMP_L_IXREB:t 那分(含)之前 → True(擋)"""
     if IMP_L_IXREB is None or not ixd or not t: return False
@@ -2388,6 +2404,7 @@ def _imp_pick(day, cand, TB, names):
     _sblk = set(); _dix = None; _txk = None; _brk = None   # IMP_NS_LOW / IMP_NS_DLB 當天不再做空的股票;加權(等破低假跌破用,用到才讀)
     _olw = set()   # IMP_OL_WEAK 當天不再開原多的股票
     cand = sorted(cand, key=lambda x: (x["t"], not NEW(x["e"]), x["code"]))
+    if IMP_L_PULLBACK: cand = [x for x in cand if not (x["sd"] > 0 and not x.get("fast") and imp_l_pullback(day, x["code"], TB, x["t"]))]   # 2026-12-29 11:08 回檔還在走不做原多 / 新多
     px = lambda c, m: ([r for r in (TB.get(c) or []) if r[0] <= m] or [[0, 0, 0, 0, 0]])[-1][4]
     xt_ = lambda x: x["xt"] or "99:99"
     sel, seen, stop_new, close_all, ci = [], set(), None, None, 0

@@ -22,3 +22,14 @@ for _n in ast.walk(_t):
         _i = min(x.lineno for x in ast.walk(_n) if isinstance(x, ast.Import) and any((a.asname or a.name) == "_ZL" for a in x.names))
         assert _i < _u, (_i, _u)
 print("imp_auto_tick _ZL 先 import OK")
+# 2026-12-29 11:08 IMP_L_PULLBACK
+assert Z.IMP_L_PULLBACK is True
+Z.prev_bars = lambda pd, codes: {c: [] for c in codes}
+def _mk(cls):
+    return {"X": [("%02d:%02d" % (9 + i // 60, i % 60), c, c, c, c, 1000 + 10 * i) for i, c in enumerate(cls)]}
+up = [100 + i * 0.5 for i in range(45)]
+tb = _mk(up + [120, 118, 116, 114, 112])   # 急拉後回落:收在 Ka 下、Ka 往下、OBV 在 Ob 下
+t_ = tb["X"][-1][0]; assert Z.imp_l_pullback("2099-01-01", "X", tb, t_)
+tb2 = _mk(up + [123, 124, 125]); assert not Z.imp_l_pullback("2099-01-01", "X", tb2, tb2["X"][-1][0])   # 一路漲 → 不擋
+assert "imp_l_pullback(day, code" in open("yuanta_bridge.py", encoding="utf-8").read()
+print("回檔還在走不做原多新多 OK")
