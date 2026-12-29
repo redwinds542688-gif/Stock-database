@@ -2022,6 +2022,20 @@ def imp_ns_upnolow(day, code, TB, t):
     rows = [r for r in (TB.get(code) or []) if r[0] <= t]
     if not rows or not rows[0][1]: return False
     return (rows[-1][4] / rows[0][1] - 1) * 100 <= -o
+IMP_OL_RSNEG = 0.0   # 2026-12-29 19:48 使用者「改」:原多開新倉(速多 / 新多 / 加碼不套)時 比大盤(個股對昨收 − 加權對昨收)≤ 0% → 這筆不做(原多只買比大盤強的);
+#   究極檢討 12/07 力積電 6770(比大盤 −2.12%,A 原多 24 筆裡唯一比大盤弱,其他贏單最少 +1.01%);完整回測 22 天只動 12/07 +4,783 → +6,612、0 誤砍;門檻 −2.0~+0.8% 結果一樣;None = 關
+def imp_ol_rsneg(day, code, TB, t):
+    """2026-12-29 IMP_OL_RSNEG:t 那根 個股對昨收 − 加權對昨收 ≤ IMP_OL_RSNEG → True(擋);缺資料不擋"""
+    if IMP_OL_RSNEG is None: return False
+    ix = imp_ix(day)
+    if not ix: return False
+    ts, m = ix; k = [x for x in ts if x <= t]
+    if not k: return False
+    rows = [r for r in (TB.get(code) or []) if r[0] <= t]
+    try: pb = prev_bars(prev_day(day, {}), [code]).get(code) or []
+    except Exception: pb = []
+    if not rows or not pb or not pb[-1][4]: return False
+    return (rows[-1][4] / pb[-1][4] - 1) * 100 - m[k[-1]] <= IMP_OL_RSNEG
 def imp_l_pullback(day, code, TB, t):
     """2026-12-29 IMP_L_PULLBACK:t 那根(含昨天 K 算 Ka / OBV)收在 Ka 下、Ka 比 3 根前低、OBV 在 Ob(10)下 → True(擋)"""
     if not IMP_L_PULLBACK: return False
@@ -2434,6 +2448,7 @@ def _imp_pick(day, cand, TB, names):
     cand = sorted(cand, key=lambda x: (x["t"], not NEW(x["e"]), x["code"]))
     if IMP_L_PULLBACK: cand = [x for x in cand if not (x["sd"] > 0 and not x.get("fast") and imp_l_pullback(day, x["code"], TB, x["t"]))]   # 2026-12-29 11:08 回檔還在走不做原多 / 新多
     if IMP_NS_UPNOLOW: cand = [x for x in cand if not (x["sd"] < 0 and not x.get("fast") and x.get("nw") and imp_ns_upnolow(day, x["code"], TB, x["t"]))]   # 2026-12-29 19:27 強勢盤大盤沒回檔不做新空
+    if IMP_OL_RSNEG is not None: cand = [x for x in cand if not (x["sd"] > 0 and not x.get("fast") and not x.get("nw") and imp_ol_rsneg(day, x["code"], TB, x["t"]))]   # 2026-12-29 19:48 原多比大盤弱不做
     px = lambda c, m: ([r for r in (TB.get(c) or []) if r[0] <= m] or [[0, 0, 0, 0, 0]])[-1][4]
     xt_ = lambda x: x["xt"] or "99:99"
     sel, seen, stop_new, close_all, ci = [], set(), None, None, 0
