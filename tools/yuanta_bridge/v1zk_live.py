@@ -2036,6 +2036,23 @@ def imp_ol_rsneg(day, code, TB, t):
     except Exception: pb = []
     if not rows or not pb or not pb[-1][4]: return False
     return (rows[-1][4] / pb[-1][4] - 1) * 100 - m[k[-1]] <= IMP_OL_RSNEG
+IMP_NS_WEAKVOL = (3.0, 0.38)   # 2026-12-29 20:06 使用者「改」:新空開新倉(速空 / 加碼不套)時 比大盤 ≤ −3%(已經比大盤弱很多)而且 量倍5(近 5 根均量 ÷ 再前 30 根均量,接前一天)≤ 0.38(沒量 = 賣盤已出完)→ 這筆不做;
+#   究極檢討 12/21 敬鵬 2355(比大盤 −3.16%、量倍5 0.31);完整回測 22 天只動 12/21 +32,531 → +36,472、0 誤砍;比大盤 2.5~3.0% × 量倍5 0.35~0.40 一樣(量倍5 0.45 誤砍 12/18、0.30 抓不到);None = 關
+def imp_ns_weakvol(day, code, TB, t):
+    """2026-12-29 IMP_NS_WEAKVOL:t 那根 比大盤 ≤ −a% 且 量倍5 ≤ v → True(擋);缺資料不擋"""
+    if not IMP_NS_WEAKVOL: return False
+    a, v = IMP_NS_WEAKVOL
+    ix = imp_ix(day)
+    if not ix: return False
+    ts, m = ix; k = [x for x in ts if x <= t]
+    rows = [r for r in (TB.get(code) or []) if r[0] <= t]
+    try: pb = prev_bars(prev_day(day, {}), [code]).get(code) or []
+    except Exception: pb = []
+    if not k or not rows or not pb or not pb[-1][4]: return False
+    R = list(pb) + rows
+    if len(R) < 35: return False
+    a30 = sum(r[5] for r in R[-35:-5]) / 30 or 1; v5 = sum(r[5] for r in R[-5:]) / 5 / a30
+    return (rows[-1][4] / pb[-1][4] - 1) * 100 - m[k[-1]] <= -a and v5 <= v
 def imp_l_pullback(day, code, TB, t):
     """2026-12-29 IMP_L_PULLBACK:t 那根(含昨天 K 算 Ka / OBV)收在 Ka 下、Ka 比 3 根前低、OBV 在 Ob(10)下 → True(擋)"""
     if not IMP_L_PULLBACK: return False
@@ -2449,6 +2466,7 @@ def _imp_pick(day, cand, TB, names):
     if IMP_L_PULLBACK: cand = [x for x in cand if not (x["sd"] > 0 and not x.get("fast") and imp_l_pullback(day, x["code"], TB, x["t"]))]   # 2026-12-29 11:08 回檔還在走不做原多 / 新多
     if IMP_NS_UPNOLOW: cand = [x for x in cand if not (x["sd"] < 0 and not x.get("fast") and x.get("nw") and imp_ns_upnolow(day, x["code"], TB, x["t"]))]   # 2026-12-29 19:27 強勢盤大盤沒回檔不做新空
     if IMP_OL_RSNEG is not None: cand = [x for x in cand if not (x["sd"] > 0 and not x.get("fast") and not x.get("nw") and imp_ol_rsneg(day, x["code"], TB, x["t"]))]   # 2026-12-29 19:48 原多比大盤弱不做
+    if IMP_NS_WEAKVOL: cand = [x for x in cand if not (x["sd"] < 0 and not x.get("fast") and x.get("nw") and imp_ns_weakvol(day, x["code"], TB, x["t"]))]   # 2026-12-29 20:06 新空比大盤弱又沒量不做
     px = lambda c, m: ([r for r in (TB.get(c) or []) if r[0] <= m] or [[0, 0, 0, 0, 0]])[-1][4]
     xt_ = lambda x: x["xt"] or "99:99"
     sel, seen, stop_new, close_all, ci = [], set(), None, None, 0

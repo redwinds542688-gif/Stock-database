@@ -3304,6 +3304,11 @@ class Bridge:
                             if _ZL.imp_ol_rsneg(day, code, _rbc(_ZL, day), str(n.get("t") or "")[:5]):
                                 why = f"原多:比大盤弱(個股對昨收 − 加權 ≤ {_ZL.IMP_OL_RSNEG:g}%),原多只買比大盤強的,這筆不做"
                         except Exception as ex: log(f"[改進版自動] {code} 原多比大盤判斷出錯 {ex!r}"[:160])
+                    if not why and sd < 0 and not fast and n.get("nw") and code not in t.positions and getattr(_ZL, "IMP_NS_WEAKVOL", None):   # 2026-12-29 20:06 使用者「改」IMP_NS_WEAKVOL:新空開新倉 比大盤 ≤ −3% 且 近 5 根沒量(量倍5 ≤ 0.38)→ 賣盤已出完,這筆不做(速空 / 加碼不套)
+                        try:
+                            if _ZL.imp_ns_weakvol(day, code, _rbc(_ZL, day), str(n.get("t") or "")[:5]):
+                                why = f"新空:比大盤弱 ≥ {_ZL.IMP_NS_WEAKVOL[0]:g}% 又沒量(量倍5 ≤ {_ZL.IMP_NS_WEAKVOL[1]:g}),賣盤已出完,這筆不做"
+                        except Exception as ex: log(f"[改進版自動] {code} 弱又沒量判斷出錯 {ex!r}"[:160])
                     if not why and sd < 0 and not fast and n.get("nw") and code not in t.positions and getattr(_ZL, "IMP_NS_UPNOLOW", None):   # 2026-12-29 19:27 使用者「改」IMP_NS_UPNOLOW:新空開新倉 加權 ≥ 1%、近 30 根沒創今日新低、個股已比開盤跌 ≥ 1.5% → 強勢盤大盤沒回檔,這筆不做(速空 / 加碼不套)
                         try:
                             if _ZL.imp_ns_upnolow(day, code, _rbc(_ZL, day), str(n.get("t") or "")[:5]):
