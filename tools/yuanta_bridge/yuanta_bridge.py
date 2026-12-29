@@ -3323,6 +3323,11 @@ class Bridge:
                             if _ZL.imp_l_pullback(day, code, _rbc(_ZL, day), str(n.get("t") or "")[:5]):
                                 why = "多單:收在 Ka 下、Ka 往下、OBV 在 Ob 下(回檔還在走),原多 / 新多這筆不做"
                         except Exception as ex: log(f"[改進版自動] {code} 回檔判斷出錯 {ex!r}"[:160])
+                    if not why and sd < 0 and not fast and n.get("nw") and code not in t.positions and (getattr(_ZL, "IMP_NS_OBDUMP", None) is not None or getattr(_ZL, "IMP_NS_GTUP", None) is not None):   # 2026-12-30 02:40 IMP_NS_OBDUMP / IMP_NS_GTUP:新空開新倉 OBV 已崩很深 或 個股乖離趨勢 GT 還在升 → 這筆不做(原空 / 速空 / 加碼不套)
+                        try:
+                            _w = _ZL.imp_ns_obgt(day, code, _rbc(_ZL, day), str(n.get("t") or "")[:5])
+                            if _w: why = f"新空:{_w},這筆不做"
+                        except Exception as ex: log(f"[改進版自動] {code} 新空 OBV/GT 判斷出錯 {ex!r}"[:160])
                     if not why and sd > 0 and not fast and n.get("nw") and code not in t.positions and getattr(_ZL, "IMP_NL_PTGL", None):   # 2026-12-30 00:52 使用者「改」IMP_NL_PTGL:新多開新倉 個股 PT ≥ 0.45 且 GL ≤ 0.5 → 價不漲、壓力暴增,這筆不做(原多 / 速多 / 加碼不套)
                         try:
                             if _ZL.imp_nl_ptgl(day, code, _rbc(_ZL, day), str(n.get("t") or "")[:5]):

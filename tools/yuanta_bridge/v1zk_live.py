@@ -2022,6 +2022,32 @@ def imp_ns_upnolow(day, code, TB, t):
     rows = [r for r in (TB.get(code) or []) if r[0] <= t]
     if not rows or not rows[0][1]: return False
     return (rows[-1][4] / rows[0][1] - 1) * 100 <= -o
+IMP_NS_OBDUMP = -8.5   # 2026-12-30 02:40 使用者交代「找到特例 合邏輯沒問題直接改」(究極檢討 12/22 台玻 1802 新空 10:29 −357,對 93 筆新空贏單):
+#   新空開新倉(原空 / 速空 / 加碼不套)時 個股 Ob減Oc ≤ −8.5(OBV 10 均 − 28 均,÷ 前 30 根均量;含前一天 K)→ OBV 已崩很深、賣壓早出完,這筆不做。
+#   台玻 −9.08,贏單差 1.64 個四分位距;完整回測 22 天只動 12/22 +39,697 → +43,837;−7 ~ −8.5 一樣、0 誤砍。None = 關
+IMP_NS_GTUP = 1.35   # 2026-12-30 02:40 同上(究極檢討 12/10 燿華 2367 新空 09:21 −536):新空開新倉 個股 GT ≥ 1.35(App 乖離圖 GT = GL 10 均,GL = (Ka10 − Kb28) ÷ Kb28 %)→ 還在上升趨勢,這筆不做;
+#   燿華 1.527;完整回測 22 天只動 12/10 +31,468 → +33,491;1.2 / 1.35 一樣(1.0 誤砍 12/09 盟立 GT 1.17)。None = 關
+def imp_ns_obgt(day, code, TB, t):
+    """2026-12-30 IMP_NS_OBDUMP / IMP_NS_GTUP:新空開新倉 → 擋的原因字串,不擋回 ''"""
+    if IMP_NS_OBDUMP is None and IMP_NS_GTUP is None: return ''
+    rows = [r for r in (TB.get(code) or []) if r[0] <= t]
+    if not rows: return ''
+    if (day, code) not in _NLPB:
+        try: _NLPB[(day, code)] = prev_bars(prev_day(day, {}), [code]).get(code) or []
+        except Exception: _NLPB[(day, code)] = []
+    pb = _NLPB[(day, code)]; R = list(pb) + rows
+    if IMP_NS_OBDUMP is not None and len(pb) >= 30 and len(R) >= 31:
+        cl = [r[4] for r in R]; v = [r[5] or 0 for r in R]; O = [0.0]
+        for k in range(1, len(R)): O.append(O[-1] + (v[k] if cl[k] > cl[k - 1] else -v[k] if cl[k] < cl[k - 1] else 0))
+        j = len(R) - 1; a30 = sum(v[j - 30:j]) / 30 or 1
+        obc = (sum(O[j - 9:j + 1]) / 10 - sum(O[j - 27:j + 1]) / 28) / a30
+        if obc <= IMP_NS_OBDUMP: return f"OBV 已崩(Ob − Oc = {obc:.1f} ≤ {IMP_NS_OBDUMP:g})"
+    if IMP_NS_GTUP is not None and len(R) >= 37:
+        cl = [r[4] for r in R]; n = len(cl)
+        gl = [((sum(cl[i - 9:i + 1]) / 10) / (sum(cl[i - 27:i + 1]) / 28) - 1) * 100 for i in range(n - 10, n)]
+        gt = sum(gl) / 10
+        if gt >= IMP_NS_GTUP: return f"個股乖離趨勢 GT {gt:.2f} ≥ {IMP_NS_GTUP:g}(還在上升)"
+    return ''
 IMP_FA_LOWVOL = 0.65   # 2026-12-30 02:07 使用者「改」(究極檢討 11/27 臻鼎 4958 速空加新空 09:39 −2,267,只跟 12 筆速單加一般空單贏單比):
 #   速空抱著、新空 / 原空來加碼(速單加一般)時 大盤累量比 ≤ 0.65(今天到這分鐘累計量 ÷ 前 5 個交易日同一時間累計平均)→ 量縮日、賣壓沒延續,不加碼。
 #   11/27(美國感恩節隔天)整天 0.49~0.55,贏單 0.776~1.261;完整回測 22 天只動 11/27 +19,727 → +21,400;0.53~0.77 結果一樣(0.8 會碰 12/28 力積電 / 中磊)。None = 關
@@ -2638,6 +2664,7 @@ def _imp_pick(day, cand, TB, names):
     cand = sorted(cand, key=lambda x: (x["t"], not NEW(x["e"]), x["code"]))
     if IMP_L_PULLBACK: cand = [x for x in cand if not (x["sd"] > 0 and not x.get("fast") and imp_l_pullback(day, x["code"], TB, x["t"]))]   # 2026-12-29 11:08 回檔還在走不做原多 / 新多
     if IMP_NS_UPNOLOW: cand = [x for x in cand if not (x["sd"] < 0 and not x.get("fast") and x.get("nw") and imp_ns_upnolow(day, x["code"], TB, x["t"]))]   # 2026-12-29 19:27 強勢盤大盤沒回檔不做新空
+    if IMP_NS_OBDUMP is not None or IMP_NS_GTUP is not None: cand = [x for x in cand if not (x["sd"] < 0 and x.get("nw") and not x.get("fast") and imp_ns_obgt(day, x["code"], TB, x["t"]))]   # 2026-12-30 02:40 新空 OBV 已崩 / GT 還在升 不做
     if IMP_NL_PTGL: cand = [x for x in cand if not (x["sd"] > 0 and x.get("nw") and not x.get("fast") and imp_nl_ptgl(day, x["code"], TB, x["t"]))]   # 2026-12-30 00:52 新多價不漲壓力暴增不做
     if IMP_FL_SOLO: cand = [x for x in cand if not (x["sd"] > 0 and x.get("fast") and imp_fl_solo(x["code"], TB, x["t"]))]   # 2026-12-30 00:01 速多族群沒跟獨衝不做
     if IMP_OS_VWAP is not None: cand = [x for x in cand if not (x["sd"] < 0 and not x.get("fast") and not x.get("nw") and imp_os_vwap(x["code"], TB, x["t"]))]   # 2026-12-29 23:21 原空在 VWAP 上不做
