@@ -520,6 +520,9 @@ VIRT_MAXPOS, VIRT_FAST, VIRT_BUD = 12, 5, 5000000
 #   VIRT_OVBR 做多且寬度 ≥ 80% 時超額可到總持有 ≤ 4 檔(= Z.imp_ov_lim);VIRT_TS_S 做空曾賺 2.5% → 停損縮到成本 +1.5%(= Z._imp_ts)
 #   20 天 +1,184,195 → +1,186,235;12/28 −6,436 → −3,986。False = 關
 VIRT_OVBR, VIRT_TS_S = True, True
+# 2026-12-29 17:22 使用者「都改」:新空進場前 10 分鐘已經急殺 ≥ 3%(這根收盤 ÷ 10 分鐘前收盤 − 1 ≤ −3%)= 追空太晚,不做(加碼跟著沒有)
+#   究極檢討 12/28 所羅門 2359(對10前 −3.5%,A+B 335 筆空單只有這筆);22 天只動 12/28 −3,986 → +4,994、0 誤砍;門檻 2.6~3.5% 結果一樣(2.4% 誤砍 12/15)。None = 關
+VIRT_NS_FALL10 = 3.0
 def ssm_virt(day, hm, cfg=None, names=None, C=None):
     cfg = cfg or {}
     if C is None: C = compute(day, hm, cfg)
@@ -564,6 +567,9 @@ def ssm_virt(day, hm, cfg=None, names=None, C=None):
             if c['t'] != m or stop_new or close_all: continue
             if any(o['code'] == c['code'] for o in openp): continue
             e = c['e']; fast = c['typ'].startswith('速'); over = e * 1000 > 200000
+            if VIRT_NS_FALL10 and c['sd'] < 0 and c['typ'] == '新空':
+                _p0 = px(c['code'], hm_(mn(c['t']) - 10)); _p1 = px(c['code'], c['t'])
+                if _p0 and _p1 and (_p1 / _p0 - 1) * 100 <= -VIRT_NS_FALL10: continue
             ov_open = any(o['ov'] for o in openp)
             if len(openp) >= VIRT_MAXPOS - (1 if ov_open else 0): continue
             if fast and sum(1 for o in openp if o['fast']) >= VIRT_FAST: continue
