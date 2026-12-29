@@ -10,7 +10,9 @@ def run(off_high, pt_now, pt_3ago):
     finally: Z.imp_mkt_pt = old
 assert run(0.0, 0.40, 0.29) is True, '在今高 + PT 升 0.11 → 擋'
 assert run(0.0, 0.40, 0.38) is False, 'PT 只升 0.02 → 不擋'
-assert run(0.5, 0.40, 0.29) is False, '離今高 0.5% → 不擋'
+assert run(0.5, 0.40, 0.29) is False, '離今高 0.5%、PT 只升 0.11 → 不擋'
+assert run(0.5, 0.40, 0.15) is True, '第二段:PT 暴增 0.25 → 離今高 0.5% 也擋'
+assert run(0.9, 0.40, 0.15) is False, '第二段:離今高 0.9% → 不擋'
 assert run(0.0, 0.10, 0.20) is False, 'PT 下降 → 不擋'
 old = Z.IMP_L_HIPT; Z.IMP_L_HIPT = None
 assert run(0.0, 0.40, 0.29) is False, '關掉 → 不擋'

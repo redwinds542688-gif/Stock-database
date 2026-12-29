@@ -2053,10 +2053,12 @@ def imp_ns_weakvol(day, code, TB, t):
     if len(R) < 35: return False
     a30 = sum(r[5] for r in R[-35:-5]) / 30 or 1; v5 = sum(r[5] for r in R[-5:]) / 5 / a30
     return (rows[-1][4] / pb[-1][4] - 1) * 100 - m[k[-1]] <= -a and v5 <= v
-IMP_L_HIPT = (0.1, 0.08)   # 2026-12-29 21:29 使用者「改」(「有一道很難跨越的壓力擋在前面 再怎麼衝也衝不破 乾脆不要做」「此類股票不再做」):
+IMP_L_HIPT = (0.1, 0.08, 0.8, 0.2)   # 2026-12-29 21:29 使用者「改」(「有一道很難跨越的壓力擋在前面 再怎麼衝也衝不破 乾脆不要做」「此類股票不再做」):
 #   多單開新倉(原多 / 新多 / 速多都算)時 個股追在今天最高點(離今高 ≤ 0.1%)而且 大盤 PT 比 3 根前上升 ≥ 0.08(上面壓力變大)→ 這筆不做,這檔今天不再做多;
 #   究極檢討 12/29 力積電 6770 / 富喬 1815(擋一次會換訊號更高追進去 → 改成當天不再做);完整回測 22 天只動 12/29 +24,166 → +37,175、0 誤砍;
-#   離今高 0.05~0.15% × PT 升 0.05~0.10 一樣(0.3% / 0.03 太寬誤砍 12/03)。大盤 PT = App 壓力圖算法套在加權指數(價 = ix_live 每分鐘點數,量 = kline_index/MKTVOL,跨前一天,跳動 5 點)。None = 關
+#   離今高 0.05~0.15% × PT 升 0.05~0.10 一樣(0.3% / 0.03 太寬誤砍 12/03)。
+#   2026-12-29 22:11 使用者「改 當買保險」加第二段 (0.8, 0.2):大盤 PT 3 根內暴增 ≥ 0.2 時,離今高 0.8% 內也擋(12/29 09:16~09:24 壓力暴增,臻鼎 / 啟碁 / 聯電…追高都輸);
+#   22 天只有 12/29 觸發:+37,175 → +46,310(0.6% +41,235;0.5% 以下 −6,093,所以取 0.8)。格式 (離今高%, PT升, 離今高%, PT升 …) 任一段成立就擋。大盤 PT = App 壓力圖算法套在加權指數(價 = ix_live 每分鐘點數,量 = kline_index/MKTVOL,跨前一天,跳動 5 點)。None = 關
 _MPT = {"d": None, "last": None, "pt": {}}
 def _mkt_bars(day):
     """加權指數每分鐘 (時間, 點數, 大盤量):點數 engine_data/ix_live/<日>.json 的 m,量 engine_data/kline_index/MKTVOL/<日>.csv(沒有就 kline_mktvol/<日>.csv)"""
@@ -2091,14 +2093,15 @@ def imp_mkt_pt(day, t):
         _MPT.update(d=day, last=max([b[1] for b in B if b[0] == "d"] or [""]), pt={B[i][1]: PT[i] for i in range(n) if B[i][0] == "d"})
     return _MPT["pt"].get(t)
 def imp_l_hipt(day, code, TB, t):
-    """2026-12-29 IMP_L_HIPT:t 那根 個股離今高 ≤ a% 且 大盤 PT − 3 根前 ≥ b → True(擋)"""
+    """2026-12-29 IMP_L_HIPT:t 那根 任一段 (a, b) 成立:個股離今高 ≤ a% 且 大盤 PT − 3 根前 ≥ b → True(擋)"""
     if not IMP_L_HIPT: return False
-    a, b = IMP_L_HIPT
     rows = [r for r in (TB.get(code) or []) if r[0] <= t]
     if not rows or not rows[-1][4]: return False
-    if (max(r[2] for r in rows) / rows[-1][4] - 1) * 100 > a: return False
+    off = (max(r[2] for r in rows) / rows[-1][4] - 1) * 100
+    if off > max(IMP_L_HIPT[0::2]): return False
     p1, p0 = imp_mkt_pt(day, t), imp_mkt_pt(day, "%02d:%02d" % divmod(_hm_m(t) - 3, 60))
-    return p1 is not None and p0 is not None and p1 - p0 >= b
+    if p1 is None or p0 is None: return False
+    return any(off <= a and p1 - p0 >= b for a, b in zip(IMP_L_HIPT[0::2], IMP_L_HIPT[1::2]))
 def imp_l_pullback(day, code, TB, t):
     """2026-12-29 IMP_L_PULLBACK:t 那根(含昨天 K 算 Ka / OBV)收在 Ka 下、Ka 比 3 根前低、OBV 在 Ob(10)下 → True(擋)"""
     if not IMP_L_PULLBACK: return False
