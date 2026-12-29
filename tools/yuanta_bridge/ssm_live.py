@@ -535,6 +535,10 @@ VIRT_NS_NOVOL = (0.4, 0.8)
 #   究極檢討 12/28 瑞祺電通 6416(進場時加權近15 −1.52%,B 原多贏單最低 −0.57%);22 天只動 12/28 +6,751、0 誤砍;
 #   門檻 0.6~1.5%、只套原多或全部多單,8 組結果一樣(12/16 抄底都在大盤止跌後才進,不受影響)。None = 關
 VIRT_L_IXFALL15 = 1.0
+# 2026-12-29 18:29 使用者「改」:原多進場時 比大盤弱(個股對昨收 − 加權對昨收)≤ −2% 而且沒量(近 5 根均量 ÷ 再前 30 根均量 ≤ 0.45)= 弱又沒人要,不做(加碼跟著沒有)
+#   究極檢討 12/28 敬鵬 2355(比大盤 −3.48%、量倍5 0.31;比大盤弱的原多贏單量倍5 都 ≥ 0.57);22 天只動 12/28 +15,348、0 誤砍;
+#   比大盤 −1.0~−2.5% × 量倍5 0.4~0.5 八組一樣;套到新多 / 速多會誤砍,只套原多。None = 關
+VIRT_OL_WEAKVOL = (2.0, 0.45)
 _VIX = {"d": None, "m": {}}
 _VPB = {"d": None, "pb": {}}
 def _vol_body(day, cfg, TB, code, t):
@@ -606,6 +610,18 @@ def ssm_virt(day, hm, cfg=None, names=None, C=None):
                 if _VIX["d"] != day or not _VIX["m"] or max(_VIX["m"]) < c['t']: _VIX.update(d=day, m=(Z.imp_ix(day) or ((), {}))[1])   # 盤中加權檔一直長,不夠新就重讀
                 _m = _VIX["m"]; _k0 = [k for k in _m if k <= c['t']]; _k1 = [k for k in _m if k <= hm_(mn(c['t']) - 15)]
                 if _k0 and _k1 and _m[max(_k0)] - _m[max(_k1)] <= -VIRT_L_IXFALL15: continue
+            if VIRT_OL_WEAKVOL and c['sd'] > 0 and c['typ'] == '原多':
+                try:
+                    _tb = TB.get(c['code']) or []; _j = [q for q, b in enumerate(_tb) if b[0] == c['t']]
+                    if _j:
+                        if _VPB["d"] != day: _VPB.update(d=day, pb=Z.prev_bars(Z.prev_day(day, cfg), list(TB)) or {})
+                        _pb = _VPB["pb"].get(c['code']) or []; _R = list(_pb) + _tb[:_j[0] + 1]
+                        if _pb and len(_R) >= 35:
+                            _a30 = sum(r[5] for r in _R[-35:-5]) / 30 or 1; _v5 = sum(r[5] for r in _R[-5:]) / 5 / _a30
+                            if _VIX["d"] != day or not _VIX["m"] or max(_VIX["m"]) < c['t']: _VIX.update(d=day, m=(Z.imp_ix(day) or ((), {}))[1])
+                            _k0 = [k for k in _VIX["m"] if k <= c['t']]
+                            if _k0 and (_R[-1][4] / _pb[-1][4] - 1) * 100 - _VIX["m"][max(_k0)] <= -VIRT_OL_WEAKVOL[0] and _v5 <= VIRT_OL_WEAKVOL[1]: continue
+                except Exception: pass
             if VIRT_NS_NOVOL and c['sd'] < 0 and c['typ'] == '新空':
                 try: _vb = _vol_body(day, cfg, TB, c['code'], c['t'])
                 except Exception: _vb = None
