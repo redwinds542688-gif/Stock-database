@@ -2022,6 +2022,42 @@ def imp_ns_upnolow(day, code, TB, t):
     rows = [r for r in (TB.get(code) or []) if r[0] <= t]
     if not rows or not rows[0][1]: return False
     return (rows[-1][4] / rows[0][1] - 1) * 100 <= -o
+IMP_NL_PTGL = (0.45, 0.5)   # 2026-12-30 00:52 使用者「改」(當保險;究極檢討 12/29 佳能 2374 新多 11:23 64.1 → 63.7 −1,623「價不漲、壓力暴增」):
+#   新多開新倉(原多 / 速多 / 加碼不套)時 個股 PT ≥ [0] 且 GL ≤ [1] → 上面賣壓重、價推不上去,這筆不做。GL / PT = App 乖離圖 / 壓力圖算法(含前一天 K,Ka 10、Kb 28;
+#   壓力 = 量倍 ÷ (價變跳動 + 1),上限 8,依 10 根漲跌給正負;PL = 10 均 − 28 均,PT = PL 10 均)。完整回測 22 天只動 12/29 +55,352 → +56,975、0 誤砍;
+#   PT 0.4 → 12/03 −2,367、0.5 → 12/17 −898(只有 0.45 乾淨,單一樣本,使用者「改」當保險)。None = 關
+_NLPB = {}
+def _glpt(R, n0):
+    """App 乖離 / 壓力圖:回傳 (GL, PT) 最後一根"""
+    tk = lambda p: 0.01 if p < 10 else 0.05 if p < 50 else 0.1 if p < 100 else 0.5 if p < 500 else 1 if p < 1000 else 5
+    def ma(a, k, mn):
+        o = [None] * len(a); q = []
+        for i, x in enumerate(a):
+            if x is None: continue
+            q.append(x); q = q[-k:]
+            if len(q) >= mn: o[i] = sum(q) / len(q)
+        return o
+    CL = [r[4] for r in R]; VO = [r[5] or 0 for r in R]; n = len(R)
+    if n < 28: return None, None
+    ka = sum(CL[-10:]) / 10; kb = sum(CL[-28:]) / 28; gl = (ka - kb) / kb * 100 if kb else None
+    PR = [None] * n
+    for i in range(max(30, n0 + 10), n):
+        if R[i][0] >= '13:25': continue
+        vm = sum(VO[i-30:i]) / 30; vx = VO[i] / vm if vm > 0 else 0
+        sc = min(8, vx / (abs(CL[i] - CL[i-1]) / tk(CL[i]) + 1)); pre = CL[i] - CL[i-10]; PR[i] = sc if pre > 0 else -sc if pre < 0 else 0
+    A_, B_ = ma(PR, 10, 5), ma(PR, 28, 10); PL = [x - y if x is not None and y is not None else None for x, y in zip(A_, B_)]; PT = ma(PL, 10, 5)
+    return gl, PT[-1]
+def imp_nl_ptgl(day, code, TB, t):
+    """2026-12-30 IMP_NL_PTGL:t 那根 個股 PT ≥ a 且 GL ≤ b → True(擋);缺資料不擋"""
+    if not IMP_NL_PTGL: return False
+    rows = [r for r in (TB.get(code) or []) if r[0] <= t]
+    if not rows: return False
+    if (day, code) not in _NLPB:
+        try: _NLPB[(day, code)] = prev_bars(prev_day(day, {}), [code]).get(code) or []
+        except Exception: _NLPB[(day, code)] = []
+    pb = _NLPB[(day, code)]
+    gl, pt = _glpt(list(pb) + rows, len(pb))
+    return gl is not None and pt is not None and pt >= IMP_NL_PTGL[0] and gl <= IMP_NL_PTGL[1]
 IMP_FL_SOLO = (0.0, 1.0)   # 2026-12-30 00:01 使用者「改」(「不同進場 應該是不同特例方式」;究極檢討 12/29 能率亞洲 7777 速多 09:33 −1,415,對 23 筆速多贏單):
 #   速多開新倉時 族群上漲比15 ≤ [0](同產業其他股票近 15 分在漲的比例,監控區至少 2 檔)且 比族群15 ≥ [1]%(這檔近 15 分 − 族群平均)→ 自己一檔獨衝、族群沒跟,這筆不做;
 #   完整回測 22 天只動 12/29 +53,937 → +55,352,其他天不變、0 誤砍;上漲比門檻 0 / 0.2 一樣。族群 = industry_map.IND。None = 關
@@ -2570,6 +2606,7 @@ def _imp_pick(day, cand, TB, names):
     cand = sorted(cand, key=lambda x: (x["t"], not NEW(x["e"]), x["code"]))
     if IMP_L_PULLBACK: cand = [x for x in cand if not (x["sd"] > 0 and not x.get("fast") and imp_l_pullback(day, x["code"], TB, x["t"]))]   # 2026-12-29 11:08 回檔還在走不做原多 / 新多
     if IMP_NS_UPNOLOW: cand = [x for x in cand if not (x["sd"] < 0 and not x.get("fast") and x.get("nw") and imp_ns_upnolow(day, x["code"], TB, x["t"]))]   # 2026-12-29 19:27 強勢盤大盤沒回檔不做新空
+    if IMP_NL_PTGL: cand = [x for x in cand if not (x["sd"] > 0 and x.get("nw") and not x.get("fast") and imp_nl_ptgl(day, x["code"], TB, x["t"]))]   # 2026-12-30 00:52 新多價不漲壓力暴增不做
     if IMP_FL_SOLO: cand = [x for x in cand if not (x["sd"] > 0 and x.get("fast") and imp_fl_solo(x["code"], TB, x["t"]))]   # 2026-12-30 00:01 速多族群沒跟獨衝不做
     if IMP_OS_VWAP is not None: cand = [x for x in cand if not (x["sd"] < 0 and not x.get("fast") and not x.get("nw") and imp_os_vwap(x["code"], TB, x["t"]))]   # 2026-12-29 23:21 原空在 VWAP 上不做
     if IMP_OL_RSNEG is not None: cand = [x for x in cand if not (x["sd"] > 0 and not x.get("fast") and not x.get("nw") and imp_ol_rsneg(day, x["code"], TB, x["t"]))]   # 2026-12-29 19:48 原多比大盤弱不做

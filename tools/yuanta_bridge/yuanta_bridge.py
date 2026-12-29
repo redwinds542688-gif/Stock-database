@@ -3315,6 +3315,11 @@ class Bridge:
                             if _ZL.imp_l_pullback(day, code, _rbc(_ZL, day), str(n.get("t") or "")[:5]):
                                 why = "多單:收在 Ka 下、Ka 往下、OBV 在 Ob 下(回檔還在走),原多 / 新多這筆不做"
                         except Exception as ex: log(f"[改進版自動] {code} 回檔判斷出錯 {ex!r}"[:160])
+                    if not why and sd > 0 and not fast and n.get("nw") and code not in t.positions and getattr(_ZL, "IMP_NL_PTGL", None):   # 2026-12-30 00:52 使用者「改」IMP_NL_PTGL:新多開新倉 個股 PT ≥ 0.45 且 GL ≤ 0.5 → 價不漲、壓力暴增,這筆不做(原多 / 速多 / 加碼不套)
+                        try:
+                            if _ZL.imp_nl_ptgl(day, code, _rbc(_ZL, day), str(n.get("t") or "")[:5]):
+                                why = f"新多:個股壓力 PT ≥ {_ZL.IMP_NL_PTGL[0]:g} 但乖離 GL ≤ {_ZL.IMP_NL_PTGL[1]:g}(價不漲、壓力暴增),這筆不做"
+                        except Exception as ex: log(f"[改進版自動] {code} 新多壓力判斷出錯 {ex!r}"[:160])
                     if not why and sd > 0 and fast and code not in t.positions and getattr(_ZL, "IMP_FL_SOLO", None):   # 2026-12-30 00:01 使用者「改」IMP_FL_SOLO:速多開新倉 族群近 15 分沒有在漲 + 這檔比族群強 ≥ 1% → 獨衝,這筆不做(原多 / 新多 / 加碼不套)
                         try:
                             if _ZL.imp_fl_solo(code, _rbc(_ZL, day), str(n.get("t") or "")[:5]):
