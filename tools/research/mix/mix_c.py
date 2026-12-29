@@ -3,6 +3,8 @@
 #   2026-12-29 16:07 使用者「改」(互補版):多空 A、B 兩邊都做,先到先做;同一分鐘同時出現時 多單讓 B(B 多單出場抱得住)、空單讓 A;
 #   共用 12 檔、超額一次一檔且總持有 < 4 檔、500 萬額度(成交 + 持倉漲停預留);同一檔被一邊拿走另一邊不進;每筆用自己那一套的出場。
 #   20 天 11/27~12/24 +1,204,343、0 輸天、最差 +9,245(只用A 941,070 / 只用B 1,184,195,同一套合併模擬)
+#   2026-12-29 16:20 使用者「改」:寬度 < 20%(全面重挫)時 A 不做多,額度留給 B 抄底(MIX_A_LBR;寬度 10%~40% 結果一樣穩;20 天 +41,142 → +1,245,485、最差 +14,351;
+#     好處幾乎都在 12/16,誤砍 12/11 A 原多 2468 −6,076 → 列觀察)。寬度讀 tools/research/mix/brd/<日>.json(電腦上 brd_dump.py 產生);沒有那天的檔就印警告、這條不套
 #   (15:25 第一版 = 多單只做 B、空單 A+B:+1,168,957、最差 +14,351;把 A 自己找到的多單 68 檔 +19.8 萬丟掉,改成互補版)
 # 用法:python3 tools/research/mix/mix_c.py [日期…](不給 = A、B 都有的每一天) → 寫 app/log_backfill_c.json、app/bt_fill_c.json(只換算到的日子)
 import json, re, sys, collections
@@ -12,6 +14,12 @@ J = lambda n: json.loads(P(n).read_text(encoding='utf-8')) if P(n).exists() else
 SRC = {'A': (J('bt_fill.json'), J('log_backfill.json')), 'B': (J('bt_fill_a.json'), J('log_backfill_a.json'))}
 OWN = lambda sd: 'AB'                         # 切換開關:兩邊都做
 PRIO = lambda sd: 'B' if sd > 0 else 'A'      # 同一分鐘同時出現:多單讓 B、空單讓 A
+MIX_A_LBR = 0.20                              # 寬度 < 這個值時 A 不做多(None = 關)
+BRD = Path(__file__).resolve().parent / 'brd'
+mn_ = lambda x: int(x[:2]) * 60 + int(x[3:5])
+def brd_at(br, t):
+    k = [x for x in br if mn_(x) <= mn_(t)]
+    return br[max(k, key=mn_)] if k else None
 RX = re.compile(r"(\S+) (做多|做空) (\S+) 進 (\S+) → 現價 (\S+) · (\d+)張")
 
 def legs(eng, d):
@@ -27,10 +35,21 @@ def day(d):
     G = collections.defaultdict(list)
     for eng in 'AB':
         for l in legs(eng, d): G[(eng, l['code'], l['sd'], l['xt'])].append(l)
+    br = {}
+    if MIX_A_LBR is not None:
+        f = BRD / f'{d}.json'
+        if f.exists(): br = json.loads(f.read_text(encoding='utf-8'))
+        else: print(d, '⚠ 沒有寬度檔 tools/research/mix/brd/' + d + '.json,「寬度低 A 不做多」這天沒套')
+    def own(p):
+        if p['eng'] not in OWN(p['sd']): return False
+        if br and p['eng'] == 'A' and p['sd'] > 0:
+            b = brd_at(br, p['legs'][0]['t'])
+            if b is not None and b < MIX_A_LBR: return False
+        return True
     pos = []
     for k, ls in G.items():
         ls.sort(key=lambda l: l['t']); pos.append(dict(eng=k[0], code=k[1], sd=k[2], legs=ls))
-    ev = sorted(((l['t'], 0 if i else 1, 0 if PRIO(p['sd']) == p['eng'] else 1, i, n, p, l) for n, p in enumerate(pos) if p['eng'] in OWN(p['sd']) for i, l in enumerate(p['legs'])), key=lambda x: x[:5])
+    ev = sorted(((l['t'], 0 if i else 1, 0 if PRIO(p['sd']) == p['eng'] else 1, i, n, p, l) for n, p in enumerate(pos) if own(p) for i, l in enumerate(p['legs'])), key=lambda x: x[:5])
     held, open_, used, take = {}, [], 0.0, []
     for t, _, _, i, _, p, l in ev:
         for o in [o for o in open_ if o[0] <= t]:
