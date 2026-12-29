@@ -516,6 +516,10 @@ def _one(s, S, M, U, TB, PB, day):
 #   500 萬(持倉成本)、同檔同時只一筆、加碼同張數(13:10 前)、2.8 萬停進 / 4 萬全平;出場 = 條件出場 / 停損 3% / 最終 8.5% / 13:24
 #   回 {d, log, bt, stop_new, close_all, total},卡片格式同改進版虛擬(app/log_backfill.json / bt_fill.json)
 VIRT_MAXPOS, VIRT_FAST, VIRT_BUD = 12, 5, 5000000
+# 2026-12-29 14:30 使用者「改」:虛擬B 套改進版兩條(其他改進版規則套到 B 都變差,見 判別式任務.md 12/29 14:40):
+#   VIRT_OVBR 做多且寬度 ≥ 80% 時超額可到總持有 ≤ 4 檔(= Z.imp_ov_lim);VIRT_TS_S 做空曾賺 2.5% → 停損縮到成本 +1.5%(= Z._imp_ts)
+#   20 天 +1,184,195 → +1,186,235;12/28 −6,436 → −3,986。False = 關
+VIRT_OVBR, VIRT_TS_S = True, True
 def ssm_virt(day, hm, cfg=None, names=None, C=None):
     cfg = cfg or {}
     if C is None: C = compute(day, hm, cfg)
@@ -531,6 +535,10 @@ def ssm_virt(day, hm, cfg=None, names=None, C=None):
     mins = sorted({b[0] for rows in TB.values() for b in rows if '09:00' <= b[0] <= end} | {c['t'] for c in C})
     cand = sorted(C, key=lambda c: c['t']); ci = 0
     res_ = lambda: sum(q['lots'] * (2 if q.get('add') else 1) * q['up'] * 1000 for q in openp)
+    _brd = {}
+    if VIRT_OVBR and TB:
+        try: _brd = Z.imp_tri_ctx(day, TB)[4] or {}
+        except Exception: _brd = {}
     for m in mins:
         if m > end: break
         for o in list(openp):   # 1) 這分鐘收完的加碼 / 出場
@@ -559,7 +567,11 @@ def ssm_virt(day, hm, cfg=None, names=None, C=None):
             ov_open = any(o['ov'] for o in openp)
             if len(openp) >= VIRT_MAXPOS - (1 if ov_open else 0): continue
             if fast and sum(1 for o in openp if o['fast']) >= VIRT_FAST: continue
-            if over and (ov_open or len(openp) >= 4): continue
+            _ovn = 4
+            if VIRT_OVBR and _brd:
+                _bk = [k for k in _brd if mn(k) <= mn(c['t'])]
+                if _bk: _ovn = Z.imp_ov_lim(c['sd'], _brd[max(_bk, key=mn)])
+            if over and (ov_open or len(openp) >= _ovn): continue
             lots = Z.NEW(e) or (1 if e * 1000 <= 400000 else 0)
             if not lots: continue
             up = (c.get('y') or e) * 1.1
@@ -569,6 +581,11 @@ def ssm_virt(day, hm, cfg=None, names=None, C=None):
             ex = c.get('exit'); xt, xp, why = (ex[0], ex[1], ex[2]) if ex else (None, None, None)
             if xt and xt > end: xt = xp = why = None
             if not xt and hm > '13:24': xt, xp, why = '13:24', px(c['code'], '13:24') or e, '13:24'
+            if VIRT_TS_S and c['sd'] < 0 and Z.IMP_BT_TS_S:
+                try:
+                    _r = Z._imp_ts(TB.get(c['code']) or [], c['t'], e, (xt, xp, why) if xt else (end, px(c['code'], end) or e, end))
+                    if _r: xt, xp, why = _r
+                except Exception: pass
             o = dict(code=c['code'], sd=c['sd'], t=c['t'], e=e, lots=lots, ov=over, fast=fast, typ=c['typ'], xt=xt, xp=xp, why=why, up=up, _ad=c.get('add'))
             sel.append(o); openp.append(o)
         if close_all: break
