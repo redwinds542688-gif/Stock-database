@@ -1,7 +1,7 @@
-# 2026-12-26 使用者「增加 虛擬C=隨意多空」(先做紀錄版):電腦 pivot1225/rnd_virt.py 算好的每日虛擬 → App 卡片
+# 2026-12-26 使用者「增加 虛擬E(原虛擬C)=隨意多空」(先做紀錄版):電腦 pivot1225/rnd_virt.py 算好的每日虛擬 → App 卡片
 # 用法:python3 tools/research/rnd_cards.py <rnd_virt 檔…>(單日 {d, trades, total} 或 {日期: 單日})
 # 2026-12-26 07:27 使用者「開」:多空都有(side 1 = 多、−1 = 空)
-# 只換檔案裡有的日子;寫 app/log_backfill_c.json(進場 + 出場)、app/bt_fill_c.json(出場)
+# 只換檔案裡有的日子;寫 app/log_backfill_e.json(進場 + 出場)、app/bt_fill_e.json(出場)
 import json, os, sys
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 P = lambda *a: os.path.join(ROOT, *a)
@@ -32,7 +32,7 @@ def cards(day):
     key = lambda c: c['t']
     return sorted(log, key=key, reverse=True), sorted(bt, key=key, reverse=True)
 def main(files):
-    LB, BF = P('app', 'log_backfill_c.json'), P('app', 'bt_fill_c.json')
+    LB, BF = P('app', 'log_backfill_e.json'), P('app', 'bt_fill_e.json')
     lb = json.load(open(LB, encoding='utf-8')) if os.path.exists(LB) else {}
     bf = json.load(open(BF, encoding='utf-8')) if os.path.exists(BF) else {}
     for f in files:
