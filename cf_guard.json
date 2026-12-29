@@ -1,5 +1,5 @@
 {
- "at": "2026-12-29 00:14",
+ "at": "2026-12-29 08:55",
  "month": "2026-12",
  "period": [
   "2026-12-01",
@@ -11,17 +11,17 @@
  "rule": "只記錄不動作(使用者 12/04「程式全部正常使用」;超過額度自動計費)。參考等級:推估 ≥90% 或已用 ≥60% → 1;已用 ≥85% → 2;≥97% → 3",
  "usage": {
   "worker": {
-   "used": 1224189,
+   "used": 1234558,
    "proj": 1402234,
    "quota": 10000000,
-   "used_pct": 12.2,
+   "used_pct": 12.3,
    "proj_pct": 14.0
   },
   "do": {
-   "used": 859849,
+   "used": 867285,
    "proj": 994986,
    "quota": 1000000,
-   "used_pct": 86.0,
+   "used_pct": 86.7,
    "proj_pct": 99.5
   }
  },
@@ -30,86 +30,218 @@
  "action": "",
  "top": {
   "2026-12-29": {
-   "tot": 597,
+   "tot": 17513,
    "top": [
     [
      "do|log=get",
-     190
+     5459
     ],
     [
      "key|log=get",
-     162
+     5129
     ],
     [
      "key|trade=pos",
-     57
+     1794
     ],
     [
      "key|trade=fills",
-     32
-    ],
-    [
-     "do|trade=pos",
-     24
-    ],
-    [
-     "do|engine=get",
-     22
-    ],
-    [
-     "do|cap=get",
-     20
+     986
     ],
     [
      "key|cap=get",
-     14
+     526
+    ],
+    [
+     "do|engine=get",
+     474
     ],
     [
      "key|engine=get",
-     12
-    ],
-    [
-     "do|trade=fills",
-     10
-    ],
-    [
-     "do|extra=get",
-     10
+     428
     ],
     [
      "key|extra=get",
-     8
+     265
     ],
     [
-     "do|yref",
-     5
+     "do|extra=get",
+     265
+    ],
+    [
+     "do|trade=pos",
+     208
+    ],
+    [
+     "do|cap=get",
+     204
     ],
     [
      "pc|gh:",
-     5
-    ],
-    [
-     "key|usmkt=get",
-     4
-    ],
-    [
-     "key|review=get",
-     3
-    ],
-    [
-     "do|usmkt=get",
-     3
-    ],
-    [
-     "key|yref",
-     3
-    ],
-    [
-     "do|gh:",
-     3
+     159
     ],
     [
      "do|review=get",
+     117
+    ],
+    [
+     "do|yref",
+     111
+    ],
+    [
+     "key|review=get",
+     108
+    ],
+    [
+     "key|usmkt=get",
+     107
+    ],
+    [
+     "key|yref",
+     106
+    ],
+    [
+     "do|usmkt=get",
+     104
+    ],
+    [
+     "do|trade=fills",
+     103
+    ],
+    [
+     "do|codes",
+     84
+    ],
+    [
+     "pc|log=wait",
+     54
+    ],
+    [
+     "do|log=wait",
+     54
+    ],
+    [
+     "key|log=days",
+     53
+    ],
+    [
+     "do|log=days",
+     52
+    ],
+    [
+     "key|keys=me",
+     36
+    ],
+    [
+     "pc|log=get",
+     25
+    ],
+    [
+     "pc|cap=get",
+     24
+    ],
+    [
+     "key|gh:judge.js",
+     20
+    ],
+    [
+     "do|gh:pool.json",
+     13
+    ],
+    [
+     "pc|gh:pool.json",
+     10
+    ],
+    [
+     "do|gh:",
+     9
+    ],
+    [
+     "do|gh:judge.js",
+     9
+    ],
+    [
+     "key|codes",
+     8
+    ],
+    [
+     "pc|engine=push",
+     8
+    ],
+    [
+     "do|engine=push",
+     8
+    ],
+    [
+     "pc|gh:tools/yuanta_bridge",
+     7
+    ],
+    [
+     "do|elig=get",
+     7
+    ],
+    [
+     "key|elig=get",
+     6
+    ],
+    [
+     "key|gh:pool.json",
+     6
+    ],
+    [
+     "pc|fbars=push",
+     6
+    ],
+    [
+     "do|fbars=push",
+     6
+    ],
+    [
+     "do|ws=log",
+     6
+    ],
+    [
+     "none|ybars",
+     5
+    ],
+    [
+     "do|ybars",
+     5
+    ],
+    [
+     "pc|gh:pool.js",
+     5
+    ],
+    [
+     "pc|gh:android/app",
+     4
+    ],
+    [
+     "pc|gh:kline/index.json",
+     4
+    ],
+    [
+     "pc|gh:kline_rev/*",
+     4
+    ],
+    [
+     "pc|quota=push",
+     4
+    ],
+    [
+     "do|quota=push",
+     4
+    ],
+    [
+     "pc|gh:交接紀錄.md",
+     3
+    ],
+    [
+     "do|yquote=register",
+     3
+    ],
+    [
+     "none|codes",
      3
     ],
     [
@@ -117,24 +249,28 @@
      2
     ],
     [
-     "key|gh:judge.js",
-     1
+     "pc|gh:app/app.html",
+     2
     ],
     [
-     "key|hol=list",
-     1
+     "pc|yquote=register",
+     2
     ],
     [
-     "key|keys=me",
-     1
+     "none|ybars=days",
+     2
     ],
     [
-     "key|log=days",
-     1
+     "do|ybars=days",
+     2
     ],
     [
-     "do|log=days",
-     1
+     "none|breadth",
+     2
+    ],
+    [
+     "pc|gh:kline/1301",
+     2
     ]
    ]
   },
@@ -385,7 +521,7 @@
   }
  },
  "github": {
-  "repo_mb": 396.1,
+  "repo_mb": 398.5,
   "private": false,
   "warn": ""
  }
