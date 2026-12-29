@@ -3328,6 +3328,11 @@ class Bridge:
                             _w = _ZL.imp_ns_obgt(day, code, _rbc(_ZL, day), str(n.get("t") or "")[:5])
                             if _w: why = f"新空:{_w},這筆不做"
                         except Exception as ex: log(f"[改進版自動] {code} 新空 OBV/GT 判斷出錯 {ex!r}"[:160])
+                    if not why and sd > 0 and not fast and n.get("nw") and code not in t.positions and (getattr(_ZL, "IMP_NL_VSPIKE", None) is not None or getattr(_ZL, "IMP_NL_PTHI", None) is not None):   # 2026-12-30 03:30 IMP_NL_VSPIKE / IMP_NL_PTHI:新多開新倉 爆量單根 ≥ 10 倍 或 個股 PT ≥ 0.65 → 這筆不做(原多 / 速多 / 加碼不套)
+                        try:
+                            _w = _ZL.imp_nl_vspt(day, code, _rbc(_ZL, day), str(n.get("t") or "")[:5])
+                            if _w: why = f"新多:{_w},這筆不做"
+                        except Exception as ex: log(f"[改進版自動] {code} 新多爆量 / 壓力判斷出錯 {ex!r}"[:160])
                     if not why and sd > 0 and not fast and n.get("nw") and code not in t.positions and getattr(_ZL, "IMP_NL_PTGL", None):   # 2026-12-30 00:52 使用者「改」IMP_NL_PTGL:新多開新倉 個股 PT ≥ 0.45 且 GL ≤ 0.5 → 價不漲、壓力暴增,這筆不做(原多 / 速多 / 加碼不套)
                         try:
                             if _ZL.imp_nl_ptgl(day, code, _rbc(_ZL, day), str(n.get("t") or "")[:5]):

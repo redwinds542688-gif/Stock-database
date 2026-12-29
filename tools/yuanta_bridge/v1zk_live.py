@@ -2022,6 +2022,27 @@ def imp_ns_upnolow(day, code, TB, t):
     rows = [r for r in (TB.get(code) or []) if r[0] <= t]
     if not rows or not rows[0][1]: return False
     return (rows[-1][4] / rows[0][1] - 1) * 100 <= -o
+IMP_NL_VSPIKE = 10.0   # 2026-12-30 03:30 (使用者 02:07 交代合邏輯沒問題直接改;究極檢討 12/17 緯創 3231 新多 10:55 −319,對 58 筆新多贏單):
+#   新多開新倉(原多 / 速多 / 加碼不套)時 那根量 ≥ 前 30 根均量(含前一天 K)× 10 → 爆量單根追高,這筆不做。緯創 11.8 倍、贏單差 6.7 個四分位距;
+#   完整回測 22 天(和 IMP_NL_PTHI 一起)只動 12/17;8 / 9 / 10 / 11 倍一樣(6 倍誤砍 12/17)。None = 關
+IMP_NL_PTHI = 0.65   # 2026-12-30 03:30 同上(究極檢討 12/17 仁寶 2324 新多 11:03 −355):新多開新倉 個股 PT ≥ 0.65 → 壓力太大(不管乖離),這筆不做;
+#   仁寶 0.74、贏單最高 0.534(華通);0.6 / 0.65 / 0.72 一樣;兩條合計 12/17 +48,103 → +49,602,其他 21 天不變。None = 關
+def imp_nl_vspt(day, code, TB, t):
+    """2026-12-30 IMP_NL_VSPIKE / IMP_NL_PTHI:新多開新倉 → 擋的原因字串,不擋回 ''"""
+    if IMP_NL_VSPIKE is None and IMP_NL_PTHI is None: return ''
+    rows = [r for r in (TB.get(code) or []) if r[0] <= t]
+    if not rows: return ''
+    if (day, code) not in _NLPB:
+        try: _NLPB[(day, code)] = prev_bars(prev_day(day, {}), [code]).get(code) or []
+        except Exception: _NLPB[(day, code)] = []
+    pb = _NLPB[(day, code)]; R = list(pb) + rows
+    if IMP_NL_VSPIKE is not None and len(R) >= 31:
+        a30 = sum((r[5] or 0) for r in R[-31:-1]) / 30
+        if a30 and (R[-1][5] or 0) / a30 >= IMP_NL_VSPIKE: return f"爆量單根(量 {(R[-1][5] or 0) / a30:.1f} 倍 ≥ {IMP_NL_VSPIKE:g})"
+    if IMP_NL_PTHI is not None:
+        gl, pt = _glpt(R, len(pb))
+        if pt is not None and pt >= IMP_NL_PTHI: return f"個股壓力 PT {pt:.2f} ≥ {IMP_NL_PTHI:g}"
+    return ''
 IMP_NS_OBDUMP = -8.5   # 2026-12-30 02:40 使用者交代「找到特例 合邏輯沒問題直接改」(究極檢討 12/22 台玻 1802 新空 10:29 −357,對 93 筆新空贏單):
 #   新空開新倉(原空 / 速空 / 加碼不套)時 個股 Ob減Oc ≤ −8.5(OBV 10 均 − 28 均,÷ 前 30 根均量;含前一天 K)→ OBV 已崩很深、賣壓早出完,這筆不做。
 #   台玻 −9.08,贏單差 1.64 個四分位距;完整回測 22 天只動 12/22 +39,697 → +43,837;−7 ~ −8.5 一樣、0 誤砍。None = 關
@@ -2664,6 +2685,7 @@ def _imp_pick(day, cand, TB, names):
     cand = sorted(cand, key=lambda x: (x["t"], not NEW(x["e"]), x["code"]))
     if IMP_L_PULLBACK: cand = [x for x in cand if not (x["sd"] > 0 and not x.get("fast") and imp_l_pullback(day, x["code"], TB, x["t"]))]   # 2026-12-29 11:08 回檔還在走不做原多 / 新多
     if IMP_NS_UPNOLOW: cand = [x for x in cand if not (x["sd"] < 0 and not x.get("fast") and x.get("nw") and imp_ns_upnolow(day, x["code"], TB, x["t"]))]   # 2026-12-29 19:27 強勢盤大盤沒回檔不做新空
+    if IMP_NL_VSPIKE is not None or IMP_NL_PTHI is not None: cand = [x for x in cand if not (x["sd"] > 0 and x.get("nw") and not x.get("fast") and imp_nl_vspt(day, x["code"], TB, x["t"]))]   # 2026-12-30 03:30 新多爆量單根 / 壓力太大 不做
     if IMP_NS_OBDUMP is not None or IMP_NS_GTUP is not None: cand = [x for x in cand if not (x["sd"] < 0 and x.get("nw") and not x.get("fast") and imp_ns_obgt(day, x["code"], TB, x["t"]))]   # 2026-12-30 02:40 新空 OBV 已崩 / GT 還在升 不做
     if IMP_NL_PTGL: cand = [x for x in cand if not (x["sd"] > 0 and x.get("nw") and not x.get("fast") and imp_nl_ptgl(day, x["code"], TB, x["t"]))]   # 2026-12-30 00:52 新多價不漲壓力暴增不做
     if IMP_FL_SOLO: cand = [x for x in cand if not (x["sd"] > 0 and x.get("fast") and imp_fl_solo(x["code"], TB, x["t"]))]   # 2026-12-30 00:01 速多族群沒跟獨衝不做
