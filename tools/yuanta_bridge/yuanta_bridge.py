@@ -3102,8 +3102,12 @@ class Bridge:
                     lim = (t.max_pos or 12) - (1 if ov_open else 0)
                     lots = self.imp_auto_lots(e); ov = False
                     if not lots:
-                        if e * 1000 <= 400000 and len(ps) < 4 and not ov_open: lots, ov = 1, True
-                        else: why = "超額不做(一張 > 20 萬且不符超額條件)"
+                        try:   # 2026-12-29 12:27 使用者「改」IMP_OV_BRL:做多 寬度 ≥ 80% → 超額單持有檔數 < 4 放寬到 ≤ 4
+                            import v1zk_live as _ZL
+                            _ovn = _ZL.imp_ov_lim(sd, (getattr(t, "zp_mkt", None) or (0, 0, 0, None))[3])
+                        except Exception: _ovn = 4
+                        if e * 1000 <= 400000 and len(ps) < _ovn and not ov_open: lots, ov = 1, True
+                        else: why = f"超額不做(一張 > 20 萬且不符超額條件:持股要 < {_ovn} 檔)"
                     if not why and len(ps) >= lim: why = f"名額滿({len(ps)} / {lim})"
                     if not why and fast and sum(1 for p in ps if p.get("imp_fast") or (p.get("add_fast") and (p.get("add_got", 0) > 0 or not p.get("add_done")))) >= IMP_FAST_CAP: why = f"加速已滿 {IMP_FAST_CAP} 檔"
                     import v1zk_live as _ZL

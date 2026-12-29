@@ -33,3 +33,7 @@ t_ = tb["X"][-1][0]; assert Z.imp_l_pullback("2099-01-01", "X", tb, t_)
 tb2 = _mk(up + [123, 124, 125]); assert not Z.imp_l_pullback("2099-01-01", "X", tb2, tb2["X"][-1][0])   # 一路漲 → 不擋
 assert "imp_l_pullback(day, code" in open("yuanta_bridge.py", encoding="utf-8").read()
 print("回檔還在走不做原多新多 OK")
+# 2026-12-29 12:27 IMP_OV_BRL
+assert Z.IMP_OV_BRL == (0.80, 5) and Z.imp_ov_lim(1, 0.85) == 5 and Z.imp_ov_lim(1, 0.79) == 4 and Z.imp_ov_lim(-1, 0.10) == 4 and Z.imp_ov_lim(1, None) == 4
+assert "imp_ov_lim(sd" in open("yuanta_bridge.py", encoding="utf-8").read()
+print("寬度 ≥ 80% 做多超額放寬 OK")

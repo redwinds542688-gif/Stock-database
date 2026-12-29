@@ -2016,6 +2016,14 @@ def imp_l_pullback(day, code, TB, t):
     for j in range(1, n + 1): O.append(O[-1] + (vv[j] if cl[j] > cl[j - 1] else -vv[j] if cl[j] < cl[j - 1] else 0))
     ka = lambda j: sum(cl[j - 9:j + 1]) / 10
     return cl[n] < ka(n) and ka(n) < ka(n - 3) and O[n] < sum(O[n - 9:n + 1]) / 10
+IMP_OV_BRL = (0.80, 5)   # 2026-12-29 12:27 使用者「改」:做多 寬度 ≥ 80% → 超額單的持有檔數限制從 < 4 放寬到 ≤ 4(< 5);完整回測 20 天 +973,014 不變、12/29 +16,611 → +24,166(4576 10:20 新多);None = 關
+IMP_OV_BRS = None   # 做空鏡像(寬度 ≤ 20% → 放寬)測試用,目前關
+def imp_ov_lim(sd, brd_now):
+    """2026-12-29 超額單持有檔數上限(< 這個數才可以做):預設 4;做多寬度 ≥ IMP_OV_BRL[0] → IMP_OV_BRL[1]"""
+    if brd_now is None: return 4
+    if IMP_OV_BRL and sd > 0 and brd_now >= IMP_OV_BRL[0]: return IMP_OV_BRL[1]
+    if IMP_OV_BRS and sd < 0 and brd_now <= IMP_OV_BRS[0]: return IMP_OV_BRS[1]
+    return 4
 def imp_l_ixreb(ixd, t):
     """2026-12-28 IMP_L_IXREB:t 那分(含)之前 → True(擋)"""
     if IMP_L_IXREB is None or not ixd or not t: return False
@@ -2435,7 +2443,7 @@ def _imp_pick(day, cand, TB, names):
             u += q["e"] * q["lots"] * 1000 + ((q["xp"] if (q["xt"] and q["xt"] <= m) else _lu(q["code"], q["e"])) * q["lots"] * 1000)
         return min(lots, int((IMP_BT_AMT - u) // ((e + _lu(c, e)) * 1000)))
     mins = sorted({r[0] for rows in TB.values() for r in rows if "09:15" <= r[0] <= IMP_EXIT_HM} | {x["t"] for x in cand})
-    _zp = {"on": False, "pk": 0.0, "spk": 0.0, "sdone": False, "tpk": 0.0, "tdone": False}; _zpb = set(); _zrev = set()   # 2026-12-28 賺平 / 浮平狀態、浮平後不進的方向
+    _zp = {"on": False, "pk": 0.0, "spk": 0.0, "sdone": False, "tpk": 0.0, "tdone": False}; _zpb = set(); _zrev = set(); _obrd = None   # 2026-12-28 賺平 / 浮平狀態、浮平後不進的方向
     _zg = None   # 2026-12-28 IMP_ZP_GATE 用的 (加權, 寬度)
     _ssa = {}
     if IMP_SSM_ADD is not None:   # 2026-12-27 13:52 使用者「改」IMP_SSM_ADD:進場後才出現的時時監控版同向訊號 → 加碼一次
@@ -2583,7 +2591,14 @@ def _imp_pick(day, cand, TB, names):
                 if imp_ol_weak(_dix, _pbar(day, x["code"]), TB.get(x["code"]) or [], x["t"]): _olw.add(x["code"]); continue
             lots = NEW(x["e"]); ov = False
             if not lots:
-                if x["e"] * 1000 <= 400000 and len({q["code"] for q in op}) < 4 and not any(o["ov"] for o in op): lots, ov = 1, True
+                _ovn = 4
+                if IMP_OV_BRL or IMP_OV_BRS:   # 2026-12-29 12:27 寬度一面倒時超額單放寬一檔
+                    if _obrd is None:
+                        try: _obrd = imp_tri_ctx(day, TB)[4] or {}
+                        except Exception: _obrd = {}
+                    _bk = [k for k in _obrd if mn(k) <= mn(x["t"])]
+                    _ovn = imp_ov_lim(x["sd"], _obrd[max(_bk, key=mn)] if _bk else None)
+                if x["e"] * 1000 <= 400000 and len({q["code"] for q in op}) < _ovn and not any(o["ov"] for o in op): lots, ov = 1, True
                 else: continue
             _sx = bool(IMP_SSM_X2 and not ov and imp_ssm_agree(day, x["code"], x["sd"], x["t"]))
             if _sx: lots = int(lots * IMP_SSM_X2)   # 2026-12-27 使用者「改」:時時監控版也進 → 加倍
