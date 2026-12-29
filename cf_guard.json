@@ -1,5 +1,5 @@
 {
- "at": "2026-12-30 00:25",
+ "at": "2026-12-30 06:39",
  "month": "2026-12",
  "period": [
   "2026-12-01",
@@ -11,14 +11,14 @@
  "rule": "只記錄不動作(使用者 12/04「程式全部正常使用」;超過額度自動計費)。參考等級:推估 ≥90% 或已用 ≥60% → 1;已用 ≥85% → 2;≥97% → 3",
  "usage": {
   "worker": {
-   "used": 1279996,
+   "used": 1280564,
    "proj": 1392046,
    "quota": 10000000,
    "used_pct": 12.8,
    "proj_pct": 13.9
   },
   "do": {
-   "used": 900032,
+   "used": 900127,
    "proj": 980889,
    "quota": 1000000,
    "used_pct": 90.0,
@@ -30,27 +30,247 @@
  "action": "",
  "top": {
   "2026-12-30": {
-   "tot": 8,
+   "tot": 434,
    "top": [
     [
-     "do|gh:",
-     3
-    ],
-    [
      "pc|gh:",
-     2
+     107
     ],
     [
-     "pc|gh:android/app",
-     1
-    ],
-    [
-     "pc|gh:app/log_backfill.json",
-     1
+     "do|gh:",
+     33
     ],
     [
      "pc|gh:tools/yuanta_bridge",
-     1
+     15
+    ],
+    [
+     "pc|gh:android/app",
+     9
+    ],
+    [
+     "pc|gh:交接紀錄.md",
+     7
+    ],
+    [
+     "pc|gh:判別式任務.md",
+     7
+    ],
+    [
+     "do|yquote=register",
+     7
+    ],
+    [
+     "pc|gh:app/log_backfill.json",
+     4
+    ],
+    [
+     "pc|yquote=register",
+     4
+    ],
+    [
+     "pc|gh:app/app.html",
+     4
+    ],
+    [
+     "pc|gh:app/viewer.html",
+     4
+    ],
+    [
+     "pc|gh:kline/index.json",
+     3
+    ],
+    [
+     "pc|gh:kline_rev/*",
+     3
+    ],
+    [
+     "pc|gh:pool.json",
+     3
+    ],
+    [
+     "pc|gh:app/bt_fill.json",
+     3
+    ],
+    [
+     "pc|gh:kline/2453",
+     2
+    ],
+    [
+     "pc|gh:kline/3036",
+     2
+    ],
+    [
+     "pc|gh:kline/1301",
+     2
+    ],
+    [
+     "pc|gh:kline/1536",
+     2
+    ],
+    [
+     "pc|gh:kline/1597",
+     2
+    ],
+    [
+     "pc|gh:kline/1815",
+     2
+    ],
+    [
+     "pc|gh:kline/2049",
+     2
+    ],
+    [
+     "pc|gh:kline/2105",
+     2
+    ],
+    [
+     "pc|gh:kline/2303",
+     2
+    ],
+    [
+     "pc|gh:kline/2313",
+     2
+    ],
+    [
+     "pc|gh:kline/2316",
+     2
+    ],
+    [
+     "pc|gh:kline/2332",
+     2
+    ],
+    [
+     "pc|gh:kline/2344",
+     2
+    ],
+    [
+     "pc|gh:kline/2347",
+     2
+    ],
+    [
+     "pc|gh:kline/2352",
+     2
+    ],
+    [
+     "pc|gh:kline/2353",
+     2
+    ],
+    [
+     "pc|gh:kline/2359",
+     2
+    ],
+    [
+     "pc|gh:kline/2365",
+     2
+    ],
+    [
+     "pc|gh:kline/2367",
+     2
+    ],
+    [
+     "pc|gh:kline/2374",
+     2
+    ],
+    [
+     "pc|gh:kline/2376",
+     2
+    ],
+    [
+     "pc|gh:kline/2385",
+     2
+    ],
+    [
+     "pc|gh:kline/2408",
+     2
+    ],
+    [
+     "pc|gh:kline/2451",
+     2
+    ],
+    [
+     "pc|gh:kline/2464",
+     2
+    ],
+    [
+     "pc|gh:kline/2465",
+     2
+    ],
+    [
+     "pc|gh:kline/2471",
+     2
+    ],
+    [
+     "pc|gh:kline/2481",
+     2
+    ],
+    [
+     "pc|gh:kline/2485",
+     2
+    ],
+    [
+     "pc|gh:kline/2492",
+     2
+    ],
+    [
+     "pc|gh:kline/2645",
+     2
+    ],
+    [
+     "pc|gh:kline/3006",
+     2
+    ],
+    [
+     "pc|gh:kline/3019",
+     2
+    ],
+    [
+     "pc|gh:kline/3026",
+     2
+    ],
+    [
+     "pc|gh:kline/3029",
+     2
+    ],
+    [
+     "pc|gh:kline/3051",
+     2
+    ],
+    [
+     "pc|gh:kline/3149",
+     2
+    ],
+    [
+     "pc|gh:kline/3374",
+     2
+    ],
+    [
+     "pc|gh:kline/3605",
+     2
+    ],
+    [
+     "pc|gh:kline/3702",
+     2
+    ],
+    [
+     "pc|gh:kline/3704",
+     2
+    ],
+    [
+     "pc|gh:kline/4526",
+     2
+    ],
+    [
+     "pc|gh:kline/4534",
+     2
+    ],
+    [
+     "pc|gh:kline/4540",
+     2
+    ],
+    [
+     "pc|gh:kline/4561",
+     2
     ]
    ]
   },
@@ -301,7 +521,7 @@
   }
  },
  "github": {
-  "repo_mb": 407.3,
+  "repo_mb": 403.7,
   "private": false,
   "warn": ""
  }
