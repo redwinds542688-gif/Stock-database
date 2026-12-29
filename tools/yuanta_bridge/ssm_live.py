@@ -531,6 +531,11 @@ VIRT_OV_TS = (1.0, 0.5)
 #   究極檢討 12/28 中磊 5388(K 實體 −0.92%、量倍 0.29;最像的贏單 12/15 盟立 / 合勤控 量倍 0.59~0.87);22 天只動 12/28 +3,958、0 誤砍;
 #   量倍 ≤ 0.3~0.5 × 長黑 ≤ −0.7~−0.9% 六組結果一樣(長黑放到 −0.5% 誤砍 12/04)。單一樣本,觀察。None = 關
 VIRT_NS_NOVOL = (0.4, 0.8)
+# 2026-12-29 18:12 使用者「改」:加權 15 分鐘內跌 ≥ 1%(大盤正在急殺)時不做多(原多 / 新多 / 速多都不開新倉,加碼跟著沒有)= 不接刀,等止跌
+#   究極檢討 12/28 瑞祺電通 6416(進場時加權近15 −1.52%,B 原多贏單最低 −0.57%);22 天只動 12/28 +6,751、0 誤砍;
+#   門檻 0.6~1.5%、只套原多或全部多單,8 組結果一樣(12/16 抄底都在大盤止跌後才進,不受影響)。None = 關
+VIRT_L_IXFALL15 = 1.0
+_VIX = {"d": None, "m": {}}
 _VPB = {"d": None, "pb": {}}
 def _vol_body(day, cfg, TB, code, t):
     """(這根量 ÷ 前 30 根均量, K 實體 %);前面不夠 30 根接前一天 1 分 K;算不出來回 None"""
@@ -597,6 +602,10 @@ def ssm_virt(day, hm, cfg=None, names=None, C=None):
             if VIRT_NS_FALL10 and c['sd'] < 0 and c['typ'] == '新空':
                 _p0 = px(c['code'], hm_(mn(c['t']) - 10)); _p1 = px(c['code'], c['t'])
                 if _p0 and _p1 and (_p1 / _p0 - 1) * 100 <= -VIRT_NS_FALL10: continue
+            if VIRT_L_IXFALL15 and c['sd'] > 0:
+                if _VIX["d"] != day or not _VIX["m"] or max(_VIX["m"]) < c['t']: _VIX.update(d=day, m=(Z.imp_ix(day) or ((), {}))[1])   # 盤中加權檔一直長,不夠新就重讀
+                _m = _VIX["m"]; _k0 = [k for k in _m if k <= c['t']]; _k1 = [k for k in _m if k <= hm_(mn(c['t']) - 15)]
+                if _k0 and _k1 and _m[max(_k0)] - _m[max(_k1)] <= -VIRT_L_IXFALL15: continue
             if VIRT_NS_NOVOL and c['sd'] < 0 and c['typ'] == '新空':
                 try: _vb = _vol_body(day, cfg, TB, c['code'], c['t'])
                 except Exception: _vb = None
