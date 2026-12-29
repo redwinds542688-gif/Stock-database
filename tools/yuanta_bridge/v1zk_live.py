@@ -2022,6 +2022,16 @@ def imp_ns_upnolow(day, code, TB, t):
     rows = [r for r in (TB.get(code) or []) if r[0] <= t]
     if not rows or not rows[0][1]: return False
     return (rows[-1][4] / rows[0][1] - 1) * 100 <= -o
+IMP_OS_VWAP = 0.2   # 2026-12-29 23:21 使用者「好 改」(究極檢討 12/29 力積電 6770 原空 10:11 47.55 → 48.05 −3,632):原空開新倉(速空 / 新空不套)時
+#   個股收盤 ≥ 今天 VWAP × (1 + 0.2%) → 還站在均價上、沒轉弱,這筆不做。VWAP = 今天到這根 (高+低+收)/3 以量加權。A 12 筆原空 11 筆贏單都在 VWAP 下(−0.3~−3.8%),
+#   只有力積電在上 +0.37%;完整回測 22 天只動 12/29 +46,310 → +53,937,其他天不變、0 誤砍;0.1~0.3% 一樣(0% 會誤砍 12/22 漢翔 +0.02%,0.5% 抓不到)。None = 關
+def imp_os_vwap(code, TB, t):
+    """2026-12-29 IMP_OS_VWAP:t 那根 收盤 ≥ VWAP × (1 + IMP_OS_VWAP%) → True(擋);缺資料不擋"""
+    if IMP_OS_VWAP is None: return False
+    rows = [r for r in (TB.get(code) or []) if r[0] <= t]
+    pv = sum((r[2] + r[3] + r[4]) / 3 * (r[5] or 0) for r in rows); vv = sum(r[5] or 0 for r in rows)
+    if not rows or not vv or not rows[-1][4]: return False
+    return (rows[-1][4] / (pv / vv) - 1) * 100 >= IMP_OS_VWAP
 IMP_OL_RSNEG = 0.0   # 2026-12-29 19:48 使用者「改」:原多開新倉(速多 / 新多 / 加碼不套)時 比大盤(個股對昨收 − 加權對昨收)≤ 0% → 這筆不做(原多只買比大盤強的);
 #   究極檢討 12/07 力積電 6770(比大盤 −2.12%,A 原多 24 筆裡唯一比大盤弱,其他贏單最少 +1.01%);完整回測 22 天只動 12/07 +4,783 → +6,612、0 誤砍;門檻 −2.0~+0.8% 結果一樣;None = 關
 def imp_ol_rsneg(day, code, TB, t):
@@ -2540,6 +2550,7 @@ def _imp_pick(day, cand, TB, names):
     cand = sorted(cand, key=lambda x: (x["t"], not NEW(x["e"]), x["code"]))
     if IMP_L_PULLBACK: cand = [x for x in cand if not (x["sd"] > 0 and not x.get("fast") and imp_l_pullback(day, x["code"], TB, x["t"]))]   # 2026-12-29 11:08 回檔還在走不做原多 / 新多
     if IMP_NS_UPNOLOW: cand = [x for x in cand if not (x["sd"] < 0 and not x.get("fast") and x.get("nw") and imp_ns_upnolow(day, x["code"], TB, x["t"]))]   # 2026-12-29 19:27 強勢盤大盤沒回檔不做新空
+    if IMP_OS_VWAP is not None: cand = [x for x in cand if not (x["sd"] < 0 and not x.get("fast") and not x.get("nw") and imp_os_vwap(x["code"], TB, x["t"]))]   # 2026-12-29 23:21 原空在 VWAP 上不做
     if IMP_OL_RSNEG is not None: cand = [x for x in cand if not (x["sd"] > 0 and not x.get("fast") and not x.get("nw") and imp_ol_rsneg(day, x["code"], TB, x["t"]))]   # 2026-12-29 19:48 原多比大盤弱不做
     if IMP_NS_WEAKVOL: cand = [x for x in cand if not (x["sd"] < 0 and not x.get("fast") and x.get("nw") and imp_ns_weakvol(day, x["code"], TB, x["t"]))]   # 2026-12-29 20:06 新空比大盤弱又沒量不做
     px = lambda c, m: ([r for r in (TB.get(c) or []) if r[0] <= m] or [[0, 0, 0, 0, 0]])[-1][4]
