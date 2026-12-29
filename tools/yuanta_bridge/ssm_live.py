@@ -543,6 +543,11 @@ VIRT_OL_WEAKVOL = (2.0, 0.45)
 #   究極檢討 12/21 廣積 8050(比大盤 +4.0%、加權 +1.54% 還在漲 → 停損 −4,137);空強勢股的贏單當時大盤都在跌;22 天只動 12/21 +4,137、0 誤砍;
 #   比大盤 2.5~4% × 加權 0.5~1.5% 十二組一樣(= 改進版 IMP_NS_STRONG 強勢股不空 + 看大盤)。None = 關
 VIRT_NS_STRONG_MKT = (3.0, 1.0)
+# 2026-12-29 18:52 使用者「改」:新空進場時 台指期從 09:00 起漲得比加權多 ≥ 0.4 個百分點(期貨領漲 = 有人在拉)而且 個股已比今天開盤跌 ≥ 2% = 空跌深的股票會被軋,不空(加碼跟著沒有)
+#   究極檢討 12/24 國巨 / 新唐 / 敬鵬 / 友達(期現差 0.51~0.73、個股對開盤 −2.29~−4.10% 全輸;同日 富喬 −1.64%、定穎 −0.65% 贏);22 天只動 12/24 +8,701、0 誤砍;
+#   期現差 0.3~0.5 × 對開盤 1.8~2.2% 九組一樣。期貨領漲 ≥ 0.5 的日子 22 天只有 12/24,樣本只有一天,觀察。None = 關
+VIRT_NS_TXLEAD = (0.4, 2.0)
+_VTX = {"d": None, "v": None}
 _VIX = {"d": None, "m": {}}
 _VPB = {"d": None, "pb": {}}
 def _vol_body(day, cfg, TB, code, t):
@@ -635,6 +640,16 @@ def ssm_virt(day, hm, cfg=None, names=None, C=None):
                     if _pb and _k0 and _p1:
                         _iv = _VIX["m"][max(_k0)]
                         if (_p1 / _pb[-1][4] - 1) * 100 - _iv >= VIRT_NS_STRONG_MKT[0] and _iv >= VIRT_NS_STRONG_MKT[1]: continue
+                except Exception: pass
+            if VIRT_NS_TXLEAD and c['sd'] < 0 and c['typ'] == '新空':
+                try:
+                    if _VTX["d"] != day or not _VTX["v"] or not _VTX["v"][1] or max(_VTX["v"][1]) < c['t']: _VTX.update(d=day, v=Z.imp_txf(day) or (0, {}))   # 盤中台指檔一直長
+                    if _VIX["d"] != day or not _VIX["m"] or max(_VIX["m"]) < c['t']: _VIX.update(d=day, m=(Z.imp_ix(day) or ((), {}))[1])
+                    _at = lambda D, t: (lambda k: D[max(k)] if k else None)([q for q in D if q <= t])
+                    _tx = _VTX["v"]; _i0, _i1 = _at(_VIX["m"], '09:00'), _at(_VIX["m"], c['t']); _t0, _t1 = _at(_tx[1], '09:00'), _at(_tx[1], c['t'])
+                    _tb = TB.get(c['code']) or []; _p1 = px(c['code'], c['t'])
+                    if None not in (_i0, _i1, _t0, _t1) and _tb and _p1 and _tx[0] and _tb[0][1]:
+                        if ((_t1 - _t0) / _tx[0] * 100) - (_i1 - _i0) >= VIRT_NS_TXLEAD[0] and (_p1 / _tb[0][1] - 1) * 100 <= -VIRT_NS_TXLEAD[1]: continue
                 except Exception: pass
             if VIRT_NS_NOVOL and c['sd'] < 0 and c['typ'] == '新空':
                 try: _vb = _vol_body(day, cfg, TB, c['code'], c['t'])
