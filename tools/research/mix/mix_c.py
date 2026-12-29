@@ -1,15 +1,17 @@
 # 2026-12-29 15:25 使用者「把這混合版 改成虛擬C 原虛擬C 改成E」:虛擬C = A/B 混合版(收盤後紀錄版)
 #   同一天 改進版(虛擬A,app/bt_fill.json)和 時時監控版(虛擬B,app/bt_fill_a.json)一起跑:
-#   多單只做 B 的訊號、空單 A 和 B 都做(先到先做);共用 12 檔、超額一次一檔且總持有 < 4 檔、500 萬額度(成交 + 持倉漲停預留);
-#   同一檔被一邊拿走另一邊不進;每筆用自己那一套的出場(和各自虛擬一樣)。
-#   20 天 11/27~12/24 +1,164,335、0 輸天、最差 +14,351(只用A 938,688 / 只用B 1,184,195,同一套合併模擬)
+#   2026-12-29 16:07 使用者「改」(互補版):多空 A、B 兩邊都做,先到先做;同一分鐘同時出現時 多單讓 B(B 多單出場抱得住)、空單讓 A;
+#   共用 12 檔、超額一次一檔且總持有 < 4 檔、500 萬額度(成交 + 持倉漲停預留);同一檔被一邊拿走另一邊不進;每筆用自己那一套的出場。
+#   20 天 11/27~12/24 +1,204,343、0 輸天、最差 +9,245(只用A 941,070 / 只用B 1,184,195,同一套合併模擬)
+#   (15:25 第一版 = 多單只做 B、空單 A+B:+1,168,957、最差 +14,351;把 A 自己找到的多單 68 檔 +19.8 萬丟掉,改成互補版)
 # 用法:python3 tools/research/mix/mix_c.py [日期…](不給 = A、B 都有的每一天) → 寫 app/log_backfill_c.json、app/bt_fill_c.json(只換算到的日子)
 import json, re, sys, collections
 from pathlib import Path
 R = Path(__file__).resolve().parents[3]; P = lambda n: R / 'app' / n
 J = lambda n: json.loads(P(n).read_text(encoding='utf-8')) if P(n).exists() else {}
 SRC = {'A': (J('bt_fill.json'), J('log_backfill.json')), 'B': (J('bt_fill_a.json'), J('log_backfill_a.json'))}
-OWN = lambda sd: 'B' if sd > 0 else 'AB'   # 切換開關:多單 B、空單 A+B
+OWN = lambda sd: 'AB'                         # 切換開關:兩邊都做
+PRIO = lambda sd: 'B' if sd > 0 else 'A'      # 同一分鐘同時出現:多單讓 B、空單讓 A
 RX = re.compile(r"(\S+) (做多|做空) (\S+) 進 (\S+) → 現價 (\S+) · (\d+)張")
 
 def legs(eng, d):
@@ -28,9 +30,9 @@ def day(d):
     pos = []
     for k, ls in G.items():
         ls.sort(key=lambda l: l['t']); pos.append(dict(eng=k[0], code=k[1], sd=k[2], legs=ls))
-    ev = sorted(((l['t'], i, n, p, l) for n, p in enumerate(pos) if p['eng'] in OWN(p['sd']) for i, l in enumerate(p['legs'])), key=lambda x: (x[0], x[1], x[2]))
+    ev = sorted(((l['t'], 0 if i else 1, 0 if PRIO(p['sd']) == p['eng'] else 1, i, n, p, l) for n, p in enumerate(pos) if p['eng'] in OWN(p['sd']) for i, l in enumerate(p['legs'])), key=lambda x: x[:5])
     held, open_, used, take = {}, [], 0.0, []
-    for t, i, _, p, l in ev:
+    for t, _, _, i, _, p, l in ev:
         for o in [o for o in open_ if o[0] <= t]:
             open_.remove(o); used += o[1]
             if not any(q[2] is o[2] for q in open_): held.pop(o[2]['code'], None)
