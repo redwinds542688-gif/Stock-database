@@ -2059,6 +2059,30 @@ IMP_L_HIPT = (0.1, 0.08, 0.8, 0.2)   # 2026-12-29 21:29 使用者「改」(「�
 #   離今高 0.05~0.15% × PT 升 0.05~0.10 一樣(0.3% / 0.03 太寬誤砍 12/03)。
 #   2026-12-29 22:11 使用者「改 當買保險」加第二段 (0.8, 0.2):大盤 PT 3 根內暴增 ≥ 0.2 時,離今高 0.8% 內也擋(12/29 09:16~09:24 壓力暴增,臻鼎 / 啟碁 / 聯電…追高都輸);
 #   22 天只有 12/29 觸發:+37,175 → +46,310(0.6% +41,235;0.5% 以下 −6,093,所以取 0.8)。格式 (離今高%, PT升, 離今高%, PT升 …) 任一段成立就擋。大盤 PT = App 壓力圖算法套在加權指數(價 = ix_live 每分鐘點數,量 = kline_index/MKTVOL,跨前一天,跳動 5 點)。None = 關
+IMP_L_EXH = (1.0, 1.5, 1.2, 40)   # 2026-12-29 22:49 使用者「改」(究極檢討 12/24 全球傳動 4540 新多+速多 09:46 −1,800;「特例就是漏洞」):
+#   多單開新倉(原多 / 新多 / 速多)時 個股「拉抬衰竭」→ 這筆不做,這檔今天不再做多。拉抬衰竭 = 近 40 分內出現過 10 根漲 ≥ 1% 且 10 根量倍 ≥ 1.5(放量急拉),
+#   現在 10 根量倍 ≤ 1.2 且 現在 10 根漲幅 < 那時的一半(力氣用完)。10 根量倍 = 近 10 根量 ÷ (今天到 10 根前每 10 根平均)。
+#   A 104 筆多單只有全球傳動有、76 筆贏單 0 筆;完整回測 22 天只動 12/24 +36,221 → +47,895,其他 21 天不變;量倍 1.4~1.6 一樣(2.0 抓不到);
+#   只擋一筆 12/29 會換單 −396,所以當天不再做。(X%, 量倍, 現在量倍上限, 回看分鐘);None = 關
+def imp_l_exh(code, TB, t):
+    """2026-12-29 IMP_L_EXH:t 那根 個股拉抬衰竭 → True(擋)"""
+    if not IMP_L_EXH: return False
+    X, P, Q, LOOK = IMP_L_EXH
+    rows = [r for r in (TB.get(code) or []) if r[0] <= t]
+    if len(rows) < 21: return False
+    cs = [r[4] for r in rows]; vs = [r[5] or 0 for r in rows]
+    def ser(i):
+        if i < 20: return None, None
+        base = sum(vs[:i - 9]) / max(1, i - 9) * 10
+        return ((cs[i] / cs[i - 10] - 1) * 100 if cs[i] and cs[i - 10] else None), (sum(vs[i - 9:i + 1]) / base if base else None)
+    n = len(rows) - 1; ch, vr = ser(n)
+    if ch is None or vr is None or vr > Q: return False
+    pk = None
+    for j in range(max(0, n - LOOK), n):
+        if _hm_m(rows[n][0]) - _hm_m(rows[j][0]) > LOOK: continue
+        c2, v2 = ser(j)
+        if c2 is not None and v2 is not None and c2 >= X and v2 >= P and (pk is None or c2 > pk): pk = c2
+    return bool(pk) and ch < pk * 0.5
 _MPT = {"d": None, "last": None, "pt": {}}
 def _mkt_bars(day):
     """加權指數每分鐘 (時間, 點數, 大盤量):點數 engine_data/ix_live/<日>.json 的 m,量 engine_data/kline_index/MKTVOL/<日>.csv(沒有就 kline_mktvol/<日>.csv)"""
@@ -2512,6 +2536,7 @@ def _imp_pick(day, cand, TB, names):
     _sblk = set(); _dix = None; _txk = None; _brk = None   # IMP_NS_LOW / IMP_NS_DLB 當天不再做空的股票;加權(等破低假跌破用,用到才讀)
     _olw = set()   # IMP_OL_WEAK 當天不再開原多的股票
     _hpb = set()   # 2026-12-29 IMP_L_HIPT 當天不再做多的股票
+    _exb = set()   # 2026-12-29 IMP_L_EXH 拉抬衰竭 當天不再做多的股票
     cand = sorted(cand, key=lambda x: (x["t"], not NEW(x["e"]), x["code"]))
     if IMP_L_PULLBACK: cand = [x for x in cand if not (x["sd"] > 0 and not x.get("fast") and imp_l_pullback(day, x["code"], TB, x["t"]))]   # 2026-12-29 11:08 回檔還在走不做原多 / 新多
     if IMP_NS_UPNOLOW: cand = [x for x in cand if not (x["sd"] < 0 and not x.get("fast") and x.get("nw") and imp_ns_upnolow(day, x["code"], TB, x["t"]))]   # 2026-12-29 19:27 強勢盤大盤沒回檔不做新空
@@ -2696,6 +2721,9 @@ def _imp_pick(day, cand, TB, names):
             if IMP_L_HIPT and x["sd"] > 0:   # 2026-12-29 21:29 追在今高 + 大盤壓力變大 → 這檔今天不再做多(原多 / 新多 / 速多)
                 if x["code"] in _hpb: continue
                 if imp_l_hipt(day, x["code"], TB, x["t"]): _hpb.add(x["code"]); continue
+            if IMP_L_EXH and x["sd"] > 0:   # 2026-12-29 22:49 個股拉抬衰竭(放量急拉後量縮、漲勢不到一半)→ 這檔今天不再做多
+                if x["code"] in _exb: continue
+                if imp_l_exh(x["code"], TB, x["t"]): _exb.add(x["code"]); continue
             lots = NEW(x["e"]); ov = False
             if not lots:
                 _ovn = 4
