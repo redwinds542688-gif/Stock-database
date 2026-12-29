@@ -523,6 +523,19 @@ VIRT_OVBR, VIRT_TS_S = True, True
 # 2026-12-29 17:22 使用者「都改」:新空進場前 10 分鐘已經急殺 ≥ 3%(這根收盤 ÷ 10 分鐘前收盤 − 1 ≤ −3%)= 追空太晚,不做(加碼跟著沒有)
 #   究極檢討 12/28 所羅門 2359(對10前 −3.5%,A+B 335 筆空單只有這筆);22 天只動 12/28 −3,986 → +4,994、0 誤砍;門檻 2.6~3.5% 結果一樣(2.4% 誤砍 12/15)。None = 關
 VIRT_NS_FALL10 = 3.0
+# 2026-12-29 17:40 使用者「改」:超額空單(一張 > 20 萬)曾賺 1.0% → 停損縮到成本 +0.5%(一般空單照 IMP_BT_TS_S 2.5% → +1.5%)
+#   究極檢討 12/24 國巨 2327(320.5 空,曾賺 1.7% 後抱到收盤 −5,711);20 天 +3,001、0 誤砍、12/24 −2,639 → +362;
+#   曾賺 0.8~1.5% 結果一樣,縮到 +0.7% / +1.0% 效果變小,縮到 +0.3% 誤砍 12/04 −21,030。單一樣本,觀察。None = 關
+VIRT_OV_TS = (1.0, 0.5)
+def _virt_ts(tb, t, e, r_, gk):
+    """= v1zk_live._imp_ts,但 (曾賺 %, 縮到成本 + %) 用參數傳(不改 Z 的全域常數):做空曾賺 g% → 停損縮到成本 +k%(往上取到升降單位),在原出場之前碰到就用那個價出"""
+    g, k = gk; v = e * (1 + k / 100); tk = Z.tick(v); st_ = round(math.ceil(v / tk - 1e-6) * tk, 2); on = False
+    for r in tb:
+        if r[0] <= t: continue
+        if r[0] >= r_[0]: break
+        if on and r[2] >= st_ and st_ < (r_[1] if str(r_[2]).startswith("停損") else 1e18): return (r[0], st_, "停損縮小")
+        if r[3] <= e * (1 - g / 100): on = True
+    return r_
 def ssm_virt(day, hm, cfg=None, names=None, C=None):
     cfg = cfg or {}
     if C is None: C = compute(day, hm, cfg)
@@ -587,9 +600,10 @@ def ssm_virt(day, hm, cfg=None, names=None, C=None):
             ex = c.get('exit'); xt, xp, why = (ex[0], ex[1], ex[2]) if ex else (None, None, None)
             if xt and xt > end: xt = xp = why = None
             if not xt and hm > '13:24': xt, xp, why = '13:24', px(c['code'], '13:24') or e, '13:24'
-            if VIRT_TS_S and c['sd'] < 0 and Z.IMP_BT_TS_S:
+            _gk = (VIRT_OV_TS if (VIRT_OV_TS and over) else Z.IMP_BT_TS_S) if VIRT_TS_S else None
+            if _gk and c['sd'] < 0:
                 try:
-                    _r = Z._imp_ts(TB.get(c['code']) or [], c['t'], e, (xt, xp, why) if xt else (end, px(c['code'], end) or e, end))
+                    _r = _virt_ts(TB.get(c['code']) or [], c['t'], e, (xt, xp, why) if xt else (end, px(c['code'], end) or e, end), _gk)
                     if _r: xt, xp, why = _r
                 except Exception: pass
             o = dict(code=c['code'], sd=c['sd'], t=c['t'], e=e, lots=lots, ov=over, fast=fast, typ=c['typ'], xt=xt, xp=xp, why=why, up=up, _ad=c.get('add'))
