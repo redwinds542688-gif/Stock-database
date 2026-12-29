@@ -2981,6 +2981,7 @@ class Bridge:
         try: self.imp_fast_wk_tick(day, t, hm)   # 2026-12-21 20:22 使用者「改」:速多 反彈失敗 + 台指轉弱 連 3 根 → 回本就出
         except Exception as ex: log(f"[改進版自動] 速多轉弱判斷出錯 {ex!r}"[:160])
         try:   # 2026-12-28 18:16 使用者「改」:賺平 / 浮平的大盤極端條件(加權離今高 / 今低、寬度)每分鐘給 trader
+            import v1zk_live as _ZL   # 2026-12-29 09:12 修:_ZL 在這個函式後面才 import(變成區域變數),這裡先用會 UnboundLocalError → 賺平 / 浮平 / 寬度確認 / PT 都沒資料
             if getattr(_ZL, "IMP_ZP_GATE", None) is not None:
                 _di = _ZL.imp_ix(day) or ((), {}); _ixd = _di[1] if len(_di) > 1 else {}
                 _bk = _ZL.imp_tri_ctx(day, _rbc(_ZL, day))[4] or {}

@@ -13,3 +13,12 @@ assert Z.imp_l_ixhi({"09:00": -0.3, "10:33": -3.4, "10:52": -2.66}, "10:52")    
 assert not Z.imp_l_ixhi({"09:00": -0.3, "10:48": -1.89}, "10:48")                 # 1.59 → 不擋
 assert "imp_l_ixhi(_ixd" in src and "not fast and code not in t.positions and getattr(_ZL, \"IMP_L_IXHI\"" in src
 print("急拉反彈還沒過今高不追多 / 重挫日不開原多新多 OK")
+# 2026-12-29 09:12 回歸:imp_auto_tick 裡第一次用 _ZL 之前一定要先 import(不然 UnboundLocalError)
+import ast
+_t = ast.parse(open("yuanta_bridge.py", encoding="utf-8").read())
+for _n in ast.walk(_t):
+    if isinstance(_n, ast.FunctionDef) and _n.name == "imp_auto_tick":
+        _u = min(x.lineno for x in ast.walk(_n) if isinstance(x, ast.Name) and x.id == "_ZL")
+        _i = min(x.lineno for x in ast.walk(_n) if isinstance(x, ast.Import) and any((a.asname or a.name) == "_ZL" for a in x.names))
+        assert _i < _u, (_i, _u)
+print("imp_auto_tick _ZL 先 import OK")
