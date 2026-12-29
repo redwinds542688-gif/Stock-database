@@ -1,0 +1,41 @@
+
+_ABC = {}
+def _ab_ctx(day):
+    """測試:時時監控版(ssm_live_zz)當天的 S/M/U、原始訊號、通過篩選的候選"""
+    if day in _ABC: return _ABC[day]
+    import ssm_live_zz as SS
+    inp = SS._load_inputs(day, "13:31", {}, None)
+    if not inp: _ABC[day] = None; return None
+    TB_, PB_, ix_, tx_, BR_, codes_ = inp
+    S_, M_ = SS.build(TB_, PB_, ix_, tx_, BR_, day=day); U_ = SS.Univ(S_)
+    try: SS.gv_prepare(day, TB_, M_)
+    except Exception: pass
+    raw = SS.raw_sigs(day, "13:31", {}, TB_, PB_, codes_)
+    try: cands = SS.compute(day, "13:31", {}, None)
+    except Exception: cands = []
+    _ABC[day] = dict(SS=SS, S=S_, M=M_, U=U_, TB=TB_, PB=PB_, raw={(r["code"], r["t"], r["sd"]) for r in raw}, rawl=raw,
+                     ok={(c["code"], c["t"], c["sd"]) for c in cands}, cands=cands)
+    return _ABC[day]
+def _ab_bexit(day, code, t, e, sd, typ):
+    C = _ab_ctx(day)
+    if not C: return None
+    SS = C["SS"]; S_ = C["S"]; M_ = C["M"]; U_ = C["U"]; tb = C["TB"].get(code) or []; pb = C["PB"].get(code) or []
+    x = S_.get((code, t))
+    if not x or not tb or not pb: return None
+    F0 = SS.feat(x, M_.get(t) or {}, sd); F0["開盤跳空"] = (tb[0][1] / pb[-1][4] - 1) * 100 * sd
+    if F0.get("對昨收") is None: return None
+    path = []; rr = []
+    for b in tb:
+        tt = b[0]
+        if tt <= t or tt > "13:24": continue
+        xb = S_.get((code, tt))
+        if not xb: continue
+        hi = (xb["h"] / e - 1) * 100 if sd > 0 else (1 - xb["l"] / e) * 100; lo = (xb["l"] / e - 1) * 100 if sd > 0 else -(xb["h"] / e - 1) * 100
+        path.append(dict(t=tt, c=xb["c"], 帳面=round((xb["c"] / e - 1) * 100 * sd, 3), 最有利=round(hi, 3), 最不利=round(lo, 3), F={k: (round(v, 4) if isinstance(v, float) else v) for k, v in SS.feat(xb, M_.get(tt) or {}, sd).items()}))
+        rr.append(SS.bar_rank(U_, code, tt, sd))
+    c = dict(day=day, typ=typ, code=code, sd=sd, t=t, e=e, P=F0, R={}, path=path, rr=rr, y=pb[-1][4])
+    try: ex, _ad = SS.walk(c)
+    except Exception: return None
+    if ex: return (ex[0], ex[1], "B:" + str(ex[2]))
+    last = [b for b in tb if b[0] <= "13:24"]
+    return (last[-1][0], last[-1][4], "B:13:24") if last else None
