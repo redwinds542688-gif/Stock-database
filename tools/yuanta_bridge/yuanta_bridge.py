@@ -3299,6 +3299,11 @@ class Bridge:
                             if _ZL.imp_l_pullback(day, code, _rbc(_ZL, day), str(n.get("t") or "")[:5]):
                                 why = "多單:收在 Ka 下、Ka 往下、OBV 在 Ob 下(回檔還在走),原多 / 新多這筆不做"
                         except Exception as ex: log(f"[改進版自動] {code} 回檔判斷出錯 {ex!r}"[:160])
+                    if not why and sd < 0 and not fast and n.get("nw") and code not in t.positions and getattr(_ZL, "IMP_NS_UPNOLOW", None):   # 2026-12-29 19:27 使用者「改」IMP_NS_UPNOLOW:新空開新倉 加權 ≥ 1%、近 30 根沒創今日新低、個股已比開盤跌 ≥ 1.5% → 強勢盤大盤沒回檔,這筆不做(速空 / 加碼不套)
+                        try:
+                            if _ZL.imp_ns_upnolow(day, code, _rbc(_ZL, day), str(n.get("t") or "")[:5]):
+                                why = f"新空:加權 ≥ {_ZL.IMP_NS_UPNOLOW[0]:g}%、近 30 分沒破今低(大盤一路往上)、個股已比開盤跌 ≥ {_ZL.IMP_NS_UPNOLOW[2]:g}%,這筆不做"
+                        except Exception as ex: log(f"[改進版自動] {code} 強勢盤沒回檔判斷出錯 {ex!r}"[:160])
                     if not why and sd > 0 and not fast and code not in t.positions and getattr(_ZL, "IMP_L_IXHI", None) is not None:   # 2026-12-29 00:18 使用者「改」IMP_L_IXHI:原多 / 新多開新倉 加權離今高 ≥ 2% → 重挫日不逆勢做多(速多 / 加碼不套)
                         try:
                             _ixd = (_ZL.imp_ix(day) or ((), {}))[1]

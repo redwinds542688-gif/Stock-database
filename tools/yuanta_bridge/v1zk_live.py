@@ -2002,6 +2002,26 @@ def imp_l_ixhi(ixd, t):
     return max(past) - ixd[max((k for k in ixd if mn(k) <= m0), key=mn)] >= IMP_L_IXHI
 IMP_L_PULLBACK = True   # 2026-12-29 11:08 使用者「改」:原多 / 新多開新倉(速多 / 加碼不套)那根 收盤在 Ka 下 + Ka 比 3 根前低 + OBV 在 Ob 下(回檔還在走)→ 這筆不做;
 #   完整回測 20 天 +973,014 不變(0 誤砍)、12/29(到 10:55)−1,644 → +3,755(擋 4576 大銀微系統 −6,644);False = 關
+IMP_NS_UPNOLOW = (1.0, 0, 1.5)   # 2026-12-29 19:27 使用者「改 主導是跟隨虛擬A邏輯」:新空開新倉(速空 / 加碼不套)時 加權 ≥ +1%、加權近 30 根創今日新低 ≤ 0 次(大盤一路往上沒回檔)、個股已比今天開盤跌 ≥ 1.5% → 這筆不做(強勢盤要等大盤開始回落才空);
+#   究極檢討 12/21 台玻 1802(同型 22 筆裡唯一大盤 30 分沒破低);完整回測 22 天只動 12/21 +19,262 → +32,531、0 誤砍;加權 0.8~1.2% 一樣(0.5~0.7% 誤砍 12/18 −469);None = 關
+def imp_ns_upnolow(day, code, TB, t):
+    """2026-12-29 IMP_NS_UPNOLOW:t 那根 加權 ≥ a%、加權近 30 根(含 t)創今日新低次數 ≤ n、個股收盤比今天開盤 ≤ −o% → True(擋)"""
+    if not IMP_NS_UPNOLOW: return False
+    a, n, o = IMP_NS_UPNOLOW
+    ix = imp_ix(day)
+    if not ix: return False
+    ts, m = ix; k = [x for x in ts if x <= t]
+    if not k or m[k[-1]] < a: return False
+    lo = None; cnt = 0; t0 = _hm_m(t) - 29
+    for x in ts:
+        if x > t: break
+        v = m[x]
+        if lo is not None and v < lo and _hm_m(x) >= t0: cnt += 1
+        lo = v if lo is None else min(lo, v)
+    if cnt > n: return False
+    rows = [r for r in (TB.get(code) or []) if r[0] <= t]
+    if not rows or not rows[0][1]: return False
+    return (rows[-1][4] / rows[0][1] - 1) * 100 <= -o
 def imp_l_pullback(day, code, TB, t):
     """2026-12-29 IMP_L_PULLBACK:t 那根(含昨天 K 算 Ka / OBV)收在 Ka 下、Ka 比 3 根前低、OBV 在 Ob(10)下 → True(擋)"""
     if not IMP_L_PULLBACK: return False
@@ -2413,6 +2433,7 @@ def _imp_pick(day, cand, TB, names):
     _olw = set()   # IMP_OL_WEAK 當天不再開原多的股票
     cand = sorted(cand, key=lambda x: (x["t"], not NEW(x["e"]), x["code"]))
     if IMP_L_PULLBACK: cand = [x for x in cand if not (x["sd"] > 0 and not x.get("fast") and imp_l_pullback(day, x["code"], TB, x["t"]))]   # 2026-12-29 11:08 回檔還在走不做原多 / 新多
+    if IMP_NS_UPNOLOW: cand = [x for x in cand if not (x["sd"] < 0 and not x.get("fast") and x.get("nw") and imp_ns_upnolow(day, x["code"], TB, x["t"]))]   # 2026-12-29 19:27 強勢盤大盤沒回檔不做新空
     px = lambda c, m: ([r for r in (TB.get(c) or []) if r[0] <= m] or [[0, 0, 0, 0, 0]])[-1][4]
     xt_ = lambda x: x["xt"] or "99:99"
     sel, seen, stop_new, close_all, ci = [], set(), None, None, 0
