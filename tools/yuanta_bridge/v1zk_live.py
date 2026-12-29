@@ -2022,6 +2022,38 @@ def imp_ns_upnolow(day, code, TB, t):
     rows = [r for r in (TB.get(code) or []) if r[0] <= t]
     if not rows or not rows[0][1]: return False
     return (rows[-1][4] / rows[0][1] - 1) * 100 <= -o
+IMP_FA_LOWVOL = 0.65   # 2026-12-30 02:07 使用者「改」(究極檢討 11/27 臻鼎 4958 速空加新空 09:39 −2,267,只跟 12 筆速單加一般空單贏單比):
+#   速空抱著、新空 / 原空來加碼(速單加一般)時 大盤累量比 ≤ 0.65(今天到這分鐘累計量 ÷ 前 5 個交易日同一時間累計平均)→ 量縮日、賣壓沒延續,不加碼。
+#   11/27(美國感恩節隔天)整天 0.49~0.55,贏單 0.776~1.261;完整回測 22 天只動 11/27 +19,727 → +21,400;0.53~0.77 結果一樣(0.8 會碰 12/28 力積電 / 中磊)。None = 關
+_MCV = {}
+def _mkt_cumvol(day, t):
+    """大盤量(engine_data/kline_index/MKTVOL 或 kline_mktvol)從 09:00 累計到 t;沒資料 None"""
+    if day not in _MCV or (day == max(_MCV) and t > _MCV[day][0]):
+        vol = {}
+        for f in (HERE / "engine_data" / "kline_index" / "MKTVOL" / f"{day}.csv", HERE / "kline_mktvol" / f"{day}.csv"):
+            try:
+                v = {r["time"][:5]: float(r.get("vol") or 0) for r in csv.DictReader(open(f, encoding="utf-8"))}
+                if len(v) > len(vol): vol = v
+            except Exception: pass
+        _MCV[day] = (max(vol) if vol else "", vol)
+    vol = _MCV[day][1]
+    if not vol: return None
+    return sum(v for k, v in vol.items() if "09:00" <= k <= t)
+def imp_mkt_cumr(day, t):
+    """大盤累量比:今天到 t 累計量 ÷ 前 5 個交易日同一時間累計平均;算不出來 None"""
+    ds = set()
+    for dd in (HERE / "engine_data" / "kline_index" / "MKTVOL", HERE / "kline_mktvol"):
+        try: ds |= {f.stem for f in dd.glob("20??-??-??.csv") if f.stem < day}
+        except Exception: pass
+    prev = [c for c in (_mkt_cumvol(d, t) for d in sorted(ds)[-5:]) if c]
+    cur = _mkt_cumvol(day, t)
+    if not prev or not cur: return None
+    return cur / (sum(prev) / len(prev))
+def imp_fa_lowvol(day, t):
+    """2026-12-30 IMP_FA_LOWVOL:大盤累量比 ≤ 門檻 → True(速單加一般的空單不加碼)"""
+    if not IMP_FA_LOWVOL: return False
+    r = imp_mkt_cumr(day, t)
+    return r is not None and r <= IMP_FA_LOWVOL
 IMP_NL_PTGL = (0.45, 0.5)   # 2026-12-30 00:52 使用者「改」(當保險;究極檢討 12/29 佳能 2374 新多 11:23 64.1 → 63.7 −1,623「價不漲、壓力暴增」):
 #   新多開新倉(原多 / 速多 / 加碼不套)時 個股 PT ≥ [0] 且 GL ≤ [1] → 上面賣壓重、價推不上去,這筆不做。GL / PT = App 乖離圖 / 壓力圖算法(含前一天 K,Ka 10、Kb 28;
 #   壓力 = 量倍 ÷ (價變跳動 + 1),上限 8,依 10 根漲跌給正負;PL = 10 均 − 28 均,PT = PL 10 均)。完整回測 22 天只動 12/29 +55,352 → +56,975、0 誤砍;
@@ -2691,6 +2723,7 @@ def _imp_pick(day, cand, TB, names):
                     lots = NEW(x["e"]) or 1
                     if IMP_BT_AMT: lots = _fit(x["code"], x["e"], lots, x["t"])
                     if not _pxok(x["code"], x["e"], x["sd"], "速" if x.get("fast") else ("新" if (x.get("nw") and x["sd"] > 0) else "原")): lots = 0
+                    if IMP_FA_LOWVOL and x["sd"] < 0 and o.get("fast") and not x.get("fast") and imp_fa_lowvol(day, x["t"]): lots = 0   # 2026-12-30 02:07 量縮日速空不加一般空單
                     if (lots >= 1) if IMP_BT_AMT else (lots >= 1 and sum(q["e"] * q["lots"] * 1000 for q in op) + x["e"] * lots * 1000 <= 5e6):
                         avg = (o["e"] * o["lots"] + x["e"] * lots) / (o["lots"] + lots); r_ = _imp_exit(day, TB, dict(x, e=avg, ob=False, dly=None, norev=True, nofwk=True))   # 2026-12-27 15:31 使用者「照順序一個一個做」(隔壁實盤模擬 12/24 4540):加碼併成的不套速多轉弱(IMP_FAST_WK「加碼併成的不套」,中繼 imp_fast_wk_tick 有 not add_tag);30 天主導$ −1,198(只 12/24 4540 −301 → −900),回測和實盤一致
                         o.update(added=True, xt=r_[0] if r_ else None, xp=r_[1] if r_ else None, why=r_[2] if r_ else None)

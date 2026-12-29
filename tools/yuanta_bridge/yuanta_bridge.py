@@ -3087,7 +3087,15 @@ class Bridge:
                         (IMP_GEN_FAST_ADD and fast and t.positions[code].get("imp") and not t.positions[code].get("imp_fast") and not t.positions[code].get("impx")) or _gg):
                     # 2026-12-18 21:35 使用者「原多直接加碼進場」「加碼不能算超過 12 單」「週一就實盤加碼」:速單還抱著 → 同一筆加碼(不佔名額,500 萬照算)
                     # 2026-12-19 00:20 使用者「B 改」:反過來也加碼 —— 一般單(原多 / 新多 / 原空 / 新空)還抱著、同檔同方向速單訊號來了 → 同一筆加碼,出場改照速單規則(不佔名額、合併後算加速 5 檔)
-                    why, wait = self.imp_add_try(t, n, code, sd, e, fast, res, gg=_gg)
+                    _lv = False
+                    if sd < 0 and not fast and (t.positions[code] or {}).get("imp_fast"):   # 2026-12-30 02:07 使用者「改」IMP_FA_LOWVOL:量縮日(大盤累量比 ≤ 0.65)速空不加碼一般空單
+                        try:
+                            import v1zk_live as _ZLv
+                            _lv = bool(getattr(_ZLv, "IMP_FA_LOWVOL", None)) and _ZLv.imp_fa_lowvol(day, str(n.get("t") or "")[:5])
+                        except Exception as ex: log(f"[改進版自動] {code} 量縮日加碼判斷出錯 {ex!r}"[:160])
+                    if _lv:
+                        why, wait = "量縮日(大盤累計量 ≤ 前 5 日同時 0.65 倍),速空不加碼一般空單", False
+                    else: why, wait = self.imp_add_try(t, n, code, sd, e, fast, res, gg=_gg)
                     if wait:   # 2026-12-19 02:16 使用者「改」(隔壁找漏洞 4):第一筆還在成交中(同一分鐘兩則)→ 60 秒內第一筆成交完就補加碼
                         self._ia_pend[code] = {"n": n, "k": k, "sd": sd, "e": e, "fast": fast, "gg": _gg, "until": time.time() + 60}
                         res.update(ok=False, pend=True, add=True, why="等第一筆成交完再加碼(60 秒內)"); log(f"[改進版自動] {code} 加碼:第一筆還在成交中 → 等成交完再加(60 秒內)"); why = ""
