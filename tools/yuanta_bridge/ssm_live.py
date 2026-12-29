@@ -539,6 +539,10 @@ VIRT_L_IXFALL15 = 1.0
 #   究極檢討 12/28 敬鵬 2355(比大盤 −3.48%、量倍5 0.31;比大盤弱的原多贏單量倍5 都 ≥ 0.57);22 天只動 12/28 +15,348、0 誤砍;
 #   比大盤 −1.0~−2.5% × 量倍5 0.4~0.5 八組一樣;套到新多 / 速多會誤砍,只套原多。None = 關
 VIRT_OL_WEAKVOL = (2.0, 0.45)
+# 2026-12-29 18:39 使用者「改」:新空進場時 個股比大盤強(對昨收 − 加權對昨收)≥ 3% 而且 加權 ≥ +1% = 強勢盤裡空強勢股,不空(加碼跟著沒有)
+#   究極檢討 12/21 廣積 8050(比大盤 +4.0%、加權 +1.54% 還在漲 → 停損 −4,137);空強勢股的贏單當時大盤都在跌;22 天只動 12/21 +4,137、0 誤砍;
+#   比大盤 2.5~4% × 加權 0.5~1.5% 十二組一樣(= 改進版 IMP_NS_STRONG 強勢股不空 + 看大盤)。None = 關
+VIRT_NS_STRONG_MKT = (3.0, 1.0)
 _VIX = {"d": None, "m": {}}
 _VPB = {"d": None, "pb": {}}
 def _vol_body(day, cfg, TB, code, t):
@@ -621,6 +625,16 @@ def ssm_virt(day, hm, cfg=None, names=None, C=None):
                             if _VIX["d"] != day or not _VIX["m"] or max(_VIX["m"]) < c['t']: _VIX.update(d=day, m=(Z.imp_ix(day) or ((), {}))[1])
                             _k0 = [k for k in _VIX["m"] if k <= c['t']]
                             if _k0 and (_R[-1][4] / _pb[-1][4] - 1) * 100 - _VIX["m"][max(_k0)] <= -VIRT_OL_WEAKVOL[0] and _v5 <= VIRT_OL_WEAKVOL[1]: continue
+                except Exception: pass
+            if VIRT_NS_STRONG_MKT and c['sd'] < 0 and c['typ'] == '新空':
+                try:
+                    if _VPB["d"] != day: _VPB.update(d=day, pb=Z.prev_bars(Z.prev_day(day, cfg), list(TB)) or {})
+                    _pb = _VPB["pb"].get(c['code']) or []
+                    if _VIX["d"] != day or not _VIX["m"] or max(_VIX["m"]) < c['t']: _VIX.update(d=day, m=(Z.imp_ix(day) or ((), {}))[1])
+                    _k0 = [k for k in _VIX["m"] if k <= c['t']]; _p1 = px(c['code'], c['t'])
+                    if _pb and _k0 and _p1:
+                        _iv = _VIX["m"][max(_k0)]
+                        if (_p1 / _pb[-1][4] - 1) * 100 - _iv >= VIRT_NS_STRONG_MKT[0] and _iv >= VIRT_NS_STRONG_MKT[1]: continue
                 except Exception: pass
             if VIRT_NS_NOVOL and c['sd'] < 0 and c['typ'] == '新空':
                 try: _vb = _vol_body(day, cfg, TB, c['code'], c['t'])
