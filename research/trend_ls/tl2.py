@@ -7,6 +7,7 @@ CROSS, PRESS, NEAR, SLOPE, SLOPE_N, TOUCH = 5, 0.1, 0.15, 5, 3, 0.5
 import os
 NEWX = int(os.environ.get("NEWX", "0"))   # ⑦ 創新低 / 新高:0 = 不看、1 = 這根要創、N = 前 N 根內有創
 PREV = int(os.environ.get("PREV", "28"))   # 2026-12-31 使用者「沿用昨日的最後10根」→ 再改「Kb沿用前一天28根」:每天的線只接昨天最後 PREV 根 + 今天(不夠 28 根的均線用現有根數平均);0 = 舊算法(一路連續)
+KBMIN = float(os.environ.get("KBMIN", "0.03")); KBN = int(os.environ.get("KBN", "5"))   # ⑦ kb 斜率門檻(% / 5 根)與要連續幾根
 GAP = int(os.environ.get("GAP", "0"))   # 1 = 前一天的價格平移接上今天開盤
 def lines(R, day=None):
     if PREV and day:
@@ -46,7 +47,11 @@ def check(R, L, i, sd):
     c4 = ((cl < op and cl < ka and ka <= hi <= ka * (1 + PRESS / 100)) if sd == -1 else (cl > op and cl > ka and ka * (1 - PRESS / 100) <= lo <= ka))   # 2026-12-31 使用者「股價沒有壓到 ka」:K 棒要碰到 ka(空:最高 ≥ ka;多:最低 ≤ ka)
     c5 = abs(ka - g("kb", i)) / g("kb", i) * 100 <= NEAR
     c6 = all((g(k, i) - g(k, i - SLOPE)) * sd > 0 and sum(mv(k, j) for j in range(i - SLOPE + 1, i + 1)) >= SLOPE_N for k in ("kb", "ob", "oc"))
-    if not NEWX: return [c1, c2, c3, c4, c5, c6]
+    out = [c1, c2, c3, c4, c5, c6]
+    if KBMIN > 0:   # ⑦ 2026-12-31 使用者「kb 斜率不夠、前幾根的斜率也不夠」:這根和前 KBN-1 根,kb 跟 5 根前比都要順方向動 ≥ KBMIN %
+        ks = lambda j: (g("kb", j) - g("kb", j - 5)) / g("kb", j - 5) * 100 * sd
+        out.append(all(g("kb", j - 5) is not None and ks(j) >= KBMIN for j in range(i - KBN + 1, i + 1)))
+    if not NEWX: return out
     # ⑦ 2026-12-31 使用者「有創新低或新高的地方才算」(指多空點位):空 = 這根最低 ≤ 今天到前一根的最低(創當天新低);多 = 這根最高 ≥ 今天到前一根的最高
     d = R[i][0]; prev = [R[j] for j in range(i - 1, -1, -1) if R[j][0] == d]
     if not prev: c7 = True
@@ -57,4 +62,4 @@ def check(R, L, i, sd):
             if R[j][0] != d: continue
             pv = [R[q] for q in range(j - 1, -1, -1) if R[q][0] == d]
             if not pv or ((R[j][3] <= min(r[3] for r in pv)) if sd == -1 else (R[j][2] >= max(r[2] for r in pv))): c7 = True; break
-    return [c1, c2, c3, c4, c5, c6, c7]
+    return out + [c7]

@@ -16,7 +16,7 @@ def conv_set(R, L, I):
 cost = lambda e, x: (e + x) * 0.0007125 + x * 0.0015   # 每股成本(空:x 是買回;多:x 是賣出,稅都收賣出那邊,近似)
 T = {"A": [], "B": []}
 day2 = sys.argv[2] if len(sys.argv) > 2 else day
-KBMIN = float(os.environ.get("KBMIN", "0"))   # 2026-12-31 使用者「必須算出 kb 傾斜角度多少以上才做多空,太平不用做」
+KBMIN = float(os.environ.get("BTKBMIN", "0"))   # (舊的單根門檻,現在用 tl2 的 ⑦)   # 2026-12-31 使用者「必須算出 kb 傾斜角度多少以上才做多空,太平不用做」
 for d in sorted(os.listdir("kline_yuanta")):
     R = []
     for f in sorted(glob.glob(f"kline_yuanta/{d}/2026-W*.csv")):

@@ -66,8 +66,8 @@ INK, MUTE, GRID, BG = "#E8E8E8", "#9AA0A6", "#2C3138", "#101317"
 KA, KB, OA, OB, OC = "#E040FB", "#26C6DA", "#FF5252", "#26C6DA", "#FFD54F"
 s = [f'<svg xmlns="http://www.w3.org/2000/svg" width="{W}" height="{H}" font-family="Noto Sans CJK TC, sans-serif"><rect width="100%" height="100%" fill="{BG}"/>',
      f'<text x="{Lm}" y="34" fill="{INK}" font-size="22" font-weight="700">趨勢多空 · {cd} · {day} 1 分 K</text>',
-     f'<text x="{Lm}" y="58" fill="{MUTE}" font-size="12.5">趨勢空:① ka、kb、oa、ob、oc 都往下 ② ka 剛穿 kb ③ oa 剛穿(或貼著)ob ④ 綠 K 壓著 ka ⑤ ka、kb 很近(≤ 0.15%) ⑥ kb、ob、oc 已往下一小段' + (' ⑦ 這根創當天新低' if tl2.NEWX else '') + '</text>',
-     f'<text x="{Lm}" y="78" fill="{MUTE}" font-size="12.5">趨勢多(鏡像):① ka、kb、oa、ob、oc 都往上 ② ka 剛上穿 kb ③ oa 剛上穿(或貼著)ob ④ 紅 K 撐在 ka 上 ⑤ ka、kb 很近(≤ 0.15%) ⑥ kb、ob、oc 已往上一小段' + (' ⑦ 這根創當天新高' if tl2.NEWX else '') + '</text>']
+     f'<text x="{Lm}" y="58" fill="{MUTE}" font-size="12.5">趨勢空:① ka、kb、oa、ob、oc 都往下 ② ka 剛穿 kb ③ oa 剛穿(或貼著)ob ④ 綠 K 壓著 ka ⑤ ka、kb 很近(≤ 0.15%) ⑥ kb、ob、oc 已往下一小段' + (f' ⑦ kb 連 {tl2.KBN} 根都往下 ≥ {tl2.KBMIN}%/5 根' if tl2.KBMIN > 0 else '') + '</text>',
+     f'<text x="{Lm}" y="78" fill="{MUTE}" font-size="12.5">趨勢多(鏡像):① ka、kb、oa、ob、oc 都往上 ② ka 剛上穿 kb ③ oa 剛上穿(或貼著)ob ④ 紅 K 撐在 ka 上 ⑤ ka、kb 很近(≤ 0.15%) ⑥ kb、ob、oc 已往上一小段' + (f' ⑦ kb 連 {tl2.KBN} 根都往上 ≥ {tl2.KBMIN}%/5 根' if tl2.KBMIN > 0 else '') + '</text>']
 for k in range(6):
     v = lo + (hi - lo) * k / 5; y = Y1(v); s.append(f'<line x1="{Lm}" x2="{W-Rm}" y1="{y:.1f}" y2="{y:.1f}" stroke="{GRID}"/><text x="{Lm-8}" y="{y+4:.1f}" fill="{MUTE}" font-size="12" text-anchor="end">{v:.2f}</text>')
 for t in ("09:00", "10:00", "11:00", "12:00", "13:00", "13:30"):
@@ -165,11 +165,11 @@ for (i, sd, n_, miss) in near:
     x = X(i); col = "#2EE59D" if sd < 0 else "#FF5252"; nm = "空" if sd < 0 else "多"
     if sd < 0:
         y = Y1(R[i][2]) - 10; s.append(f'<path d="M{x-8:.1f},{y-14:.1f} L{x+8:.1f},{y-14:.1f} L{x:.1f},{y:.1f} Z" fill="none" stroke="{col}" stroke-width="2"/>')
-        s.append(f'<line x1="{x:.1f}" x2="{x+30:.1f}" y1="{y-14:.1f}" y2="{y-60:.1f}" stroke="{MUTE}"/><text x="{x+34:.1f}" y="{y-62:.1f}" fill="{INK}" font-size="13">{R[i][1]} 接近{nm}點 {n_}/{6 + bool(tl2.NEWX)} · 缺{miss}</text>')
+        s.append(f'<line x1="{x:.1f}" x2="{x+30:.1f}" y1="{y-14:.1f}" y2="{y-60:.1f}" stroke="{MUTE}"/><text x="{x+34:.1f}" y="{y-62:.1f}" fill="{INK}" font-size="13">{R[i][1]} 接近{nm}點 {n_}/{6 + (tl2.KBMIN > 0) + bool(tl2.NEWX)} · 缺{miss}</text>')
     else:
         y = Y1(R[i][3]) + 10; s.append(f'<path d="M{x-8:.1f},{y+14:.1f} L{x+8:.1f},{y+14:.1f} L{x:.1f},{y:.1f} Z" fill="none" stroke="{col}" stroke-width="2"/>')
-        s.append(f'<line x1="{x:.1f}" x2="{x-30:.1f}" y1="{y+14:.1f}" y2="{y+60:.1f}" stroke="{MUTE}"/><text x="{x-34:.1f}" y="{y+72:.1f}" fill="{INK}" font-size="13" text-anchor="end">{R[i][1]} 接近{nm}點 {n_}/{6 + bool(tl2.NEWX)} · 缺{miss}</text>')
-_lg1 = f"{6 + bool(tl2.NEWX)} 個條件全成立:{len(hits)} 根(深紅帶 = 多點、深綠帶 = 空點;淡色帶 = 差 1 個條件;空心 = 最接近;白叉 = 平倉)" + (";虛線 = 當天最低/最高,破了(圓點)才進場" if BRK else "")
+        s.append(f'<line x1="{x:.1f}" x2="{x-30:.1f}" y1="{y+14:.1f}" y2="{min(y+60, T2-62):.1f}" stroke="{MUTE}"/><text x="{x-34:.1f}" y="{min(y+72, T2-50):.1f}" fill="{INK}" font-size="13" text-anchor="end">{R[i][1]} 接近{nm}點 {n_}/{6 + (tl2.KBMIN > 0) + bool(tl2.NEWX)} · 缺{miss}</text>')
+_lg1 = f"{6 + (tl2.KBMIN > 0) + bool(tl2.NEWX)} 個條件全成立:{len(hits)} 根(深紅帶 = 多點、深綠帶 = 空點;淡色帶 = 差 1 個條件;空心 = 最接近;白叉 = 平倉)" + (";虛線 = 當天最低/最高,破了(圓點)才進場" if BRK else "")
 _lg2 = (f"黃底 = ka/kb、oa/ob/oc 乖離同時縮小 + oa 剛穿 oc + kb/ob 斜率放緩;只畫每個多空點後面最近的一段({len(conv)} 根)" if CONV else "")
 s.append(f'<text x="{W-Rm-6}" y="{T2-34}" fill="{MUTE}" font-size="11.5" text-anchor="end">{_lg1}</text><text x="{W-Rm-6}" y="{T2-16}" fill="{MUTE}" font-size="11.5" text-anchor="end">{_lg2}</text></svg>')
 open(out, "w").write('<html><body style="margin:0;background:#101317">' + "".join(s) + "</body></html>")
