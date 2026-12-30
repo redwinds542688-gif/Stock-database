@@ -34,6 +34,11 @@ if CONV:
     go = {i: max(L["oa"][i], L["ob"][i], L["oc"][i]) - min(L["oa"][i], L["ob"][i], L["oc"][i]) for i in range(28, len(R)) if L["oc"][i] is not None}
     shrink = lambda G, i: (i - 5) in G and G[i] < G[i - 5] and sum(G[j] < G[j - 1] for j in range(i - 4, i + 1) if (j - 1) in G) >= 4
     conv = {i for i in I if shrink(gk, i) and shrink(go, i)}
+    # 2026-12-31 使用者「黃色區域再加上 oa 必須穿越 oc」:這根或前 XN 根內 oa 和 oc 交叉過(oa−oc 變號)
+    XN = int(os.environ.get("XN", "5"))
+    if XN:
+        sg = lambda j: (L["oa"][j] - L["oc"][j]) > 0
+        conv = {i for i in conv if any(L["oc"][j-1] is not None and sg(j) != sg(j-1) for j in range(i - XN + 1, i + 1))}
     # 2026-12-31 使用者「有創新低或新高的地方才算」:黃底那根或前 LOOK(15)根有當天到當時的最低 / 最高才留(新低 = 藍、新高 = 黃)
     LOOK = int(os.environ.get("LOOK", "15")); convlo, convhi = set(), set()
     for i in conv:
@@ -113,6 +118,6 @@ for (i, sd, n_, miss) in near:
     else:
         y = Y1(R[i][3]) + 10; s.append(f'<path d="M{x-8:.1f},{y+14:.1f} L{x+8:.1f},{y+14:.1f} L{x:.1f},{y:.1f} Z" fill="none" stroke="{col}" stroke-width="2"/>')
         s.append(f'<line x1="{x:.1f}" x2="{x-30:.1f}" y1="{y+14:.1f}" y2="{y+60:.1f}" stroke="{MUTE}"/><text x="{x-34:.1f}" y="{y+72:.1f}" fill="{INK}" font-size="13" text-anchor="end">{R[i][1]} 接近{nm}點 {n_}/{6 + bool(tl2.NEWX)} · 缺{miss}</text>')
-s.append(f'<text x="{W-Rm-6}" y="{T2-16}" fill="{MUTE}" font-size="11.5" text-anchor="end">{6 + bool(tl2.NEWX)} 個條件全成立:{len(hits)} 根(綠底 = 空、紅底 = 多;空心 = 最接近但沒全成立)' + (';虛線 = 當天最低/最高,破了(圓點)才進場' if BRK else '') + (f';黃底 = ka/kb、oa/ob/oc 乖離同時縮小 {len(conv)} 根' if CONV else '') + '</text></svg>')
+s.append(f'<text x="{W-Rm-6}" y="{T2-16}" fill="{MUTE}" font-size="11.5" text-anchor="end">{6 + bool(tl2.NEWX)} 個條件全成立:{len(hits)} 根(綠底 = 空、紅底 = 多;空心 = 最接近但沒全成立)' + (';虛線 = 當天最低/最高,破了(圓點)才進場' if BRK else '') + (f';黃底 = ka/kb、oa/ob/oc 乖離同時縮小且 oa 剛穿 oc {len(conv)} 根' if CONV else '') + '</text></svg>')
 open(out, "w").write('<html><body style="margin:0;background:#101317">' + "".join(s) + "</body></html>")
 print("hits", [(R[i][1], sd) for i, sd in hits], "進場", sorted({(R[k][1], sd, e) for (i, sd), (k, e) in brk.items() if k is not None}))
