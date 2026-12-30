@@ -2119,6 +2119,27 @@ def imp_nl_v5(day, code, TB, t):
     if len(R) < 36: return False
     a30 = sum((r[5] or 0) for r in R[-35:-5]) / 30
     return a30 > 0 and sum((r[5] or 0) for r in R[-5:]) / 5 / a30 >= IMP_NL_V5
+IMP_NL_IXLOW = (5, -0.3)   # 2026-12-30 20:02 使用者「改」(究極檢討 A 正文 4906 新多 09:44 −2,648,對 A 新多 62 筆贏單;只改進版 = 主導$ + 虛擬A):
+#   新多開新倉時 加權近 30 分創今天新低 ≥ [0] 次 且 台指期比加權弱(台指對昨收 − 加權對昨收 ≤ [1])→ 大盤正在破底、期貨帶頭跌,這筆不做(原多 / 速多 / 加碼不套)。
+#   正文 5 次、62 筆贏單最多 4 次;A 23 天完整連鎖只動 12/30 +2,648(1,085,809 → 1,088,457)、0 誤砍;4 次 / −0.2 一樣。保險(單一樣本)。None = 關
+def imp_nl_ixlow(day, t):
+    """2026-12-30 IMP_NL_IXLOW:加權近 30 分創今低次數 ≥ a 且 台指減加權 ≤ b → True(擋);缺資料不擋"""
+    if not IMP_NL_IXLOW: return False
+    try: ts, m = imp_ix(day)
+    except Exception: return False
+    k = [u for u in ts if "09:00" <= u <= t]
+    if len(k) < 2: return False
+    lo = m[k[0]]; n = 0
+    for u in k[1:]:
+        if m[u] < lo:
+            lo = m[u]
+            if _hm_m(t) - _hm_m(u) < 30: n += 1
+    if n < IMP_NL_IXLOW[0]: return False
+    try:
+        tx = imp_txf(day); kt = [u for u in tx[1] if u <= t]
+        if not kt or not tx[0]: return False
+        return (tx[1][max(kt)] / tx[0] - 1) * 100 - m[k[-1]] <= IMP_NL_IXLOW[1]
+    except Exception: return False
 IMP_NL_VSPIKE = 10.0   # 2026-12-30 03:30 (使用者 02:07 交代合邏輯沒問題直接改;究極檢討 12/17 緯創 3231 新多 10:55 −319,對 58 筆新多贏單):
 #   新多開新倉(原多 / 速多 / 加碼不套)時 那根量 ≥ 前 30 根均量(含前一天 K)× 10 → 爆量單根追高,這筆不做。緯創 11.8 倍、贏單差 6.7 個四分位距;
 #   完整回測 22 天(和 IMP_NL_PTHI 一起)只動 12/17;8 / 9 / 10 / 11 倍一樣(6 倍誤砍 12/17)。None = 關
@@ -2783,6 +2804,7 @@ def _imp_pick(day, cand, TB, names):
     if IMP_L_PULLBACK: cand = [x for x in cand if not (x["sd"] > 0 and not x.get("fast") and imp_l_pullback(day, x["code"], TB, x["t"]))]   # 2026-12-29 11:08 回檔還在走不做原多 / 新多
     if IMP_NS_UPNOLOW: cand = [x for x in cand if not (x["sd"] < 0 and not x.get("fast") and x.get("nw") and imp_ns_upnolow(day, x["code"], TB, x["t"]))]   # 2026-12-29 19:27 強勢盤大盤沒回檔不做新空
     if IMP_S_MKTLOW: cand = [x for x in cand if not (x["sd"] < 0 and imp_s_mktlow(day, x["t"]))]
+    if IMP_NL_IXLOW: cand = [x for x in cand if not (x["sd"] > 0 and not x.get("fast") and x.get("nw") and imp_nl_ixlow(day, x["t"]))]   # 2026-12-30 20:02 新多 大盤破底 + 期貨領跌不做(只改進版)
     if IMP_NL_V5: cand = [x for x in cand if not (x["sd"] > 0 and not x.get("fast") and x.get("nw") and imp_nl_v5(day, x["code"], TB, x["t"]))]   # 2026-12-30 19:47 新多 近 5 根爆量 ≥3 倍不追(只改進版)
     if IMP_NS_DEEP:   # 2026-12-30 19:29 新空 已跌深(比加權弱 ≥4)+ 寬度沒轉弱 不做(只改進版)
         _dbr = None; _nsd = []
