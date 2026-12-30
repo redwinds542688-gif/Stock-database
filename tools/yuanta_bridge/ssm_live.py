@@ -547,6 +547,9 @@ VIRT_NS_STRONG_MKT = (3.0, 1.0)
 #   究極檢討 12/24 國巨 / 新唐 / 敬鵬 / 友達(期現差 0.51~0.73、個股對開盤 −2.29~−4.10% 全輸;同日 富喬 −1.64%、定穎 −0.65% 贏);22 天只動 12/24 +8,701、0 誤砍;
 #   期現差 0.3~0.5 × 對開盤 1.8~2.2% 九組一樣。期貨領漲 ≥ 0.5 的日子 22 天只有 12/24,樣本只有一天,觀察。None = 關
 VIRT_NS_TXLEAD = (0.4, 2.0)
+VIRT_NS_DECOUP = (0.0, -4)   # 2026-12-30 19:13 使用者「改」(究極檢討 虛擬B 零壹 3029 新空 09:20 + 09:27 加碼 −9,749,對 B 新空 56 筆贏單;只套虛擬B):
+#   新空開新倉時 個股和加權近 30 根 1 分報酬的相關係數(契合度30)≤ [0] 且 加權同向數 ≤ [1](加權比開盤 / 60 / 30 / 10 分前都低 = 大盤各時段都在跌)
+#   → 大盤一路跌、這檔卻不跟著跌 = 自己有撐,這筆不做。B 23 天完整連鎖 1,205,621 → 1,212,160(零壹 +9,749、空出名額 南亞科 −1,122 連鎖)、0 誤砍;0.1 / −3 一樣。保險(單一樣本)。None = 關
 VIRT_S_GRBR = True   # 2026-12-30 16:20 使用者「驗證後 再改」:空單開新倉 族群全漲 + 大盤寬度各時段都轉強 → 不做,這檔今天不再開空(同改進版 IMP_S_GRBR,門檻共用)
 VIRT_S_MKTLOW = True   # 2026-12-30 09:59 使用者「改」:空單開新倉 加權在今低 + 大盤 PT 很深且回升 → 不做(同改進版 IMP_S_MKTLOW,門檻共用);B 22 天 158 筆空單沒有一筆符合
 VIRT_NL_BRUP15 = 17.5   # 2026-12-30 04:20 (使用者 02:07 交代合邏輯沒問題直接改;究極檢討 B 12/24 群創 3481 新多 09:51 −351 / 加碼 −51,對 22 筆 B 新多贏單):
@@ -618,6 +621,26 @@ def ssm_virt(day, hm, cfg=None, names=None, C=None):
             if c['t'] != m or stop_new or close_all: continue
             if any(o['code'] == c['code'] for o in openp): continue
             e = c['e']; fast = c['typ'].startswith('速'); over = e * 1000 > 200000
+            if VIRT_NS_DECOUP and c['sd'] < 0 and c['typ'] == '新空':   # 2026-12-30 19:13 新空 大盤各時段都在跌、個股不跟(契合度30 ≤ 0)→ 不做
+                try:
+                    _rows = [r for r in (TB.get(c['code']) or []) if r[0] <= c['t']]
+                    if _VIX["d"] != day or not _VIX["m"] or max(_VIX["m"]) < c['t']: _VIX.update(d=day, m=(Z.imp_ix(day) or ((), {}))[1])
+                    _m = _VIX["m"]; _ik = sorted(k for k in _m if k <= c['t'])
+                    _ia = lambda tt: (lambda k: _m[k[-1]] if k else None)([u for u in _ik if u <= tt])
+                    _r, _i = [], []
+                    for q in range(1, len(_rows)):
+                        a_, b_ = _ia(_rows[q][0]), _ia(_rows[q - 1][0])
+                        if _rows[q - 1][4]: _r.append((_rows[q][4] / _rows[q - 1][4] - 1) * 100); _i.append((a_ - b_) if a_ is not None and b_ is not None else 0.0)
+                    _r, _i = _r[-30:], _i[-30:]; _n = len(_r)
+                    _c30 = None
+                    if _n >= 5:
+                        _ma, _mb = sum(_r) / _n, sum(_i) / _n; _sab = sum((x - _ma) * (y - _mb) for x, y in zip(_r, _i)); _saa = sum((x - _ma) ** 2 for x in _r); _sbb = sum((y - _mb) ** 2 for y in _i)
+                        _c30 = _sab / (_saa * _sbb) ** 0.5 if _saa > 0 and _sbb > 0 else None
+                    _now = _ia(c['t']); _o = _m[_ik[0]] if _ik else None
+                    _ag = lambda n: (lambda v: v if v is not None else _o)(_ia(hm_(mn(c['t']) - n)) if mn(c['t']) - n >= mn(_ik[0]) else None) if _ik else None
+                    _same = sum((1 if _now - p > 0 else -1 if _now - p < 0 else 0) for p in (_o, _ag(60), _ag(30), _ag(10)) if p is not None and _now is not None)
+                    if _c30 is not None and _c30 <= VIRT_NS_DECOUP[0] and _same <= VIRT_NS_DECOUP[1]: continue
+                except Exception: pass
             if VIRT_S_GRBR and c['sd'] < 0:   # 2026-12-30 16:20 族群全漲 + 寬度各時段都轉強 不做空(這檔今天不再開空)
                 if c['code'] in _gbk: continue
                 try:
