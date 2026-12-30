@@ -6,7 +6,7 @@ import os
 CROSS, PRESS, NEAR, SLOPE, SLOPE_N, TOUCH = 5, 0.1, 0.15, 5, 3, 0.5
 import os
 NEWX = int(os.environ.get("NEWX", "0"))   # ⑦ 創新低 / 新高:0 = 不看、1 = 這根要創、N = 前 N 根內有創
-PREV = int(os.environ.get("PREV", "10"))   # 2026-12-31 使用者「沿用昨日的最後10根」:每天的線只接昨天最後 PREV 根 + 今天(不夠 28 根的均線用現有根數平均);0 = 舊算法(一路連續)
+PREV = int(os.environ.get("PREV", "28"))   # 2026-12-31 使用者「沿用昨日的最後10根」→ 再改「Kb沿用前一天28根」:每天的線只接昨天最後 PREV 根 + 今天(不夠 28 根的均線用現有根數平均);0 = 舊算法(一路連續)
 def lines(R, day=None):
     if PREV and day:
         I = [i for i, r in enumerate(R) if r[0] == day]; s0 = max(0, I[0] - PREV); e = I[-1] + 1; n = len(R)
