@@ -127,7 +127,7 @@ if BRK:
         elif (k, sd) not in done:
             done.add((k, sd)); x = X(k)
             s.append(f'<circle cx="{x:.1f}" cy="{y:.1f}" r="7" fill="{col}" stroke="#101317" stroke-width="2"/>')
-            s.append(f'<text x="{x+12 if x < W-Rm-330 else x-12:.1f}" text-anchor="{"start" if x < W-Rm-330 else "end"}" y="{y + (22 if sd < 0 else -12):.1f}" fill="{INK}" font-size="14" font-weight="700">{R[k][1]} 破當天新{"低" if sd < 0 else "高"} {ext:.2f} → 進{nm}</text>')
+            s.append(f'<text x="{x+12 if x < W-Rm-330 else x-12:.1f}" text-anchor="{"start" if x < W-Rm-330 else "end"}" y="{y + (-12 if sd < 0 else 22):.1f}" fill="{INK}" font-size="14" font-weight="700">{R[k][1]} 破當天新{"低" if sd < 0 else "高"} {ext:.2f} → 進{nm}</text>')
 # 2026-12-31 使用者「畫多空點跟平倉點」:A = 訊號那根收盤進、B = 破當天高低進;平倉 = 進場後第一根黃底收盤,沒有就 13:24 收盤(同 bt_day.py)
 if CONV:
     last = max(i for i in I if R[i][1] <= "13:24"); tr = []
