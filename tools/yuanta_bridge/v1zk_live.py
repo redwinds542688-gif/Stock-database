@@ -2036,6 +2036,34 @@ def imp_s_mktlow(day, t):
     if m[k[-1]] - min(m[u] for u in k) > IMP_S_MKTLOW[0]: return False
     p1, p0 = imp_mkt_pt(day, t), imp_mkt_pt(day, "%02d:%02d" % divmod(_hm_m(t) - 3, 60))
     return p1 is not None and p0 is not None and p1 <= IMP_S_MKTLOW[1] and p1 > p0
+IMP_S_GRBR = (0.9, 4)   # 2026-12-30 16:20 使用者「驗證後 再改」(究極檢討 12/30 南亞 1303 新空 09:16 −6,415、實盤 2 張 −12,328;使用者「族群強 個股弱 是不是只是補跌吃貨」):
+#   空單開新倉時 同族群(industry_map.IND,監控區至少 2 檔)近 15 分上漲比例 ≥ [0] 且 大盤寬度「同向數」≥ [1](寬度比 開盤 / 60 / 30 / 10 分前 都高 = 各時段都在轉強)
+#   → 族群全漲、大盤全面轉強,這檔弱只是補跌,這筆不做,而且這檔今天不再開空(南亞 09:16 擋了 09:17、10:07 訊號又來)。
+#   A 23 天完整連鎖回測只動 12/30 +6,415、0 誤砍;放寬到 0.75 / 3 結果一樣;12/09 零壹 新空(族群也全漲但寬度 15 分 −8.5、同向 2)不受影響。保險(單一樣本)。None = 關
+def imp_s_grbr(day, code, TB, t, br=None):
+    """2026-12-30 IMP_S_GRBR:族群近 15 分上漲比例 ≥ a 且 寬度同向數 ≥ b → True(擋);族群不足 2 檔 / 沒寬度不擋"""
+    if not IMP_S_GRBR: return False
+    try:
+        from industry_map import IND
+    except Exception: return False
+    g = IND.get(code)
+    if not g: return False
+    def c15(cd):
+        rows = [r for r in (TB.get(cd) or []) if r[0] <= t]
+        if len(rows) < 16 or not rows[-16][4]: return None
+        return (rows[-1][4] / rows[-16][4] - 1) * 100
+    oth = [v for v in (c15(cd) for cd in TB if cd != code and IND.get(cd) == g) if v is not None]
+    if len(oth) < 2 or sum(1 for v in oth if v > 0) / len(oth) < IMP_S_GRBR[0]: return False
+    if br is None:
+        try: br = imp_tri_ctx(day, TB)[4] or {}
+        except Exception: br = {}
+    vs = [(k, br[k]) for k in sorted(br) if k <= t and br[k] is not None]
+    if len(vs) < 2: return False
+    o = vs[0][1]; now = vs[-1][1]; m = _hm_m(t)
+    def ago(n):
+        c = [v for k, v in vs if _hm_m(k) <= m - n]; return c[-1] if c else o
+    same = sum(1 if now - p > 0 else -1 if now - p < 0 else 0 for p in (o, ago(60), ago(30), ago(10)))
+    return same >= IMP_S_GRBR[1]
 IMP_NL_VSPIKE = 10.0   # 2026-12-30 03:30 (使用者 02:07 交代合邏輯沒問題直接改;究極檢討 12/17 緯創 3231 新多 10:55 −319,對 58 筆新多贏單):
 #   新多開新倉(原多 / 速多 / 加碼不套)時 那根量 ≥ 前 30 根均量(含前一天 K)× 10 → 爆量單根追高,這筆不做。緯創 11.8 倍、贏單差 6.7 個四分位距;
 #   完整回測 22 天(和 IMP_NL_PTHI 一起)只動 12/17;8 / 9 / 10 / 11 倍一樣(6 倍誤砍 12/17)。None = 關
@@ -2699,7 +2727,16 @@ def _imp_pick(day, cand, TB, names):
     cand = sorted(cand, key=lambda x: (x["t"], not NEW(x["e"]), x["code"]))
     if IMP_L_PULLBACK: cand = [x for x in cand if not (x["sd"] > 0 and not x.get("fast") and imp_l_pullback(day, x["code"], TB, x["t"]))]   # 2026-12-29 11:08 回檔還在走不做原多 / 新多
     if IMP_NS_UPNOLOW: cand = [x for x in cand if not (x["sd"] < 0 and not x.get("fast") and x.get("nw") and imp_ns_upnolow(day, x["code"], TB, x["t"]))]   # 2026-12-29 19:27 強勢盤大盤沒回檔不做新空
-    if IMP_S_MKTLOW: cand = [x for x in cand if not (x["sd"] < 0 and imp_s_mktlow(day, x["t"]))]   # 2026-12-30 09:59 大盤在今低、賣壓用完承接進來 不做空
+    if IMP_S_MKTLOW: cand = [x for x in cand if not (x["sd"] < 0 and imp_s_mktlow(day, x["t"]))]
+    if IMP_S_GRBR:   # 2026-12-30 16:20 族群全漲 + 大盤寬度各時段都轉強 → 不開空,這檔今天不再開空
+        _gbk = {}; _gbr = None
+        for x in [x for x in cand if x["sd"] < 0]:
+            if x["code"] in _gbk: continue
+            if _gbr is None:
+                try: _gbr = imp_tri_ctx(day, TB)[4] or {}
+                except Exception: _gbr = {}
+            if imp_s_grbr(day, x["code"], TB, x["t"], _gbr): _gbk[x["code"]] = x["t"]
+        cand = [x for x in cand if not (x["sd"] < 0 and x["code"] in _gbk and x["t"] >= _gbk[x["code"]])]   # 2026-12-30 09:59 大盤在今低、賣壓用完承接進來 不做空
     if IMP_NL_VSPIKE is not None or IMP_NL_PTHI is not None: cand = [x for x in cand if not (x["sd"] > 0 and x.get("nw") and not x.get("fast") and imp_nl_vspt(day, x["code"], TB, x["t"]))]   # 2026-12-30 03:30 新多爆量單根 / 壓力太大 不做
     if IMP_NS_OBDUMP is not None or IMP_NS_GTUP is not None: cand = [x for x in cand if not (x["sd"] < 0 and x.get("nw") and not x.get("fast") and imp_ns_obgt(day, x["code"], TB, x["t"]))]   # 2026-12-30 02:40 新空 OBV 已崩 / GT 還在升 不做
     if IMP_NL_PTGL: cand = [x for x in cand if not (x["sd"] > 0 and x.get("nw") and not x.get("fast") and imp_nl_ptgl(day, x["code"], TB, x["t"]))]   # 2026-12-30 00:52 新多價不漲壓力暴增不做

@@ -547,6 +547,7 @@ VIRT_NS_STRONG_MKT = (3.0, 1.0)
 #   究極檢討 12/24 國巨 / 新唐 / 敬鵬 / 友達(期現差 0.51~0.73、個股對開盤 −2.29~−4.10% 全輸;同日 富喬 −1.64%、定穎 −0.65% 贏);22 天只動 12/24 +8,701、0 誤砍;
 #   期現差 0.3~0.5 × 對開盤 1.8~2.2% 九組一樣。期貨領漲 ≥ 0.5 的日子 22 天只有 12/24,樣本只有一天,觀察。None = 關
 VIRT_NS_TXLEAD = (0.4, 2.0)
+VIRT_S_GRBR = True   # 2026-12-30 16:20 使用者「驗證後 再改」:空單開新倉 族群全漲 + 大盤寬度各時段都轉強 → 不做,這檔今天不再開空(同改進版 IMP_S_GRBR,門檻共用)
 VIRT_S_MKTLOW = True   # 2026-12-30 09:59 使用者「改」:空單開新倉 加權在今低 + 大盤 PT 很深且回升 → 不做(同改進版 IMP_S_MKTLOW,門檻共用);B 22 天 158 筆空單沒有一筆符合
 VIRT_NL_BRUP15 = 17.5   # 2026-12-30 04:20 (使用者 02:07 交代合邏輯沒問題直接改;究極檢討 B 12/24 群創 3481 新多 09:51 −351 / 加碼 −51,對 22 筆 B 新多贏單):
 #   新多開新倉時 寬度 15 分內已暴衝 ≥ 17.5 個百分點 → 追在全市場急拉末段,這筆不做(同改進版 IMP_OL_BRUP 的想法)。群創 +20.8、贏單差 0.96 個四分位距;
@@ -588,7 +589,8 @@ def ssm_virt(day, hm, cfg=None, names=None, C=None):
     cand = sorted(C, key=lambda c: c['t']); ci = 0
     res_ = lambda: sum(q['lots'] * (2 if q.get('add') else 1) * q['up'] * 1000 for q in openp)
     _brd = {}
-    if (VIRT_OVBR or VIRT_NL_BRUP15) and TB:
+    _gbk = set()   # 2026-12-30 VIRT_S_GRBR 當天不再開空的股票
+    if (VIRT_OVBR or VIRT_NL_BRUP15 or VIRT_S_GRBR) and TB:
         try: _brd = Z.imp_tri_ctx(day, TB)[4] or {}
         except Exception: _brd = {}
     for m in mins:
@@ -616,6 +618,11 @@ def ssm_virt(day, hm, cfg=None, names=None, C=None):
             if c['t'] != m or stop_new or close_all: continue
             if any(o['code'] == c['code'] for o in openp): continue
             e = c['e']; fast = c['typ'].startswith('速'); over = e * 1000 > 200000
+            if VIRT_S_GRBR and c['sd'] < 0:   # 2026-12-30 16:20 族群全漲 + 寬度各時段都轉強 不做空(這檔今天不再開空)
+                if c['code'] in _gbk: continue
+                try:
+                    if Z.imp_s_grbr(day, c['code'], TB, c['t'], _brd): _gbk.add(c['code']); continue
+                except Exception: pass
             if VIRT_S_MKTLOW and c['sd'] < 0:   # 2026-12-30 09:59 大盤在今低、承接進來 不做空
                 try:
                     if Z.imp_s_mktlow(day, c['t']): continue
