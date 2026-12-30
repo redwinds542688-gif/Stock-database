@@ -66,8 +66,8 @@ INK, MUTE, GRID, BG = "#E8E8E8", "#9AA0A6", "#2C3138", "#101317"
 KA, KB, OA, OB, OC = "#E040FB", "#26C6DA", "#FF5252", "#26C6DA", "#FFD54F"
 s = [f'<svg xmlns="http://www.w3.org/2000/svg" width="{W}" height="{H}" font-family="Noto Sans CJK TC, sans-serif"><rect width="100%" height="100%" fill="{BG}"/>',
      f'<text x="{Lm}" y="34" fill="{INK}" font-size="22" font-weight="700">趨勢多空 · {cd} · {day} 1 分 K</text>',
-     f'<text x="{Lm}" y="58" fill="{MUTE}" font-size="12.5">趨勢空:① ka、kb、oa、ob、oc 都往下 ② ka 剛穿 kb ③ oa 剛穿(或貼著)ob ④ 綠 K 壓著 ka ⑤ ka、kb 很近(≤ 0.15%) ⑥ kb、ob、oc 已往下一小段' + (f' ⑦ 連 {tl2.KBN} 根 kb 往下 ≥{tl2.KBMIN}%、ob/oc 往下 ≥{tl2.OBMIN} 分鐘量(5 根)' if tl2.KBMIN > 0 else '') + '</text>',
-     f'<text x="{Lm}" y="78" fill="{MUTE}" font-size="12.5">趨勢多(鏡像):① ka、kb、oa、ob、oc 都往上 ② ka 剛上穿 kb ③ oa 剛上穿(或貼著)ob ④ 紅 K 撐在 ka 上 ⑤ ka、kb 很近(≤ 0.15%) ⑥ kb、ob、oc 已往上一小段' + (f' ⑦ 連 {tl2.KBN} 根 kb 往上 ≥{tl2.KBMIN}%、ob/oc 往上 ≥{tl2.OBMIN} 分鐘量(5 根)' if tl2.KBMIN > 0 else '') + '</text>']
+     f'<text x="{Lm}" y="58" fill="{MUTE}" font-size="12.5">趨勢空:① ka、kb、oa、ob、oc 都往下 ② ka 剛穿 kb ③ oa 剛穿(或貼著)ob ④ 綠 K 壓著 ka ⑤ ka、kb 很近(≤ 0.15%) ⑥ kb、ob、oc 已往下一小段' + (f' ⑦ kb/ob/oc 連 {tl2.KBN} 根都夠斜' if tl2.KBMIN > 0 else '') + '</text>',
+     f'<text x="{Lm}" y="78" fill="{MUTE}" font-size="12.5">趨勢多(鏡像):① ka、kb、oa、ob、oc 都往上 ② ka 剛上穿 kb ③ oa 剛上穿(或貼著)ob ④ 紅 K 撐在 ka 上 ⑤ ka、kb 很近(≤ 0.15%) ⑥ kb、ob、oc 已往上一小段' + (f' ⑦ kb/ob/oc 連 {tl2.KBN} 根都夠斜' if tl2.KBMIN > 0 else '') + '</text>']
 for k in range(6):
     v = lo + (hi - lo) * k / 5; y = Y1(v); s.append(f'<line x1="{Lm}" x2="{W-Rm}" y1="{y:.1f}" y2="{y:.1f}" stroke="{GRID}"/><text x="{Lm-8}" y="{y+4:.1f}" fill="{MUTE}" font-size="12" text-anchor="end">{v:.2f}</text>')
 for t in ("09:00", "10:00", "11:00", "12:00", "13:00", "13:30"):
