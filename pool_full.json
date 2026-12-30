@@ -655,6 +655,13 @@
 "from_prev": true
 },
 {
+"code": "2374",
+"name": "佳能",
+"market": "twse",
+"lots": 6779,
+"from_prev": true
+},
+{
 "code": "2301",
 "name": "光寶科",
 "market": "twse",
@@ -722,6 +729,13 @@
 "name": "能率亞洲",
 "market": "tpex",
 "lots": 2149,
+"from_prev": true
+},
+{
+"code": "3026",
+"name": "禾伸堂",
+"market": "twse",
+"lots": 4629,
 "from_prev": true
 },
 {
