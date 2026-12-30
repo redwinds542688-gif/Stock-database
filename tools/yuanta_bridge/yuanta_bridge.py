@@ -3373,6 +3373,15 @@ class Bridge:
                         try:
                             if _ZL.imp_nl_ixlow(day, str(n.get("t") or "")[:5]): why = "多單:加權近 30 分一直創今天新低、台指期比加權弱(大盤破底、期貨領跌),原多 / 新多這筆不做"
                         except Exception as ex: log(f"[改進版自動] {code} 新多大盤破底判斷出錯 {ex!r}"[:160])
+                    if not why and sd > 0 and not fast and code not in t.positions and getattr(_ZL, "IMP_OL_VTOP", None):   # 2026-12-31 00:13 使用者「改」IMP_OL_VTOP:加權先破底又 V 轉急拉到今天高點附近 → 原多 / 新多不追
+                        try:
+                            if _ZL.imp_ol_vtop(day, str(n.get("t") or "")[:5]): why = "多單:加權 30 分內一直破底又急拉到今天高點附近(V 轉到頂),原多 / 新多不追"
+                        except Exception as ex: log(f"[改進版自動] {code} V 轉到頂判斷出錯 {ex!r}"[:160])
+                    if not why and sd < 0 and not fast and code not in t.positions and getattr(_ZL, "IMP_S_NARROW", None):   # 2026-12-31 00:13 使用者「改」IMP_S_NARROW:指數往上但全市場寬度一直低 → 原空 / 新空不做(新空 個股今天漲的照做)
+                        try:
+                            _TBn = _rbc(_ZL, day)
+                            if _ZL.imp_s_narrow(day, code, e, str(n.get("t") or "")[:5], bool(n.get("nw")), _ZL.imp_tri_ctx(day, _TBn)[4] or {}): why = "空單:加權往上但全市場寬度今天一直低(權值撐盤),原空 / 新空(跌的股票)不做"
+                        except Exception as ex: log(f"[改進版自動] {code} 寬度窄空單判斷出錯 {ex!r}"[:160])
                     if not why and sd < 0 and code not in t.positions and getattr(_ZL, "IMP_S_GRBR", None):   # 2026-12-30 16:20 使用者「驗證後 再改」IMP_S_GRBR:同族群近 15 分幾乎全漲 + 大盤寬度比開盤 / 60 / 30 / 10 分前都高 → 這檔弱只是補跌,不做空,這檔今天不再開空(原空 / 新空 / 速空;加碼不套)
                         try:
                             _gb = getattr(self, "_sgrb", None)

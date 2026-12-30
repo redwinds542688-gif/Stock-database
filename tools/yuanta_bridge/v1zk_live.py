@@ -2123,6 +2123,35 @@ IMP_NL_IXLOW = (5, -0.3)   # 2026-12-30 20:02 使用者「改」(究極檢討 A 
 #   新多開新倉時 加權近 30 分創今天新低 ≥ [0] 次 且 台指期比加權弱(台指對昨收 − 加權對昨收 ≤ [1])→ 大盤正在破底、期貨帶頭跌,這筆不做(原多 / 速多 / 加碼不套)。
 #   正文 5 次、62 筆贏單最多 4 次;A 23 天完整連鎖只動 12/30 +2,648(1,085,809 → 1,088,457)、0 誤砍;4 次 / −0.2 一樣。保險(單一樣本)。None = 關
 #   2026-12-30 20:15 使用者「改」:原多也套(究極檢討 啟碁 6285 原多 09:46 −1,590,啟碁 5 次、20 筆原多贏單最多 2 次;A 23 天 1,088,457 → 1,089,451、0 誤砍)。
+def imp_ol_vtop(day, t):
+    """2026-12-31 IMP_OL_VTOP:加權近 30 分創今低次數 ≥ a 且 離今高 ≤ b → True(擋);缺資料不擋"""
+    if not IMP_OL_VTOP: return False
+    try: m = (imp_ix(day) or ((), {}))[1]
+    except Exception: return False
+    k = sorted(u for u in m if "09:00" <= u <= t)
+    if len(k) < 2: return False
+    lo = m[k[0]]; n = 0
+    for u in k[1:]:
+        if m[u] < lo:
+            lo = m[u]
+            if _hm_m(t) - _hm_m(u) < 30: n += 1
+    return n >= IMP_OL_VTOP[0] and max(m[u] for u in k) - m[k[-1]] <= IMP_OL_VTOP[1]
+def imp_s_narrow(day, code, e, t, nw, br):
+    """2026-12-31 IMP_S_NARROW:加權 5 點連線斜率 ≥ a 且 今天到 t 寬度最高 ≤ b → True(擋);新空 個股對昨收 ≥ 0 不擋;缺資料不擋"""
+    if not IMP_S_NARROW or not br: return False
+    try:
+        bk = [v for u, v in br.items() if u <= t and v is not None]
+        m = (imp_ix(day) or ((), {}))[1]; ik = sorted(u for u in m if "09:00" <= u <= t)
+        if not bk or len(ik) < 2: return False
+        if nw:
+            y = _prev_close(day, code)
+            if y and (float(e) / y - 1) * 100 >= 0: return False
+        M = _hm_m(t); o = m[ik[0]]; now = m[ik[-1]]
+        ia = lambda n: (lambda kk: m[kk[-1]] if kk else o)([u for u in ik if _hm_m(u) <= M - n]) if M - n >= _hm_m(ik[0]) else o
+        ys = [p - o for p in (o, ia(60), ia(30), ia(10), now)]; my = sum(ys) / 5
+        sl = sum((i - 2) * (v - my) for i, v in enumerate(ys)) / 10
+        return sl >= IMP_S_NARROW[0] and max(bk) <= IMP_S_NARROW[1]
+    except Exception: return False
 def imp_nl_ixlow(day, t):
     """2026-12-30 IMP_NL_IXLOW:加權近 30 分創今低次數 ≥ a 且 台指減加權 ≤ b → True(擋);缺資料不擋"""
     if not IMP_NL_IXLOW: return False
@@ -2141,6 +2170,12 @@ def imp_nl_ixlow(day, t):
         if not kt or not tx[0]: return False
         return (tx[1][max(kt)] / tx[0] - 1) * 100 - m[k[-1]] <= IMP_NL_IXLOW[1]
     except Exception: return False
+IMP_OL_VTOP = (5, 0.07)   # 2026-12-31 00:13 使用者「改」(擋啟碁 6285 新多 09:48 −596;同虛擬B VIRT_OL_VTOP,A 自己驗證):
+#   原多 / 新多(非速)開新倉時 加權近 30 分創今天新低 ≥ [0] 次 且 加權離今天高點 ≤ [1](% 點)= 先破底又 V 轉急拉到頂 → 不追。
+#   和 IMP_S_NARROW 一起:A 23 天完整連鎖 1,089,451 → 1,090,047(+596;12/30 +2,841 → +3,437)、0 誤砍。保險(只今天)。None = 關
+IMP_S_NARROW = (0.0, 0.42)   # 2026-12-31 00:13 使用者「改」(擋啟碁後補進來的 景碩 3189 新空 10:06 −12,347、再補進來的 華星光 4979 原空 10:15 −2,191;同虛擬B VIRT_OS_NARROW + 新空例外):
+#   原空 / 新空(非速)開新倉時 加權過程往上(開盤 / 60 / 30 / 10 分前 / 現在 5 點連線斜率 ≥ [0])且 今天到現在寬度最高 ≤ [1](權值撐指數、全市場沒轉強)→ 不做;
+#   新空例外:個股今天對昨收 ≥ 0(漲的股票從高點回落)照做。23 天第一筆進場只碰到景碩 / 華星光,放寬 45% / −0.02 一樣。保險(只今天)。None = 關
 IMP_NL_VSPIKE = 10.0   # 2026-12-30 03:30 (使用者 02:07 交代合邏輯沒問題直接改;究極檢討 12/17 緯創 3231 新多 10:55 −319,對 58 筆新多贏單):
 #   新多開新倉(原多 / 速多 / 加碼不套)時 那根量 ≥ 前 30 根均量(含前一天 K)× 10 → 爆量單根追高,這筆不做。緯創 11.8 倍、贏單差 6.7 個四分位距;
 #   完整回測 22 天(和 IMP_NL_PTHI 一起)只動 12/17;8 / 9 / 10 / 11 倍一樣(6 倍誤砍 12/17)。None = 關
@@ -2805,7 +2840,12 @@ def _imp_pick(day, cand, TB, names):
     if IMP_L_PULLBACK: cand = [x for x in cand if not (x["sd"] > 0 and not x.get("fast") and imp_l_pullback(day, x["code"], TB, x["t"]))]   # 2026-12-29 11:08 回檔還在走不做原多 / 新多
     if IMP_NS_UPNOLOW: cand = [x for x in cand if not (x["sd"] < 0 and not x.get("fast") and x.get("nw") and imp_ns_upnolow(day, x["code"], TB, x["t"]))]   # 2026-12-29 19:27 強勢盤大盤沒回檔不做新空
     if IMP_S_MKTLOW: cand = [x for x in cand if not (x["sd"] < 0 and imp_s_mktlow(day, x["t"]))]
-    if IMP_NL_IXLOW: cand = [x for x in cand if not (x["sd"] > 0 and not x.get("fast") and imp_nl_ixlow(day, x["t"]))]   # 2026-12-30 20:02 新多 大盤破底 + 期貨領跌不做(只改進版);20:15 使用者「改」原多也套(啟碁 6285 原多 09:46 −1,590)
+    if IMP_NL_IXLOW: cand = [x for x in cand if not (x["sd"] > 0 and not x.get("fast") and imp_nl_ixlow(day, x["t"]))]
+    if IMP_OL_VTOP: cand = [x for x in cand if not (x["sd"] > 0 and not x.get("fast") and imp_ol_vtop(day, x["t"]))]   # 2026-12-31 00:13 先破底又 V 轉到頂 原多 / 新多不追
+    if IMP_S_NARROW:   # 2026-12-31 00:13 指數往上但寬度一直低 原空 / 新空不做(新空 個股今天漲的照做)
+        try: _nbr = imp_tri_ctx(day, TB)[4] or {}
+        except Exception: _nbr = {}
+        cand = [x for x in cand if not (x["sd"] < 0 and not x.get("fast") and imp_s_narrow(day, x["code"], x["e"], x["t"], bool(x.get("nw")), _nbr))]   # 2026-12-30 20:02 新多 大盤破底 + 期貨領跌不做(只改進版);20:15 使用者「改」原多也套(啟碁 6285 原多 09:46 −1,590)
     if IMP_NL_V5: cand = [x for x in cand if not (x["sd"] > 0 and not x.get("fast") and x.get("nw") and imp_nl_v5(day, x["code"], TB, x["t"]))]   # 2026-12-30 19:47 新多 近 5 根爆量 ≥3 倍不追(只改進版)
     if IMP_NS_DEEP:   # 2026-12-30 19:29 新空 已跌深(比加權弱 ≥4)+ 寬度沒轉弱 不做(只改進版)
         _dbr = None; _nsd = []
