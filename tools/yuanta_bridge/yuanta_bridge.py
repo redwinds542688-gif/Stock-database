@@ -3331,6 +3331,10 @@ class Bridge:
                         try:
                             if _ZL.imp_os_lowdump(day, code, _rbc(_ZL, day), str(n.get("t") or "")[:5]): why = "原空:股價貼今天低點、5 分內又比大盤急殺,追殺在低點,這筆不做"
                         except Exception as ex: log(f"[改進版自動] {code} 原空追殺低點判斷出錯 {ex!r}"[:160])
+                    if not why and sd < 0 and not fast and n.get("nw") and code not in t.positions and getattr(_ZL, "IMP_NS_DEEP", None):   # 2026-12-30 19:29 使用者「改」IMP_NS_DEEP:新空開新倉 今天已比加權弱 ≥4 個百分點 + 大盤寬度沒轉弱 → 已跌深再追空容易反彈,這筆不做(原空 / 速空 / 加碼不套)
+                        try:
+                            if _ZL.imp_ns_deep(day, code, _rbc(_ZL, day), str(n.get("t") or "")[:5]): why = "新空:今天已比大盤弱 4% 以上(跌深)、大盤寬度沒轉弱,再追空容易反彈,這筆不做"
+                        except Exception as ex: log(f"[改進版自動] {code} 新空跌深判斷出錯 {ex!r}"[:160])
                     if not why and sd < 0 and code not in t.positions and getattr(_ZL, "IMP_S_GRBR", None):   # 2026-12-30 16:20 使用者「驗證後 再改」IMP_S_GRBR:同族群近 15 分幾乎全漲 + 大盤寬度比開盤 / 60 / 30 / 10 分前都高 → 這檔弱只是補跌,不做空,這檔今天不再開空(原空 / 新空 / 速空;加碼不套)
                         try:
                             _gb = getattr(self, "_sgrb", None)
