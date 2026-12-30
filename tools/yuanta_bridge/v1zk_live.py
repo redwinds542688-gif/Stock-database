@@ -2109,6 +2109,16 @@ def imp_ns_deep(day, code, TB, t, br=None):
     def ago(n):
         c = [v for q, v in vs if _hm_m(q) <= mm - n]; return c[-1] if c else o
     return sum(1 if now - p > 0 else -1 if now - p < 0 else 0 for p in (o, ago(60), ago(30), ago(10))) >= IMP_NS_DEEP[1]
+IMP_NL_V5 = 3.0   # 2026-12-30 19:47 使用者「改」(究極檢討 A 力特 3051 新多 10:38 −2,883 停損,對 A 新多 62 筆贏單;只改進版 = 主導$ + 虛擬A):
+#   新多開新倉時 近 5 根平均量 ≥ 前 30 根平均量(含昨天 K)× 3 → 近 5 分爆量急拉才追,容易買在末端,這筆不做(原多 / 速多 / 加碼不套)。
+#   力特 4.45 倍、62 筆贏單最高 1.88 倍;A 23 天完整連鎖只動 12/30 +2,883(1,082,926 → 1,085,809)、0 誤砍;2.5 倍一樣。保險(單一樣本)。None = 關
+def imp_nl_v5(day, code, TB, t):
+    """2026-12-30 IMP_NL_V5:近 5 根均量 ÷ 前 30 根均量 ≥ IMP_NL_V5 → True(擋);不足 35 根不擋"""
+    if not IMP_NL_V5: return False
+    R = list(_pbar(day, code) or []) + [r for r in (TB.get(code) or []) if r[0] <= t]
+    if len(R) < 36: return False
+    a30 = sum((r[5] or 0) for r in R[-35:-5]) / 30
+    return a30 > 0 and sum((r[5] or 0) for r in R[-5:]) / 5 / a30 >= IMP_NL_V5
 IMP_NL_VSPIKE = 10.0   # 2026-12-30 03:30 (使用者 02:07 交代合邏輯沒問題直接改;究極檢討 12/17 緯創 3231 新多 10:55 −319,對 58 筆新多贏單):
 #   新多開新倉(原多 / 速多 / 加碼不套)時 那根量 ≥ 前 30 根均量(含前一天 K)× 10 → 爆量單根追高,這筆不做。緯創 11.8 倍、贏單差 6.7 個四分位距;
 #   完整回測 22 天(和 IMP_NL_PTHI 一起)只動 12/17;8 / 9 / 10 / 11 倍一樣(6 倍誤砍 12/17)。None = 關
@@ -2773,6 +2783,7 @@ def _imp_pick(day, cand, TB, names):
     if IMP_L_PULLBACK: cand = [x for x in cand if not (x["sd"] > 0 and not x.get("fast") and imp_l_pullback(day, x["code"], TB, x["t"]))]   # 2026-12-29 11:08 回檔還在走不做原多 / 新多
     if IMP_NS_UPNOLOW: cand = [x for x in cand if not (x["sd"] < 0 and not x.get("fast") and x.get("nw") and imp_ns_upnolow(day, x["code"], TB, x["t"]))]   # 2026-12-29 19:27 強勢盤大盤沒回檔不做新空
     if IMP_S_MKTLOW: cand = [x for x in cand if not (x["sd"] < 0 and imp_s_mktlow(day, x["t"]))]
+    if IMP_NL_V5: cand = [x for x in cand if not (x["sd"] > 0 and not x.get("fast") and x.get("nw") and imp_nl_v5(day, x["code"], TB, x["t"]))]   # 2026-12-30 19:47 新多 近 5 根爆量 ≥3 倍不追(只改進版)
     if IMP_NS_DEEP:   # 2026-12-30 19:29 新空 已跌深(比加權弱 ≥4)+ 寬度沒轉弱 不做(只改進版)
         _dbr = None; _nsd = []
         for x in cand:
