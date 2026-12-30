@@ -1,0 +1,52 @@
+"""趨勢多空單日回測(雲端簡測):python3 bt_day.py 2026-12-30
+進場 A = 6 條件成立的那根收盤;B = 之後破當天最低(空)/最高(多)才進(價 = 那個高低點,跳空就用開盤)
+平倉 = 進場後第一根黃底(乖離同時縮小 + 5 根內 oa 穿 oc + kb/ob 順原方向斜率放緩)的收盤;沒有就 13:24 收盤
+同股同方向一次一筆;成本 = 手續費 0.1425%×0.5 雙邊 + 當沖稅 0.15%"""
+import sys, csv, glob, os, json
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__))); import tl2
+day = sys.argv[1]; wk = None
+def conv_set(R, L, I):
+    gk = {i: abs(L["ka"][i]-L["kb"][i])/L["kb"][i]*100 for i in range(len(R)) if L["kb"][i] is not None}
+    go = {i: max(L["oa"][i],L["ob"][i],L["oc"][i])-min(L["oa"][i],L["ob"][i],L["oc"][i]) for i in range(len(R)) if L["oc"][i] is not None}
+    sh = lambda G,i: (i-5) in G and G[i] < G[i-5] and sum(G[j] < G[j-1] for j in range(i-4,i+1) if (j-1) in G) >= 4
+    sg = lambda j: L["oa"][j] - L["oc"][j] > 0
+    sl = lambda k, j: (L[k][j] - L[k][j-3]) if L[k][j-3] is not None else None
+    slow = lambda k, i: sl(k, i) is not None and sl(k, i-5) not in (None, 0) and sl(k, i) * (1 if sl(k, i-5) > 0 else -1) < abs(sl(k, i-5))
+    return {i for i in I if sh(gk,i) and sh(go,i) and any(L["oc"][j-1] is not None and sg(j) != sg(j-1) for j in range(i-4, i+1)) and slow("kb", i) and slow("ob", i)}
+cost = lambda e, x: (e + x) * 0.0007125 + x * 0.0015   # 每股成本(空:x 是買回;多:x 是賣出,稅都收賣出那邊,近似)
+T = {"A": [], "B": []}
+for d in sorted(os.listdir("kline_yuanta")):
+    R = []
+    for f in sorted(glob.glob(f"kline_yuanta/{d}/2026-W5[23].csv")):
+        for r in csv.DictReader(open(f)):
+            if "09:00" <= r["time"] <= "13:30": R.append((r["date"], r["time"], float(r["high"]), float(r["low"]), float(r["close"]), float(r["volume"]), float(r["open"])))
+    R = sorted(set(R)); I = [i for i, r in enumerate(R) if r[0] == day]
+    if len(I) < 200 or I[0] < 80: continue
+    L = tl2.lines(R, day); C = conv_set(R, L, I)
+    last = max(i for i in I if R[i][1] <= "13:24")
+    for sd in (-1, 1):
+        sig = [i for i in I if R[i][1] <= "13:24" and (k := tl2.check(R, L, i, sd)) and all(k)]
+        for mode in ("A", "B"):
+            busy = -1
+            for i in sig:
+                if i <= busy: continue
+                if mode == "A": e_i, ep = i, R[i][4]
+                else:
+                    ext = min(R[j][3] for j in I if j <= i) if sd < 0 else max(R[j][2] for j in I if j <= i)
+                    e_i = next((j for j in I if i < j <= last and (R[j][3] < ext if sd < 0 else R[j][2] > ext)), None)
+                    if e_i is None: busy = last; continue
+                    o = R[e_i][6]; ep = min(o, ext) if sd < 0 else max(o, ext)
+                x_i = next((j for j in C if e_i < j <= last), None)
+                x_i = min((j for j in C if e_i < j <= last), default=last)
+                xp = R[x_i][4]; g = (ep - xp) * (-sd) * -1 if False else (xp - ep) * sd
+                net = (g - cost(ep, xp)) / ep * 100
+                T[mode].append(dict(code=d, sd=sd, sig=R[i][1], ent=R[e_i][1], ep=ep, ext=R[x_i][1], xp=xp, gross=g/ep*100, net=net, yellow=x_i != last or x_i in C))
+                busy = x_i
+json.dump(T, open(os.environ.get("OUT", "/dev/null"), "w"))
+for mode, nm in (("A", "A 訊號就進"), ("B", "B 破當天高低才進")):
+    t = T[mode]
+    for sd, sn in ((-1, "空"), (1, "多"), (0, "合計")):
+        u = [x for x in t if sd == 0 or x["sd"] == sd]
+        if not u: print(nm, sn, "0 筆"); continue
+        w = sum(x["net"] > 0 for x in u); y = sum(x["yellow"] for x in u)
+        print(f"{nm} {sn}: {len(u)} 筆, 勝 {w} ({w/len(u)*100:.0f}%), 平均毛 {sum(x['gross'] for x in u)/len(u):+.2f}%, 平均淨 {sum(x['net'] for x in u)/len(u):+.2f}%, 淨合計 {sum(x['net'] for x in u):+.1f}%, 黃底平倉 {y} / 13:24 平 {len(u)-y}")
