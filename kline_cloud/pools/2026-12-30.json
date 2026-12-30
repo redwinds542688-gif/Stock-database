@@ -876,8 +876,8 @@
 },
 {
 "code": "5483",
-"name": "5483",
-"market": "",
+"name": "中美晶",
+"market": "tpex",
 "close": 163.0,
 "prev": 163.0,
 "date": ""
@@ -1028,8 +1028,8 @@
 },
 {
 "code": "6245",
-"name": "6245",
-"market": "",
+"name": "立端",
+"market": "tpex",
 "close": 165.5,
 "prev": 165.5,
 "date": ""
@@ -1220,8 +1220,8 @@
 },
 {
 "code": "8099",
-"name": "8099",
-"market": "",
+"name": "大世科",
+"market": "tpex",
 "close": 195.5,
 "prev": 195.5,
 "date": ""
