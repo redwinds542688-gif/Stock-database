@@ -5,6 +5,7 @@
   自己的 App 用 owner 鑰匙經 Worker 載入 judge.js;看盤版(viewer.html)沒有。交接先讀 交接說明.md。
   ★ 2026-11-03 20:01 使用者「現在所有圖完善 鎖定 不可修改」:K 線圖 / 指標二 / 乖離圖 / 壓力圖 / 漲跌圖 / 轉折圖(含價格刻度、十字線、資訊列、縮放、切換箭頭、線色)全部鎖定,使用者明確說「解鎖」或「改」才可以動;改別的功能也不可以影響到圖(交接說明.md 規矩 8)。
   變更紀錄(2026-10-29 搬家以後,只寫畫面 / 功能,規則細節寫在 Stock-logic):
+  · 2026-12-30 21:07 標題「名揚四海。自動當沖」一開始就是縮小版,不再先大後小
   · 2026-12-30 21:03 夥伴鑰匙開的看盤版:最上面顯示藍色「夥伴名」鍵,不能切換(主人照舊 主導$ / 虛擬 可切)
   · 2026-12-30 20:58 電腦版按 F5 不再先閃純看盤畫面(沒模式鍵、虛擬資金)再跳回主人畫面:記住上次的身分先畫,0.8 秒問雲端確認,雲端拒絕立刻清掉
   · 2026-12-28 20:57 電腦版(看盤版 + 主人鑰匙)也顯示最上面的 主導$ / 虛擬 切換鍵
@@ -967,7 +968,7 @@ try{ if (localStorage.getItem('mysh.rw') !== '20261130v'){ ['mysh.backfill', 'my
   }catch(_){}
 }catch(e){} })();
 </script>
-  <meta name="app-build" content="202612302103">   <!-- 網頁版本戳(年月日時分);App 用它判斷下載的網頁是不是比內建的舊 -->
+  <meta name="app-build" content="202612302107">   <!-- 網頁版本戳(年月日時分);App 用它判斷下載的網頁是不是比內建的舊 -->
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="theme-color" content="#12151C">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -1751,7 +1752,7 @@ button,input,select,textarea{font-family:inherit}   /* 2026-11-27 按鈕預設�
 <div id="bgDot"></div><div id="bugDot"></div><div id="bugPanel"></div>
 
 <div class="fixedtop">
-<div class="masthead">
+<div class="masthead hasMode">
   <h1><span class="rainbow">名揚四海。自動當沖</span></h1><button type="button" id="modeBtn" class="mdb"><span>主導$</span></button>
 </div>
 
@@ -4251,7 +4252,7 @@ window.modeStep = () => { const L = window.VIEWER ? [] : (window.ACCTS || []);
   else if (window.DONE_VIRT){ window.DONE_VIRT = false; window.VMODE = 'B'; window.DONE_ACCT = L[0] || ''; }
   else { window.DONE_VIRT = true; window.VMODE = 'B'; }
   try{ modeUI(); }catch(e){} };
-window.modeUI = () => { try{ const b = document.getElementById('modeBtn'), m = b && b.parentElement; if (!b) return;
+window.modeUI = () => { try{ const b = document.getElementById('modeBtn'), m = b && b.parentElement; if (!b) return; if (window.VIEWER && !window.KEYME) return;   /* 身分還沒載入先不動(保持一開始的樣子) */
   const pAcct = (typeof vwOnly === 'function' && vwOnly() && window.KEYME && KEYME.acct) ? String(KEYME.acct) : '';   /* 2026-12-30 21:02 使用者「如果不是主人 假設是夥伴1 就顯示 夥伴1 不能切換而已」:夥伴鑰匙 → 藍色鍵寫自己的夥伴名,按了不切換 */
   if (pAcct){ b.style.display = ''; if (m) m.classList.add('hasMode'); b.className = 'mdb pt'; b.firstElementChild.textContent = pAcct; b.disabled = true; return; } b.disabled = false;
   const show = !(typeof vwOnly === 'function' && vwOnly());   /* 2026-12-28 20:56 使用者「電腦版 沒有主導 虛擬 切換鍵」:電腦版(看盤版 + 主人鑰匙可下單)也顯示;純看盤(別人)照舊不顯示 */ b.style.display = show ? '' : 'none'; if (m) m.classList.toggle('hasMode', show);
@@ -4263,7 +4264,7 @@ window.modeUI = () => { try{ const b = document.getElementById('modeBtn'), m = b
   try{ setTimeout(() => { try{ if (typeof posOpen === 'function') posOpen(); }catch(e){} try{ scan(); }catch(e){ try{ resortList(); }catch(e2){} } }, 300); }catch(e){}
   if (window.DONE_VIRT){ try{ btfLoad(true); lveLoad(true); }catch(e){} try{ window.vimpGet && vimpGet(); }catch(e){} }
   try{ if (window.nlRender) nlRender(); }catch(e){} });
-setTimeout(() => { try{ modeUI(); }catch(e){} }, 0); setInterval(() => { try{ modeUI(); }catch(e){} }, 2000);
+try{ modeUI(); }catch(e){} setTimeout(() => { try{ modeUI(); }catch(e){} }, 0); setInterval(() => { try{ modeUI(); }catch(e){} }, 2000);   /* 2026-12-30 21:05 使用者「名揚四海..的字怎麼先大後小 不是一次到位」:標題一開始就是縮小版(masthead 先帶 hasMode),載入當下馬上排一次 */
 function pLoad(a){
   PCFG = {}; acctUI();
   fetch(acctBase() + '/?acfg=get&a=' + encodeURIComponent(a) + '&_=' + Date.now(), {cache: 'no-store', signal: AbortSignal.timeout(9000)}).then(r => r.json()).then(j => {
