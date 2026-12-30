@@ -3327,6 +3327,10 @@ class Bridge:
                         try:
                             if _ZL.imp_s_mktlow(day, str(n.get("t") or "")[:5]): why = "空單:加權在今低、大盤賣壓用完(PT 很深且回升),下面承接進來,這筆不做"
                         except Exception as ex: log(f"[改進版自動] {code} 大盤今低承接判斷出錯 {ex!r}"[:160])
+                    if not why and sd < 0 and not fast and not n.get("nw") and code not in t.positions and getattr(_ZL, "IMP_OS_LOWDUMP", None):   # 2026-12-30 18:49 使用者「富喬 只加A」IMP_OS_LOWDUMP:原空開新倉 貼今低(區間位置 ≤ 0.2)+ 比加權15 5 分內再掉 ≥ 0.9 → 追殺在低點,這筆不做(新空 / 速空 / 加碼不套)
+                        try:
+                            if _ZL.imp_os_lowdump(day, code, _rbc(_ZL, day), str(n.get("t") or "")[:5]): why = "原空:股價貼今天低點、5 分內又比大盤急殺,追殺在低點,這筆不做"
+                        except Exception as ex: log(f"[改進版自動] {code} 原空追殺低點判斷出錯 {ex!r}"[:160])
                     if not why and sd < 0 and code not in t.positions and getattr(_ZL, "IMP_S_GRBR", None):   # 2026-12-30 16:20 使用者「驗證後 再改」IMP_S_GRBR:同族群近 15 分幾乎全漲 + 大盤寬度比開盤 / 60 / 30 / 10 分前都高 → 這檔弱只是補跌,不做空,這檔今天不再開空(原空 / 新空 / 速空;加碼不套)
                         try:
                             _gb = getattr(self, "_sgrb", None)

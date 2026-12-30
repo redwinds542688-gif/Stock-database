@@ -2064,6 +2064,28 @@ def imp_s_grbr(day, code, TB, t, br=None):
         c = [v for k, v in vs if _hm_m(k) <= m - n]; return c[-1] if c else o
     same = sum(1 if now - p > 0 else -1 if now - p < 0 else 0 for p in (o, ago(60), ago(30), ago(10)))
     return same >= IMP_S_GRBR[1]
+IMP_OS_LOWDUMP = (0.2, -0.9)   # 2026-12-30 18:49 使用者「富喬 只加A」(究極檢討 12/30 富喬 1815 原空 10:19 −7,561;只用在改進版 = 主導$ + 虛擬A,虛擬B 不套 —「a 未必適合 b」):
+#   原空開新倉時 個股在今天區間位置 ≤ [0](貼今低)且 比加權15 在 5 分內再掉 ≥ |[1]| 個百分點(剛相對大盤急殺)→ 追殺在低點,這筆不做(新空 / 速空不套)。
+#   A 23 天完整連鎖只動 12/30 富喬 +7,561、12/23 台玻 −37 → 0(1,069,926 → 1,077,524)、0 誤砍;0.3 / −0.7 結果一樣。None = 關
+def imp_os_lowdump(day, code, TB, t):
+    """2026-12-30 IMP_OS_LOWDUMP:區間位置 ≤ a 且 (比加權15 − 5 根前的比加權15) ≤ b → True(擋);資料不足不擋"""
+    if not IMP_OS_LOWDUMP: return False
+    rows = [r for r in (TB.get(code) or []) if r[0] <= t]
+    if len(rows) < 21: return False
+    hi = max(r[2] for r in rows); lo = min(r[3] for r in rows); c = rows[-1][4]
+    if hi <= lo or not c: return False
+    try: ts, m = imp_ix(day)
+    except Exception: return False
+    def ixat(tt):
+        k = [u for u in ts if u <= tt]; return m[k[-1]] if k else None
+    def rel(i):   # 第 i 根的 比加權15 = 個股近 15 分 % − 加權近 15 分變化
+        r1, r0 = rows[i], rows[i - 15]
+        a, b_ = ixat(r1[0]), ixat(r0[0])
+        if a is None or b_ is None or not r0[4]: return None
+        return (r1[4] / r0[4] - 1) * 100 - (a - b_)
+    x1, x0 = rel(-1), rel(-6)
+    if x1 is None or x0 is None: return False
+    return (c - lo) / (hi - lo) <= IMP_OS_LOWDUMP[0] and x1 - x0 <= IMP_OS_LOWDUMP[1]
 IMP_NL_VSPIKE = 10.0   # 2026-12-30 03:30 (使用者 02:07 交代合邏輯沒問題直接改;究極檢討 12/17 緯創 3231 新多 10:55 −319,對 58 筆新多贏單):
 #   新多開新倉(原多 / 速多 / 加碼不套)時 那根量 ≥ 前 30 根均量(含前一天 K)× 10 → 爆量單根追高,這筆不做。緯創 11.8 倍、贏單差 6.7 個四分位距;
 #   完整回測 22 天(和 IMP_NL_PTHI 一起)只動 12/17;8 / 9 / 10 / 11 倍一樣(6 倍誤砍 12/17)。None = 關
@@ -2728,6 +2750,7 @@ def _imp_pick(day, cand, TB, names):
     if IMP_L_PULLBACK: cand = [x for x in cand if not (x["sd"] > 0 and not x.get("fast") and imp_l_pullback(day, x["code"], TB, x["t"]))]   # 2026-12-29 11:08 回檔還在走不做原多 / 新多
     if IMP_NS_UPNOLOW: cand = [x for x in cand if not (x["sd"] < 0 and not x.get("fast") and x.get("nw") and imp_ns_upnolow(day, x["code"], TB, x["t"]))]   # 2026-12-29 19:27 強勢盤大盤沒回檔不做新空
     if IMP_S_MKTLOW: cand = [x for x in cand if not (x["sd"] < 0 and imp_s_mktlow(day, x["t"]))]
+    if IMP_OS_LOWDUMP: cand = [x for x in cand if not (x["sd"] < 0 and not x.get("fast") and not x.get("nw") and imp_os_lowdump(day, x["code"], TB, x["t"]))]   # 2026-12-30 18:49 原空追殺在低點不做(只改進版)
     if IMP_S_GRBR:   # 2026-12-30 16:20 族群全漲 + 大盤寬度各時段都轉強 → 不開空,這檔今天不再開空
         _gbk = {}; _gbr = None
         for x in [x for x in cand if x["sd"] < 0]:
