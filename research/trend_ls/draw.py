@@ -1,4 +1,5 @@
-"""畫「趨勢多空」條件在個股 1 分 K 上(K 線 + ka/kb、OBV + ob/oc,標出 6 個條件全成立的那根)。用法:python3 draw.py 代號 日期 輸出.html"""
+"""(2026-12-31 使用者:以後多空都要畫 —— 每張圖多、空都要出現,沒有全成立就標最接近的)
+畫「趨勢多空」條件在個股 1 分 K 上(K 線 + ka/kb、OBV + ob/oc,標出 6 個條件全成立的那根)。用法:python3 draw.py 代號 日期 輸出.html"""
 import sys, csv, glob, os
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__))); import tl2
 cd, day, out = sys.argv[1], sys.argv[2], sys.argv[3]
@@ -14,11 +15,12 @@ for i in I:
     for sd in (-1, 1):
         k = tl2.check(R, L, i, sd)
         if k and all(k) and "09:00" <= R[i][1] <= "13:24": hits.append((i, sd))
-NEAR = int(os.environ.get("NEAR", "0"))   # 2026-12-31 使用者「多空都要畫」:另外標「差 1~2 個條件」的點(空心三角,寫缺哪幾個),每個方向只標第一個最接近的
+NEAR = int(os.environ.get("NEAR", "1"))   # 2026-12-31 使用者「以後多空都要畫,不是只畫一種」:預設開,哪個方向沒有全成立就標最接近的那根(不管差幾個)   # 2026-12-31 使用者「多空都要畫」:另外標「差 1~2 個條件」的點(空心三角,寫缺哪幾個),每個方向只標第一個最接近的
 near = []
 if NEAR:
     CN = "①②③④⑤⑥"
     for sd in (1, -1):
+        if any(h[1] == sd for h in hits): continue   # 這個方向已經有全成立的點
         best = None
         for i in I:
             if not ("09:00" <= R[i][1] <= "13:24"): continue
