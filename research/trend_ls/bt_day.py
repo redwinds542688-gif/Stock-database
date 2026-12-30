@@ -1,4 +1,4 @@
-"""趨勢多空單日回測(雲端簡測):python3 bt_day.py 2026-12-30
+"""趨勢多空回測(雲端簡測):python3 bt_day.py 2026-12-30 [到 2026-12-30];KBMIN = kb 5 根斜率(%,順方向)門檻
 進場 A = 6 條件成立的那根收盤;B = 之後破當天最低(空)/最高(多)才進(價 = 那個高低點,跳空就用開盤)
 平倉 = 進場後第一根黃底(乖離同時縮小 + 5 根內 oa 穿 oc + kb/ob 順原方向斜率放緩)的收盤;沒有就 13:24 收盤
 同股同方向一次一筆;成本 = 手續費 0.1425%×0.5 雙邊 + 當沖稅 0.15%"""
@@ -15,33 +15,38 @@ def conv_set(R, L, I):
     return {i for i in I if sh(gk,i) and sh(go,i) and any(L["oc"][j-1] is not None and sg(j) != sg(j-1) for j in range(i-4, i+1)) and slow("kb", i) and slow("ob", i)}
 cost = lambda e, x: (e + x) * 0.0007125 + x * 0.0015   # 每股成本(空:x 是買回;多:x 是賣出,稅都收賣出那邊,近似)
 T = {"A": [], "B": []}
+day2 = sys.argv[2] if len(sys.argv) > 2 else day
+KBMIN = float(os.environ.get("KBMIN", "0"))   # 2026-12-31 使用者「必須算出 kb 傾斜角度多少以上才做多空,太平不用做」
 for d in sorted(os.listdir("kline_yuanta")):
     R = []
-    for f in sorted(glob.glob(f"kline_yuanta/{d}/2026-W5[23].csv")):
+    for f in sorted(glob.glob(f"kline_yuanta/{d}/2026-W*.csv")):
         for r in csv.DictReader(open(f)):
-            if "09:00" <= r["time"] <= "13:30": R.append((r["date"], r["time"], float(r["high"]), float(r["low"]), float(r["close"]), float(r["volume"]), float(r["open"])))
-    R = sorted(set(R)); I = [i for i, r in enumerate(R) if r[0] == day]
-    if len(I) < 200 or I[0] < 80: continue
-    L = tl2.lines(R, day); C = conv_set(R, L, I)
-    last = max(i for i in I if R[i][1] <= "13:24")
-    for sd in (-1, 1):
-        sig = [i for i in I if R[i][1] <= "13:24" and (k := tl2.check(R, L, i, sd)) and all(k)]
-        for mode in ("A", "B"):
-            busy = -1
-            for i in sig:
-                if i <= busy: continue
-                if mode == "A": e_i, ep = i, R[i][4]
-                else:
-                    ext = min(R[j][3] for j in I if j <= i) if sd < 0 else max(R[j][2] for j in I if j <= i)
-                    e_i = next((j for j in I if i < j <= last and (R[j][3] < ext if sd < 0 else R[j][2] > ext)), None)
-                    if e_i is None: busy = last; continue
-                    o = R[e_i][6]; ep = min(o, ext) if sd < 0 else max(o, ext)
-                x_i = next((j for j in C if e_i < j <= last), None)
-                x_i = min((j for j in C if e_i < j <= last), default=last)
-                xp = R[x_i][4]; g = (ep - xp) * (-sd) * -1 if False else (xp - ep) * sd
-                net = (g - cost(ep, xp)) / ep * 100
-                T[mode].append(dict(code=d, sd=sd, sig=R[i][1], ent=R[e_i][1], ep=ep, ext=R[x_i][1], xp=xp, gross=g/ep*100, net=net, yellow=x_i != last or x_i in C))
-                busy = x_i
+            if day <= r["date"] <= day2 or r["date"] < day:
+                if "09:00" <= r["time"] <= "13:30": R.append((r["date"], r["time"], float(r["high"]), float(r["low"]), float(r["close"]), float(r["volume"]), float(r["open"])))
+    R = sorted(set(R))
+    for dd in sorted({r[0] for r in R if day <= r[0] <= day2}):
+        I = [i for i, r in enumerate(R) if r[0] == dd]
+        if len(I) < 200 or I[0] < 80: continue
+        L = tl2.lines(R, dd); C = conv_set(R, L, I)
+        last = max(i for i in I if R[i][1] <= "13:24")
+        for sd in (-1, 1):
+            sig = [i for i in I if R[i][1] <= "13:24" and (k := tl2.check(R, L, i, sd)) and all(k)]
+            kbs = lambda i: (L["kb"][i] - L["kb"][i-5]) / L["kb"][i-5] * 100 * sd
+            sig = [i for i in sig if kbs(i) >= KBMIN]
+            for mode in ("A", "B"):
+                busy = -1
+                for i in sig:
+                    if i <= busy: continue
+                    if mode == "A": e_i, ep = i, R[i][4]
+                    else:
+                        ext = min(R[j][3] for j in I if j <= i) if sd < 0 else max(R[j][2] for j in I if j <= i)
+                        e_i = next((j for j in I if i < j <= last and (R[j][3] < ext if sd < 0 else R[j][2] > ext)), None)
+                        if e_i is None: busy = last; continue
+                        o = R[e_i][6]; ep = min(o, ext) if sd < 0 else max(o, ext)
+                    x_i = min((j for j in C if e_i < j <= last), default=last)
+                    xp = R[x_i][4]; g = (xp - ep) * sd
+                    T[mode].append(dict(day=dd, code=d, sd=sd, sig=R[i][1], ent=R[e_i][1], ep=ep, ext=R[x_i][1], xp=xp, gross=g/ep*100, net=(g - cost(ep, xp))/ep*100, yellow=x_i in C, kbs=kbs(i)))
+                    busy = x_i
 json.dump(T, open(os.environ.get("OUT", "/dev/null"), "w"))
 for mode, nm in (("A", "A 訊號就進"), ("B", "B 破當天高低才進")):
     t = T[mode]
