@@ -43,7 +43,12 @@ for d in sorted(os.listdir("kline_yuanta")):
                         e_i = next((j for j in I if i < j <= last and (R[j][3] < ext if sd < 0 else R[j][2] > ext)), None)
                         if e_i is None: busy = last; continue
                         o = R[e_i][6]; ep = min(o, ext) if sd < 0 else max(o, ext)
-                    x_i = min((j for j in C if e_i < j <= last), default=last)
+                    # 2026-12-31 使用者:一個多空點只對應它後面最近的那一段黃區
+                    j0 = min((q for q in C if q > i), default=None); z = set()
+                    if j0 is not None:
+                        z = {j0}
+                        while (max(z) + 1) in C: z.add(max(z) + 1)
+                    x_i = min((j for j in z if e_i < j <= last), default=last)
                     xp = R[x_i][4]; g = (xp - ep) * sd
                     T[mode].append(dict(day=dd, code=d, sd=sd, sig=R[i][1], ent=R[e_i][1], ep=ep, ext=R[x_i][1], xp=xp, gross=g/ep*100, net=(g - cost(ep, xp))/ep*100, yellow=x_i in C, kbs=kbs(i)))
                     busy = x_i

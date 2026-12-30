@@ -7,10 +7,14 @@ CROSS, PRESS, NEAR, SLOPE, SLOPE_N, TOUCH = 5, 0.1, 0.15, 5, 3, 0.5
 import os
 NEWX = int(os.environ.get("NEWX", "0"))   # ⑦ 創新低 / 新高:0 = 不看、1 = 這根要創、N = 前 N 根內有創
 PREV = int(os.environ.get("PREV", "28"))   # 2026-12-31 使用者「沿用昨日的最後10根」→ 再改「Kb沿用前一天28根」:每天的線只接昨天最後 PREV 根 + 今天(不夠 28 根的均線用現有根數平均);0 = 舊算法(一路連續)
+GAP = int(os.environ.get("GAP", "0"))   # 1 = 前一天的價格平移接上今天開盤
 def lines(R, day=None):
     if PREV and day:
         I = [i for i, r in enumerate(R) if r[0] == day]; s0 = max(0, I[0] - PREV); e = I[-1] + 1; n = len(R)
         c = [r[4] for r in R]; v = [r[5] for r in R]
+        if GAP and I[0] > 0:   # 2026-12-31 使用者「價格無縫銜接」:前一天接過來的根整段平移,讓昨收 = 今開(去掉跳空)
+            off = R[I[0]][6] - R[I[0] - 1][4]
+            for q in range(s0, I[0]): c[q] = c[q] + off
         oa = [None] * n; oa[s0] = 0.0
         for i in range(s0 + 1, e): oa[i] = oa[i-1] + (v[i] if c[i] > c[i-1] else -v[i] if c[i] < c[i-1] else 0)
         def m(a, k):
