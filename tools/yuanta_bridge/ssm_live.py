@@ -550,6 +550,9 @@ VIRT_NS_TXLEAD = (0.4, 2.0)
 VIRT_NS_DECOUP = (0.0, -4)   # 2026-12-30 19:13 使用者「改」(究極檢討 虛擬B 零壹 3029 新空 09:20 + 09:27 加碼 −9,749,對 B 新空 56 筆贏單;只套虛擬B):
 #   新空開新倉時 個股和加權近 30 根 1 分報酬的相關係數(契合度30)≤ [0] 且 加權同向數 ≤ [1](加權比開盤 / 60 / 30 / 10 分前都低 = 大盤各時段都在跌)
 #   → 大盤一路跌、這檔卻不跟著跌 = 自己有撐,這筆不做。B 23 天完整連鎖 1,205,621 → 1,212,160(零壹 +9,749、空出名額 南亞科 −1,122 連鎖)、0 誤砍;0.1 / −3 一樣。保險(單一樣本)。None = 關
+VIRT_OS_NARROW = (0.0, 0.42)   # 2026-12-30 21:17 使用者「先改」(究極檢討 虛擬B 原空 今天 3 筆 富喬 −7,361 / 合晶 −2,311 / 旺宏 −1,603 共同癥結,對 B 原空 17 筆贏單;只套虛擬B 原空):
+#   原空開新倉時 加權過程往上(開盤 / 60 / 30 / 10 分前 / 現在 5 點連線斜率 ≥ [0])且 今天到現在寬度最高只有 ≤ [1](權值撐指數、全市場一直沒轉強)→ 不做。
+#   B 23 天完整連鎖 1,212,160 → 1,216,318(+4,158;擋富喬 / 合晶 / 旺宏,空出名額 臻鼎 新空 −6,583 連鎖)、0 誤砍;−0.02 / 0.45 一樣。保險(只今天一天)。None = 關
 VIRT_S_GRBR = True   # 2026-12-30 16:20 使用者「驗證後 再改」:空單開新倉 族群全漲 + 大盤寬度各時段都轉強 → 不做,這檔今天不再開空(同改進版 IMP_S_GRBR,門檻共用)
 VIRT_S_MKTLOW = True   # 2026-12-30 09:59 使用者「改」:空單開新倉 加權在今低 + 大盤 PT 很深且回升 → 不做(同改進版 IMP_S_MKTLOW,門檻共用);B 22 天 158 筆空單沒有一筆符合
 VIRT_NL_BRUP15 = 17.5   # 2026-12-30 04:20 (使用者 02:07 交代合邏輯沒問題直接改;究極檢討 B 12/24 群創 3481 新多 09:51 −351 / 加碼 −51,對 22 筆 B 新多贏單):
@@ -640,6 +643,18 @@ def ssm_virt(day, hm, cfg=None, names=None, C=None):
                     _ag = lambda n: (lambda v: v if v is not None else _o)(_ia(hm_(mn(c['t']) - n)) if mn(c['t']) - n >= mn(_ik[0]) else None) if _ik else None
                     _same = sum((1 if _now - p > 0 else -1 if _now - p < 0 else 0) for p in (_o, _ag(60), _ag(30), _ag(10)) if p is not None and _now is not None)
                     if _c30 is not None and _c30 <= VIRT_NS_DECOUP[0] and _same <= VIRT_NS_DECOUP[1]: continue
+                except Exception: pass
+            if VIRT_OS_NARROW and c['sd'] < 0 and c['typ'] == '原空' and _brd:   # 2026-12-30 21:17 原空 指數往上但寬度一直低 不做
+                try:
+                    _bk = [v for k, v in _brd.items() if k <= c['t'] and v is not None]
+                    if _VIX["d"] != day or not _VIX["m"] or max(_VIX["m"]) < c['t']: _VIX.update(d=day, m=(Z.imp_ix(day) or ((), {}))[1])
+                    _m = _VIX["m"]; _ik = sorted(k for k in _m if k <= c['t'])
+                    if _bk and len(_ik) >= 2:
+                        _ia = lambda tt: (lambda k: _m[k[-1]] if k else _m[_ik[0]])([u for u in _ik if u <= tt])
+                        _o = _m[_ik[0]]; _now = _m[_ik[-1]]; _mm = mn(c['t'])
+                        _pts = [_o, _ia(hm_(_mm - 60)) if _mm - 60 >= mn(_ik[0]) else _o, _ia(hm_(_mm - 30)) if _mm - 30 >= mn(_ik[0]) else _o, _ia(hm_(_mm - 10)) if _mm - 10 >= mn(_ik[0]) else _o, _now]
+                        _ys = [p - _o for p in _pts]; _my = sum(_ys) / 5; _sl = sum((x - 2) * (y - _my) for x, y in zip(range(5), _ys)) / 10
+                        if _sl >= VIRT_OS_NARROW[0] and max(_bk) <= VIRT_OS_NARROW[1]: continue
                 except Exception: pass
             if VIRT_S_GRBR and c['sd'] < 0:   # 2026-12-30 16:20 族群全漲 + 寬度各時段都轉強 不做空(這檔今天不再開空)
                 if c['code'] in _gbk: continue
