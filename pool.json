@@ -24,11 +24,15 @@
   "4174",
   "4198",
   "5212",
+  "5388",
   "6241",
   "6590",
   "6614",
   "7717",
-  "7819"
+  "7765",
+  "7819",
+  "7823",
+  "9103"
  ],
  "attention": [
   "1784",
@@ -592,8 +596,8 @@
      10.1
     ]
    ],
-   "daytrade": 1,
-   "short_first": 1
+   "daytrade": 0,
+   "short_first": 0
   },
   {
    "code": "2353",
@@ -2133,7 +2137,7 @@
     ]
    ],
    "daytrade": 1,
-   "short_first": 1
+   "short_first": 0
   },
   {
    "code": "4919",
@@ -2177,7 +2181,7 @@
     ]
    ],
    "daytrade": 1,
-   "short_first": 1
+   "short_first": 0
   },
   {
    "code": "3596",
@@ -7523,5 +7527,11 @@
    "daytrade": 1,
    "short_first": 1
   }
- ]
+ ],
+ "elig_checked_at": "2026-12-30 08:21",
+ "elig_source_today": [
+  "上市",
+  "上櫃"
+ ],
+ "elig_checked": "2026-12-30"
 }
