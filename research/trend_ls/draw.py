@@ -8,7 +8,7 @@ R = []
 for f in sorted(glob.glob(f"{ROOT}/kline_yuanta/{cd}/2026-W*.csv")):
     for r in csv.DictReader(open(f)):
         if "09:00" <= r["time"] <= "13:30": R.append((r["date"], r["time"], float(r["high"]), float(r["low"]), float(r["close"]), float(r["volume"]), float(r["open"])))
-R = sorted(set(R)); L = tl2.lines(R)
+R = sorted(set(R)); L = tl2.lines(R, day)
 I = [i for i, r in enumerate(R) if r[0] == day]
 hits = []
 for i in I:
@@ -30,8 +30,8 @@ if NEAR:
 CONV = int(os.environ.get("CONV", "0"))   # 2026-12-31 使用者「oa、ob、oc 乖離、ka、kb 乖離逐漸變小的位置」:兩邊同時收斂的根塗黃底
 conv = set(); convlo = set(); convhi = set()
 if CONV:
-    gk = {i: abs(L["ka"][i] - L["kb"][i]) / L["kb"][i] * 100 for i in range(28, len(R))}
-    go = {i: max(L["oa"][i], L["ob"][i], L["oc"][i]) - min(L["oa"][i], L["ob"][i], L["oc"][i]) for i in range(28, len(R))}
+    gk = {i: abs(L["ka"][i] - L["kb"][i]) / L["kb"][i] * 100 for i in range(28, len(R)) if L["kb"][i] is not None}
+    go = {i: max(L["oa"][i], L["ob"][i], L["oc"][i]) - min(L["oa"][i], L["ob"][i], L["oc"][i]) for i in range(28, len(R)) if L["oc"][i] is not None}
     shrink = lambda G, i: (i - 5) in G and G[i] < G[i - 5] and sum(G[j] < G[j - 1] for j in range(i - 4, i + 1) if (j - 1) in G) >= 4
     conv = {i for i in I if shrink(gk, i) and shrink(go, i)}
     # 2026-12-31 使用者「有創新低或新高的地方才算」:黃底那根或前 LOOK(15)根有當天到當時的最低 / 最高才留(新低 = 藍、新高 = 黃)

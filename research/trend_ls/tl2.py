@@ -1,3 +1,4 @@
+import os
 """2026-12-31 使用者定義「趨勢空」(多 = 反過來):
 ① ka、kb、oa、ob、oc 這根都比上一根低  ② ka 剛穿過 kb(CROSS 根內)  ③ oa 剛穿過 ob:這根 oa 在 ob 另一邊,前 CROSS 根內穿過或貼著(差 ≤ TOUCH × 20 根均量)
 ④ 綠 K 壓著 ka(收 < 開、收 < ka、ka ≤ 高 ≤ ka × (1 + PRESS%));多:紅 K 撐著 ka(收 > 開、收 > ka、ka × (1 − PRESS%) ≤ 低 ≤ ka)  ⑤ ka、kb 很近(|ka − kb| ÷ kb ≤ NEAR%)
@@ -5,7 +6,22 @@
 CROSS, PRESS, NEAR, SLOPE, SLOPE_N, TOUCH = 5, 0.1, 0.15, 5, 3, 0.5
 import os
 NEWX = int(os.environ.get("NEWX", "0"))   # ⑦ 創新低 / 新高:0 = 不看、1 = 這根要創、N = 前 N 根內有創
-def lines(R):
+PREV = int(os.environ.get("PREV", "10"))   # 2026-12-31 使用者「沿用昨日的最後10根」:每天的線只接昨天最後 PREV 根 + 今天(不夠 28 根的均線用現有根數平均);0 = 舊算法(一路連續)
+def lines(R, day=None):
+    if PREV and day:
+        I = [i for i, r in enumerate(R) if r[0] == day]; s0 = max(0, I[0] - PREV); e = I[-1] + 1; n = len(R)
+        c = [r[4] for r in R]; v = [r[5] for r in R]
+        oa = [None] * n; oa[s0] = 0.0
+        for i in range(s0 + 1, e): oa[i] = oa[i-1] + (v[i] if c[i] > c[i-1] else -v[i] if c[i] < c[i-1] else 0)
+        def m(a, k):
+            out = [None] * n
+            for i in range(s0, e):
+                w = a[max(s0, i - k + 1):i + 1]; out[i] = sum(w) / len(w)
+            return out
+        cc = [x if s0 <= i < e else None for i, x in enumerate(c)]
+        return dict(c=cc, ka=m(c, 10), kb=m(c, 28), oa=oa, ob=m(oa, 10), oc=m(oa, 28))
+    return lines0(R)
+def lines0(R):
     c = [r[4] for r in R]; v = [r[5] for r in R]; n = len(R)
     oa = [0.0] * n
     for i in range(1, n): oa[i] = oa[i-1] + (v[i] if c[i] > c[i-1] else -v[i] if c[i] < c[i-1] else 0)
