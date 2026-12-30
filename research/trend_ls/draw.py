@@ -25,6 +25,13 @@ if NEAR:
             k = tl2.check(R, L, i, sd)
             if k and NEAR <= sum(k) < 6 and (best is None or sum(k) > best[1]): best = (i, sum(k), "".join(CN[j] for j in range(6) if not k[j]))
         if best: near.append((best[0], sd, best[1], best[2]))
+CONV = int(os.environ.get("CONV", "0"))   # 2026-12-31 使用者「oa、ob、oc 乖離、ka、kb 乖離逐漸變小的位置」:兩邊同時收斂的根塗黃底
+conv = set()
+if CONV:
+    gk = {i: abs(L["ka"][i] - L["kb"][i]) / L["kb"][i] * 100 for i in range(28, len(R))}
+    go = {i: max(L["oa"][i], L["ob"][i], L["oc"][i]) - min(L["oa"][i], L["ob"][i], L["oc"][i]) for i in range(28, len(R))}
+    shrink = lambda G, i: (i - 5) in G and G[i] < G[i - 5] and sum(G[j] < G[j - 1] for j in range(i - 4, i + 1) if (j - 1) in G) >= 4
+    conv = {i for i in I if shrink(gk, i) and shrink(go, i)}
 W, Lm, Rm = 1200, 70, 20; pw = W - Lm - Rm; T1, H1, T2, H2 = 110, 380, 560, 220; H = T2 + H2 + 50
 mn = lambda t: int(t[:2]) * 60 + int(t[3:]); X = lambda i: Lm + (mn(R[i][1]) - 540 + 0.5) / 271 * pw
 vs = [x for i in I for x in (R[i][2], R[i][3], L["ka"][i], L["kb"][i]) if x is not None]; lo, hi = min(vs), max(vs); p = (hi - lo) * 0.06; lo -= p; hi += p
@@ -41,6 +48,8 @@ for k in range(6):
     v = lo + (hi - lo) * k / 5; y = Y1(v); s.append(f'<line x1="{Lm}" x2="{W-Rm}" y1="{y:.1f}" y2="{y:.1f}" stroke="{GRID}"/><text x="{Lm-8}" y="{y+4:.1f}" fill="{MUTE}" font-size="12" text-anchor="end">{v:.2f}</text>')
 for t in ("09:00", "10:00", "11:00", "12:00", "13:00", "13:30"):
     x = Lm + (mn(t) - 540) / 271 * pw; s.append(f'<line x1="{x:.1f}" x2="{x:.1f}" y1="{T1}" y2="{T2+H2}" stroke="{GRID}" stroke-dasharray="2 4"/><text x="{x:.1f}" y="{T2+H2+22}" fill="{MUTE}" font-size="12" text-anchor="middle">{t}</text>')
+for i in conv:
+    x = X(i); s.append(f'<rect x="{x - pw/271/2:.1f}" y="{T1}" width="{pw/271:.2f}" height="{T2+H2-T1}" fill="#FFD54F" opacity="0.16"/>')
 for (i, sd) in hits:
     x = X(i); col = "#2EE59D" if sd < 0 else "#FF5252"
     s.append(f'<rect x="{x-5:.1f}" y="{T1}" width="10" height="{T2+H2-T1}" fill="{col}" opacity="0.13"/>')
@@ -72,6 +81,6 @@ for (i, sd, n_, miss) in near:
     else:
         y = Y1(R[i][3]) + 10; s.append(f'<path d="M{x-8:.1f},{y+14:.1f} L{x+8:.1f},{y+14:.1f} L{x:.1f},{y:.1f} Z" fill="none" stroke="{col}" stroke-width="2"/>')
         s.append(f'<line x1="{x:.1f}" x2="{x-30:.1f}" y1="{y+14:.1f}" y2="{y+60:.1f}" stroke="{MUTE}"/><text x="{x-34:.1f}" y="{y+72:.1f}" fill="{INK}" font-size="13" text-anchor="end">{R[i][1]} 接近{nm}點 {n_}/6 · 缺{miss}</text>')
-s.append(f'<text x="{W-Rm}" y="{T1-12}" fill="{MUTE}" font-size="12" text-anchor="end">6 個條件全成立:{len(hits)} 根(綠底 = 空、紅底 = 多;只在每個方向第一根寫字;空心 = 最接近但沒全成立)</text></svg>')
+s.append(f'<text x="{W-Rm}" y="{T1-12}" fill="{MUTE}" font-size="12" text-anchor="end">6 個條件全成立:{len(hits)} 根(綠底 = 空、紅底 = 多;只在每個方向第一根寫字;空心 = 最接近但沒全成立)' + (f';黃底 = ka/kb 和 oa/ob/oc 乖離同時在縮小({len(conv)} 根)' if CONV else '') + '</text></svg>')
 open(out, "w").write('<html><body style="margin:0;background:#101317">' + "".join(s) + "</body></html>")
 print("hits", [(R[i][1], sd) for i, sd in hits])
