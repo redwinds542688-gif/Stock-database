@@ -72,6 +72,16 @@ for k in range(6):
     v = lo + (hi - lo) * k / 5; y = Y1(v); s.append(f'<line x1="{Lm}" x2="{W-Rm}" y1="{y:.1f}" y2="{y:.1f}" stroke="{GRID}"/><text x="{Lm-8}" y="{y+4:.1f}" fill="{MUTE}" font-size="12" text-anchor="end">{v:.2f}</text>')
 for t in ("09:00", "10:00", "11:00", "12:00", "13:00", "13:30"):
     x = Lm + (mn(t) - 540) / 271 * pw; s.append(f'<line x1="{x:.1f}" x2="{x:.1f}" y1="{T1}" y2="{T2+H2}" stroke="{GRID}" stroke-dasharray="2 4"/><text x="{x:.1f}" y="{T2+H2+22}" fill="{MUTE}" font-size="12" text-anchor="middle">{t}</text>')
+# 2026-12-31 使用者「要先有多空點再畫黃色區,多空點之前的黃區不用畫,一個多空點只對應後面最近的那個黃區」
+ZONE = {}   # (訊號根, 方向) → 它後面最近那一段黃區(連續的根)
+if CONV and int(os.environ.get("ZONEONLY", "1")):
+    for (i, sd) in hits:
+        j = min((q for q in conv if q > i), default=None)
+        if j is None: continue
+        z = {j}
+        while (max(z) + 1) in conv: z.add(max(z) + 1)
+        ZONE[(i, sd)] = z
+    conv = set().union(*ZONE.values()) if ZONE else set()
 for i in conv:
     x = X(i); s.append(f'<rect x="{x - pw/271/2:.1f}" y="{T1}" width="{pw/271:.2f}" height="{T2+H2-T1}" fill="{"#4FC3F7" if i in convlo else "#FFD54F"}" opacity="0.2"/>')
 # 2026-12-31 使用者「多空點像黃色區那樣畫出來」:全成立 = 深色整條帶(紅 = 多、綠 = 空);差 1 個條件 = 淡色帶
@@ -131,14 +141,15 @@ if CONV:
                     k, ext = brk.get((i, sd), (None, None)) if BRK else (None, None)
                     if k is None: busy = last; continue
                     o = R[k][6]; e_i, ep = k, (min(o, ext) if sd < 0 else max(o, ext))
-                x_i = min((j for j in conv if e_i < j <= last), default=last); xp = R[x_i][4]
+                zz = ZONE.get((i, sd), set()) if int(os.environ.get("ZONEONLY", "1")) else conv   # 平倉只看這個訊號對應的那段黃區
+                x_i = min((j for j in zz if e_i < j <= last), default=last); xp = R[x_i][4]
                 net = ((xp - ep) * sd - ((ep + xp) * 0.0007125 + xp * 0.0015)) / ep * 100
                 tr.append((mode, sd, e_i, ep, x_i, xp, net)); busy = x_i
     for n, (mode, sd, e_i, ep, x_i, xp, net) in enumerate(tr):
         x = X(x_i); y = Y1(xp); col = "#FFFFFF"
         s.append(f'<path d="M{x-6:.1f},{y-6:.1f} L{x+6:.1f},{y+6:.1f} M{x-6:.1f},{y+6:.1f} L{x+6:.1f},{y-6:.1f}" stroke="{col}" stroke-width="2.5"/>')
         s.append(f'<line x1="{X(e_i):.1f}" x2="{x:.1f}" y1="{Y1(ep):.1f}" y2="{y:.1f}" stroke="{"#2EE59D" if sd < 0 else "#FF5252"}" stroke-width="1" stroke-dasharray="2 3" opacity="0.9"/>')
-        dy = -(16 + 18 * n)   # 平倉文字放白叉上方,避免壓到訊號文字
+        dy = (28 + 18 * n) if sd < 0 else -(16 + 18 * n)   # 空單平倉文字放白叉下方、多單放上方,避免壓到進場文字
         s.append(f'<text x="{x+10 if x < W-Rm-480 else x-10:.1f}" text-anchor="{"start" if x < W-Rm-480 else "end"}" y="{y + dy:.1f}" fill="{INK}" font-size="13">{mode} 平{"空" if sd < 0 else "多"} {R[x_i][1]} {xp:.2f}({"黃底" if x_i in conv else "13:24"})· 進 {R[e_i][1]} {ep:.2f} · 淨 {net:+.2f}%</text>')
     print("trades", [(m, sd, R[e][1], ep, R[x][1], xp, round(nt, 2)) for m, sd, e, ep, x, xp, nt in tr])
 seen = set()
@@ -158,6 +169,8 @@ for (i, sd, n_, miss) in near:
     else:
         y = Y1(R[i][3]) + 10; s.append(f'<path d="M{x-8:.1f},{y+14:.1f} L{x+8:.1f},{y+14:.1f} L{x:.1f},{y:.1f} Z" fill="none" stroke="{col}" stroke-width="2"/>')
         s.append(f'<line x1="{x:.1f}" x2="{x-30:.1f}" y1="{y+14:.1f}" y2="{y+60:.1f}" stroke="{MUTE}"/><text x="{x-34:.1f}" y="{y+72:.1f}" fill="{INK}" font-size="13" text-anchor="end">{R[i][1]} 接近{nm}點 {n_}/{6 + bool(tl2.NEWX)} · 缺{miss}</text>')
-s.append(f'<text x="{W-Rm-6}" y="{T2-16}" fill="{MUTE}" font-size="11.5" text-anchor="end">{6 + bool(tl2.NEWX)} 個條件全成立:{len(hits)} 根(深紅帶 = 多點、深綠帶 = 空點;淡色帶 = 差 1 個條件;空心 = 最接近;白叉 = 平倉)' + (';虛線 = 當天最低/最高,破了(圓點)才進場' if BRK else '') + (f';黃底 = ka/kb、oa/ob/oc 乖離同時縮小且 oa 剛穿 oc、kb/ob 斜率放緩 {len(conv)} 根' if CONV else '') + '</text></svg>')
+_lg1 = f"{6 + bool(tl2.NEWX)} 個條件全成立:{len(hits)} 根(深紅帶 = 多點、深綠帶 = 空點;淡色帶 = 差 1 個條件;空心 = 最接近;白叉 = 平倉)" + (";虛線 = 當天最低/最高,破了(圓點)才進場" if BRK else "")
+_lg2 = (f"黃底 = ka/kb、oa/ob/oc 乖離同時縮小 + oa 剛穿 oc + kb/ob 斜率放緩;只畫每個多空點後面最近的一段({len(conv)} 根)" if CONV else "")
+s.append(f'<text x="{W-Rm-6}" y="{T2-34}" fill="{MUTE}" font-size="11.5" text-anchor="end">{_lg1}</text><text x="{W-Rm-6}" y="{T2-16}" fill="{MUTE}" font-size="11.5" text-anchor="end">{_lg2}</text></svg>')
 open(out, "w").write('<html><body style="margin:0;background:#101317">' + "".join(s) + "</body></html>")
 print("差1", sorted((R[i][1], sd) for i, sd in FIVE)); print("hits", [(R[i][1], sd) for i, sd in hits], "進場", sorted({(R[k][1], sd, e) for (i, sd), (k, e) in brk.items() if k is not None}))
