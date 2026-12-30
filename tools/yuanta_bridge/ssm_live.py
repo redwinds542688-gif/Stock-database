@@ -553,6 +553,7 @@ VIRT_NS_DECOUP = (0.0, -4)   # 2026-12-30 19:13 使用者「改」(究極檢討 
 VIRT_OS_NARROW = (0.0, 0.42)   # 2026-12-30 21:17 使用者「先改」(究極檢討 虛擬B 原空 今天 3 筆 富喬 −7,361 / 合晶 −2,311 / 旺宏 −1,603 共同癥結,對 B 原空 17 筆贏單;只套虛擬B 原空):
 #   原空開新倉時 加權過程往上(開盤 / 60 / 30 / 10 分前 / 現在 5 點連線斜率 ≥ [0])且 今天到現在寬度最高只有 ≤ [1](權值撐指數、全市場一直沒轉強)→ 不做。
 #   B 23 天完整連鎖 1,212,160 → 1,216,318(+4,158;擋富喬 / 合晶 / 旺宏,空出名額 臻鼎 新空 −6,583 連鎖)、0 誤砍;−0.02 / 0.45 一樣。保險(只今天一天)。None = 關
+#   2026-12-30 21:29 使用者「改」擴到 新空(速空不套):B 23 天 1,216,318 → 1,221,326(+5,008;擋臻鼎 新空 −6,583,誤砍同日 和碩 新空 +1,575 一筆,−0.02 / 0.45 一樣;使用者新標準「0 誤砍 或只砍一筆 穩定就好」)
 VIRT_S_GRBR = True   # 2026-12-30 16:20 使用者「驗證後 再改」:空單開新倉 族群全漲 + 大盤寬度各時段都轉強 → 不做,這檔今天不再開空(同改進版 IMP_S_GRBR,門檻共用)
 VIRT_S_MKTLOW = True   # 2026-12-30 09:59 使用者「改」:空單開新倉 加權在今低 + 大盤 PT 很深且回升 → 不做(同改進版 IMP_S_MKTLOW,門檻共用);B 22 天 158 筆空單沒有一筆符合
 VIRT_NL_BRUP15 = 17.5   # 2026-12-30 04:20 (使用者 02:07 交代合邏輯沒問題直接改;究極檢討 B 12/24 群創 3481 新多 09:51 −351 / 加碼 −51,對 22 筆 B 新多贏單):
@@ -644,7 +645,7 @@ def ssm_virt(day, hm, cfg=None, names=None, C=None):
                     _same = sum((1 if _now - p > 0 else -1 if _now - p < 0 else 0) for p in (_o, _ag(60), _ag(30), _ag(10)) if p is not None and _now is not None)
                     if _c30 is not None and _c30 <= VIRT_NS_DECOUP[0] and _same <= VIRT_NS_DECOUP[1]: continue
                 except Exception: pass
-            if VIRT_OS_NARROW and c['sd'] < 0 and c['typ'] == '原空' and _brd:   # 2026-12-30 21:17 原空 指數往上但寬度一直低 不做
+            if VIRT_OS_NARROW and c['sd'] < 0 and c['typ'] in ('原空', '新空') and _brd:   # 2026-12-30 21:17 原空、21:29 擴到新空 指數往上但寬度一直低 不做
                 try:
                     _bk = [v for k, v in _brd.items() if k <= c['t'] and v is not None]
                     if _VIX["d"] != day or not _VIX["m"] or max(_VIX["m"]) < c['t']: _VIX.update(d=day, m=(Z.imp_ix(day) or ((), {}))[1])
