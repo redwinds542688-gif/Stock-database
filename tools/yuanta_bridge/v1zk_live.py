@@ -2022,6 +2022,20 @@ def imp_ns_upnolow(day, code, TB, t):
     rows = [r for r in (TB.get(code) or []) if r[0] <= t]
     if not rows or not rows[0][1]: return False
     return (rows[-1][4] / rows[0][1] - 1) * 100 <= -o
+IMP_S_MKTLOW = (0.2, -0.25)   # 2026-12-30 09:59 使用者「改」(「跌不動 下面承接力大 不做空」;主導$ 實單 正文 4906 新空 09:26 → 09:37 新空大盤轉強出 −5,344):
+#   空單開新倉(原空 / 新空 / 速空)時 加權離今低 ≤ [0] 個百分點 且 大盤 PT ≤ [1] 且 大盤 PT 比 3 分前回升 → 大盤賣壓用完、下面承接進來,這筆不做(今高壓力 IMP_L_HIPT 的鏡像)。
+#   正文:加權 −0.93 剛做今低、大盤 PT −0.375(3 分前 −0.399),之後 15 分加權 +0.47;盟立 12/09 / 12/15 / 12/22 個股形狀一樣但大盤 PT −0.11 / +0.13 / −0.13 都賺。
+#   22 天 A 170 筆、B 158 筆空單沒有一筆符合(最低大盤 PT −0.297),離今低 0.5 / PT −0.2 也一樣 → 22 天不變;保險。None = 關
+def imp_s_mktlow(day, t):
+    """2026-12-30 IMP_S_MKTLOW:加權在今低附近 + 大盤 PT 很深且回升 → True(空單不做)"""
+    if not IMP_S_MKTLOW: return False
+    ix = imp_ix(day)
+    if not ix: return False
+    ts, m = ix; k = [u for u in ts if "09:00" <= u <= t]
+    if not k: return False
+    if m[k[-1]] - min(m[u] for u in k) > IMP_S_MKTLOW[0]: return False
+    p1, p0 = imp_mkt_pt(day, t), imp_mkt_pt(day, "%02d:%02d" % divmod(_hm_m(t) - 3, 60))
+    return p1 is not None and p0 is not None and p1 <= IMP_S_MKTLOW[1] and p1 > p0
 IMP_NL_VSPIKE = 10.0   # 2026-12-30 03:30 (使用者 02:07 交代合邏輯沒問題直接改;究極檢討 12/17 緯創 3231 新多 10:55 −319,對 58 筆新多贏單):
 #   新多開新倉(原多 / 速多 / 加碼不套)時 那根量 ≥ 前 30 根均量(含前一天 K)× 10 → 爆量單根追高,這筆不做。緯創 11.8 倍、贏單差 6.7 個四分位距;
 #   完整回測 22 天(和 IMP_NL_PTHI 一起)只動 12/17;8 / 9 / 10 / 11 倍一樣(6 倍誤砍 12/17)。None = 關
@@ -2685,6 +2699,7 @@ def _imp_pick(day, cand, TB, names):
     cand = sorted(cand, key=lambda x: (x["t"], not NEW(x["e"]), x["code"]))
     if IMP_L_PULLBACK: cand = [x for x in cand if not (x["sd"] > 0 and not x.get("fast") and imp_l_pullback(day, x["code"], TB, x["t"]))]   # 2026-12-29 11:08 回檔還在走不做原多 / 新多
     if IMP_NS_UPNOLOW: cand = [x for x in cand if not (x["sd"] < 0 and not x.get("fast") and x.get("nw") and imp_ns_upnolow(day, x["code"], TB, x["t"]))]   # 2026-12-29 19:27 強勢盤大盤沒回檔不做新空
+    if IMP_S_MKTLOW: cand = [x for x in cand if not (x["sd"] < 0 and imp_s_mktlow(day, x["t"]))]   # 2026-12-30 09:59 大盤在今低、賣壓用完承接進來 不做空
     if IMP_NL_VSPIKE is not None or IMP_NL_PTHI is not None: cand = [x for x in cand if not (x["sd"] > 0 and x.get("nw") and not x.get("fast") and imp_nl_vspt(day, x["code"], TB, x["t"]))]   # 2026-12-30 03:30 新多爆量單根 / 壓力太大 不做
     if IMP_NS_OBDUMP is not None or IMP_NS_GTUP is not None: cand = [x for x in cand if not (x["sd"] < 0 and x.get("nw") and not x.get("fast") and imp_ns_obgt(day, x["code"], TB, x["t"]))]   # 2026-12-30 02:40 新空 OBV 已崩 / GT 還在升 不做
     if IMP_NL_PTGL: cand = [x for x in cand if not (x["sd"] > 0 and x.get("nw") and not x.get("fast") and imp_nl_ptgl(day, x["code"], TB, x["t"]))]   # 2026-12-30 00:52 新多價不漲壓力暴增不做
