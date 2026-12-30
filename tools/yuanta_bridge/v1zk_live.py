@@ -2122,6 +2122,7 @@ def imp_nl_v5(day, code, TB, t):
 IMP_NL_IXLOW = (5, -0.3)   # 2026-12-30 20:02 使用者「改」(究極檢討 A 正文 4906 新多 09:44 −2,648,對 A 新多 62 筆贏單;只改進版 = 主導$ + 虛擬A):
 #   新多開新倉時 加權近 30 分創今天新低 ≥ [0] 次 且 台指期比加權弱(台指對昨收 − 加權對昨收 ≤ [1])→ 大盤正在破底、期貨帶頭跌,這筆不做(原多 / 速多 / 加碼不套)。
 #   正文 5 次、62 筆贏單最多 4 次;A 23 天完整連鎖只動 12/30 +2,648(1,085,809 → 1,088,457)、0 誤砍;4 次 / −0.2 一樣。保險(單一樣本)。None = 關
+#   2026-12-30 20:15 使用者「改」:原多也套(究極檢討 啟碁 6285 原多 09:46 −1,590,啟碁 5 次、20 筆原多贏單最多 2 次;A 23 天 1,088,457 → 1,089,451、0 誤砍)。
 def imp_nl_ixlow(day, t):
     """2026-12-30 IMP_NL_IXLOW:加權近 30 分創今低次數 ≥ a 且 台指減加權 ≤ b → True(擋);缺資料不擋"""
     if not IMP_NL_IXLOW: return False
@@ -2804,7 +2805,7 @@ def _imp_pick(day, cand, TB, names):
     if IMP_L_PULLBACK: cand = [x for x in cand if not (x["sd"] > 0 and not x.get("fast") and imp_l_pullback(day, x["code"], TB, x["t"]))]   # 2026-12-29 11:08 回檔還在走不做原多 / 新多
     if IMP_NS_UPNOLOW: cand = [x for x in cand if not (x["sd"] < 0 and not x.get("fast") and x.get("nw") and imp_ns_upnolow(day, x["code"], TB, x["t"]))]   # 2026-12-29 19:27 強勢盤大盤沒回檔不做新空
     if IMP_S_MKTLOW: cand = [x for x in cand if not (x["sd"] < 0 and imp_s_mktlow(day, x["t"]))]
-    if IMP_NL_IXLOW: cand = [x for x in cand if not (x["sd"] > 0 and not x.get("fast") and x.get("nw") and imp_nl_ixlow(day, x["t"]))]   # 2026-12-30 20:02 新多 大盤破底 + 期貨領跌不做(只改進版)
+    if IMP_NL_IXLOW: cand = [x for x in cand if not (x["sd"] > 0 and not x.get("fast") and imp_nl_ixlow(day, x["t"]))]   # 2026-12-30 20:02 新多 大盤破底 + 期貨領跌不做(只改進版);20:15 使用者「改」原多也套(啟碁 6285 原多 09:46 −1,590)
     if IMP_NL_V5: cand = [x for x in cand if not (x["sd"] > 0 and not x.get("fast") and x.get("nw") and imp_nl_v5(day, x["code"], TB, x["t"]))]   # 2026-12-30 19:47 新多 近 5 根爆量 ≥3 倍不追(只改進版)
     if IMP_NS_DEEP:   # 2026-12-30 19:29 新空 已跌深(比加權弱 ≥4)+ 寬度沒轉弱 不做(只改進版)
         _dbr = None; _nsd = []
