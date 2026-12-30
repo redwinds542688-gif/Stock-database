@@ -44,8 +44,8 @@
 },
 {
 "code": "1605",
-"name": "1605",
-"market": "",
+"name": "華新",
+"market": "twse",
 "close": 29.2,
 "prev": 29.2,
 "date": ""
@@ -420,8 +420,8 @@
 },
 {
 "code": "3016",
-"name": "3016",
-"market": "",
+"name": "嘉晶",
+"market": "twse",
 "close": 78.4,
 "prev": 78.4,
 "date": ""
@@ -484,8 +484,8 @@
 },
 {
 "code": "3045",
-"name": "3045",
-"market": "",
+"name": "台灣大",
+"market": "twse",
 "close": 126.0,
 "prev": 126.0,
 "date": ""
