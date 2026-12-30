@@ -558,6 +558,9 @@ VIRT_OS_NARROW_UP = 0.0   # 2026-12-30 21:44 使用者「改」:VIRT_OS_NARROW �
 VIRT_OL_VTOP = (5, 0.07)   # 2026-12-30 22:09 使用者「改」(究極檢討 B 南亞 1303 原多 09:48 −3,333,看今天 3 筆原多輸單 旺宏 / 南亞 / 南亞科 共同癥結;只套虛擬B 原多):
 #   原多開新倉時 加權近 30 分創今天新低 ≥ [0] 次 且 加權離今天高點 ≤ [1](% 點)= 先破底又 V 轉急拉到頂 → 不追。
 #   B 23 天 1,222,901 → 1,230,981(+8,080,擋 5 筆)、0 誤砍;4 / 0.1、5 / 0.15 一樣。保險(只今天一段行情)。None = 關
+VIRT_NL_TXWEAK = (-0.3, -0.1)   # 2026-12-30 23:02 使用者「改」(究極檢討 B 友訊 2332 新多 10:10 −3,016;交易金額版 使用者否決「邏輯合理但不適合當規則」;只套虛擬B 新多):
+#   新多開新倉時 台指期比加權弱(台指對昨收 − 加權對昨收 ≤ [0])且 近 5 分又更弱(變化 ≤ [1])= 期貨帶頭往下 → 不做。
+#   B 23 天 1,230,981 → 1,233,997(+3,016)、0 誤砍;−0.39 / −0.12 一樣,−0.45 / −0.15 擋不到。保險(單一樣本)。None = 關
 VIRT_S_GRBR = True   # 2026-12-30 16:20 使用者「驗證後 再改」:空單開新倉 族群全漲 + 大盤寬度各時段都轉強 → 不做,這檔今天不再開空(同改進版 IMP_S_GRBR,門檻共用)
 VIRT_S_MKTLOW = True   # 2026-12-30 09:59 使用者「改」:空單開新倉 加權在今低 + 大盤 PT 很深且回升 → 不做(同改進版 IMP_S_MKTLOW,門檻共用);B 22 天 158 筆空單沒有一筆符合
 VIRT_NL_BRUP15 = 17.5   # 2026-12-30 04:20 (使用者 02:07 交代合邏輯沒問題直接改;究極檢討 B 12/24 群創 3481 新多 09:51 −351 / 加碼 −51,對 22 筆 B 新多贏單):
@@ -672,6 +675,17 @@ def ssm_virt(day, hm, cfg=None, names=None, C=None):
                                 if _lo is not None and mn(u) > _t0: _nl += 1
                                 _lo = _m[u]
                         if _nl >= VIRT_OL_VTOP[0] and max(_m[u] for u in _ik) - _m[_ik[-1]] <= VIRT_OL_VTOP[1]: continue
+                except Exception: pass
+            if VIRT_NL_TXWEAK and c['sd'] > 0 and c['typ'] == '新多':   # 2026-12-30 23:02 期貨比加權弱 且 越拉越弱 新多不做
+                try:
+                    if _VIX["d"] != day or not _VIX["m"] or max(_VIX["m"]) < c['t']: _VIX.update(d=day, m=(Z.imp_ix(day) or ((), {}))[1])
+                    _m = _VIX["m"]; _tx = Z.imp_txf(day)
+                    if _tx and _tx[0]:
+                        _ia = lambda tt: (lambda k: _m[max(k)] if k else None)([u for u in _m if u <= tt])
+                        _ta = lambda tt: (lambda k: (_tx[1][max(k)] / _tx[0] - 1) * 100 if k else None)([u for u in _tx[1] if u <= tt])
+                        _sp = lambda tt: (lambda a, b: a - b if a is not None and b is not None else None)(_ta(tt), _ia(tt))
+                        _s0, _s5 = _sp(c['t']), _sp(hm_(mn(c['t']) - 5))
+                        if _s0 is not None and _s5 is not None and _s0 <= VIRT_NL_TXWEAK[0] and _s0 - _s5 <= VIRT_NL_TXWEAK[1]: continue
                 except Exception: pass
             if VIRT_S_GRBR and c['sd'] < 0:   # 2026-12-30 16:20 族群全漲 + 寬度各時段都轉強 不做空(這檔今天不再開空)
                 if c['code'] in _gbk: continue
