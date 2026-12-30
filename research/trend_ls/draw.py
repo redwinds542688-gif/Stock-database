@@ -106,7 +106,30 @@ if BRK:
         elif (k, sd) not in done:
             done.add((k, sd)); x = X(k)
             s.append(f'<circle cx="{x:.1f}" cy="{y:.1f}" r="7" fill="{col}" stroke="#101317" stroke-width="2"/>')
-            s.append(f'<text x="{x+12:.1f}" y="{y + (22 if sd < 0 else -12):.1f}" fill="{INK}" font-size="14" font-weight="700">{R[k][1]} 破當天新{"低" if sd < 0 else "高"} {ext:.2f} → 進{nm}</text>')
+            s.append(f'<text x="{x+12 if x < W-Rm-330 else x-12:.1f}" text-anchor="{"start" if x < W-Rm-330 else "end"}" y="{y + (22 if sd < 0 else -12):.1f}" fill="{INK}" font-size="14" font-weight="700">{R[k][1]} 破當天新{"低" if sd < 0 else "高"} {ext:.2f} → 進{nm}</text>')
+# 2026-12-31 使用者「畫多空點跟平倉點」:A = 訊號那根收盤進、B = 破當天高低進;平倉 = 進場後第一根黃底收盤,沒有就 13:24 收盤(同 bt_day.py)
+if CONV:
+    last = max(i for i in I if R[i][1] <= "13:24"); tr = []
+    for mode in ("A", "B"):
+        for sd in (-1, 1):
+            busy = -1
+            for (i, s_) in hits:
+                if s_ != sd or i <= busy: continue
+                if mode == "A": e_i, ep = i, R[i][4]
+                else:
+                    k, ext = brk.get((i, sd), (None, None)) if BRK else (None, None)
+                    if k is None: busy = last; continue
+                    o = R[k][6]; e_i, ep = k, (min(o, ext) if sd < 0 else max(o, ext))
+                x_i = min((j for j in conv if e_i < j <= last), default=last); xp = R[x_i][4]
+                net = ((xp - ep) * sd - ((ep + xp) * 0.0007125 + xp * 0.0015)) / ep * 100
+                tr.append((mode, sd, e_i, ep, x_i, xp, net)); busy = x_i
+    for n, (mode, sd, e_i, ep, x_i, xp, net) in enumerate(tr):
+        x = X(x_i); y = Y1(xp); col = "#FFFFFF"
+        s.append(f'<path d="M{x-6:.1f},{y-6:.1f} L{x+6:.1f},{y+6:.1f} M{x-6:.1f},{y+6:.1f} L{x+6:.1f},{y-6:.1f}" stroke="{col}" stroke-width="2.5"/>')
+        s.append(f'<line x1="{X(e_i):.1f}" x2="{x:.1f}" y1="{Y1(ep):.1f}" y2="{y:.1f}" stroke="{"#2EE59D" if sd < 0 else "#FF5252"}" stroke-width="1" stroke-dasharray="2 3" opacity="0.9"/>')
+        dy = -(16 + 18 * n)   # 平倉文字放白叉上方,避免壓到訊號文字
+        s.append(f'<text x="{x+10 if x < W-Rm-480 else x-10:.1f}" text-anchor="{"start" if x < W-Rm-480 else "end"}" y="{y + dy:.1f}" fill="{INK}" font-size="13">{mode} 平{"空" if sd < 0 else "多"} {R[x_i][1]} {xp:.2f}({"黃底" if x_i in conv else "13:24"})· 進 {R[e_i][1]} {ep:.2f} · 淨 {net:+.2f}%</text>')
+    print("trades", [(m, sd, R[e][1], ep, R[x][1], xp, round(nt, 2)) for m, sd, e, ep, x, xp, nt in tr])
 seen = set()
 for (i, sd) in hits:
     x = X(i); c = R[i][4]; first = sd not in seen; seen.add(sd)
@@ -124,6 +147,6 @@ for (i, sd, n_, miss) in near:
     else:
         y = Y1(R[i][3]) + 10; s.append(f'<path d="M{x-8:.1f},{y+14:.1f} L{x+8:.1f},{y+14:.1f} L{x:.1f},{y:.1f} Z" fill="none" stroke="{col}" stroke-width="2"/>')
         s.append(f'<line x1="{x:.1f}" x2="{x-30:.1f}" y1="{y+14:.1f}" y2="{y+60:.1f}" stroke="{MUTE}"/><text x="{x-34:.1f}" y="{y+72:.1f}" fill="{INK}" font-size="13" text-anchor="end">{R[i][1]} 接近{nm}點 {n_}/{6 + bool(tl2.NEWX)} · 缺{miss}</text>')
-s.append(f'<text x="{W-Rm-6}" y="{T2-16}" fill="{MUTE}" font-size="11.5" text-anchor="end">{6 + bool(tl2.NEWX)} 個條件全成立:{len(hits)} 根(綠底 = 空、紅底 = 多;空心 = 最接近但沒全成立)' + (';虛線 = 當天最低/最高,破了(圓點)才進場' if BRK else '') + (f';黃底 = ka/kb、oa/ob/oc 乖離同時縮小且 oa 剛穿 oc、kb/ob 斜率放緩 {len(conv)} 根' if CONV else '') + '</text></svg>')
+s.append(f'<text x="{W-Rm-6}" y="{T2-16}" fill="{MUTE}" font-size="11.5" text-anchor="end">{6 + bool(tl2.NEWX)} 個條件全成立:{len(hits)} 根(綠底 = 空、紅底 = 多;空心 = 最接近但沒全成立;白叉 = 平倉)' + (';虛線 = 當天最低/最高,破了(圓點)才進場' if BRK else '') + (f';黃底 = ka/kb、oa/ob/oc 乖離同時縮小且 oa 剛穿 oc、kb/ob 斜率放緩 {len(conv)} 根' if CONV else '') + '</text></svg>')
 open(out, "w").write('<html><body style="margin:0;background:#101317">' + "".join(s) + "</body></html>")
 print("hits", [(R[i][1], sd) for i, sd in hits], "進場", sorted({(R[k][1], sd, e) for (i, sd), (k, e) in brk.items() if k is not None}))
