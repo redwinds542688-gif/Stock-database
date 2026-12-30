@@ -1,6 +1,6 @@
 """2026-12-31 使用者定義「趨勢空」(多 = 反過來):
 ① ka、kb、oa、ob、oc 這根都比上一根低  ② ka 剛穿過 kb(CROSS 根內)  ③ oa 剛穿過 ob:這根 oa 在 ob 另一邊,前 CROSS 根內穿過或貼著(差 ≤ TOUCH × 20 根均量)
-④ 綠 K 壓著 ka(收 < 開、收 < ka、高 ≤ ka × (1 + PRESS%))  ⑤ ka、kb 很近(|ka − kb| ÷ kb ≤ NEAR%)
+④ 綠 K 壓著 ka(收 < 開、收 < ka、ka ≤ 高 ≤ ka × (1 + PRESS%));多:紅 K 撐著 ka(收 > 開、收 > ka、ka × (1 − PRESS%) ≤ 低 ≤ ka)  ⑤ ka、kb 很近(|ka − kb| ÷ kb ≤ NEAR%)
 ⑥ kb、ob、oc 已經往下一小段(比 SLOPE 根前低,而且這 SLOPE 根至少 SLOPE_N 根往下)"""
 CROSS, PRESS, NEAR, SLOPE, SLOPE_N, TOUCH = 5, 0.1, 0.15, 5, 3, 0.5
 def lines(R):
@@ -21,7 +21,7 @@ def check(R, L, i, sd):
     av = sum(r[5] for r in R[i-20:i]) / 20
     c3 = side("oa", "ob", i) and any((not side("oa", "ob", j)) or abs(g("oa", j) - g("ob", j)) <= TOUCH * av for j in range(i - CROSS, i))
     ka = g("ka", i)
-    c4 = ((cl < op and cl < ka and hi <= ka * (1 + PRESS / 100)) if sd == -1 else (cl > op and cl > ka and lo >= ka * (1 - PRESS / 100)))
+    c4 = ((cl < op and cl < ka and ka <= hi <= ka * (1 + PRESS / 100)) if sd == -1 else (cl > op and cl > ka and ka * (1 - PRESS / 100) <= lo <= ka))   # 2026-12-31 使用者「股價沒有壓到 ka」:K 棒要碰到 ka(空:最高 ≥ ka;多:最低 ≤ ka)
     c5 = abs(ka - g("kb", i)) / g("kb", i) * 100 <= NEAR
     c6 = all((g(k, i) - g(k, i - SLOPE)) * sd > 0 and sum(mv(k, j) for j in range(i - SLOPE + 1, i + 1)) >= SLOPE_N for k in ("kb", "ob", "oc"))
     return [c1, c2, c3, c4, c5, c6]
