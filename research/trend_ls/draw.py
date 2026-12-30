@@ -74,9 +74,20 @@ for t in ("09:00", "10:00", "11:00", "12:00", "13:00", "13:30"):
     x = Lm + (mn(t) - 540) / 271 * pw; s.append(f'<line x1="{x:.1f}" x2="{x:.1f}" y1="{T1}" y2="{T2+H2}" stroke="{GRID}" stroke-dasharray="2 4"/><text x="{x:.1f}" y="{T2+H2+22}" fill="{MUTE}" font-size="12" text-anchor="middle">{t}</text>')
 for i in conv:
     x = X(i); s.append(f'<rect x="{x - pw/271/2:.1f}" y="{T1}" width="{pw/271:.2f}" height="{T2+H2-T1}" fill="{"#4FC3F7" if i in convlo else "#FFD54F"}" opacity="0.2"/>')
+# 2026-12-31 使用者「多空點像黃色區那樣畫出來」:全成立 = 深色整條帶(紅 = 多、綠 = 空);差 1 個條件 = 淡色帶
+FIVE = {}
+for i in I:
+    if not ("09:00" <= R[i][1] <= "13:24"): continue
+    for sd in (-1, 1):
+        k = tl2.check(R, L, i, sd)
+        if k and sum(k) == len(k) - 1: FIVE[(i, sd)] = 1
+bwid = pw / 271
+for (i, sd) in FIVE:
+    x = X(i); col = "#2EE59D" if sd < 0 else "#FF5252"
+    s.append(f'<rect x="{x - bwid/2:.1f}" y="{T1}" width="{bwid:.2f}" height="{T2+H2-T1}" fill="{col}" opacity="0.14"/>')
 for (i, sd) in hits:
     x = X(i); col = "#2EE59D" if sd < 0 else "#FF5252"
-    s.append(f'<rect x="{x-5:.1f}" y="{T1}" width="10" height="{T2+H2-T1}" fill="{col}" opacity="0.13"/>')
+    s.append(f'<rect x="{x - max(bwid, 6)/2:.1f}" y="{T1}" width="{max(bwid, 6):.2f}" height="{T2+H2-T1}" fill="{col}" opacity="0.45"/>')
 bw = pw / 271 * 0.62
 for i in I:
     d, t, h, l, c, v, o = R[i]; col = "#FF4D5E" if c > o else "#1FD18A" if c < o else "#DDDDDD"; x = X(i)
@@ -147,6 +158,6 @@ for (i, sd, n_, miss) in near:
     else:
         y = Y1(R[i][3]) + 10; s.append(f'<path d="M{x-8:.1f},{y+14:.1f} L{x+8:.1f},{y+14:.1f} L{x:.1f},{y:.1f} Z" fill="none" stroke="{col}" stroke-width="2"/>')
         s.append(f'<line x1="{x:.1f}" x2="{x-30:.1f}" y1="{y+14:.1f}" y2="{y+60:.1f}" stroke="{MUTE}"/><text x="{x-34:.1f}" y="{y+72:.1f}" fill="{INK}" font-size="13" text-anchor="end">{R[i][1]} 接近{nm}點 {n_}/{6 + bool(tl2.NEWX)} · 缺{miss}</text>')
-s.append(f'<text x="{W-Rm-6}" y="{T2-16}" fill="{MUTE}" font-size="11.5" text-anchor="end">{6 + bool(tl2.NEWX)} 個條件全成立:{len(hits)} 根(綠底 = 空、紅底 = 多;空心 = 最接近但沒全成立;白叉 = 平倉)' + (';虛線 = 當天最低/最高,破了(圓點)才進場' if BRK else '') + (f';黃底 = ka/kb、oa/ob/oc 乖離同時縮小且 oa 剛穿 oc、kb/ob 斜率放緩 {len(conv)} 根' if CONV else '') + '</text></svg>')
+s.append(f'<text x="{W-Rm-6}" y="{T2-16}" fill="{MUTE}" font-size="11.5" text-anchor="end">{6 + bool(tl2.NEWX)} 個條件全成立:{len(hits)} 根(深紅帶 = 多點、深綠帶 = 空點;淡色帶 = 差 1 個條件;空心 = 最接近;白叉 = 平倉)' + (';虛線 = 當天最低/最高,破了(圓點)才進場' if BRK else '') + (f';黃底 = ka/kb、oa/ob/oc 乖離同時縮小且 oa 剛穿 oc、kb/ob 斜率放緩 {len(conv)} 根' if CONV else '') + '</text></svg>')
 open(out, "w").write('<html><body style="margin:0;background:#101317">' + "".join(s) + "</body></html>")
-print("hits", [(R[i][1], sd) for i, sd in hits], "進場", sorted({(R[k][1], sd, e) for (i, sd), (k, e) in brk.items() if k is not None}))
+print("差1", sorted((R[i][1], sd) for i, sd in FIVE)); print("hits", [(R[i][1], sd) for i, sd in hits], "進場", sorted({(R[k][1], sd, e) for (i, sd), (k, e) in brk.items() if k is not None}))
