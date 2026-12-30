@@ -14,6 +14,17 @@ for i in I:
     for sd in (-1, 1):
         k = tl2.check(R, L, i, sd)
         if k and all(k) and "09:00" <= R[i][1] <= "13:24": hits.append((i, sd))
+NEAR = int(os.environ.get("NEAR", "0"))   # 2026-12-31 使用者「多空都要畫」:另外標「差 1~2 個條件」的點(空心三角,寫缺哪幾個),每個方向只標第一個最接近的
+near = []
+if NEAR:
+    CN = "①②③④⑤⑥"
+    for sd in (1, -1):
+        best = None
+        for i in I:
+            if not ("09:00" <= R[i][1] <= "13:24"): continue
+            k = tl2.check(R, L, i, sd)
+            if k and NEAR <= sum(k) < 6 and (best is None or sum(k) > best[1]): best = (i, sum(k), "".join(CN[j] for j in range(6) if not k[j]))
+        if best: near.append((best[0], sd, best[1], best[2]))
 W, Lm, Rm = 1200, 70, 20; pw = W - Lm - Rm; T1, H1, T2, H2 = 110, 380, 560, 220; H = T2 + H2 + 50
 mn = lambda t: int(t[:2]) * 60 + int(t[3:]); X = lambda i: Lm + (mn(R[i][1]) - 540 + 0.5) / 271 * pw
 vs = [x for i in I for x in (R[i][2], R[i][3], L["ka"][i], L["kb"][i]) if x is not None]; lo, hi = min(vs), max(vs); p = (hi - lo) * 0.06; lo -= p; hi += p
@@ -53,6 +64,14 @@ for (i, sd) in hits:
     else:
         y = Y1(R[i][3]) + 10; s.append(f'<path d="M{x-8:.1f},{y+14:.1f} L{x+8:.1f},{y+14:.1f} L{x:.1f},{y:.1f} Z" fill="#FF5252"/>')
         first and s.append(f'<text x="{x+12:.1f}" y="{y+28:.1f}" fill="{INK}" font-size="14" font-weight="700">{R[i][1]} 趨勢多 收 {c:.2f}</text>')
-s.append(f'<text x="{W-Rm}" y="{T1-12}" fill="{MUTE}" font-size="12" text-anchor="end">6 個條件全成立:{len(hits)} 根(綠底 = 空、紅底 = 多;只在每個方向第一根寫字)</text></svg>')
+for (i, sd, n_, miss) in near:
+    x = X(i); col = "#2EE59D" if sd < 0 else "#FF5252"; nm = "空" if sd < 0 else "多"
+    if sd < 0:
+        y = Y1(R[i][2]) - 10; s.append(f'<path d="M{x-8:.1f},{y-14:.1f} L{x+8:.1f},{y-14:.1f} L{x:.1f},{y:.1f} Z" fill="none" stroke="{col}" stroke-width="2"/>')
+        s.append(f'<line x1="{x:.1f}" x2="{x+30:.1f}" y1="{y-14:.1f}" y2="{y-60:.1f}" stroke="{MUTE}"/><text x="{x+34:.1f}" y="{y-62:.1f}" fill="{INK}" font-size="13">{R[i][1]} 接近{nm}點 {n_}/6 · 缺{miss}</text>')
+    else:
+        y = Y1(R[i][3]) + 10; s.append(f'<path d="M{x-8:.1f},{y+14:.1f} L{x+8:.1f},{y+14:.1f} L{x:.1f},{y:.1f} Z" fill="none" stroke="{col}" stroke-width="2"/>')
+        s.append(f'<line x1="{x:.1f}" x2="{x-30:.1f}" y1="{y+14:.1f}" y2="{y+60:.1f}" stroke="{MUTE}"/><text x="{x-34:.1f}" y="{y+72:.1f}" fill="{INK}" font-size="13" text-anchor="end">{R[i][1]} 接近{nm}點 {n_}/6 · 缺{miss}</text>')
+s.append(f'<text x="{W-Rm}" y="{T1-12}" fill="{MUTE}" font-size="12" text-anchor="end">6 個條件全成立:{len(hits)} 根(綠底 = 空、紅底 = 多;只在每個方向第一根寫字;空心 = 最接近但沒全成立)</text></svg>')
 open(out, "w").write('<html><body style="margin:0;background:#101317">' + "".join(s) + "</body></html>")
 print("hits", [(R[i][1], sd) for i, sd in hits])
