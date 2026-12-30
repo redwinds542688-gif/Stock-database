@@ -712,14 +712,15 @@ def ssm_virt_push(day, hm, cfg, log=print, C=None, push=None):
     """每分鐘算一次今天的虛擬A,內容有變才推雲端(?vssm=push);本機也存 engine_data/ssm_log/<日>_virt.json"""
     try:
         v = ssm_virt(day, hm, cfg, C=C); sig = json.dumps(v, ensure_ascii=False, sort_keys=True)
-        if _VSSM["d"] == day and _VSSM["sig"] == sig: return
+        if _VSSM["d"] == day and _VSSM["sig"] == sig: return v   # 2026-12-30 回傳 v 給虛擬C 合成(mix_live)
         try: (Z.HERE / 'engine_data' / 'ssm_log' / f'{day}_virt.json').write_text(sig, encoding='utf-8')
         except Exception: pass
         push = push or getattr(Z, 'PUSH', None)
         if push:
             r = push("vssm=push", v)
-            if not (r or {}).get("ok"): log("[虛擬A] 推雲端被拒", r); return
+            if not (r or {}).get("ok"): log("[虛擬A] 推雲端被拒", r); return v
         _VSSM.update(d=day, sig=sig)
+        return v
     except Exception as e: log("[虛擬A] 這輪出錯", repr(e))
 
 def _jl(fn):

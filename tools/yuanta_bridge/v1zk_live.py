@@ -3052,13 +3052,14 @@ def imp_virt_push(day, now_hm, cfg, log):
     if str(cfg.get("ENGINE_IMP_VIRT", "1")) != "1": return
     try:
         v = imp_virt(day, now_hm, cfg); sig = json.dumps(v, ensure_ascii=False, sort_keys=True)
-        if _VIMP["d"] == day and _VIMP["sig"] == sig: return
+        if _VIMP["d"] == day and _VIMP["sig"] == sig: return v   # 2026-12-30 回傳 v 給虛擬C 合成(mix_live)
         try: (HERE / "engine_data" / "imp_log" / f"{day}_virt.json").write_text(sig, encoding="utf-8")
         except Exception: pass
         if PUSH:
             r = PUSH("vimp=push", v)
-            if not (r or {}).get("ok"): log("[改進版虛擬] 推雲端被拒", r); return
+            if not (r or {}).get("ok"): log("[改進版虛擬] 推雲端被拒", r); return v
         _VIMP.update(d=day, sig=sig)
+        return v
     except Exception as e: log("[改進版虛擬] 這輪出錯", repr(e))
 
 
@@ -3092,11 +3093,16 @@ def run(eng, cfg, log, now_fn=None):
         try:
             n = now_fn(); hm = n.strftime("%H:%M"); day = n.strftime("%Y-%m-%d")
             if hm > "13:31":
-                imp_virt_push(day, "13:31", cfg, log)   # 2026-12-18 收工前補推最後一份(13:24 全部出場)
+                _vA = imp_virt_push(day, "13:31", cfg, log)   # 2026-12-18 收工前補推最後一份(13:24 全部出場)
+                _vB = None
                 if str(cfg.get("ENGINE_SSM", "1")) == "1":   # 2026-12-23 虛擬A(時時監控版虛擬)收工前補推最後一份
                     try:
-                        import ssm_live; ssm_live.ssm_virt_push(day, "13:31", cfg, log)
+                        import ssm_live; _vB = ssm_live.ssm_virt_push(day, "13:31", cfg, log)
                     except Exception as e: log("[虛擬A] 收工那份出錯", repr(e)[:200])
+                if _vA is not None and _vB is not None:   # 2026-12-30 14:54 使用者「改」:虛擬C(A/B 互補版)盤中即時(?vmix)
+                    try:
+                        import mix_live; mix_live.mix_virt_push(day, "13:31", _vA, _vB, log)
+                    except Exception as e: log("[虛擬C] 收工那份出錯", repr(e)[:200])
                 log("[扎空] 收工"); return
             if "09:01" <= hm and hm != done and n.second >= st_sec and (n.second >= mx_sec or bars_ready(day, cfg, hm)):   # 2026-12-17 ① K 到齊就開算(最晚照舊第 8 秒)
                 done = hm; t0 = time.time(); s0 = n.second + n.microsecond / 1e6
@@ -3108,11 +3114,16 @@ def run(eng, cfg, log, now_fn=None):
                 z.round(day, hm)
                 if time.time() - t0 > 20: log(f"[扎空] 這輪算了 {time.time() - t0:.1f} 秒")
                 timing_note(day, {"hm": hm, "start": round(s0, 2), "sec": round(time.time() - t0, 2)})
-                imp_virt_push(day, hm, cfg, log)   # 2026-12-18 盤中虛擬 = 改進版(進場下單之後才算,不拖慢自動進場)
+                _vA = imp_virt_push(day, hm, cfg, log)   # 2026-12-18 盤中虛擬 = 改進版(進場下單之後才算,不拖慢自動進場)
+                _vB = None
                 if _ssC is not None:   # 2026-12-23 18:57 使用者「改」:虛擬A = 時時監控版虛擬(用這輪 ssm_round 算好的候選,不重算)
                     try:
-                        import ssm_live; ssm_live.ssm_virt_push(day, hm, cfg, log, C=_ssC)
+                        import ssm_live; _vB = ssm_live.ssm_virt_push(day, hm, cfg, log, C=_ssC)
                     except Exception as e: log("[虛擬A] 這輪出錯", repr(e)[:200])
+                if _vA is not None and _vB is not None:   # 2026-12-30 14:54 使用者「改」:虛擬C(A/B 互補版)盤中即時(?vmix)
+                    try:
+                        import mix_live; mix_live.mix_virt_push(day, hm, _vA, _vB, log)
+                    except Exception as e: log("[虛擬C] 這輪出錯", repr(e)[:200])
         except Exception as e:
             log("[扎空] 這輪出錯(下一分鐘再試)", repr(e))
         time.sleep(0.2)   # 2026-12-17 ① 1 → 0.2 秒(K 一到齊就能開算)

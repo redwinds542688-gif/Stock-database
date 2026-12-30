@@ -965,7 +965,7 @@ try{ if (localStorage.getItem('mysh.rw') !== '20261130v'){ ['mysh.backfill', 'my
   }catch(_){}
 }catch(e){} })();
 </script>
-  <meta name="app-build" content="202612301005">   <!-- 網頁版本戳(年月日時分);App 用它判斷下載的網頁是不是比內建的舊 -->
+  <meta name="app-build" content="202612301500">   <!-- 網頁版本戳(年月日時分);App 用它判斷下載的網頁是不是比內建的舊 -->
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="theme-color" content="#12151C">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -9953,18 +9953,21 @@ window.bgTick = bgTick; window.BG = BG;
     for (const [fn, key, isR] of [['app/bt_fill.json', 'mysh.btfill', false], ['app/bt_fill_real.json', 'mysh.btfill_r', true]]){ try{ const r = await fetch(`${REPO_RAW}/${fn}?v=${fresh ? Date.now() : Math.floor(Date.now() / 300000)}`, fresh ? {cache: 'no-store'} : undefined); if (r.ok){ const j = await r.json(); if (fresh && JSON.stringify(j) === JSON.stringify(isR ? BTF_R : BTF_V)) continue; if (isR) BTF_R = j; else BTF_V = j; try{ localStorage.setItem(key, JSON.stringify(j)); }catch(e){} render(true); } }catch(e){} } }; btfLoad(false);
   /* 2026-12-18 使用者「以後盤中 虛擬都是改進版」:12/21 起虛擬的今天改讀電腦每分鐘算的改進版(?vimp=日期;主導$ 12 檔分級張數、照規則出場、2.8 萬停進 / 4 萬全平),
      判別式的虛擬不再顯示;收盤後 13:47 排程把回測寫進 app/log_backfill.json / bt_fill.json 後改用那份 */
-  window.VIMP = null; window.VSSM = null; let vimpAt = 0, vssmAt = 0;
-  window.vimpOf = d => { if (vModeC() || vModeD()) return null; const V = vModeA() ? window.VSSM : window.VIMP; return (V && V.d === d) ? V : null; };   /* 2026-12-23 虛擬A 今天 = ?vssm(時時監控版虛擬) */
+  window.VIMP = null; window.VSSM = null; window.VMIX = null; let vimpAt = 0, vssmAt = 0, vmixAt = 0;
+  /* 2026-12-30 14:54 使用者「改」:虛擬C(A/B 互補版)盤中也有即時資料 = ?vmix(引擎 mix_live.py 每分鐘用虛擬A + 虛擬B 合成);收盤後照舊讀 _c 檔 */
+  const vKey = () => vModeC() ? 'VMIX' : vModeA() ? 'VSSM' : 'VIMP';
+  window.vimpOf = d => { if (vModeD()) return null; const V = window[vKey()]; return (V && V.d === d) ? V : null; };   /* 2026-12-23 虛擬A 今天 = ?vssm(時時監控版虛擬) */
   const vimpGet = async () => { try{
-    const tw = todayStr(); if (vModeC() || vModeD() || tw < '2026-12-21' || !vSelNow() || !BASE.liveUrl || document.visibilityState === 'hidden') return;
+    const tw = todayStr(); if (vModeD() || tw < '2026-12-21' || !vSelNow() || !BASE.liveUrl || document.visibilityState === 'hidden') return;
     const n = new Date(Date.now() + 8 * 3600000), hm = n.getUTCHours() * 60 + n.getUTCMinutes();
-    const A_ = vModeA(), K_ = A_ ? 'VSSM' : 'VIMP';
+    const K_ = vKey(), Q_ = K_.toLowerCase();
     if ((hm < 9 * 60 + 10 || hm > 14 * 60 + 30) && window[K_] && window[K_].d === tw) return;
-    if (Date.now() - (A_ ? vssmAt : vimpAt) < 30000) return; if (A_) vssmAt = Date.now(); else vimpAt = Date.now();
-    const r = await fetch(`${BASE.liveUrl.replace(/\/$/, '')}/?${A_ ? 'vssm' : 'vimp'}=${tw}&_=${Date.now()}`, {cache: 'no-store'}); if (!r.ok) return; const j = await r.json(); if (!j || j.d !== tw) return;
+    const at_ = K_ === 'VMIX' ? vmixAt : K_ === 'VSSM' ? vssmAt : vimpAt; if (Date.now() - at_ < 30000) return;
+    if (K_ === 'VMIX') vmixAt = Date.now(); else if (K_ === 'VSSM') vssmAt = Date.now(); else vimpAt = Date.now();
+    const r = await fetch(`${BASE.liveUrl.replace(/\/$/, '')}/?${Q_}=${tw}&_=${Date.now()}`, {cache: 'no-store'}); if (!r.ok) return; const j = await r.json(); if (!j || j.d !== tw) return;
     const v = {d: tw, log: Array.isArray(j.log) ? j.log : [], bt: Array.isArray(j.bt) ? j.bt : []};
-    const ch = JSON.stringify(v) !== JSON.stringify(window[K_]); window[K_] = v; if (ch && vModeA() === A_) render('bg'); }catch(e){} };
-  window.vimpGet = () => { vimpAt = vssmAt = 0; return vimpGet(); };
+    const ch = JSON.stringify(v) !== JSON.stringify(window[K_]); window[K_] = v; if (ch && vKey() === K_) render('bg'); }catch(e){} };
+  window.vimpGet = () => { vimpAt = vssmAt = vmixAt = 0; return vimpGet(); };
   setTimeout(vimpGet, 1500); setInterval(vimpGet, 10000);
   let PNLC = {}; try{ PNLC = JSON.parse(localStorage.getItem('mysh.pnlc') || '{}'); }catch(e){}   // 2026-10-24 16:36 每天輸贏的紀錄(切換日期不用重算)
   let pnlcT = 0; const pnlcSave = () => { clearTimeout(pnlcT); pnlcT = setTimeout(() => { try{ const ks = Object.keys(PNLC).sort(); while (ks.length > 80) delete PNLC[ks.shift()]; localStorage.setItem('mysh.pnlc', JSON.stringify(PNLC)); }catch(e){} }, 500); };

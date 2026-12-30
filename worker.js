@@ -1986,8 +1986,9 @@ const HANDLER = {
     // 2026-12-18 使用者「以後盤中 虛擬都是改進版」:電腦引擎每分鐘算今天的改進版虛擬(主導$ 12 檔分級張數、照規則出場、2.8 萬停進 / 4 萬全平),有變才推
     //   POST ?vimp=push {d, log, bt, stop_new, close_all}(中繼金鑰)/ GET ?vimp=日期(有鑰匙就給)→ App 虛擬模式今天讀這份(卡片格式同 app/log_backfill.json / bt_fill.json)
     // 2026-12-23 18:57 使用者「改」:虛擬A(時時監控版虛擬)?vssm= 和 ?vimp= 同一套,存 vssm:<日>
-    const vsK = url.searchParams.get("vssm") ? "vssm" : "vimp";
-    const vmq = url.searchParams.get("vimp") || url.searchParams.get("vssm");
+    // 2026-12-30 14:54 使用者「改」:虛擬C(A/B 互補版)盤中即時 ?vmix= 同一套,存 vmix:<日>(引擎 mix_live.py 每分鐘合成)
+    const vsK = url.searchParams.get("vssm") ? "vssm" : url.searchParams.get("vmix") ? "vmix" : "vimp";
+    const vmq = url.searchParams.get("vimp") || url.searchParams.get("vssm") || url.searchParams.get("vmix");
     if (vmq) {
       if (!env || !env.HUB) return J({ error: "Worker 還沒綁定 Durable Object(HUB)" }, 503);
       if (vmq === "push") {
