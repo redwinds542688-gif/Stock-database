@@ -13,7 +13,7 @@ hits = []
 for i in I:
     for sd in (-1, 1):
         k = tl2.check(R, L, i, sd)
-        if k and all(k) and "09:15" <= R[i][1] <= "13:24": hits.append((i, sd))
+        if k and all(k) and "09:00" <= R[i][1] <= "13:24": hits.append((i, sd))
 W, Lm, Rm = 1200, 70, 20; pw = W - Lm - Rm; T1, H1, T2, H2 = 110, 380, 560, 220; H = T2 + H2 + 50
 mn = lambda t: int(t[:2]) * 60 + int(t[3:]); X = lambda i: Lm + (mn(R[i][1]) - 540 + 0.5) / 271 * pw
 vs = [x for i in I for x in (R[i][2], R[i][3], L["ka"][i], L["kb"][i]) if x is not None]; lo, hi = min(vs), max(vs); p = (hi - lo) * 0.06; lo -= p; hi += p
