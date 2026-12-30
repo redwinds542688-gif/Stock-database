@@ -555,6 +555,9 @@ VIRT_OS_NARROW = (0.0, 0.42)   # 2026-12-30 21:17 使用者「先改」(究極�
 #   B 23 天完整連鎖 1,212,160 → 1,216,318(+4,158;擋富喬 / 合晶 / 旺宏,空出名額 臻鼎 新空 −6,583 連鎖)、0 誤砍;−0.02 / 0.45 一樣。保險(只今天一天)。None = 關
 #   2026-12-30 21:29 使用者「改」擴到 新空(速空不套):B 23 天 1,216,318 → 1,221,326(+5,008;擋臻鼎 新空 −6,583,誤砍同日 和碩 新空 +1,575 一筆,−0.02 / 0.45 一樣;使用者新標準「0 誤砍 或只砍一筆 穩定就好」)
 VIRT_OS_NARROW_UP = 0.0   # 2026-12-30 21:44 使用者「改」:VIRT_OS_NARROW 的新空例外 — 個股今天對昨收 ≥ 此值(漲的股票從高點回落才空)→ 照做;只追殺已經弱的才擋。救回 和碩 新空 +1,575(臻鼎 −2.96% 照擋),B 23 天 1,221,326 → 1,222,901、0 誤砍,0 / 1.5 一樣;原空不受影響
+VIRT_OL_VTOP = (5, 0.07)   # 2026-12-30 22:09 使用者「改」(究極檢討 B 南亞 1303 原多 09:48 −3,333,看今天 3 筆原多輸單 旺宏 / 南亞 / 南亞科 共同癥結;只套虛擬B 原多):
+#   原多開新倉時 加權近 30 分創今天新低 ≥ [0] 次 且 加權離今天高點 ≤ [1](% 點)= 先破底又 V 轉急拉到頂 → 不追。
+#   B 23 天 1,222,901 → 1,230,981(+8,080,擋 5 筆)、0 誤砍;4 / 0.1、5 / 0.15 一樣。保險(只今天一段行情)。None = 關
 VIRT_S_GRBR = True   # 2026-12-30 16:20 使用者「驗證後 再改」:空單開新倉 族群全漲 + 大盤寬度各時段都轉強 → 不做,這檔今天不再開空(同改進版 IMP_S_GRBR,門檻共用)
 VIRT_S_MKTLOW = True   # 2026-12-30 09:59 使用者「改」:空單開新倉 加權在今低 + 大盤 PT 很深且回升 → 不做(同改進版 IMP_S_MKTLOW,門檻共用);B 22 天 158 筆空單沒有一筆符合
 VIRT_NL_BRUP15 = 17.5   # 2026-12-30 04:20 (使用者 02:07 交代合邏輯沒問題直接改;究極檢討 B 12/24 群創 3481 新多 09:51 −351 / 加碼 −51,對 22 筆 B 新多贏單):
@@ -657,6 +660,18 @@ def ssm_virt(day, hm, cfg=None, names=None, C=None):
                         _pts = [_o, _ia(hm_(_mm - 60)) if _mm - 60 >= mn(_ik[0]) else _o, _ia(hm_(_mm - 30)) if _mm - 30 >= mn(_ik[0]) else _o, _ia(hm_(_mm - 10)) if _mm - 10 >= mn(_ik[0]) else _o, _now]
                         _ys = [p - _o for p in _pts]; _my = sum(_ys) / 5; _sl = sum((x - 2) * (y - _my) for x, y in zip(range(5), _ys)) / 10
                         if _sl >= VIRT_OS_NARROW[0] and max(_bk) <= VIRT_OS_NARROW[1] and not (c['typ'] == '新空' and c.get('y') and (c['e'] / c['y'] - 1) * 100 >= VIRT_OS_NARROW_UP): continue   # 21:44 新空 個股今天漲的(高檔回落)照做
+                except Exception: pass
+            if VIRT_OL_VTOP and c['sd'] > 0 and c['typ'] == '原多':   # 2026-12-30 22:09 加權先破底又 V 轉急拉到今天高點附近 原多不追
+                try:
+                    if _VIX["d"] != day or not _VIX["m"] or max(_VIX["m"]) < c['t']: _VIX.update(d=day, m=(Z.imp_ix(day) or ((), {}))[1])
+                    _m = _VIX["m"]; _ik = sorted(k for k in _m if k <= c['t'])
+                    if len(_ik) >= 2:
+                        _lo = None; _nl = 0; _t0 = mn(c['t']) - 30
+                        for u in _ik:
+                            if _lo is None or _m[u] < _lo:
+                                if _lo is not None and mn(u) > _t0: _nl += 1
+                                _lo = _m[u]
+                        if _nl >= VIRT_OL_VTOP[0] and max(_m[u] for u in _ik) - _m[_ik[-1]] <= VIRT_OL_VTOP[1]: continue
                 except Exception: pass
             if VIRT_S_GRBR and c['sd'] < 0:   # 2026-12-30 16:20 族群全漲 + 寬度各時段都轉強 不做空(這檔今天不再開空)
                 if c['code'] in _gbk: continue
