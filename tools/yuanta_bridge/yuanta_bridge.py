@@ -2956,6 +2956,26 @@ class Bridge:
         a = float(px) * 1000
         return 0 if a <= 0 or a > 200000 else 3 if a * 3 <= 200000 else 2 if a * 2 <= 200000 else 1   # 2026-12-22 21:37 使用者「先改20萬分級」(時時監控版實盤;19:43 曾改 25 萬能買幾張)
 
+    def mix_gate(self, day, eng, code, sd, t5, sent):
+        """2026-12-30 23:17 使用者「主導$ 改用 虛擬C」(trader.MIX_LIVE):這筆新進場虛擬C 有沒有選 → "ok" / "wait"(C 還沒算到,等)/ "no"(C 沒選)。
+           讀引擎每分鐘寫的 engine_data/mix_log/<日>_virt.json(mix_live.mix_virt_push),找 同來源(A = 改進版 / B = 時時監控版)、同檔、同方向、同訊號分鐘、不是加碼 的進場卡"""
+        from trader import MIX_LIVE, IMP_AUTO_LATE
+        if not MIX_LIVE: return "ok"
+        fn = HERE / "engine_data" / "mix_log" / f"{day}_virt.json"
+        try: st = fn.stat().st_mtime
+        except OSError: st = None
+        c = getattr(self, "_mixg", None)
+        if st and (not c or c[0] != (day, st)):
+            try: self._mixg = c = ((day, st), json.loads(fn.read_text(encoding="utf-8")).get("log") or [])
+            except Exception: pass
+        tag = "改進版" if eng == "A" else "時時監控版"; side = f" {code} 做{'多' if sd > 0 else '空'}進場"
+        for r in (c[1] if c and c[0][0] == day else []):
+            b = str(r.get("body") or "")
+            if r.get("kind") in ("long", "short") and str(r.get("t") or "")[:5] == t5 and side in str(r.get("title") or "") and b.endswith(tag) and "加碼" not in b: return "ok"
+        try: late = (now_tw() - now_tw().replace(hour=int(sent[:2]), minute=int(sent[3:5]), second=0, microsecond=0)).total_seconds() - 60
+        except Exception: late = 0
+        return "wait" if late <= IMP_AUTO_LATE - 5 else "no"
+
     def imp_auto_tick(self, day):
         """2026-12-17 13:49 使用者「照主導 $. 解鎖 改」:引擎推出的改進版通知(engine_data/imp_log/<日>_notes.jsonl)→ 中繼照主導$ 自動進場。
            每則只處理一次(結果記 <日>_auto.jsonl,重開不重做);送出超過 IMP_AUTO_LATE 秒才讀到的不追;走 trader.force_enter(mode=imp),出場和手動拖單同一套"""
@@ -3053,6 +3073,16 @@ class Bridge:
             fast = bool(n.get("fast"))   # 2026-12-18 19:57 使用者「解鎖改」:改進版加速 —— 自己一組(同一檔同方向一般 / 加速各一次),同時 ≤ IMP_FAST_CAP 檔,出場照原多 / 做空規則
             k = f"{n.get('code')}|{n.get('sd')}|{n.get('t')}" + ("|F" if fast else "")
             if k in self._ia_done: continue
+            _mc, _ms = str(n.get("code") or ""), int(n.get("sd") or 0)
+            if not (_mc in t.positions and (t.positions[_mc] or {}).get("dir") == _ms):   # 2026-12-30 23:17 主導$ 改用虛擬C:新進場(不是加碼)要虛擬C 有選
+                _g = Bridge.mix_gate(self, day, "A", _mc, _ms, str(n.get("t") or "")[:5], str(n.get("sent") or n.get("t") or ""))
+                if _g == "wait": continue   # C 還沒算到這分鐘 → 下一輪再看(不記處理過)
+                if _g == "no":
+                    self._ia_done.add(k); log(f"[改進版自動] {_mc} {'做多' if _ms > 0 else '做空'} {str(n.get('t') or '')[:5]}:虛擬C 沒選這筆 → 不進場")
+                    try:
+                        with open(fa, "a", encoding="utf-8") as fh: fh.write(json.dumps({"k": k, "code": _mc, "sd": _ms, "e": n.get("e"), "at": now_tw().strftime("%H:%M:%S"), "ok": False, "why": "虛擬C 沒選這筆", **({"fast": True} if fast else {})}, ensure_ascii=False) + "\n")
+                    except Exception: pass
+                    continue
             self._ia_done.add(k)
             _cd = f"{n.get('code')}|{n.get('sd')}" + ("|F" if fast else "")
             _p0 = t.positions.get(str(n.get("code") or "")) or {}
@@ -3950,7 +3980,8 @@ class Bridge:
             except Exception: pass
         try: sz = (fn.stat().st_size if fn.exists() else 0, fa.stat().st_size if fa.exists() else 0)
         except OSError: return
-        if sz == self._ss_sz and not getattr(self, "_ss_wait", None): return   # 指令檔沒變大、也沒有等第一筆成交完的加碼 → 不重讀
+        if sz == self._ss_sz and not getattr(self, "_ss_wait", None) and not getattr(self, "_ss_wait_c", False): return   # 指令檔沒變大、也沒有等第一筆成交完的加碼 / 等虛擬C → 不重讀
+        self._ss_wait_c = False
         def rows(f):
             try: ls = [l for l in f.read_text(encoding="utf-8").splitlines() if l.strip()]
             except Exception: return []
@@ -4005,7 +4036,10 @@ class Bridge:
             key = f"{code}|{sd}|{n.get('t')}|{typ}"; k = "in|" + key
             if k in self._ss_done: continue
             fast = typ.startswith("速"); res = {"k": k, "code": code, "sd": sd, "e": e, "typ": typ, "at": now_tw().strftime("%H:%M:%S")}; why = ""
-            if late_of(str(n.get("sent") or n.get("t") or "")) > IMP_AUTO_LATE: why = f"太晚才讀到({n.get('sent')} 推出)"
+            _g = Bridge.mix_gate(self, day, "B", code, sd, str(n.get("t") or "")[:5], str(n.get("sent") or n.get("t") or "")) if code and sd in (1, -1) and code not in t.positions else "ok"   # 2026-12-30 23:17 主導$ 改用虛擬C
+            if _g == "wait": self._ss_wait_c = True; continue   # C 還沒算到這分鐘 → 下一輪再看
+            if _g == "no": why = "虛擬C 沒選這筆"
+            elif late_of(str(n.get("sent") or n.get("t") or "")) > IMP_AUTO_LATE: why = f"太晚才讀到({n.get('sent')} 推出)"
             elif not code or sd not in (1, -1) or e <= 0 or typ not in ("原多", "原空", "新多", "新空", "速多", "速空"): why = "指令內容不完整"
             elif t.killed: why = "今天已全部平倉過(全平線)"
             elif t.max_loss > 0 and (t.pnl + t.unreal_pnl()) <= -t.max_loss: why = f"已虧到停進線 {t.max_loss:,.0f}"

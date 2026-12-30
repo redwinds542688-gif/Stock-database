@@ -3,6 +3,7 @@ import sys, json, tempfile, pathlib, datetime as dt, types
 import os; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import yuanta_bridge as YB
 import trader as _TRA; _TRA.IMP_AUTO = True   # 2026-12-22 時時監控版接手後 IMP_AUTO 預設關,這裡測改進版自動進場本身
+_TRA.MIX_LIVE = False   # 2026-12-30 主導$ 改用虛擬C 後 MIX_LIVE 預設開,這裡測改進版自動進場本身(虛擬C 比對在 test_mix_gate)
 tmp = pathlib.Path(tempfile.mkdtemp()); (tmp/'engine_data'/'imp_log').mkdir(parents=True)
 YB.HERE = tmp; YB.FAMILY = False
 NOW = [dt.datetime(2026,12,17,10,0,30)]

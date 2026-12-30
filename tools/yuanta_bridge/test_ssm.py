@@ -3,6 +3,7 @@ import sys, json, tempfile, pathlib, datetime as dt, types, os
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import yuanta_bridge as YB, trader as TR
 TR.SSM_AUTO = True   # 2026-12-24 13:32 主導換回改進版後 SSM_AUTO 預設關,這裡測時時監控版自動下單本身
+TR.MIX_LIVE = False   # 2026-12-30 主導$ 改用虛擬C:這裡測時時監控版自動下單本身(虛擬C 比對在 test_mix_gate)
 tmp = pathlib.Path(tempfile.mkdtemp()); (tmp / 'engine_data' / 'ssm_log').mkdir(parents=True)
 YB.HERE = tmp; YB.FAMILY = False
 NOW = [dt.datetime(2026, 12, 23, 10, 0, 20)]; YB.now_tw = lambda: NOW[0]
