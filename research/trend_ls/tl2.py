@@ -1,0 +1,27 @@
+"""2026-12-31 使用者定義「趨勢空」(多 = 反過來):
+① ka、kb、oa、ob、oc 這根都比上一根低  ② ka 剛穿過 kb(CROSS 根內)  ③ oa 剛穿過 ob:這根 oa 在 ob 另一邊,前 CROSS 根內穿過或貼著(差 ≤ TOUCH × 20 根均量)
+④ 綠 K 壓著 ka(收 < 開、收 < ka、高 ≤ ka × (1 + PRESS%))  ⑤ ka、kb 很近(|ka − kb| ÷ kb ≤ NEAR%)
+⑥ kb、ob、oc 已經往下一小段(比 SLOPE 根前低,而且這 SLOPE 根至少 SLOPE_N 根往下)"""
+CROSS, PRESS, NEAR, SLOPE, SLOPE_N, TOUCH = 5, 0.1, 0.15, 5, 3, 0.5
+def lines(R):
+    c = [r[4] for r in R]; v = [r[5] for r in R]; n = len(R)
+    oa = [0.0] * n
+    for i in range(1, n): oa[i] = oa[i-1] + (v[i] if c[i] > c[i-1] else -v[i] if c[i] < c[i-1] else 0)
+    m = lambda a, k: [sum(a[i-k+1:i+1]) / k if i >= k-1 else None for i in range(n)]
+    return dict(c=c, ka=m(c, 10), kb=m(c, 28), oa=oa, ob=m(oa, 10), oc=m(oa, 28))
+def check(R, L, i, sd):
+    """回傳 6 個條件各自成立與否(sd = -1 趨勢空、1 趨勢多)"""
+    op, hi, lo, cl = R[i][6], R[i][2], R[i][3], R[i][4]
+    g = lambda k, j: L[k][j]
+    if i < 28 + SLOPE + CROSS + 20 or None in (g("kb", i - SLOPE - 1), g("oc", i - SLOPE - 1)): return None
+    mv = lambda k, j: (g(k, j) - g(k, j-1)) * sd > 0            # 往趨勢方向走(空 = 往下)
+    c1 = all(mv(k, i) for k in ("ka", "kb", "oa", "ob", "oc"))
+    side = lambda a, b, j: (g(a, j) - g(b, j)) * sd > 0          # 空:a 在 b 下面
+    c2 = side("ka", "kb", i) and any(not side("ka", "kb", j) for j in range(i - CROSS, i))
+    av = sum(r[5] for r in R[i-20:i]) / 20
+    c3 = side("oa", "ob", i) and any((not side("oa", "ob", j)) or abs(g("oa", j) - g("ob", j)) <= TOUCH * av for j in range(i - CROSS, i))
+    ka = g("ka", i)
+    c4 = ((cl < op and cl < ka and hi <= ka * (1 + PRESS / 100)) if sd == -1 else (cl > op and cl > ka and lo >= ka * (1 - PRESS / 100)))
+    c5 = abs(ka - g("kb", i)) / g("kb", i) * 100 <= NEAR
+    c6 = all((g(k, i) - g(k, i - SLOPE)) * sd > 0 and sum(mv(k, j) for j in range(i - SLOPE + 1, i + 1)) >= SLOPE_N for k in ("kb", "ob", "oc"))
+    return [c1, c2, c3, c4, c5, c6]
