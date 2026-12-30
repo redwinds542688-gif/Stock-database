@@ -6,6 +6,9 @@ import sys, csv, glob, os, json
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__))); import tl2
 day = sys.argv[1]; wk = None
 def conv_set(R, L, I):
+    if os.environ.get("YDEF", "cross") == "cross":   # 2026-12-31 使用者「Ka 穿 kb 且 oa 穿 ob 就是黃區」(5 根內兩個交叉都發生)
+        cx = lambda a, b, j: L[a][j-1] is not None and L[b][j-1] is not None and ((L[a][j] - L[b][j]) > 0) != ((L[a][j-1] - L[b][j-1]) > 0)
+        return {i for i in I if any(cx("ka", "kb", j) for j in range(i - 4, i + 1)) and any(cx("oa", "ob", j) for j in range(i - 4, i + 1))}
     gk = {i: abs(L["ka"][i]-L["kb"][i])/L["kb"][i]*100 for i in range(len(R)) if L["kb"][i] is not None}
     go = {i: max(L["oa"][i],L["ob"][i],L["oc"][i])-min(L["oa"][i],L["ob"][i],L["oc"][i]) for i in range(len(R)) if L["oc"][i] is not None}
     sh = lambda G,i: (i-5) in G and G[i] < G[i-5] and sum(G[j] < G[j-1] for j in range(i-4,i+1) if (j-1) in G) >= 4
