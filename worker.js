@@ -1586,7 +1586,7 @@ const HANDLER = {
     if (keysQ === "me") {   // 2026-10-29 15:45 手機問自己這把鑰匙的身分(試用 / 看盤 / owner、到期日);日期用 Worker 的時間,手機改時間沒用
       if (!KI) return J({ error: "沒有鑰匙", badKey: true }, 403);
       const today = ymdOf(twNow()); const left = KI.exp ? Math.max(0, Math.round((Date.parse(KI.exp + "T00:00:00+08:00") - Date.parse(today + "T00:00:00+08:00")) / 86400e3)) : null;
-      return J({ ok: true, role: KI.role, name: KI.name, exp: KI.exp || null, left, today, plan: KI.plan || null });
+      return J({ ok: true, role: KI.role, name: KI.name, exp: KI.exp || null, left, today, plan: KI.plan || null, acct: (KI.acct && KI.on !== false) ? String(KI.acct) : null });   // 2026-12-30 21:02 使用者「如果不是主人 假設是夥伴1 就顯示 夥伴1 不能切換」:回自己的夥伴名(只有自己的)
     }
     // 2026-11-02 多空上限主控(使用者:「金鑰裡面有5861的為主導機」「其他二隻跟電腦偵測到 都自動改成與5861這隻一樣的金額」):
     //   ?cap=get → {cap, at, by}(中繼 X-Push-Key 或 owner 鑰匙);?cap=set&v=<元>(POST)只有鑰匙含 5861 的 owner 手機(帶 dv)能改,5萬~50萬
