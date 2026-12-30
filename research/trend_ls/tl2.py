@@ -3,6 +3,8 @@
 ④ 綠 K 壓著 ka(收 < 開、收 < ka、ka ≤ 高 ≤ ka × (1 + PRESS%));多:紅 K 撐著 ka(收 > 開、收 > ka、ka × (1 − PRESS%) ≤ 低 ≤ ka)  ⑤ ka、kb 很近(|ka − kb| ÷ kb ≤ NEAR%)
 ⑥ kb、ob、oc 已經往下一小段(比 SLOPE 根前低,而且這 SLOPE 根至少 SLOPE_N 根往下)"""
 CROSS, PRESS, NEAR, SLOPE, SLOPE_N, TOUCH = 5, 0.1, 0.15, 5, 3, 0.5
+import os
+NEWX = int(os.environ.get("NEWX", "0"))   # ⑦ 創新低 / 新高:0 = 不看、1 = 這根要創、N = 前 N 根內有創
 def lines(R):
     c = [r[4] for r in R]; v = [r[5] for r in R]; n = len(R)
     oa = [0.0] * n
@@ -24,4 +26,15 @@ def check(R, L, i, sd):
     c4 = ((cl < op and cl < ka and ka <= hi <= ka * (1 + PRESS / 100)) if sd == -1 else (cl > op and cl > ka and ka * (1 - PRESS / 100) <= lo <= ka))   # 2026-12-31 使用者「股價沒有壓到 ka」:K 棒要碰到 ka(空:最高 ≥ ka;多:最低 ≤ ka)
     c5 = abs(ka - g("kb", i)) / g("kb", i) * 100 <= NEAR
     c6 = all((g(k, i) - g(k, i - SLOPE)) * sd > 0 and sum(mv(k, j) for j in range(i - SLOPE + 1, i + 1)) >= SLOPE_N for k in ("kb", "ob", "oc"))
-    return [c1, c2, c3, c4, c5, c6]
+    if not NEWX: return [c1, c2, c3, c4, c5, c6]
+    # ⑦ 2026-12-31 使用者「有創新低或新高的地方才算」(指多空點位):空 = 這根最低 ≤ 今天到前一根的最低(創當天新低);多 = 這根最高 ≥ 今天到前一根的最高
+    d = R[i][0]; prev = [R[j] for j in range(i - 1, -1, -1) if R[j][0] == d]
+    if not prev: c7 = True
+    elif NEWX == 1: c7 = (lo <= min(r[3] for r in prev)) if sd == -1 else (hi >= max(r[2] for r in prev))
+    else:   # NEWX = N > 1:前 N 根(含這根)裡有創當天新低 / 新高
+        c7 = False
+        for j in range(max(0, i - NEWX + 1), i + 1):
+            if R[j][0] != d: continue
+            pv = [R[q] for q in range(j - 1, -1, -1) if R[q][0] == d]
+            if not pv or ((R[j][3] <= min(r[3] for r in pv)) if sd == -1 else (R[j][2] >= max(r[2] for r in pv))): c7 = True; break
+    return [c1, c2, c3, c4, c5, c6, c7]

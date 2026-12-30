@@ -18,22 +18,33 @@ for i in I:
 NEAR = int(os.environ.get("NEAR", "1"))   # 2026-12-31 使用者「以後多空都要畫,不是只畫一種」:預設開,哪個方向沒有全成立就標最接近的那根(不管差幾個)   # 2026-12-31 使用者「多空都要畫」:另外標「差 1~2 個條件」的點(空心三角,寫缺哪幾個),每個方向只標第一個最接近的
 near = []
 if NEAR:
-    CN = "①②③④⑤⑥"
+    CN = "①②③④⑤⑥⑦"
     for sd in (1, -1):
         if any(h[1] == sd for h in hits): continue   # 這個方向已經有全成立的點
         best = None
         for i in I:
             if not ("09:00" <= R[i][1] <= "13:24"): continue
             k = tl2.check(R, L, i, sd)
-            if k and NEAR <= sum(k) < 6 and (best is None or sum(k) > best[1]): best = (i, sum(k), "".join(CN[j] for j in range(6) if not k[j]))
+            if k and NEAR <= sum(k) < len(k) and (best is None or sum(k) > best[1]): best = (i, sum(k), "".join(CN[j] for j in range(len(k)) if not k[j]))
         if best: near.append((best[0], sd, best[1], best[2]))
 CONV = int(os.environ.get("CONV", "0"))   # 2026-12-31 使用者「oa、ob、oc 乖離、ka、kb 乖離逐漸變小的位置」:兩邊同時收斂的根塗黃底
-conv = set()
+conv = set(); convlo = set(); convhi = set()
 if CONV:
     gk = {i: abs(L["ka"][i] - L["kb"][i]) / L["kb"][i] * 100 for i in range(28, len(R))}
     go = {i: max(L["oa"][i], L["ob"][i], L["oc"][i]) - min(L["oa"][i], L["ob"][i], L["oc"][i]) for i in range(28, len(R))}
     shrink = lambda G, i: (i - 5) in G and G[i] < G[i - 5] and sum(G[j] < G[j - 1] for j in range(i - 4, i + 1) if (j - 1) in G) >= 4
     conv = {i for i in I if shrink(gk, i) and shrink(go, i)}
+    # 2026-12-31 使用者「有創新低或新高的地方才算」:黃底那根或前 LOOK(15)根有當天到當時的最低 / 最高才留(新低 = 藍、新高 = 黃)
+    LOOK = int(os.environ.get("LOOK", "15")); convlo, convhi = set(), set()
+    for i in conv:
+        w = [j for j in range(i - LOOK, i + 1) if j in I]   # 先創低 / 高、之後才收斂 → 往前看 LOOK 根
+        dlo = min(R[j][3] for j in I if j <= i); dhi = max(R[j][2] for j in I if j <= i)
+        nlo = any(R[j][3] <= min(R[q][3] for q in I if q <= j) for j in w) and min(R[j][3] for j in w) == dlo
+        nhi = any(R[j][2] >= max(R[q][2] for q in I if q <= j) for j in w) and max(R[j][2] for j in w) == dhi
+        if nlo: convlo.add(i)
+        elif nhi: convhi.add(i)
+    if int(os.environ.get("CONVNH", "0")): conv = convlo | convhi   # 預設不篩(使用者:新高新低是指多空點位)
+    else: convlo, convhi = set(), set()
 W, Lm, Rm = 1200, 70, 20; pw = W - Lm - Rm; T1, H1, T2, H2 = 110, 380, 560, 220; H = T2 + H2 + 50
 mn = lambda t: int(t[:2]) * 60 + int(t[3:]); X = lambda i: Lm + (mn(R[i][1]) - 540 + 0.5) / 271 * pw
 vs = [x for i in I for x in (R[i][2], R[i][3], L["ka"][i], L["kb"][i]) if x is not None]; lo, hi = min(vs), max(vs); p = (hi - lo) * 0.06; lo -= p; hi += p
@@ -44,14 +55,14 @@ INK, MUTE, GRID, BG = "#E8E8E8", "#9AA0A6", "#2C3138", "#101317"
 KA, KB, OA, OB, OC = "#E040FB", "#26C6DA", "#FF5252", "#26C6DA", "#FFD54F"
 s = [f'<svg xmlns="http://www.w3.org/2000/svg" width="{W}" height="{H}" font-family="Noto Sans CJK TC, sans-serif"><rect width="100%" height="100%" fill="{BG}"/>',
      f'<text x="{Lm}" y="34" fill="{INK}" font-size="22" font-weight="700">趨勢多空 · {cd} · {day} 1 分 K</text>',
-     f'<text x="{Lm}" y="58" fill="{MUTE}" font-size="12.5">趨勢空:① ka、kb、oa、ob、oc 都往下 ② ka 剛穿 kb ③ oa 剛穿(或貼著)ob ④ 綠 K 壓著 ka ⑤ ka、kb 很近(≤ 0.15%) ⑥ kb、ob、oc 已往下一小段</text>',
-     f'<text x="{Lm}" y="78" fill="{MUTE}" font-size="12.5">趨勢多(鏡像):① ka、kb、oa、ob、oc 都往上 ② ka 剛上穿 kb ③ oa 剛上穿(或貼著)ob ④ 紅 K 撐在 ka 上 ⑤ ka、kb 很近(≤ 0.15%) ⑥ kb、ob、oc 已往上一小段</text>']
+     f'<text x="{Lm}" y="58" fill="{MUTE}" font-size="12.5">趨勢空:① ka、kb、oa、ob、oc 都往下 ② ka 剛穿 kb ③ oa 剛穿(或貼著)ob ④ 綠 K 壓著 ka ⑤ ka、kb 很近(≤ 0.15%) ⑥ kb、ob、oc 已往下一小段' + (' ⑦ 這根創當天新低' if tl2.NEWX else '') + '</text>',
+     f'<text x="{Lm}" y="78" fill="{MUTE}" font-size="12.5">趨勢多(鏡像):① ka、kb、oa、ob、oc 都往上 ② ka 剛上穿 kb ③ oa 剛上穿(或貼著)ob ④ 紅 K 撐在 ka 上 ⑤ ka、kb 很近(≤ 0.15%) ⑥ kb、ob、oc 已往上一小段' + (' ⑦ 這根創當天新高' if tl2.NEWX else '') + '</text>']
 for k in range(6):
     v = lo + (hi - lo) * k / 5; y = Y1(v); s.append(f'<line x1="{Lm}" x2="{W-Rm}" y1="{y:.1f}" y2="{y:.1f}" stroke="{GRID}"/><text x="{Lm-8}" y="{y+4:.1f}" fill="{MUTE}" font-size="12" text-anchor="end">{v:.2f}</text>')
 for t in ("09:00", "10:00", "11:00", "12:00", "13:00", "13:30"):
     x = Lm + (mn(t) - 540) / 271 * pw; s.append(f'<line x1="{x:.1f}" x2="{x:.1f}" y1="{T1}" y2="{T2+H2}" stroke="{GRID}" stroke-dasharray="2 4"/><text x="{x:.1f}" y="{T2+H2+22}" fill="{MUTE}" font-size="12" text-anchor="middle">{t}</text>')
 for i in conv:
-    x = X(i); s.append(f'<rect x="{x - pw/271/2:.1f}" y="{T1}" width="{pw/271:.2f}" height="{T2+H2-T1}" fill="#FFD54F" opacity="0.16"/>')
+    x = X(i); s.append(f'<rect x="{x - pw/271/2:.1f}" y="{T1}" width="{pw/271:.2f}" height="{T2+H2-T1}" fill="{"#4FC3F7" if i in convlo else "#FFD54F"}" opacity="0.2"/>')
 for (i, sd) in hits:
     x = X(i); col = "#2EE59D" if sd < 0 else "#FF5252"
     s.append(f'<rect x="{x-5:.1f}" y="{T1}" width="10" height="{T2+H2-T1}" fill="{col}" opacity="0.13"/>')
@@ -66,23 +77,42 @@ s.append(f'<line x1="{Lm}" x2="{W-Rm}" y1="{T2-8}" y2="{T2-8}" stroke="{GRID}"/>
 lg = lambda x, y, col, lab: s.append(f'<line x1="{x}" x2="{x+22}" y1="{y-4}" y2="{y-4}" stroke="{col}" stroke-width="2.5"/><text x="{x+28}" y="{y}" fill="{INK}" font-size="13">{lab}</text>')
 lg(Lm, T1 - 16, KA, "ka 價均 10"); lg(Lm + 130, T1 - 16, KB, "kb 價均 28")
 lg(Lm, T2 + 12, OA, "oa OBV"); lg(Lm + 110, T2 + 12, OB, "ob OBV 均 10"); lg(Lm + 250, T2 + 12, OC, "oc OBV 均 28")
+# 2026-12-31 使用者「有創新低或新高的地方才算」(指多空點位):6 條件成立只是訊號,之後破當天最低(空)/ 最高(多)才進場;13:24 前沒破就不進場
+BRK = int(os.environ.get("BRK", "1")); brk = {}
+if BRK:
+    for (i, sd) in hits:
+        ext = min(R[j][3] for j in I if j <= i) if sd < 0 else max(R[j][2] for j in I if j <= i)
+        k = next((j for j in I if j > i and R[j][1] <= "13:24" and (R[j][3] < ext if sd < 0 else R[j][2] > ext)), None)
+        brk[(i, sd)] = (k, ext)
+    done = set()
+    for (i, sd), (k, ext) in brk.items():
+        col = "#2EE59D" if sd < 0 else "#FF5252"; nm = "空" if sd < 0 else "多"; y = Y1(ext)
+        xe = X(k) if k is not None else X(I[-1])
+        s.append(f'<line x1="{X(i):.1f}" x2="{xe:.1f}" y1="{y:.1f}" y2="{y:.1f}" stroke="{col}" stroke-width="1.2" stroke-dasharray="5 4" opacity="0.8"/>')
+        if k is None:
+            if (None, sd) not in done:
+                done.add((None, sd)); s.append(f'<text x="{X(i)+12:.1f}" y="{y + (-8 if sd < 0 else 18):.1f}" fill="{INK}" font-size="13">當天{"最低" if sd < 0 else "最高"} {ext:.2f} 到 13:24 都沒破 → 不進場</text>')
+        elif (k, sd) not in done:
+            done.add((k, sd)); x = X(k)
+            s.append(f'<circle cx="{x:.1f}" cy="{y:.1f}" r="7" fill="{col}" stroke="#101317" stroke-width="2"/>')
+            s.append(f'<text x="{x+12:.1f}" y="{y + (22 if sd < 0 else -12):.1f}" fill="{INK}" font-size="14" font-weight="700">{R[k][1]} 破當天新{"低" if sd < 0 else "高"} {ext:.2f} → 進{nm}</text>')
 seen = set()
 for (i, sd) in hits:
     x = X(i); c = R[i][4]; first = sd not in seen; seen.add(sd)
     if sd < 0:
         y = Y1(R[i][2]) - 10; s.append(f'<path d="M{x-8:.1f},{y-14:.1f} L{x+8:.1f},{y-14:.1f} L{x:.1f},{y:.1f} Z" fill="#2EE59D"/>')
-        first and s.append(f'<text x="{x+12:.1f}" y="{y-16:.1f}" fill="{INK}" font-size="14" font-weight="700">{R[i][1]} 趨勢空 收 {c:.2f}</text>')
+        first and s.append(f'<text x="{x+12:.1f}" y="{y-16:.1f}" fill="{INK}" font-size="14" font-weight="700">{R[i][1]} 趨勢空訊號 收 {c:.2f}</text>')
     else:
         y = Y1(R[i][3]) + 10; s.append(f'<path d="M{x-8:.1f},{y+14:.1f} L{x+8:.1f},{y+14:.1f} L{x:.1f},{y:.1f} Z" fill="#FF5252"/>')
-        first and s.append(f'<text x="{x+12:.1f}" y="{y+28:.1f}" fill="{INK}" font-size="14" font-weight="700">{R[i][1]} 趨勢多 收 {c:.2f}</text>')
+        first and s.append(f'<text x="{x+12:.1f}" y="{y+28:.1f}" fill="{INK}" font-size="14" font-weight="700">{R[i][1]} 趨勢多訊號 收 {c:.2f}</text>')
 for (i, sd, n_, miss) in near:
     x = X(i); col = "#2EE59D" if sd < 0 else "#FF5252"; nm = "空" if sd < 0 else "多"
     if sd < 0:
         y = Y1(R[i][2]) - 10; s.append(f'<path d="M{x-8:.1f},{y-14:.1f} L{x+8:.1f},{y-14:.1f} L{x:.1f},{y:.1f} Z" fill="none" stroke="{col}" stroke-width="2"/>')
-        s.append(f'<line x1="{x:.1f}" x2="{x+30:.1f}" y1="{y-14:.1f}" y2="{y-60:.1f}" stroke="{MUTE}"/><text x="{x+34:.1f}" y="{y-62:.1f}" fill="{INK}" font-size="13">{R[i][1]} 接近{nm}點 {n_}/6 · 缺{miss}</text>')
+        s.append(f'<line x1="{x:.1f}" x2="{x+30:.1f}" y1="{y-14:.1f}" y2="{y-60:.1f}" stroke="{MUTE}"/><text x="{x+34:.1f}" y="{y-62:.1f}" fill="{INK}" font-size="13">{R[i][1]} 接近{nm}點 {n_}/{6 + bool(tl2.NEWX)} · 缺{miss}</text>')
     else:
         y = Y1(R[i][3]) + 10; s.append(f'<path d="M{x-8:.1f},{y+14:.1f} L{x+8:.1f},{y+14:.1f} L{x:.1f},{y:.1f} Z" fill="none" stroke="{col}" stroke-width="2"/>')
-        s.append(f'<line x1="{x:.1f}" x2="{x-30:.1f}" y1="{y+14:.1f}" y2="{y+60:.1f}" stroke="{MUTE}"/><text x="{x-34:.1f}" y="{y+72:.1f}" fill="{INK}" font-size="13" text-anchor="end">{R[i][1]} 接近{nm}點 {n_}/6 · 缺{miss}</text>')
-s.append(f'<text x="{W-Rm}" y="{T1-12}" fill="{MUTE}" font-size="12" text-anchor="end">6 個條件全成立:{len(hits)} 根(綠底 = 空、紅底 = 多;只在每個方向第一根寫字;空心 = 最接近但沒全成立)' + (f';黃底 = ka/kb 和 oa/ob/oc 乖離同時在縮小({len(conv)} 根)' if CONV else '') + '</text></svg>')
+        s.append(f'<line x1="{x:.1f}" x2="{x-30:.1f}" y1="{y+14:.1f}" y2="{y+60:.1f}" stroke="{MUTE}"/><text x="{x-34:.1f}" y="{y+72:.1f}" fill="{INK}" font-size="13" text-anchor="end">{R[i][1]} 接近{nm}點 {n_}/{6 + bool(tl2.NEWX)} · 缺{miss}</text>')
+s.append(f'<text x="{W-Rm-6}" y="{T2-16}" fill="{MUTE}" font-size="11.5" text-anchor="end">{6 + bool(tl2.NEWX)} 個條件全成立:{len(hits)} 根(綠底 = 空、紅底 = 多;空心 = 最接近但沒全成立)' + (';虛線 = 當天最低/最高,破了(圓點)才進場' if BRK else '') + (f';黃底 = ka/kb、oa/ob/oc 乖離同時縮小 {len(conv)} 根' if CONV else '') + '</text></svg>')
 open(out, "w").write('<html><body style="margin:0;background:#101317">' + "".join(s) + "</body></html>")
-print("hits", [(R[i][1], sd) for i, sd in hits])
+print("hits", [(R[i][1], sd) for i, sd in hits], "進場", sorted({(R[k][1], sd, e) for (i, sd), (k, e) in brk.items() if k is not None}))
