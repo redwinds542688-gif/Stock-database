@@ -37,7 +37,7 @@ if CONV:
     # 2026-12-31 使用者「黃色區域再加上 oa 必須穿越 oc」:這根或前 XN 根內 oa 和 oc 交叉過(oa−oc 變號)
     XN = int(os.environ.get("XN", "5"))
     if XN:
-        sg = lambda j: (L["oa"][j] - L["oc"][j]) > 0
+        XK = os.environ.get("XK", "oc"); sg = lambda j: (L["oa"][j] - L[XK][j]) > 0   # XK = oa 要穿的線(使用者原定 oc;ob 比較快)
         conv = {i for i in conv if any(L["oc"][j-1] is not None and sg(j) != sg(j-1) for j in range(i - XN + 1, i + 1))}
     # 2026-12-31 使用者「加上 ob、kb 傾斜角度放緩」:ob、kb 近 3 根的斜率(絕對值)都比 5 根前小
     if int(os.environ.get("SLOW", "1")):
@@ -170,7 +170,7 @@ for (i, sd, n_, miss) in near:
         y = Y1(R[i][3]) + 10; s.append(f'<path d="M{x-8:.1f},{y+14:.1f} L{x+8:.1f},{y+14:.1f} L{x:.1f},{y:.1f} Z" fill="none" stroke="{col}" stroke-width="2"/>')
         s.append(f'<line x1="{x:.1f}" x2="{x-30:.1f}" y1="{y+14:.1f}" y2="{min(y+60, T2-62):.1f}" stroke="{MUTE}"/><text x="{x-34:.1f}" y="{min(y+72, T2-50):.1f}" fill="{INK}" font-size="13" text-anchor="end">{R[i][1]} 接近{nm}點 {n_}/{6 + (tl2.KBMIN > 0) + bool(tl2.NEWX)} · 缺{miss}</text>')
 _lg1 = f"{6 + (tl2.KBMIN > 0) + bool(tl2.NEWX)} 個條件全成立:{len(hits)} 根(深紅帶 = 多點、深綠帶 = 空點;淡色帶 = 差 1 個條件;空心 = 最接近;白叉 = 平倉)" + (";虛線 = 當天最低/最高,破了(圓點)才進場" if BRK else "")
-_lg2 = (f"黃底 = ka/kb、oa/ob/oc 乖離同時縮小 + oa 剛穿 oc + kb/ob 斜率放緩;只畫每個多空點後面最近的一段({len(conv)} 根)" if CONV else "")
+_lg2 = (f"黃底 = ka/kb、oa/ob/oc 乖離同時縮小 + oa 剛穿 {os.environ.get("XK", "oc")} + kb/ob 斜率放緩;只畫每個多空點後面最近的一段({len(conv)} 根)" if CONV else "")
 s.append(f'<text x="{W-Rm-6}" y="{T2-34}" fill="{MUTE}" font-size="11.5" text-anchor="end">{_lg1}</text><text x="{W-Rm-6}" y="{T2-16}" fill="{MUTE}" font-size="11.5" text-anchor="end">{_lg2}</text></svg>')
 open(out, "w").write('<html><body style="margin:0;background:#101317">' + "".join(s) + "</body></html>")
 print("差1", sorted((R[i][1], sd) for i, sd in FIVE)); print("hits", [(R[i][1], sd) for i, sd in hits], "進場", sorted({(R[k][1], sd, e) for (i, sd), (k, e) in brk.items() if k is not None}))

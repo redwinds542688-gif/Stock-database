@@ -9,7 +9,7 @@ def conv_set(R, L, I):
     gk = {i: abs(L["ka"][i]-L["kb"][i])/L["kb"][i]*100 for i in range(len(R)) if L["kb"][i] is not None}
     go = {i: max(L["oa"][i],L["ob"][i],L["oc"][i])-min(L["oa"][i],L["ob"][i],L["oc"][i]) for i in range(len(R)) if L["oc"][i] is not None}
     sh = lambda G,i: (i-5) in G and G[i] < G[i-5] and sum(G[j] < G[j-1] for j in range(i-4,i+1) if (j-1) in G) >= 4
-    sg = lambda j: L["oa"][j] - L["oc"][j] > 0
+    XK = os.environ.get("XK", "oc"); sg = lambda j: L["oa"][j] - L[XK][j] > 0   # XK = oa 要穿的線(使用者原定 oc;ob 比較快)
     sl = lambda k, j: (L[k][j] - L[k][j-3]) if L[k][j-3] is not None else None
     slow = lambda k, i: sl(k, i) is not None and sl(k, i-5) not in (None, 0) and sl(k, i) * (1 if sl(k, i-5) > 0 else -1) < abs(sl(k, i-5))
     return {i for i in I if sh(gk,i) and sh(go,i) and any(L["oc"][j-1] is not None and sg(j) != sg(j-1) for j in range(i-4, i+1)) and slow("kb", i) and slow("ob", i)}
