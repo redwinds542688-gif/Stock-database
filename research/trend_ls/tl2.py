@@ -7,7 +7,8 @@ CROSS, PRESS, NEAR, SLOPE, SLOPE_N, TOUCH = 5, 0.1, 0.15, 5, 3, 0.5
 import os
 NEWX = int(os.environ.get("NEWX", "0"))   # ⑦ 創新低 / 新高:0 = 不看、1 = 這根要創、N = 前 N 根內有創
 PREV = int(os.environ.get("PREV", "28"))   # 2026-12-31 使用者「沿用昨日的最後10根」→ 再改「Kb沿用前一天28根」:每天的線只接昨天最後 PREV 根 + 今天(不夠 28 根的均線用現有根數平均);0 = 舊算法(一路連續)
-KBMIN = float(os.environ.get("KBMIN", "0.01")); OBMIN = float(os.environ.get("OBMIN", "0.15")); KBN = int(os.environ.get("KBN", "5"))   # ⑦ kb 斜率門檻(% / 5 根)與要連續幾根
+KBMIN = float(os.environ.get("KBMIN", "0.01")); OBMIN = float(os.environ.get("OBMIN", "0.15")); C3MODE = os.environ.get("C3MODE", "cross"); C3N = int(os.environ.get("C3N", "10")); C3PCT = float(os.environ.get("C3PCT", "15"))
+KBN = int(os.environ.get("KBN", "5"))   # ⑦ kb 斜率門檻(% / 5 根)與要連續幾根
 GAP = int(os.environ.get("GAP", "0"))   # 1 = 前一天的價格平移接上今天開盤
 def lines(R, day=None):
     if PREV and day:
@@ -42,7 +43,11 @@ def check(R, L, i, sd):
     side = lambda a, b, j: (g(a, j) - g(b, j)) * sd > 0          # 空:a 在 b 下面
     c2 = side("ka", "kb", i) and any(not side("ka", "kb", j) for j in range(i - CROSS, i))
     av = sum(r[5] for r in R[i-20:i]) / 20
-    c3 = side("oa", "ob", i) and any((not side("oa", "ob", j)) or abs(g("oa", j) - g("ob", j)) <= TOUCH * av for j in range(i - CROSS, i))
+    c3o = side("oa", "ob", i) and any((not side("oa", "ob", j)) or abs(g("oa", j) - g("ob", j)) <= TOUCH * av for j in range(i - C3N, i))   # C3N = oa 穿 ob 的根數(使用者 12/31「根數改10根內」)
+    # 2026-12-31 使用者「③ 只是要確認剛穿過不久,只要乖離很近就好」:oa 在 ob 趨勢那一側(或貼著),且 |oa-ob| ≤ 今天到這根為止 oa 高低差的 C3PCT%
+    d0 = next(j for j in range(i, -1, -1) if j == 0 or R[j-1][0] != R[i][0]); W = [g("oa", j) for j in range(d0, i + 1)]; rg = (max(W) - min(W)) or 1
+    gap = abs(g("oa", i) - g("ob", i))
+    c3 = c3o if C3MODE == "cross" else ((side("oa", "ob", i) or gap <= TOUCH * av) and gap / rg * 100 <= C3PCT)
     ka = g("ka", i)
     c4 = ((cl < op and cl < ka and ka <= hi <= ka * (1 + PRESS / 100)) if sd == -1 else (cl > op and cl > ka and ka * (1 - PRESS / 100) <= lo <= ka))   # 2026-12-31 使用者「股價沒有壓到 ka」:K 棒要碰到 ka(空:最高 ≥ ka;多:最低 ≤ ka)
     c5 = abs(ka - g("kb", i)) / g("kb", i) * 100 <= NEAR
