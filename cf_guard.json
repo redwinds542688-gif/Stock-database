@@ -1,36 +1,65 @@
 {
- "at": "2026-12-31 15:50",
- "month": "2026-12",
+ "at": "2027-01-01 00:15",
+ "month": "2027-01",
  "period": [
-  "2026-12-01",
-  "2026-12-31",
+  "2027-01-01",
+  "2027-01-31",
   "日曆月"
  ],
  "level": 0,
- "warn_level": 3,
+ "warn_level": 1,
  "rule": "只記錄不動作(使用者 12/04「程式全部正常使用」;超過額度自動計費)。參考等級:推估 ≥90% 或已用 ≥60% → 1;已用 ≥85% → 2;≥97% → 3",
  "usage": {
   "worker": {
-   "used": 1384391,
-   "proj": 1384391,
+   "used": 17,
+   "proj": 1320619,
    "quota": 10000000,
-   "used_pct": 13.8,
-   "proj_pct": 13.8
+   "used_pct": 0.0,
+   "proj_pct": 13.2
   },
   "do": {
-   "used": 972998,
-   "proj": 972998,
+   "used": 4,
+   "proj": 958311,
    "quota": 1000000,
-   "used_pct": 97.3,
-   "proj_pct": 97.3
+   "used_pct": 0.0,
+   "proj_pct": 95.8
   }
  },
  "subdomain_off": false,
  "subdomain_enabled_now": true,
  "action": "",
  "top": {
+  "2027-01-01": {
+   "tot": 12,
+   "top": [
+    [
+     "pc|gh:",
+     6
+    ],
+    [
+     "pc|gh:android/app",
+     2
+    ],
+    [
+     "pc|gh:tools/yuanta_bridge",
+     1
+    ],
+    [
+     "pc|gh:app/app.html",
+     1
+    ],
+    [
+     "pc|gh:app/viewer.html",
+     1
+    ],
+    [
+     "pc|gh:交接紀錄.md",
+     1
+    ]
+   ]
+  },
   "2026-12-31": {
-   "tot": 76632,
+   "tot": 76989,
    "top": [
     [
      "key|codes",
@@ -38,7 +67,7 @@
     ],
     [
      "do|log=get",
-     10074
+     10075
     ],
     [
      "key|log=get",
@@ -90,7 +119,7 @@
     ],
     [
      "do|ybars",
-     1338
+     1341
     ],
     [
      "do|engine=get",
@@ -98,7 +127,7 @@
     ],
     [
      "do|bars",
-     1262
+     1264
     ],
     [
      "key|ixbars",
@@ -142,7 +171,7 @@
     ],
     [
      "pc|log=get",
-     635
+     636
     ],
     [
      "key|tflow=get",
@@ -213,6 +242,10 @@
      317
     ],
     [
+     "pc|gh:",
+     316
+    ],
+    [
      "none|/icon-192.png",
      315
     ],
@@ -222,7 +255,7 @@
     ],
     [
      "do|ixbars=push",
-     297
+     298
     ],
     [
      "pc|fbars=push",
@@ -230,7 +263,7 @@
     ],
     [
      "none|breadth",
-     292
+     293
     ],
     [
      "pc|engine=push",
@@ -238,7 +271,7 @@
     ],
     [
      "none|ybars",
-     281
+     284
     ],
     [
      "do|breadth=push",
@@ -250,7 +283,7 @@
     ],
     [
      "pc|ixbars=push",
-     268
+     269
     ],
     [
      "do|vmix=push",
@@ -261,10 +294,6 @@
      260
     ],
     [
-     "pc|gh:",
-     257
-    ],
-    [
      "do|elig=get",
      255
     ],
@@ -273,255 +302,10 @@
      240
     ]
    ]
-  },
-  "2026-12-30": {
-   "tot": 80234,
-   "top": [
-    [
-     "key|codes",
-     17802
-    ],
-    [
-     "do|log=get",
-     8007
-    ],
-    [
-     "key|log=get",
-     6916
-    ],
-    [
-     "key|fbars",
-     2261
-    ],
-    [
-     "do|breadth",
-     1923
-    ],
-    [
-     "do|ybars=push",
-     1885
-    ],
-    [
-     "do|codes",
-     1831
-    ],
-    [
-     "pc|ybars=push",
-     1813
-    ],
-    [
-     "key|trade=pos",
-     1627
-    ],
-    [
-     "key|breadth",
-     1610
-    ],
-    [
-     "key|bars",
-     1536
-    ],
-    [
-     "key|ybars",
-     1494
-    ],
-    [
-     "key|codes=t00",
-     1442
-    ],
-    [
-     "do|bars",
-     1298
-    ],
-    [
-     "key|ixbars",
-     1294
-    ],
-    [
-     "do|ybars",
-     1290
-    ],
-    [
-     "do|fbars",
-     1283
-    ],
-    [
-     "key|trade=fills",
-     1276
-    ],
-    [
-     "do|ixbars",
-     1073
-    ],
-    [
-     "do|engine=get",
-     982
-    ],
-    [
-     "do|tflow=get",
-     927
-    ],
-    [
-     "do|log=wait",
-     876
-    ],
-    [
-     "key|engine=get",
-     865
-    ],
-    [
-     "none|codes",
-     806
-    ],
-    [
-     "pc|log=wait",
-     778
-    ],
-    [
-     "key|tflow=get",
-     772
-    ],
-    [
-     "do|quota=get",
-     718
-    ],
-    [
-     "do|extra=get",
-     706
-    ],
-    [
-     "key|quota=get",
-     677
-    ],
-    [
-     "do|trade=pos",
-     671
-    ],
-    [
-     "key|extra=get",
-     655
-    ],
-    [
-     "pc|log=get",
-     612
-    ],
-    [
-     "do|review=get",
-     400
-    ],
-    [
-     "do|pcbk=put",
-     339
-    ],
-    [
-     "do|fbars=push",
-     331
-    ],
-    [
-     "do|usmkt=get",
-     326
-    ],
-    [
-     "do|log=add",
-     324
-    ],
-    [
-     "pc|gh:",
-     321
-    ],
-    [
-     "do|engine=push",
-     313
-    ],
-    [
-     "do|trade=fills",
-     305
-    ],
-    [
-     "do|yref",
-     303
-    ],
-    [
-     "none|breadth",
-     300
-    ],
-    [
-     "pc|pcbk=put",
-     298
-    ],
-    [
-     "pc|fbars=push",
-     296
-    ],
-    [
-     "do|ixbars=push",
-     296
-    ],
-    [
-     "do|tflow=push",
-     292
-    ],
-    [
-     "do|breadth=push",
-     289
-    ],
-    [
-     "pc|engine=push",
-     285
-    ],
-    [
-     "key|yref",
-     282
-    ],
-    [
-     "key|usmkt=get",
-     279
-    ],
-    [
-     "key|review=get",
-     276
-    ],
-    [
-     "none|ybars",
-     276
-    ],
-    [
-     "do|vssm=push",
-     274
-    ],
-    [
-     "none|/icon-192.png",
-     274
-    ],
-    [
-     "key|yahoo",
-     269
-    ],
-    [
-     "do|elig=get",
-     268
-    ],
-    [
-     "pc|ixbars=push",
-     268
-    ],
-    [
-     "none|ixbars",
-     268
-    ],
-    [
-     "pc|tflow=push",
-     267
-    ],
-    [
-     "pc|breadth=push",
-     256
-    ]
-   ]
   }
  },
  "github": {
-  "repo_mb": 401.7,
+  "repo_mb": 410.1,
   "private": false,
   "warn": ""
  }
