@@ -2252,13 +2252,15 @@ def imp_bao(day, TB, code, sd, t, e, ex, kinds):
                     if i >= 30 and h > l and newx and pk >= P8[3]:
                         vm = sum((R[k][5] or 0) for k in range(i - 30, i)) / 30
                         if vm > 0 and v / vm >= P8[0] and (c - l) / (h - l) >= P8[1]: bv = (i, h)
-                if P9 and pk >= P9[3]:
+                if P9:   # 族群轉強 第一次出現時才判斷(跌深 + 不再比族群弱 才出;不符 → 這筆不再看)
                     gr, rel = grp(u); GH.append(gr)
-                    if gr is not None and len(GH) >= 2:
+                    if pk >= P9[3] and gr is not None and len(GH) >= 2:
                         hh = [x for x in GH[-P9[2]:] if x is not None]
                         b0 = bnow(u); b5 = bago(u, 5)
-                        if gn >= P9[4] and gr >= P9[0] and hh and min(hh) <= P9[1] and GL[i] is not None and GL[i] <= P9[5] and rel is not None and rel >= P9[6] and b0 is not None and b0 - b5 >= 0:
-                            return (u, c, "保利 跌深族群轉強")
+                        if gn >= P9[4] and gr >= P9[0] and hh and min(hh) <= P9[1] and b0 is not None and b0 - b5 >= 0:
+                            if GL[i] is not None and GL[i] <= P9[5] and rel is not None and rel >= P9[6]: return (u, c, "保利 跌深族群轉強")
+                            P9 = None
+                            if not P8: return ex
             return ex
         import ssm_live as _SS
         B1 = getattr(_SS, "VIRT_BAO_B1", None) if "B1" in kinds else None
