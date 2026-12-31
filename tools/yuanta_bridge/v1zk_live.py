@@ -2165,8 +2165,8 @@ def imp_ol_gapreb(day, t, br, tx):
     except Exception: return False
 def imp_bao(day, TB, code, sd, t, e, ex, kinds):
     """2026-12-31 保利(只虛擬 / 回測):在原本出場 ex=(xt, xp, why) 之前,若保利條件先成立 → 回傳新的 (xt, xp, why);kinds 內:
-       'A3' 反彈盤寬度停漲(IMP_BAO_A3);'B1' 反彈盤 GL 消退 + 量縮 → 掛前高下一檔(ssm_live.VIRT_BAO_B1);'B2' 族群散了 + 寬度退潮(VIRT_BAO_B2)。只做多單"""
-    if sd <= 0: return ex
+       'A3' 反彈盤寬度停漲(IMP_BAO_A3);'B1' 反彈盤 GL 消退 + 量縮 → 掛前高下一檔(ssm_live.VIRT_BAO_B1);'B2' 族群散了 + 寬度退潮(VIRT_BAO_B2);'B3' 緩漲盤 空單 寬度假跌破(VIRT_BAO_B3)。B3 只空單,其他只多單"""
+    if sd <= 0 and "B3" not in kinds: return ex
     try:
         rows = list(TB.get(code) or []); pb = list(_pbar(day, code) or []); R = pb + rows; n0 = len(pb)
         xt = ex[0] if ex else None
@@ -2203,6 +2203,25 @@ def imp_bao(day, TB, code, sd, t, e, ex, kinds):
         B1 = getattr(_SS, "VIRT_BAO_B1", None) if "B1" in kinds else None
         B2 = getattr(_SS, "VIRT_BAO_B2", None) if "B2" in kinds else None
         A3 = IMP_BAO_A3 if "A3" in kinds else None
+        if sd < 0:   # 2026-12-31 16:37 B3 緩漲盤 空單 寬度假跌破保利
+            B3 = getattr(_SS, "VIRT_BAO_B3", None) if "B3" in kinds else None
+            if not B3: return ex
+            pk = 0
+            for i in idx:
+                u, l, c = R[i][0], R[i][3], R[i][4]
+                pk = max(pk, (1 - l / e) * 100)
+                if pk < B3[0]: continue
+                now = [k for k in bk if k <= u]
+                if len(now) < B3[1] + B3[2] + 1: continue
+                vs = [br[k] for k in now]; path = sum(abs(vs[j] - vs[j-1]) for j in range(1, len(vs)))
+                drn = (vs[-1] - vs[0]) / path if path else 0
+                ix = ixn(u); ix0 = ixm[min(ixm)] if ixm else None
+                if ix is None or ix0 is None or drn < B3[3] or ix - ix0 < B3[4]: continue
+                bn = br[now[-1]]
+                for j in range(1, B3[2] + 1):
+                    kj = now[-1-j]; prev = [br[k] for k in now if _hm_m(kj) - B3[1] <= _hm_m(k) < _hm_m(kj)]
+                    if prev and br[kj] < min(prev) and bn >= min(prev): return (u, c, "保利 緩漲盤寬度假跌破")
+            return ex
         P = None; VP = 0; GM = None; LIM = None
         for i in idx:
             u, o_, h, l, c, v = R[i][0], R[i][1], R[i][2], R[i][3], R[i][4], (R[i][5] or 0)
