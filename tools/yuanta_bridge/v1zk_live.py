@@ -2410,6 +2410,8 @@ IMP_BAO_A3 = None   # 2026-12-31 19:13 使用者「改」關掉:收盤完整資�
 #   A 24 天 +11,700(救 合勤控 +4,800、立端 +5,000、凌群 +3,400、零壹 +1,500;砍 12/09 定穎 −3,000);BR 15~30 都正。None = 關
 IMP_BAO_A8 = (4, 0.7, 8, 1.5, 1.0, 13, -0.45)   # 2026-12-31 22:17 使用者「先改 再找」保利(虛擬A 空單;同 ssm_live.VIRT_BAO_B8 下影承接;A 3 筆 +2,200)。None = 關
 IMP_BAO_A9 = None   # 2026-12-31 22:40 實跑誤砍先關(原 (0.4, 0.15, 5, 1.5, 0.5, -0.54, -0.14));2026-12-31 22:17 同上(虛擬A 空單;同 VIRT_BAO_B9 跌深族群轉強;A 8 筆 +4,500 救 華邦電 12/15 ×2)。None = 關
+IMP_NS_CRASHREB = (10, -2.0)   # 2027-01-01 03:59 使用者「改」(進場錯誤 特例漏洞究極檢討 12/28 國巨 / 華通 / 所羅門 / 楠梓電):新空 今天寬度曾 ≤ [0]%(幾乎全跌)且 進場時加權已反彈回 ≥ [1]% → 不做(只 A 新空)。
+#   無帳面平倉下 A 新空 擋 4 筆 −17,113、0 誤砍;寬度 8.5~12 / 加權 −1.4~−2.8 都一樣;12/07、12/11 寬度 1.2~1.6 但加權還在 −3.8~−5.2 不擋。只有 12/28 一天樣本。None = 關
 IMP_BAO_A12 = (15, 3, 1.5, 0.5)   # 2027-01-01 01:30 使用者「改」保利(虛擬A 多空;同 ssm_live.VIRT_BAO_B6 爆量 K 被收破;無帳面平倉下 A 只有 定穎投控 12/24 +6,000,0 誤砍)。None = 關
 IMP_BAO_A11 = (0.5, 15, 1.5, 1.0, 3)   # 2027-01-01 00:54 使用者「改」保利(虛擬A 空單;同 ssm_live.VIRT_BAO_B10;取代帳面類平倉的準備:12/28 中磊 / 力積電)。None = 關
 IMP_BAO_A10 = (2, 0.7, 8, 2.5, 1.0)   # 2026-12-31 23:18 使用者「改」保利(只虛擬A 新多;依進場類型找:華邦電 12/03 ×2、合勤控 12/08):
@@ -3096,6 +3098,13 @@ def _imp_pick(day, cand, TB, names):
         try: _nbr = imp_tri_ctx(day, TB)[4] or {}
         except Exception: _nbr = {}
         cand = [x for x in cand if not (x["sd"] < 0 and not x.get("fast") and imp_s_narrow(day, x["code"], x["e"], x["t"], bool(x.get("nw")), _nbr))]   # 2026-12-30 20:02 新多 大盤破底 + 期貨領跌不做(只改進版);20:15 使用者「改」原多也套(啟碁 6285 原多 09:46 −1,590)
+    if IMP_NS_CRASHREB:   # 2027-01-01 03:59 大跌後反彈中 不開新空(今天寬度曾 ≤ [0]% 且 進場時加權已回到 ≥ [1]%)
+        try: _cbr = imp_tri_ctx(day, TB)[4] or {}; _cix = (imp_ix(day) or ((), {}))[1]
+        except Exception: _cbr, _cix = {}, {}
+        def _crash_reb(t):
+            bs = [v for k, v in _cbr.items() if k <= t and v is not None]; ks = [k for k in _cix if k <= t]
+            return bool(bs and ks) and min(bs) * 100 <= IMP_NS_CRASHREB[0] and _cix[max(ks)] >= IMP_NS_CRASHREB[1]
+        cand = [x for x in cand if not (x["sd"] < 0 and x.get("nw") and not x.get("fast") and _crash_reb(x["t"]))]
     if IMP_OL_GAPREB:   # 2026-12-31 13:17 開盤大跌後急拉反彈 原多不做、這檔今天不再開原多
         try: _gbr2 = imp_tri_ctx(day, TB)[4] or {}
         except Exception: _gbr2 = {}
