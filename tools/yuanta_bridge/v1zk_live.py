@@ -2205,6 +2205,8 @@ def imp_bao(day, TB, code, sd, t, e, ex, kinds):
         A3 = IMP_BAO_A3 if "A3" in kinds else None
         A4 = IMP_BAO_A4 if "A4" in kinds else None
         B4 = getattr(_SS, "VIRT_BAO_B4", None) if "B4" in kinds else None
+        B5 = getattr(_SS, "VIRT_BAO_B5", None) if "B5" in kinds else None
+        ix_e = ixn(t) if B5 else None
         _tx = imp_txf(day) if B4 else None
         def txp(u):
             if not _tx or not _tx[0]: return None
@@ -2237,6 +2239,8 @@ def imp_bao(day, TB, code, sd, t, e, ex, kinds):
             if gl is not None: GM = gl if GM is None else max(GM, gl)
             b0 = bnow(u); ix = ixn(u)
             if b0 is None or ix is None: continue
+            if B5 and ix_e is not None and ix_e <= -B5[0] and ix >= B5[1] and (c / e - 1) * 100 >= B5[2] and b0 * 100 <= B5[3]:
+                return (u, c, "保利 大跌反彈到平盤")
             if B4 and (P / e - 1) * 100 >= B4[0] and b0 * 100 <= B4[4]:
                 tp = txp(u)
                 if tp is not None and tp - ix >= B4[3]:
