@@ -5,9 +5,11 @@
 import sys, csv, glob, os, json
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__))); import tl2
 day = sys.argv[1]; wk = None
-def conv_set(R, L, I):
+def conv_set(R, L, I, sd=0):
     if os.environ.get("YDEF", "cross") == "cross":   # 2026-12-31 使用者「Ka 穿 kb 且 oa 穿 ob 就是黃區」(5 根內兩個交叉都發生)
-        cx = lambda a, b, j: L[a][j-1] is not None and L[b][j-1] is not None and ((L[a][j] - L[b][j]) > 0) != ((L[a][j-1] - L[b][j-1]) > 0)
+        # 12/31 修正:要往「反方向」穿(空單 = 往上穿回,多單 = 往下穿回),不然進場訊號自己的交叉會馬上觸發黃區;YDIR=0 回到不分方向
+        YD = int(os.environ.get("YDIR", "1")) and sd
+        cx = lambda a, b, j: L[a][j-1] is not None and L[b][j-1] is not None and ((L[a][j] - L[b][j]) > 0) != ((L[a][j-1] - L[b][j-1]) > 0) and (not YD or (L[a][j] - L[b][j]) * sd < 0)
         return {i for i in I if any(cx("ka", "kb", j) for j in range(i - 4, i + 1)) and any(cx("oa", "ob", j) for j in range(i - 4, i + 1))}
     gk = {i: abs(L["ka"][i]-L["kb"][i])/L["kb"][i]*100 for i in range(len(R)) if L["kb"][i] is not None}
     go = {i: max(L["oa"][i],L["ob"][i],L["oc"][i])-min(L["oa"][i],L["ob"][i],L["oc"][i]) for i in range(len(R)) if L["oc"][i] is not None}
@@ -30,9 +32,10 @@ for d in sorted(os.listdir("kline_yuanta")):
     for dd in sorted({r[0] for r in R if day <= r[0] <= day2}):
         I = [i for i, r in enumerate(R) if r[0] == dd]
         if len(I) < 200 or I[0] < 80: continue
-        L = tl2.lines(R, dd); C = conv_set(R, L, I)
+        L = tl2.lines(R, dd)
         last = max(i for i in I if R[i][1] <= "13:24")
         for sd in (-1, 1):
+            C = conv_set(R, L, I, sd)
             sig = [i for i in I if R[i][1] <= "13:24" and tl2.kind(R, L, i, sd)]   # 原 / 甲 / 乙 三種
             kbs = lambda i: (L["kb"][i] - L["kb"][i-5]) / L["kb"][i-5] * 100 * sd
             sig = [i for i in sig if kbs(i) >= KBMIN]

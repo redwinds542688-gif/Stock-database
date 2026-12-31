@@ -36,8 +36,9 @@ if CONV:
     conv = {i for i in I if shrink(gk, i) and shrink(go, i)}
     YDEF = os.environ.get("YDEF", "cross")   # 2026-12-31 使用者「Ka 穿 kb 且 oa 穿 ob 就是黃區」
     if YDEF == "cross":
-        cx = lambda a, b, j: L[a][j-1] is not None and L[b][j-1] is not None and ((L[a][j] - L[b][j]) > 0) != ((L[a][j-1] - L[b][j-1]) > 0)
-        conv = {i for i in I if any(cx("ka", "kb", j) for j in range(i - 4, i + 1)) and any(cx("oa", "ob", j) for j in range(i - 4, i + 1))}
+        cx = lambda a, b, j, sd: L[a][j-1] is not None and L[b][j-1] is not None and ((L[a][j] - L[b][j]) > 0) != ((L[a][j-1] - L[b][j-1]) > 0) and (not int(os.environ.get("YDIR", "1")) or (L[a][j] - L[b][j]) * sd < 0)
+        CV = {sd: {i for i in I if any(cx("ka", "kb", j, sd) for j in range(i - 4, i + 1)) and any(cx("oa", "ob", j, sd) for j in range(i - 4, i + 1))} for sd in (-1, 1)}   # 12/31 黃區要往反方向穿
+        conv = CV[-1] | CV[1]
     # 2026-12-31 使用者「黃色區域再加上 oa 必須穿越 oc」:這根或前 XN 根內 oa 和 oc 交叉過(oa−oc 變號)
     XN = int(os.environ.get("XN", "5")) if YDEF != "cross" else 0
     if XN:
@@ -80,10 +81,11 @@ for t in ("09:00", "10:00", "11:00", "12:00", "13:00", "13:30"):
 ZONE = {}   # (訊號根, 方向) → 它後面最近那一段黃區(連續的根)
 if CONV and int(os.environ.get("ZONEONLY", "1")):
     for (i, sd) in hits:
-        j = min((q for q in conv if q > i), default=None)
+        cs = CV[sd] if "CV" in globals() else conv   # 依方向的黃區
+        j = min((q for q in cs if q > i), default=None)
         if j is None: continue
         z = {j}
-        while (max(z) + 1) in conv: z.add(max(z) + 1)
+        while (max(z) + 1) in cs: z.add(max(z) + 1)
         ZONE[(i, sd)] = z
     conv = set().union(*ZONE.values()) if ZONE else set()
 for i in conv:
@@ -174,7 +176,7 @@ for (i, sd, n_, miss) in near:
         y = Y1(R[i][3]) + 10; s.append(f'<path d="M{x-8:.1f},{y+14:.1f} L{x+8:.1f},{y+14:.1f} L{x:.1f},{y:.1f} Z" fill="none" stroke="{col}" stroke-width="2"/>')
         s.append(f'<line x1="{x:.1f}" x2="{x-30:.1f}" y1="{y+14:.1f}" y2="{min(y+60, T2-62):.1f}" stroke="{MUTE}"/><text x="{x-34:.1f}" y="{min(y+72, T2-50):.1f}" fill="{INK}" font-size="13" text-anchor="end">{R[i][1]} 接近{nm}點 {n_}/{6 + (tl2.KBMIN > 0) + bool(tl2.NEWX)} · 缺{miss}</text>')
 _lg1 = f"訊號 {len(hits)} 根(原 = 全成立、甲 = 趨勢中回壓、乙 = 剛轉;深紅帶 = 多點、深綠帶 = 空點;淡色帶 = 差 1 個條件;空心 = 最接近;白叉 = 平倉)" + (";虛線 = 當天最低/最高,破了(圓點)才進場" if BRK else "")
-_lg2 = (f"黃底 = {'5 根內 ka 穿 kb 且 oa 穿 ob' if os.environ.get('YDEF', 'cross') == 'cross' else '乖離縮小 + oa 穿 ' + os.environ.get('XK', 'oc') + ' + 斜率放緩'};只畫每個多空點後面最近的一段({len(conv)} 根)" if CONV else "")
+_lg2 = (f"黃底 = {'5 根內 ka 反向穿 kb 且 oa 反向穿 ob(空單 = 往上穿回)' if os.environ.get('YDEF', 'cross') == 'cross' else '乖離縮小 + oa 穿 ' + os.environ.get('XK', 'oc') + ' + 斜率放緩'};只畫每個多空點後面最近的一段({len(conv)} 根)" if CONV else "")
 s.append(f'<text x="{W-Rm-6}" y="{T2-34}" fill="{MUTE}" font-size="11.5" text-anchor="end">{_lg1}</text><text x="{W-Rm-6}" y="{T2-16}" fill="{MUTE}" font-size="11.5" text-anchor="end">{_lg2}</text></svg>')
 open(out, "w").write('<html><body style="margin:0;background:#101317">' + "".join(s) + "</body></html>")
 print("種類", sorted((R[i][1], sd, k) for (i, sd), k in HK.items())); print("差1", sorted((R[i][1], sd) for i, sd in FIVE)); print("hits", [(R[i][1], sd) for i, sd in hits], "進場", sorted({(R[k][1], sd, e) for (i, sd), (k, e) in brk.items() if k is not None}))
