@@ -17,8 +17,9 @@ assert Z.imp_bao("d", TB, "9999", -1, "09:29", 100.0, ("13:24", 99.0, "13:24"), 
 Z.imp_ix = lambda d: ((), {r[0]: 0.5 for r in rows})
 assert Z.imp_bao("d", TB, "9999", 1, "09:29", 100.0, ("13:24", 99.0, "13:24"), ("A3",))[0] == "13:24"   # 加權在平盤上 不是反彈盤 → 不保利
 src = (H / "ssm_live.py").read_text(encoding="utf-8")
-assert "ex = Z.imp_bao(day, TB, c['code'], 1, c['t'], e, ex, ('B1', 'B2'))" in src
+assert "ex = Z.imp_bao(day, TB, c['code'], 1, c['t'], e, ex, ('B1', 'B2', 'B4'))" in src
 assert SS.VIRT_BAO_B3 == (1.0, 30, 5, 0.12, 1.0)
 assert "ex = Z.imp_bao(day, TB, c['code'], -1, c['t'], e, ex, ('B3',))" in src
 assert Z.IMP_BAO_A4 == (2.0, 2.0, 0.0, 0.3)
+assert SS.VIRT_BAO_B4 == (1.0, 30, 5, 0.5, 20)
 print("test_bao OK")

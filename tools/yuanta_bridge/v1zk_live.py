@@ -2204,6 +2204,11 @@ def imp_bao(day, TB, code, sd, t, e, ex, kinds):
         B2 = getattr(_SS, "VIRT_BAO_B2", None) if "B2" in kinds else None
         A3 = IMP_BAO_A3 if "A3" in kinds else None
         A4 = IMP_BAO_A4 if "A4" in kinds else None
+        B4 = getattr(_SS, "VIRT_BAO_B4", None) if "B4" in kinds else None
+        _tx = imp_txf(day) if B4 else None
+        def txp(u):
+            if not _tx or not _tx[0]: return None
+            c_ = [k for k in _tx[1] if k <= u]; return (_tx[1][max(c_)] / _tx[0] - 1) * 100 if c_ else None
         if sd < 0:   # 2026-12-31 16:37 B3 緩漲盤 空單 寬度假跌破保利
             B3 = getattr(_SS, "VIRT_BAO_B3", None) if "B3" in kinds else None
             if not B3: return ex
@@ -2232,6 +2237,14 @@ def imp_bao(day, TB, code, sd, t, e, ex, kinds):
             if gl is not None: GM = gl if GM is None else max(GM, gl)
             b0 = bnow(u); ix = ixn(u)
             if b0 is None or ix is None: continue
+            if B4 and (P / e - 1) * 100 >= B4[0] and b0 * 100 <= B4[4]:
+                tp = txp(u)
+                if tp is not None and tp - ix >= B4[3]:
+                    now = [k for k in bk if k <= u]
+                    if len(now) >= B4[1] + B4[2] + 1:
+                        for j in range(1, B4[2] + 1):
+                            kj = now[-1-j]; prev = [br[k] for k in now if _hm_m(kj) - B4[1] <= _hm_m(k) < _hm_m(kj)]
+                            if prev and br[kj] > max(prev) and b0 <= max(prev): return (u, c, "保利 大跌盤寬度假突破")
             if A4 and (P / e - 1) * 100 >= A4[1]:
                 ih = [ixm[k] for k in ixm if k <= u and _hm_m(u) - _hm_m(k) <= 10]
                 if ih and max(ih) >= A4[0] and max(ih) - ix >= A4[3]:
