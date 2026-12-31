@@ -2166,7 +2166,7 @@ def imp_ol_gapreb(day, t, br, tx):
 def imp_bao(day, TB, code, sd, t, e, ex, kinds):
     """2026-12-31 保利(只虛擬 / 回測):在原本出場 ex=(xt, xp, why) 之前,若保利條件先成立 → 回傳新的 (xt, xp, why);kinds 內:
        'A3' 反彈盤寬度停漲(IMP_BAO_A3);'B1' 反彈盤 GL 消退 + 量縮 → 掛前高下一檔(ssm_live.VIRT_BAO_B1);'B2' 族群散了 + 寬度退潮(VIRT_BAO_B2);'B3' 緩漲盤 空單 寬度假跌破(VIRT_BAO_B3)。B3 只空單,其他只多單"""
-    if sd <= 0 and not ({"B3", "A6", "B6", "A8", "B8", "A9", "B9", "A11", "B10"} & set(kinds)): return ex
+    if sd <= 0 and not ({"B3", "A6", "B6", "A8", "B8", "A9", "B9", "A11", "B10", "A12"} & set(kinds)): return ex
     try:
         rows = list(TB.get(code) or []); pb = list(_pbar(day, code) or []); R = pb + rows; n0 = len(pb)
         xt = ex[0] if ex else None
@@ -2189,9 +2189,9 @@ def imp_bao(day, TB, code, sd, t, e, ex, kinds):
                     vm = sum((R[k][5] or 0) for k in range(i - 30, i)) / 30
                     if vm > 0 and v / vm >= P10[0] and (h - c) / (h - l) >= P10[1]: bv = (i, h, l)
             return ex
-        if "B6" in kinds:   # 2026-12-31 21:32 B6 爆量 K 被收破(多空都套):順向爆量 ≥[0] 倍 K 後 [1] 根內 沒再創新高 / 新低 且 收破那根另一端 → 保利
+        if "B6" in kinds or "A12" in kinds:   # 2027-01-01 A12 = 同一條給虛擬A;2026-12-31 21:32 B6 爆量 K 被收破(多空都套):順向爆量 ≥[0] 倍 K 後 [1] 根內 沒再創新高 / 新低 且 收破那根另一端 → 保利
             import ssm_live as _S6
-            B6 = getattr(_S6, "VIRT_BAO_B6", None)
+            B6 = getattr(_S6, "VIRT_BAO_B6", None) if "B6" in kinds else IMP_BAO_A12
             if not B6: return ex
             pk = 0; bv = None
             for i in idx:
@@ -2410,6 +2410,7 @@ IMP_BAO_A3 = None   # 2026-12-31 19:13 使用者「改」關掉:收盤完整資�
 #   A 24 天 +11,700(救 合勤控 +4,800、立端 +5,000、凌群 +3,400、零壹 +1,500;砍 12/09 定穎 −3,000);BR 15~30 都正。None = 關
 IMP_BAO_A8 = (4, 0.7, 8, 1.5, 1.0, 13, -0.45)   # 2026-12-31 22:17 使用者「先改 再找」保利(虛擬A 空單;同 ssm_live.VIRT_BAO_B8 下影承接;A 3 筆 +2,200)。None = 關
 IMP_BAO_A9 = None   # 2026-12-31 22:40 實跑誤砍先關(原 (0.4, 0.15, 5, 1.5, 0.5, -0.54, -0.14));2026-12-31 22:17 同上(虛擬A 空單;同 VIRT_BAO_B9 跌深族群轉強;A 8 筆 +4,500 救 華邦電 12/15 ×2)。None = 關
+IMP_BAO_A12 = (15, 3, 1.5, 0.5)   # 2027-01-01 01:30 使用者「改」保利(虛擬A 多空;同 ssm_live.VIRT_BAO_B6 爆量 K 被收破;無帳面平倉下 A 只有 定穎投控 12/24 +6,000,0 誤砍)。None = 關
 IMP_BAO_A11 = (0.5, 15, 1.5, 1.0, 3)   # 2027-01-01 00:54 使用者「改」保利(虛擬A 空單;同 ssm_live.VIRT_BAO_B10;取代帳面類平倉的準備:12/28 中磊 / 力積電)。None = 關
 IMP_BAO_A10 = (2, 0.7, 8, 2.5, 1.0)   # 2026-12-31 23:18 使用者「改」保利(只虛擬A 新多;依進場類型找:華邦電 12/03 ×2、合勤控 12/08):
 #   新多 浮盈曾 ≥ [3]% 後 出現 量 ≥ 前 30 根均量 × [0]、上影 ≥ K 棒 [1]、創新高的 K,[2] 根內 收破它的低點 且 當下 ≥ [4]% → 收盤出。
@@ -3175,6 +3176,7 @@ def _imp_pick(day, cand, TB, names):
         if (IMP_BAO_A8 or IMP_BAO_A9) and x["sd"] < 0: r_ = imp_bao(day, TB, x["code"], -1, x["t"], x["e"], r_, tuple(k for k, v_ in (("A8", IMP_BAO_A8), ("A9", IMP_BAO_A9)) if v_))   # 2026-12-31 22:17 空單 下影承接 / 跌深族群轉強 保利
         if IMP_BAO_A10 and x["sd"] > 0 and x.get("nw") and not x.get("fast"): r_ = imp_bao(day, TB, x["code"], 1, x["t"], x["e"], r_, ("A10",))   # 2026-12-31 23:18 新多 長上影創高被跌破 保利
         if IMP_BAO_A11 and x["sd"] < 0: r_ = imp_bao(day, TB, x["code"], -1, x["t"], x["e"], r_, ("A11",))   # 2027-01-01 00:54 空單 大盤續創低 個股相對轉強 保利
+        if IMP_BAO_A12: r_ = imp_bao(day, TB, x["code"], 1 if x["sd"] > 0 else -1, x["t"], x["e"], r_, ("A12",))   # 2027-01-01 01:30 爆量 K 被收破 保利(同 B6)
         return r_
     _ssa = {}
     if IMP_SSM_ADD is not None:   # 2026-12-27 13:52 使用者「改」IMP_SSM_ADD:進場後才出現的時時監控版同向訊號 → 加碼一次
