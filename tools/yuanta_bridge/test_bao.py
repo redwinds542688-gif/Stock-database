@@ -31,4 +31,5 @@ assert 'r_ = imp_bao(day, TB, x["code"], -1, x["t"], x["e"], r_, ("A6",))' in (H
 assert Z.IMP_BAO_A6N == 30
 assert SS.VIRT_BAO_B6 == (15, 3, 1.5, 0.5)
 assert SS.VIRT_BAO_B7 == (2, 0.3, 0.3, 3, 1.5, 0.5) and Z.IMP_BAO_A7 == (2, 0.3, 0.3, 3, 1.5, 0.5)
+assert SS.VIRT_BAO_B8 == Z.IMP_BAO_A8 == (4, 0.7, 8, 1.5, 1.0, 13, -0.45) and SS.VIRT_BAO_B9 is None and Z.IMP_BAO_A9 is None
 print("test_bao OK")

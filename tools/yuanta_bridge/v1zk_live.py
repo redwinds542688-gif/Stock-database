@@ -2166,7 +2166,7 @@ def imp_ol_gapreb(day, t, br, tx):
 def imp_bao(day, TB, code, sd, t, e, ex, kinds):
     """2026-12-31 保利(只虛擬 / 回測):在原本出場 ex=(xt, xp, why) 之前,若保利條件先成立 → 回傳新的 (xt, xp, why);kinds 內:
        'A3' 反彈盤寬度停漲(IMP_BAO_A3);'B1' 反彈盤 GL 消退 + 量縮 → 掛前高下一檔(ssm_live.VIRT_BAO_B1);'B2' 族群散了 + 寬度退潮(VIRT_BAO_B2);'B3' 緩漲盤 空單 寬度假跌破(VIRT_BAO_B3)。B3 只空單,其他只多單"""
-    if sd <= 0 and "B3" not in kinds and "A6" not in kinds and "B6" not in kinds: return ex
+    if sd <= 0 and not ({"B3", "A6", "B6", "A8", "B8", "A9", "B9"} & set(kinds)): return ex
     try:
         rows = list(TB.get(code) or []); pb = list(_pbar(day, code) or []); R = pb + rows; n0 = len(pb)
         xt = ex[0] if ex else None
@@ -2228,6 +2228,37 @@ def imp_bao(day, TB, code, sd, t, e, ex, kinds):
                 if vm <= 0 or v / vm < P7[0] or (h - c) / (h - l) < P7[1] or pk < P7[4] or gn < P7[5]: continue
                 gr, rel = grp(u)
                 if gr is not None and rel is not None and gr <= P7[2] and rel >= P7[3]: return (u, c, "保利 孤軍爆量長上影")
+            return ex
+        if {"A8", "B8", "A9", "B9"} & set(kinds):   # 2026-12-31 22:17 空單 A8 / B8 下影承接(大盤平穩)、A9 / B9 跌深後族群轉強
+            import ssm_live as _S8
+            P8 = (getattr(_S8, "VIRT_BAO_B8", None) if "B8" in kinds else IMP_BAO_A8) if ({"A8", "B8"} & set(kinds)) else None
+            P9 = (getattr(_S8, "VIRT_BAO_B9", None) if "B9" in kinds else IMP_BAO_A9) if ({"A9", "B9"} & set(kinds)) else None
+            if sd >= 0 or not (P8 or P9): return ex
+            pk = 0; ext = None; bv = None; GH = []
+            for i in idx:
+                u, o_, h, l, c, v = R[i][0], R[i][1], R[i][2], R[i][3], R[i][4], (R[i][5] or 0)
+                pk = max(pk, (1 - l / e) * 100); gn = (1 - c / e) * 100
+                if P8:
+                    if bv is not None:
+                        j, bh = bv
+                        if i - j > P8[2] or l < R[j][3]: bv = None
+                        elif c > bh and gn >= P8[4]:
+                            b0 = bnow(u); ws = [br[k] for k in bk if _hm_m(u) - 30 <= _hm_m(k) <= _hm_m(u)]
+                            i30 = [ixm[k] for k in ixm if _hm_m(k) <= _hm_m(u) - 30]; ixu = ixn(u)
+                            if ws and ixu is not None and (max(ws) - min(ws)) * 100 <= P8[5] and (ixu - (i30[-1] if i30 else ixm[min(ixm)])) >= P8[6]: return (u, c, "保利 下影承接")
+                            bv = None
+                    newx = ext is None or l <= ext
+                    ext = l if ext is None else min(ext, l)
+                    if i >= 30 and h > l and newx and pk >= P8[3]:
+                        vm = sum((R[k][5] or 0) for k in range(i - 30, i)) / 30
+                        if vm > 0 and v / vm >= P8[0] and (c - l) / (h - l) >= P8[1]: bv = (i, h)
+                if P9 and pk >= P9[3]:
+                    gr, rel = grp(u); GH.append(gr)
+                    if gr is not None and len(GH) >= 2:
+                        hh = [x for x in GH[-P9[2]:] if x is not None]
+                        b0 = bnow(u); b5 = bago(u, 5)
+                        if gn >= P9[4] and gr >= P9[0] and hh and min(hh) <= P9[1] and GL[i] is not None and GL[i] <= P9[5] and rel is not None and rel >= P9[6] and b0 is not None and b0 - b5 >= 0:
+                            return (u, c, "保利 跌深族群轉強")
             return ex
         import ssm_live as _SS
         B1 = getattr(_SS, "VIRT_BAO_B1", None) if "B1" in kinds else None
@@ -2341,6 +2372,8 @@ IMP_BAO_A3 = None   # 2026-12-31 19:13 使用者「改」關掉:收盤完整資�
 # 2026-12-31 15:08 使用者「改好的先上 虛擬ABC」(保利 究極檢討:立端 / 合勤控 / 凌群 12/31 先賺 +1% 後輸;只虛擬A / 回測,實盤出場不動):
 #   多單 加權 < 0(還在平盤下)且 寬度比 30 分前升 ≥ [1] 點(反彈盤)且 寬度近 5 分 ≤ [2](寬度停漲)且 收盤浮盈 ≥ [0]% → 那根收盤出(保利)。
 #   A 24 天 +11,700(救 合勤控 +4,800、立端 +5,000、凌群 +3,400、零壹 +1,500;砍 12/09 定穎 −3,000);BR 15~30 都正。None = 關
+IMP_BAO_A8 = (4, 0.7, 8, 1.5, 1.0, 13, -0.45)   # 2026-12-31 22:17 使用者「先改 再找」保利(虛擬A 空單;同 ssm_live.VIRT_BAO_B8 下影承接;A 3 筆 +2,200)。None = 關
+IMP_BAO_A9 = None   # 2026-12-31 22:40 實跑誤砍先關(原 (0.4, 0.15, 5, 1.5, 0.5, -0.54, -0.14));2026-12-31 22:17 同上(虛擬A 空單;同 VIRT_BAO_B9 跌深族群轉強;A 8 筆 +4,500 救 華邦電 12/15 ×2)。None = 關
 IMP_BAO_A7 = (2, 0.3, 0.3, 3, 1.5, 0.5)   # 2026-12-31 21:44 使用者「改」保利(虛擬A 多單;同 ssm_live.VIRT_BAO_B7 孤軍爆量長上影;A 24 天 定穎投控 12/09 +500)。None = 關
 IMP_BAO_A6 = (0.8, 0.6, 1.0, 60)   # 2026-12-31 20:16 使用者「改」保利(只虛擬A 空單;究極檢討 國巨 / 旺宏 12/10 新空 先賺後吐,B5 鏡像):
 #   進場時加權 ≥ [0]%(大漲盤回檔空)、之後加權回落到 ≤ [1]%(平盤附近 = 支撐)且 浮盈 ≥ [2]% 時,寬度 ≥ [3]%(多數股票沒跟跌)→ 收盤出;寬度不夠 → 這筆不再看。
@@ -3268,6 +3301,7 @@ def _imp_pick(day, cand, TB, names):
             if (IMP_BAO_A3 or IMP_BAO_A4) and x["sd"] > 0: r_ = imp_bao(day, TB, x["code"], 1, x["t"], x["e"], r_, ("A3",) + (("A4",) if x.get("fast") else ()))   # 2026-12-31 保利(只虛擬 / 回測);A4 只速多
             if IMP_BAO_A6 and x["sd"] < 0: r_ = imp_bao(day, TB, x["code"], -1, x["t"], x["e"], r_, ("A6",))   # 2026-12-31 20:16 保利(只虛擬 / 回測)
             if IMP_BAO_A7 and x["sd"] > 0: r_ = imp_bao(day, TB, x["code"], 1, x["t"], x["e"], r_, ("A7",))   # 2026-12-31 21:44 孤軍爆量長上影 保利(只虛擬 / 回測)
+            if (IMP_BAO_A8 or IMP_BAO_A9) and x["sd"] < 0: r_ = imp_bao(day, TB, x["code"], -1, x["t"], x["e"], r_, tuple(k for k, v_ in (("A8", IMP_BAO_A8), ("A9", IMP_BAO_A9)) if v_))   # 2026-12-31 22:17 空單 下影承接 / 跌深族群轉強 保利
             if IMP_BAO_A6N and r_ and "大漲盤回檔到平盤" in str(r_[2]): _a6t = r_[0] if _a6t is None or r_[0] < _a6t else _a6t
             sel.append(dict(x, lots=lots, ov=ov, sx=_sx, xt=r_[0] if r_ else None, xp=r_[1] if r_ else None, why=r_[2] if r_ else None))
         if IMP_BT_ZP and not close_all:   # 2026-12-28 賺平 / 浮平(同 trader.zp_check;同檔的單合併成一個部位)
