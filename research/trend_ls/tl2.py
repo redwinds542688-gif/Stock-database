@@ -68,3 +68,19 @@ def check(R, L, i, sd):
             pv = [R[q] for q in range(j - 1, -1, -1) if R[q][0] == d]
             if not pv or ((R[j][3] <= min(r[3] for r in pv)) if sd == -1 else (R[j][2] >= max(r[2] for r in pv))): c7 = True; break
     return out + [c7]
+
+# 2026-12-31 使用者「兩個都加」:訊號分三種
+#   原 = 7 條件全成立
+#   甲(趨勢中回壓)= ka 已在 kb 的趨勢那一側即可,不看 ② 剛穿、⑤ 很近;其他(①③④⑥⑦)照舊
+#   乙(剛轉空 / 剛轉多)= ①②⑤⑥ + ④放寬(綠 K 收在 ka 下 0.5% 內 / 紅 K 收在 ka 上 0.5% 內,不用碰到),不看 ③⑦
+KIND_B_PCT = float(os.environ.get("KIND_B_PCT", "0.5"))
+def kind(R, L, i, sd):
+    k = check(R, L, i, sd)
+    if not k: return None
+    if all(k): return "原"
+    k7 = k[6] if len(k) > 6 else True
+    if k[0] and k[2] and k[3] and k[5] and k7 and (L["ka"][i] - L["kb"][i]) * sd > 0: return "甲"
+    o, c, ka = R[i][6], R[i][4], L["ka"][i]
+    w4 = (c < o and c < ka and c >= ka * (1 - KIND_B_PCT / 100)) if sd < 0 else (c > o and c > ka and c <= ka * (1 + KIND_B_PCT / 100))
+    if k[0] and k[1] and k[4] and k[5] and w4: return "乙"
+    return None

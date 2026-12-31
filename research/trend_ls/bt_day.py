@@ -33,7 +33,7 @@ for d in sorted(os.listdir("kline_yuanta")):
         L = tl2.lines(R, dd); C = conv_set(R, L, I)
         last = max(i for i in I if R[i][1] <= "13:24")
         for sd in (-1, 1):
-            sig = [i for i in I if R[i][1] <= "13:24" and (k := tl2.check(R, L, i, sd)) and all(k)]
+            sig = [i for i in I if R[i][1] <= "13:24" and tl2.kind(R, L, i, sd)]   # 原 / 甲 / 乙 三種
             kbs = lambda i: (L["kb"][i] - L["kb"][i-5]) / L["kb"][i-5] * 100 * sd
             sig = [i for i in sig if kbs(i) >= KBMIN]
             for mode in ("A", "B"):
@@ -53,7 +53,7 @@ for d in sorted(os.listdir("kline_yuanta")):
                         while (max(z) + 1) in C: z.add(max(z) + 1)
                     x_i = min((j for j in z if e_i < j <= last), default=last)
                     xp = R[x_i][4]; g = (xp - ep) * sd
-                    T[mode].append(dict(day=dd, code=d, sd=sd, sig=R[i][1], ent=R[e_i][1], ep=ep, ext=R[x_i][1], xp=xp, gross=g/ep*100, net=(g - cost(ep, xp))/ep*100, yellow=x_i in C, kbs=kbs(i)))
+                    T[mode].append(dict(day=dd, code=d, sd=sd, sig=R[i][1], ent=R[e_i][1], ep=ep, ext=R[x_i][1], xp=xp, gross=g/ep*100, net=(g - cost(ep, xp))/ep*100, yellow=x_i in C, kbs=kbs(i), kind=tl2.kind(R, L, i, sd)))
                     busy = x_i
 json.dump(T, open(os.environ.get("OUT", "/dev/null"), "w"))
 for mode, nm in (("A", "A 訊號就進"), ("B", "B 破當天高低才進")):
