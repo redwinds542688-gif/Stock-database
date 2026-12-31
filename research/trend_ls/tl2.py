@@ -7,7 +7,7 @@ CROSS, PRESS, NEAR, SLOPE, SLOPE_N, TOUCH = 5, 0.1, 0.15, 5, 3, 0.5
 import os
 NEWX = int(os.environ.get("NEWX", "0"))   # ⑦ 創新低 / 新高:0 = 不看、1 = 這根要創、N = 前 N 根內有創
 PREV = int(os.environ.get("PREV", "28"))   # 2026-12-31 使用者「沿用昨日的最後10根」→ 再改「Kb沿用前一天28根」:每天的線只接昨天最後 PREV 根 + 今天(不夠 28 根的均線用現有根數平均);0 = 舊算法(一路連續)
-KBMIN = float(os.environ.get("KBMIN", "0.006")); OBMIN = float(os.environ.get("OBMIN", "0.09"))   # 往回看 3 根,門檻照比例 3/5; C3MODE = os.environ.get("C3MODE", "cross"); C3N = int(os.environ.get("C3N", "10")); C3PCT = float(os.environ.get("C3PCT", "15"))
+KBMIN = float(os.environ.get("KBMIN", "0.006")); OBMIN = float(os.environ.get("OBMIN", "0.09")); C3MODE = os.environ.get("C3MODE", "cross"); C3N = int(os.environ.get("C3N", "10")); C3PCT = float(os.environ.get("C3PCT", "15"))
 KBLB = int(os.environ.get("KBLB", "3"))   # ⑦ 每根斜率往回看幾根(使用者 12/31 由 5 改 3)
 KBN = int(os.environ.get("KBN", "3"))   # 使用者 12/31「kb、ob 最後 3 根 改3根」   # ⑦ kb 斜率門檻(% / 5 根)與要連續幾根
 GAP = int(os.environ.get("GAP", "0"))   # 1 = 前一天的價格平移接上今天開盤
@@ -90,3 +90,27 @@ def kind(R, L, i, sd):
     w4 = (c < o and c < ka and c >= ka * (1 - KIND_B_PCT / 100)) if sd < 0 else (c > o and c > ka and c <= ka * (1 + KIND_B_PCT / 100))
     if k[0] and k[1] and k[4] and k[5] and w4: return "乙"
     return None
+
+# 2026-12-31 使用者「加上大盤台指期也在跌才做空」(做多鏡像:台指期也在漲)
+#   台指期也在跌 = 台指期 現價 < 5 分鐘前 且 現價 < 當天開盤(08:45 開盤價);MKT=0 可關掉
+MKT = int(os.environ.get("MKT", "1")); MKTN = int(os.environ.get("MKTN", "5"))
+_TX = None
+def mkt_ok(d, t, sd):
+    global _TX
+    if not MKT: return True
+    if _TX is None:
+        import csv, glob
+        here = os.path.dirname(os.path.abspath(__file__)); rows = []
+        for f in sorted(glob.glob(os.path.join(here, "..", "..", "kline_futures", "TXF", "*.csv"))):
+            rows += [(r["date"], r["time"], float(r["open"]), float(r["close"])) for r in csv.DictReader(open(f))]
+        rows = sorted(set(rows)); op = {}
+        for r in rows: op.setdefault(r[0], r[2])
+        _TX = ({(r[0], r[1]): k for k, r in enumerate(rows)}, rows, op)
+    ix, rows, op = _TX; k = ix.get((d, t))
+    if k is None or k < MKTN or rows[k - MKTN][0] != d: return False
+    c = rows[k][3]
+    return (c - rows[k - MKTN][3]) * sd > 0 and (c - op[d]) * sd > 0
+_kind0 = kind
+def kind(R, L, i, sd):
+    kd = _kind0(R, L, i, sd)
+    return kd if kd and mkt_ok(R[i][0], R[i][1], sd) else None
