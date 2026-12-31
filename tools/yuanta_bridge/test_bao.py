@@ -2,7 +2,7 @@
 import pathlib, sys
 H = pathlib.Path(__file__).resolve().parent; sys.path.insert(0, str(H))
 import v1zk_live as Z, ssm_live as SS
-assert Z.IMP_BAO_A3 == (0.8, 20, 0)
+assert Z.IMP_BAO_A3 is None and Z.IMP_BAO_A4 == (2.0, 2.0, 0.0, 0.3)
 assert SS.VIRT_BAO_B1 == (1.0, 0.3, 8, 1.2, 0.7, 8, 0.5) and SS.VIRT_BAO_B2 == (0.8, 0.3, 0.5, 0.25, -7, 70)
 # 反彈盤寬度停漲:加權 −0.7、寬度 30 分前 0.18 → 0.63、近 5 分 −0.014、浮盈 1% → 出
 rows = [("09:%02d" % m, 100, 100.5, 99.5, 100.0, 1000) for m in range(0, 29)] + [("09:29", 100, 100.2, 99.8, 100.0, 1000), ("09:30", 100, 100.6, 100, 100.5, 1000), ("09:31", 100.5, 101.2, 100.4, 101.0, 2000), ("09:32", 101, 101, 100, 100.2, 1000)]
