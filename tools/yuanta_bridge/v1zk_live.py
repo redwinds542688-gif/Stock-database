@@ -2851,6 +2851,7 @@ def imp_zp_conf(ixd, brd, t, sd_sum):
     if not ks: return True
     v = [brd[k] for k in ks]; now = brd[max(ks, key=mn)]
     return (now - min(v) if up else max(v) - now) >= th
+IMP_ZP_PKX = True   # 2026-12-31 23:57 使用者「改」:任何一檔被其他規則出場時,把它出場時的帳面從帳面最高點扣掉(回落類只看手上持倉真的回吐)。A 24 天 +11,545(12/30 +7,402、12/16 +4,392、12/01 +1,148、11/30 +849;12/03 −1,796、12/10 −450)。False = 舊算法
 IMP_ZP_MID = (15000, 12000)   # 2026-12-28 19:06 使用者「改」(「1.5萬也加一個」→ 測「只平最賺那檔」→「改」):開著部位帳面今天曾 ≥ 1.5 萬、回到 ≤ 1.2 萬 → 只平帳面最賺那一檔(一天一次、不看大盤);
 #   2026-12-28 19:39 使用者「改」:平最賺後,浮贏消退的最高點從剩下部位重算(剩下的要重新到 1 萬再回 7 千才全平),完整回測 20 天 +828,496
 #   近似回測 20 天 +16,232、輸的天數 / 最差一天 / 12/28 不變;None = 關
@@ -3146,6 +3147,7 @@ def _imp_pick(day, cand, TB, names):
     mins = sorted({r[0] for rows in TB.values() for r in rows if "09:15" <= r[0] <= IMP_EXIT_HM} | {x["t"] for x in cand})
     _zp = {"on": False, "pk": 0.0, "spk": 0.0, "sdone": False, "tpk": 0.0, "tdone": False}; _zpb = set(); _zrev = set(); _obrd = None   # 2026-12-28 賺平 / 浮平狀態、浮平後不進的方向
     _zg = None   # 2026-12-28 IMP_ZP_GATE 用的 (加權, 寬度)
+    _pkx = set()   # 2026-12-31 IMP_ZP_PKX 已扣過帳面最高點的部位
     _ssa = {}
     if IMP_SSM_ADD is not None:   # 2026-12-27 13:52 使用者「改」IMP_SSM_ADD:進場後才出現的時時監控版同向訊號 → 加碼一次
         try:
@@ -3328,6 +3330,13 @@ def _imp_pick(day, cand, TB, names):
             if IMP_BAO_A6N and r_ and "大漲盤回檔到平盤" in str(r_[2]): _a6t = r_[0] if _a6t is None or r_[0] < _a6t else _a6t
             sel.append(dict(x, lots=lots, ov=ov, sx=_sx, xt=r_[0] if r_ else None, xp=r_[1] if r_ else None, why=r_[2] if r_ else None))
         if IMP_BT_ZP and not close_all:   # 2026-12-28 賺平 / 浮平(同 trader.zp_check;同檔的單合併成一個部位)
+            if IMP_ZP_PKX:   # 2026-12-31 23:42 任何一檔被其他規則出場(保利 / 停損 / 停利…)時,把它出場時的帳面從帳面最高點扣掉(賺平 / 回落類自己平的原本就有扣)
+                for o in sel:
+                    if id(o) in _pkx or not o.get("xt") or not (o["t"] < xt_(o) <= m): continue
+                    _pkx.add(id(o))
+                    if o.get("why") in ("賺平", "浮贏回落平最賺", "浮贏消退", "浮平"): continue
+                    d_ = vnet(o["sd"], o["e"], o["xp"] if o.get("xp") else px(o["code"], xt_(o)), o["lots"])
+                    _zp["pk"] -= d_; _zp["spk"] -= d_; _zp["tpk"] -= d_
             while True:
                 grp = {}
                 for o in sel:
