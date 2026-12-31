@@ -20,6 +20,7 @@ def conv_set(R, L, I, sd=0):
     return {i for i in I if sh(gk,i) and sh(go,i) and any(L["oc"][j-1] is not None and sg(j) != sg(j-1) for j in range(i-4, i+1)) and slow("kb", i) and slow("ob", i)}
 cost = lambda e, x: (e + x) * 0.0007125 + x * 0.0015   # 每股成本(空:x 是買回;多:x 是賣出,稅都收賣出那邊,近似)
 T = {"A": [], "B": []}
+XMKT = int(os.environ.get("XMKT", "1"))
 day2 = sys.argv[2] if len(sys.argv) > 2 else day
 KBMIN = float(os.environ.get("BTKBMIN", "0"))   # (舊的單根門檻,現在用 tl2 的 ⑦)   # 2026-12-31 使用者「必須算出 kb 傾斜角度多少以上才做多空,太平不用做」
 for d in sorted(os.listdir("kline_yuanta")):
@@ -55,6 +56,9 @@ for d in sorted(os.listdir("kline_yuanta")):
                         z = {j0}
                         while (max(z) + 1) in C: z.add(max(z) + 1)
                     x_i = min((j for j in z if e_i < j <= last), default=last)
+                    # 12/31 使用者「平倉也加環境元素」:黃區那根台指期還順著方向走(空:還在跌)= 掙扎,不平;整段都是掙扎就看下一段黃區
+                    if XMKT:
+                        x_i = next((j for j in sorted(C) if e_i < j <= last and j >= (j0 or 0) and not tl2.mkt_ok(R[j][0], R[j][1], sd)), last)
                     xp = R[x_i][4]; g = (xp - ep) * sd
                     T[mode].append(dict(day=dd, code=d, sd=sd, sig=R[i][1], ent=R[e_i][1], ep=ep, ext=R[x_i][1], xp=xp, gross=g/ep*100, net=(g - cost(ep, xp))/ep*100, yellow=x_i in C, kbs=kbs(i), kind=tl2.kind(R, L, i, sd)))
                     busy = x_i
