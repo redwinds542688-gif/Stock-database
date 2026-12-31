@@ -115,3 +115,48 @@ _kind0 = kind
 def kind(R, L, i, sd):
     kd = _kind0(R, L, i, sd)
     return kd if kd and mkt_ok(R[i][0], R[i][1], sd) else None
+
+# 2026-12-31 特例漏洞 進場候選(照 特例漏洞究極檢討_進場與保利.md;研究用,預設關)
+#   BLK1="a,b":做多時 加權對開盤 ≥ a% 且 台指減加權 ≤ b → 不做(大漲後期貨轉弱);BLK1M=1 鏡像到做空(加權對開盤 ≤ −a 且 台指減加權 ≥ −b)
+#   BLK2="a,w":做空時 加權對開盤 ≤ −a% 且 寬度 ≤ w% → 不做(大跌後幾乎沒人漲 = 殺到底);BLK2M=1 鏡像到做多(≥ a 且 寬度 ≥ 100−w)
+_IX = None; _BW = None
+def _env(d, t):
+    global _IX, _BW
+    import csv, glob, json
+    here = os.path.dirname(os.path.abspath(__file__))
+    if _IX is None:
+        rows = []
+        for f in sorted(glob.glob(os.path.join(here, "..", "..", "kline_index", "TAIEX", "*.csv"))):
+            rows += [(r["date"], r["time"], float(r["open"]), float(r["close"])) for r in csv.DictReader(open(f)) if "09:00" <= r["time"] <= "13:30"]
+        rows = sorted(set(rows)); D = {}
+        for r in rows: D.setdefault(r[0], []).append(r)
+        _IX = D; _BW = json.load(open(os.path.join(here, "breadth.json")))
+    mkt_ok(d, t, 1)   # 讓 _TX 載入
+    days = sorted(_IX); b = _IX.get(d)
+    if not b or d == days[0]: return None
+    pc = _IX[days[days.index(d) - 1]][-1][3]; op = b[0][2]
+    i_now = [r[3] for r in b if r[1] <= t]
+    if not i_now: return None
+    ix_, rows, _op = _TX; k = ix_.get((d, t))
+    prev = [r for r in rows if r[0] < d and r[1] <= "13:45"]
+    if k is None or not prev: return None
+    tpc = prev[-1][3]; tx = rows[k][3]
+    return dict(對開盤=(i_now[-1] / op - 1) * 100, 台減加=((tx / tpc - 1) - (i_now[-1] / pc - 1)) * 100, 寬度=_BW.get(d, {}).get(t))
+def blocked(d, t, sd):
+    B1, B2 = os.environ.get("BLK1"), os.environ.get("BLK2")
+    if not (B1 or B2): return False
+    e = _env(d, t)
+    if not e: return False
+    if B1:
+        a, b = map(float, B1.split(","))
+        if sd > 0 and e["對開盤"] >= a and e["台減加"] <= b: return True
+        if sd < 0 and int(os.environ.get("BLK1M", "0")) and e["對開盤"] <= -a and e["台減加"] >= -b: return True
+    if B2 and e["寬度"] is not None:
+        a, w = map(float, B2.split(","))
+        if sd < 0 and e["對開盤"] <= -a and e["寬度"] <= w: return True
+        if sd > 0 and int(os.environ.get("BLK2M", "0")) and e["對開盤"] >= a and e["寬度"] >= 100 - w: return True
+    return False
+_kind1 = kind
+def kind(R, L, i, sd):
+    kd = _kind1(R, L, i, sd)
+    return kd if kd and not blocked(R[i][0], R[i][1], sd) else None
