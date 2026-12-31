@@ -2314,6 +2314,7 @@ IMP_BAO_A3 = None   # 2026-12-31 19:13 使用者「改」關掉:收盤完整資�
 IMP_BAO_A6 = (0.8, 0.6, 1.0, 60)   # 2026-12-31 20:16 使用者「改」保利(只虛擬A 空單;究極檢討 國巨 / 旺宏 12/10 新空 先賺後吐,B5 鏡像):
 #   進場時加權 ≥ [0]%(大漲盤回檔空)、之後加權回落到 ≤ [1]%(平盤附近 = 支撐)且 浮盈 ≥ [2]% 時,寬度 ≥ [3]%(多數股票沒跟跌)→ 收盤出;寬度不夠 → 這筆不再看。
 #   A 24 天 7 筆 +8,050(全 12/10:國巨 +4,000、聯電 +1,600、旺宏 +1,400、力特 +1,050、富喬 +1,000;誤砍 華邦電 −1,000),門檻 0.5~1.5 / 0.4~0.6 / 50~80 都正;單日樣本。B 同條件負 → 只 A。None = 關
+IMP_BAO_A6N = 30   # 2026-12-31 21:13 使用者「改」:A6 大漲盤回檔到平盤 保利出場後 N 分內不開新空(平盤有撐 不追空;12/10 元太 / 燿華 不進 → 500 萬額度留給 台玻)。30 / 60 / 當天 結果一樣。None / 0 = 關
 IMP_BAO_A4 = (2.0, 2.0, 0.0, 0.3)   # 2026-12-31 16:55 使用者「改」保利(只虛擬A 速多;究極檢討 定穎投控 3715 12/17 速多 曾 +3.57% → +0.6%):
 #   速多 大漲盤(加權 10 分內最高 ≥ [0]%)、浮盈曾 ≥ [1]%、個股比族群15 ≤ [2](不再比族群強)、加權從 10 分內高點回落 ≥ [3] → 收盤出。A 24 天 +5,000(只定穎)、0 誤砍。None = 關
 IMP_NL_VSPIKE = 10.0   # 2026-12-30 03:30 (使用者 02:07 交代合邏輯沒問題直接改;究極檢討 12/17 緯創 3231 新多 10:55 −319,對 58 筆新多贏單):
@@ -2976,6 +2977,7 @@ def _imp_pick(day, cand, TB, names):
     _olw = set()   # IMP_OL_WEAK 當天不再開原多的股票
     _hpb = set()   # 2026-12-29 IMP_L_HIPT 當天不再做多的股票
     _exb = set()   # 2026-12-29 IMP_L_EXH 拉抬衰竭 當天不再做多的股票
+    _a6t = None   # 2026-12-31 IMP_BAO_A6N:A6 大漲盤回檔到平盤 保利出場的最早時間(之後一段時間不開新空)
     cand = sorted(cand, key=lambda x: (x["t"], not NEW(x["e"]), x["code"]))
     if IMP_L_PULLBACK: cand = [x for x in cand if not (x["sd"] > 0 and not x.get("fast") and imp_l_pullback(day, x["code"], TB, x["t"]))]   # 2026-12-29 11:08 回檔還在走不做原多 / 新多
     if IMP_NS_UPNOLOW: cand = [x for x in cand if not (x["sd"] < 0 and not x.get("fast") and x.get("nw") and imp_ns_upnolow(day, x["code"], TB, x["t"]))]   # 2026-12-29 19:27 強勢盤大盤沒回檔不做新空
@@ -3116,6 +3118,7 @@ def _imp_pick(day, cand, TB, names):
                         sel.append(dict(x, lots=lots, ov=False, add=True, fast_add=True, xt=o["xt"], xp=o["xp"], why=o["why"]))
                 continue
             if x.get("fast") and sum(1 for o in op if o.get("fast")) >= IMP_FAST_CAP: continue
+            if IMP_BAO_A6N and x["sd"] < 0 and _a6t is not None and _hm_m(_a6t) <= _hm_m(x["t"]) < _hm_m(_a6t) + IMP_BAO_A6N: continue   # 2026-12-31 A6 平盤有撐 → 一段時間不開新空
             if IMP_FL_KBIX is not None and x["sd"] > 0 and x.get("fast"):   # 2026-12-26 使用者「D 改」IMP_FL_KBIX
                 if _dix is None: _dix = imp_ix(day) or ()
                 if imp_fl_kbix(_dix, TB.get(x["code"]) or [], _pbar(day, x["code"]), x["t"]): continue
@@ -3233,6 +3236,7 @@ def _imp_pick(day, cand, TB, names):
             if r_ and IMP_BT_TS_S and x["sd"] < 0: r_ = _imp_ts(TB.get(x["code"]) or [], x["t"], x["e"], r_)
             if (IMP_BAO_A3 or IMP_BAO_A4) and x["sd"] > 0: r_ = imp_bao(day, TB, x["code"], 1, x["t"], x["e"], r_, ("A3",) + (("A4",) if x.get("fast") else ()))   # 2026-12-31 保利(只虛擬 / 回測);A4 只速多
             if IMP_BAO_A6 and x["sd"] < 0: r_ = imp_bao(day, TB, x["code"], -1, x["t"], x["e"], r_, ("A6",))   # 2026-12-31 20:16 保利(只虛擬 / 回測)
+            if IMP_BAO_A6N and r_ and "大漲盤回檔到平盤" in str(r_[2]): _a6t = r_[0] if _a6t is None or r_[0] < _a6t else _a6t
             sel.append(dict(x, lots=lots, ov=ov, sx=_sx, xt=r_[0] if r_ else None, xp=r_[1] if r_ else None, why=r_[2] if r_ else None))
         if IMP_BT_ZP and not close_all:   # 2026-12-28 賺平 / 浮平(同 trader.zp_check;同檔的單合併成一個部位)
             while True:
