@@ -3,7 +3,7 @@ import pathlib, sys
 H = pathlib.Path(__file__).resolve().parent; sys.path.insert(0, str(H))
 import v1zk_live as Z, ssm_live as SS
 assert Z.IMP_BAO_A3 == (0.8, 20, 0)
-assert SS.VIRT_BAO_B1 == (1.0, 0.3, 8, 1.2, 0.7, 8, 0.5) and SS.VIRT_BAO_B2 == (0.8, 0.3, 0.5, 0.25, -7)
+assert SS.VIRT_BAO_B1 == (1.0, 0.3, 8, 1.2, 0.7, 8, 0.5) and SS.VIRT_BAO_B2 == (0.8, 0.3, 0.5, 0.25, -7, 70)
 # 反彈盤寬度停漲:加權 −0.7、寬度 30 分前 0.18 → 0.63、近 5 分 −0.014、浮盈 1% → 出
 rows = [("09:%02d" % m, 100, 100.5, 99.5, 100.0, 1000) for m in range(0, 29)] + [("09:29", 100, 100.2, 99.8, 100.0, 1000), ("09:30", 100, 100.6, 100, 100.5, 1000), ("09:31", 100.5, 101.2, 100.4, 101.0, 2000), ("09:32", 101, 101, 100, 100.2, 1000)]
 TB = {"9999": rows}
@@ -18,8 +18,9 @@ Z.imp_ix = lambda d: ((), {r[0]: 0.5 for r in rows})
 assert Z.imp_bao("d", TB, "9999", 1, "09:29", 100.0, ("13:24", 99.0, "13:24"), ("A3",))[0] == "13:24"   # 加權在平盤上 不是反彈盤 → 不保利
 src = (H / "ssm_live.py").read_text(encoding="utf-8")
 assert "ex = Z.imp_bao(day, TB, c['code'], 1, c['t'], e, ex, ('B1', 'B2', 'B4'))" in src
-assert SS.VIRT_BAO_B3 == (1.0, 30, 5, 0.12, 1.0)
+assert SS.VIRT_BAO_B3 == (1.0, 30, 5, 0.12, 1.0, 0.5)
 assert "ex = Z.imp_bao(day, TB, c['code'], -1, c['t'], e, ex, ('B3',))" in src
 assert Z.IMP_BAO_A4 == (2.0, 2.0, 0.0, 0.3)
 assert SS.VIRT_BAO_B4 == (1.0, 30, 5, 0.5, 20)
+assert SS.VIRT_BAO_B2[5] == 70 and SS.VIRT_BAO_B3[5] == 0.5
 print("test_bao OK")

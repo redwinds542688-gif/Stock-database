@@ -2226,7 +2226,7 @@ def imp_bao(day, TB, code, sd, t, e, ex, kinds):
                 bn = br[now[-1]]
                 for j in range(1, B3[2] + 1):
                     kj = now[-1-j]; prev = [br[k] for k in now if _hm_m(kj) - B3[1] <= _hm_m(k) < _hm_m(kj)]
-                    if prev and br[kj] < min(prev) and bn >= min(prev): return (u, c, "保利 緩漲盤寬度假跌破")
+                    if prev and br[kj] < min(prev) and bn >= min(prev) and (len(B3) < 6 or (1 - c / e) * 100 >= B3[5]): return (u, c, "保利 緩漲盤寬度假跌破")
             return ex
         P = None; VP = 0; GM = None; LIM = None
         for i in idx:
@@ -2260,7 +2260,7 @@ def imp_bao(day, TB, code, sd, t, e, ex, kinds):
                     if rel is not None and rel <= B1[6]:
                         LIM = P - tk(P)
                         if h >= LIM and c < LIM: return (u, LIM, "保利 掛前高下一檔")
-            if B2 and pk >= B2[0] and gl is not None and GM is not None and (P - h) / P * 100 <= B2[1] and GM - gl >= B2[2] and (b0 - bago(u, 15)) * 100 <= B2[4]:
+            if B2 and (len(B2) < 6 or b0 * 100 >= B2[5]) and pk >= B2[0] and gl is not None and GM is not None and (P - h) / P * 100 <= B2[1] and GM - gl >= B2[2] and (b0 - bago(u, 15)) * 100 <= B2[4]:
                 gr, rel = grp(u)
                 if gr is not None and gr <= B2[3]: return (u, c, "保利 族群散了寬度退潮")
         return ex
