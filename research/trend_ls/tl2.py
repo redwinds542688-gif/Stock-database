@@ -8,7 +8,7 @@ import os
 NEWX = int(os.environ.get("NEWX", "0"))   # ⑦ 創新低 / 新高:0 = 不看、1 = 這根要創、N = 前 N 根內有創
 PREV = int(os.environ.get("PREV", "28"))   # 2026-12-31 使用者「沿用昨日的最後10根」→ 再改「Kb沿用前一天28根」:每天的線只接昨天最後 PREV 根 + 今天(不夠 28 根的均線用現有根數平均);0 = 舊算法(一路連續)
 KBMIN = float(os.environ.get("KBMIN", "0.01")); OBMIN = float(os.environ.get("OBMIN", "0.15")); C3MODE = os.environ.get("C3MODE", "cross"); C3N = int(os.environ.get("C3N", "10")); C3PCT = float(os.environ.get("C3PCT", "15"))
-KBN = int(os.environ.get("KBN", "5"))   # ⑦ kb 斜率門檻(% / 5 根)與要連續幾根
+KBN = int(os.environ.get("KBN", "3"))   # 使用者 12/31「kb、ob 最後 3 根 改3根」   # ⑦ kb 斜率門檻(% / 5 根)與要連續幾根
 GAP = int(os.environ.get("GAP", "0"))   # 1 = 前一天的價格平移接上今天開盤
 def lines(R, day=None):
     if PREV and day:
