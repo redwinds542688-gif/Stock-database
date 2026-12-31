@@ -3382,6 +3382,16 @@ class Bridge:
                             _TBn = _rbc(_ZL, day)
                             if _ZL.imp_s_narrow(day, code, e, str(n.get("t") or "")[:5], bool(n.get("nw")), _ZL.imp_tri_ctx(day, _TBn)[4] or {}): why = "空單:加權往上但全市場寬度今天一直低(權值撐盤),原空 / 新空(跌的股票)不做"
                         except Exception as ex: log(f"[改進版自動] {code} 寬度窄空單判斷出錯 {ex!r}"[:160])
+                    if not why and sd > 0 and not fast and not n.get("nw") and code not in t.positions and getattr(_ZL, "IMP_OL_GAPREB", None):   # 2026-12-31 13:17 使用者「改」IMP_OL_GAPREB:開盤大跌後急拉反彈、台指期還在平盤下 → 原多不做,這檔今天不再開原多
+                        try:
+                            _gb = getattr(self, "_olgr", None)
+                            if not _gb or _gb[0] != day: self._olgr = _gb = (day, set())
+                            if code in _gb[1]: why = "原多:這檔今天已因開盤急拉反彈擋過,今天不再開原多"
+                            else:
+                                _TBg = _rbc(_ZL, day)
+                                if _ZL.imp_ol_gapreb(day, str(n.get("t") or "")[:5], _ZL.imp_tri_ctx(day, _TBg)[4] or {}, _ZL.imp_txf(day)):
+                                    _gb[1].add(code); why = "原多:開盤大跌後全市場急拉反彈、台指期還在平盤下,追在反彈上不做(這檔今天不再開原多)"
+                        except Exception as ex: log(f"[改進版自動] {code} 開盤急拉反彈判斷出錯 {ex!r}"[:160])
                     if not why and sd < 0 and code not in t.positions and getattr(_ZL, "IMP_S_GRBR", None):   # 2026-12-30 16:20 使用者「驗證後 再改」IMP_S_GRBR:同族群近 15 分幾乎全漲 + 大盤寬度比開盤 / 60 / 30 / 10 分前都高 → 這檔弱只是補跌,不做空,這檔今天不再開空(原空 / 新空 / 速空;加碼不套)
                         try:
                             _gb = getattr(self, "_sgrb", None)
