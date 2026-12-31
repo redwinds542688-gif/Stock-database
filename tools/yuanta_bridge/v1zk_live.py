@@ -2203,6 +2203,7 @@ def imp_bao(day, TB, code, sd, t, e, ex, kinds):
         B1 = getattr(_SS, "VIRT_BAO_B1", None) if "B1" in kinds else None
         B2 = getattr(_SS, "VIRT_BAO_B2", None) if "B2" in kinds else None
         A3 = IMP_BAO_A3 if "A3" in kinds else None
+        A4 = IMP_BAO_A4 if "A4" in kinds else None
         if sd < 0:   # 2026-12-31 16:37 B3 緩漲盤 空單 寬度假跌破保利
             B3 = getattr(_SS, "VIRT_BAO_B3", None) if "B3" in kinds else None
             if not B3: return ex
@@ -2231,6 +2232,11 @@ def imp_bao(day, TB, code, sd, t, e, ex, kinds):
             if gl is not None: GM = gl if GM is None else max(GM, gl)
             b0 = bnow(u); ix = ixn(u)
             if b0 is None or ix is None: continue
+            if A4 and (P / e - 1) * 100 >= A4[1]:
+                ih = [ixm[k] for k in ixm if k <= u and _hm_m(u) - _hm_m(k) <= 10]
+                if ih and max(ih) >= A4[0] and max(ih) - ix >= A4[3]:
+                    gr, rel = grp(u)
+                    if rel is not None and rel <= A4[2]: return (u, c, "保利 大漲盤速多轉弱")
             if A3 and ix < 0 and (b0 - bago(u, 30)) * 100 >= A3[1] and (b0 - bago(u, 5)) * 100 <= A3[2] and (c / e - 1) * 100 >= A3[0]:
                 return (u, c, "保利 反彈盤寬度停漲")
             pk = (P / e - 1) * 100
@@ -2277,6 +2283,8 @@ IMP_OL_GAPREB = (0.40, -0.7)   # 2026-12-31 13:17 使用者「改」(究極檢�
 IMP_BAO_A3 = (0.8, 20, 0)   # 2026-12-31 15:08 使用者「改好的先上 虛擬ABC」(保利 究極檢討:立端 / 合勤控 / 凌群 12/31 先賺 +1% 後輸;只虛擬A / 回測,實盤出場不動):
 #   多單 加權 < 0(還在平盤下)且 寬度比 30 分前升 ≥ [1] 點(反彈盤)且 寬度近 5 分 ≤ [2](寬度停漲)且 收盤浮盈 ≥ [0]% → 那根收盤出(保利)。
 #   A 24 天 +11,700(救 合勤控 +4,800、立端 +5,000、凌群 +3,400、零壹 +1,500;砍 12/09 定穎 −3,000);BR 15~30 都正。None = 關
+IMP_BAO_A4 = (2.0, 2.0, 0.0, 0.3)   # 2026-12-31 16:55 使用者「改」保利(只虛擬A 速多;究極檢討 定穎投控 3715 12/17 速多 曾 +3.57% → +0.6%):
+#   速多 大漲盤(加權 10 分內最高 ≥ [0]%)、浮盈曾 ≥ [1]%、個股比族群15 ≤ [2](不再比族群強)、加權從 10 分內高點回落 ≥ [3] → 收盤出。A 24 天 +5,000(只定穎)、0 誤砍。None = 關
 IMP_NL_VSPIKE = 10.0   # 2026-12-30 03:30 (使用者 02:07 交代合邏輯沒問題直接改;究極檢討 12/17 緯創 3231 新多 10:55 −319,對 58 筆新多贏單):
 #   新多開新倉(原多 / 速多 / 加碼不套)時 那根量 ≥ 前 30 根均量(含前一天 K)× 10 → 爆量單根追高,這筆不做。緯創 11.8 倍、贏單差 6.7 個四分位距;
 #   完整回測 22 天(和 IMP_NL_PTHI 一起)只動 12/17;8 / 9 / 10 / 11 倍一樣(6 倍誤砍 12/17)。None = 關
@@ -3192,7 +3200,7 @@ def _imp_pick(day, cand, TB, names):
             if IMP_BT_ZP_BLOCK and IMP_BT_ZP and x["sd"] in _zpb: continue   # 2026-12-28 浮平後同方向不進
             r_ = _imp_exit(day, TB, x)
             if r_ and IMP_BT_TS_S and x["sd"] < 0: r_ = _imp_ts(TB.get(x["code"]) or [], x["t"], x["e"], r_)
-            if IMP_BAO_A3 and x["sd"] > 0: r_ = imp_bao(day, TB, x["code"], 1, x["t"], x["e"], r_, ("A3",))   # 2026-12-31 15:08 保利(只虛擬 / 回測)
+            if (IMP_BAO_A3 or IMP_BAO_A4) and x["sd"] > 0: r_ = imp_bao(day, TB, x["code"], 1, x["t"], x["e"], r_, ("A3",) + (("A4",) if x.get("fast") else ()))   # 2026-12-31 保利(只虛擬 / 回測);A4 只速多
             sel.append(dict(x, lots=lots, ov=ov, sx=_sx, xt=r_[0] if r_ else None, xp=r_[1] if r_ else None, why=r_[2] if r_ else None))
         if IMP_BT_ZP and not close_all:   # 2026-12-28 賺平 / 浮平(同 trader.zp_check;同檔的單合併成一個部位)
             while True:
