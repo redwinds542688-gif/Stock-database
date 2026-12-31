@@ -59,8 +59,16 @@ for d in sorted(os.listdir("kline_yuanta")):
                     # 12/31 使用者「平倉也加環境元素」:黃區那根台指期還順著方向走(空:還在跌)= 掙扎,不平;整段都是掙扎就看下一段黃區
                     if XMKT:
                         x_i = next((j for j in sorted(C) if e_i < j <= last and j >= (j0 or 0) and not tl2.mkt_ok(R[j][0], R[j][1], sd)), last)
+                    # 12/31 保利候選 BAO="G,V":浮盈曾 ≥ G% 後,最近一根順方向爆量 K(量倍 ≥ V)反向端被收盤穿過 → 收盤出(爆量 K 被收破)
+                    if os.environ.get("BAO"):
+                        G, V = map(float, os.environ["BAO"].split(",")); mfe = 0; bv = None
+                        for j in range(e_i + 1, x_i + 1):
+                            r = R[j]; mfe = max(mfe, ((r[2] - ep) if sd > 0 else (ep - r[3])) / ep * 100)
+                            if bv is not None and mfe >= G and ((r[4] < bv) if sd > 0 else (r[4] > bv)): x_i = j; break
+                            pv = [R[q][5] for q in range(max(0, j - 30), j)]; qb = r[5] / (sum(pv) / len(pv) or 1) if pv else 0
+                            if qb >= V and (r[4] - r[6]) * sd > 0: bv = r[3] if sd > 0 else r[2]
                     xp = R[x_i][4]; g = (xp - ep) * sd
-                    T[mode].append(dict(day=dd, code=d, sd=sd, sig=R[i][1], ent=R[e_i][1], ep=ep, ext=R[x_i][1], xp=xp, gross=g/ep*100, net=(g - cost(ep, xp))/ep*100, yellow=x_i in C, kbs=kbs(i), kind=tl2.kind(R, L, i, sd)))
+                    T[mode].append(dict(day=dd, code=d, sd=sd, sig=R[i][1], ent=R[e_i][1], ep=ep, ext=R[x_i][1], xp=xp, gross=g/ep*100, net=(g - cost(ep, xp))/ep*100, yellow=x_i in C, bao=bool(os.environ.get('BAO')) and x_i not in C and x_i != last, kbs=kbs(i), kind=tl2.kind(R, L, i, sd)))
                     busy = x_i
 json.dump(T, open(os.environ.get("OUT", "/dev/null"), "w"))
 for mode, nm in (("A", "A 訊號就進"), ("B", "B 破當天高低才進")):
