@@ -2,7 +2,7 @@
 import pathlib, sys
 H = pathlib.Path(__file__).resolve().parent; sys.path.insert(0, str(H))
 import v1zk_live as Z
-assert Z.IMP_OL_VTOP == (5, 0.07) and Z.IMP_S_NARROW == (0.0, 0.42)
+assert Z.IMP_OL_VTOP == (5, 0.07) and Z.IMP_S_NARROW == (0.0, 0.45)
 ix = {"09:00": 0.0}
 for i, v in enumerate([-0.1, -0.2, -0.3, -0.4, -0.5]): ix["09:%02d" % (20 + i)] = v
 ix["09:47"] = 0.2; ix["09:48"] = 0.18
