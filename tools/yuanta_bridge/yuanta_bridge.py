@@ -3048,8 +3048,8 @@ class Bridge:
         if not fn.exists(): return
         try: sz = fn.stat().st_size
         except OSError: return
-        if getattr(self, "_ia_day", None) == day and getattr(self, "_ia_sz", None) == sz: return   # 2026-12-17 ③ 通知檔沒變大 → 不重讀
-        self._ia_sz = sz
+        if getattr(self, "_ia_day", None) == day and getattr(self, "_ia_sz", None) == sz and not getattr(self, "_ia_wait_c", False): return   # 2026-12-17 ③ 通知檔沒變大 → 不重讀;2026-12-31 修:有通知在等虛擬C 就要一直重讀(原本等到下一則通知才再看 → 太晚才讀到)
+        self._ia_sz = sz; self._ia_wait_c = False
         if getattr(self, "_ia_day", None) != day:
             self._ia_day = day; self._ia_done = set(); self._ia_cd = set()
             try:
@@ -3076,7 +3076,7 @@ class Bridge:
             _mc, _ms = str(n.get("code") or ""), int(n.get("sd") or 0)
             if not (_mc in t.positions and (t.positions[_mc] or {}).get("dir") == _ms):   # 2026-12-30 23:17 主導$ 改用虛擬C:新進場(不是加碼)要虛擬C 有選
                 _g = Bridge.mix_gate(self, day, "A", _mc, _ms, str(n.get("t") or "")[:5], str(n.get("sent") or n.get("t") or ""))
-                if _g == "wait": continue   # C 還沒算到這分鐘 → 下一輪再看(不記處理過)
+                if _g == "wait": self._ia_wait_c = True; continue   # C 還沒算到這分鐘 → 下一輪再看(不記處理過;2026-12-31 修:記著要重讀)
                 if _g == "no":
                     self._ia_done.add(k); log(f"[改進版自動] {_mc} {'做多' if _ms > 0 else '做空'} {str(n.get('t') or '')[:5]}:虛擬C 沒選這筆 → 不進場")
                     try:

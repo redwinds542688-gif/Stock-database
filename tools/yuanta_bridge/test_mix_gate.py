@@ -23,4 +23,5 @@ assert g("A", "2330", 1, "11:20", "11:20") == "no"             # C 沒選、超�
 T.MIX_LIVE = False; assert g("A", "2330", 1, "11:20", "11:20") == "ok"; T.MIX_LIVE = True   # 開關關掉 = 照舊
 src = (H / "yuanta_bridge.py").read_text(encoding="utf-8")
 assert 'Bridge.mix_gate(self, day, "A", _mc, _ms' in src and 'Bridge.mix_gate(self, day, "B", code, sd' in src
+assert 'and not getattr(self, "_ia_wait_c", False): return' in src and 'if _g == "wait": self._ia_wait_c = True; continue' in src   # 2026-12-31 改進版等虛擬C 要一直重讀
 print("test_mix_gate OK")
