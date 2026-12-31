@@ -724,8 +724,8 @@
 },
 {
 "code": "4147",
-"name": "4147",
-"market": "",
+"name": "中裕",
+"market": "tpex",
 "close": 54.7,
 "prev": 54.7,
 "date": ""
@@ -1300,8 +1300,8 @@
 },
 {
 "code": "8050",
-"name": "8050",
-"market": "",
+"name": "廣積",
+"market": "tpex",
 "close": 78.0,
 "prev": 78.0,
 "date": ""
