@@ -2166,7 +2166,7 @@ def imp_ol_gapreb(day, t, br, tx):
 def imp_bao(day, TB, code, sd, t, e, ex, kinds):
     """2026-12-31 保利(只虛擬 / 回測):在原本出場 ex=(xt, xp, why) 之前,若保利條件先成立 → 回傳新的 (xt, xp, why);kinds 內:
        'A3' 反彈盤寬度停漲(IMP_BAO_A3);'B1' 反彈盤 GL 消退 + 量縮 → 掛前高下一檔(ssm_live.VIRT_BAO_B1);'B2' 族群散了 + 寬度退潮(VIRT_BAO_B2);'B3' 緩漲盤 空單 寬度假跌破(VIRT_BAO_B3)。B3 只空單,其他只多單"""
-    if sd <= 0 and "B3" not in kinds: return ex
+    if sd <= 0 and "B3" not in kinds and "A6" not in kinds: return ex
     try:
         rows = list(TB.get(code) or []); pb = list(_pbar(day, code) or []); R = pb + rows; n0 = len(pb)
         xt = ex[0] if ex else None
@@ -2212,6 +2212,16 @@ def imp_bao(day, TB, code, sd, t, e, ex, kinds):
             if not _tx or not _tx[0]: return None
             c_ = [k for k in _tx[1] if k <= u]; return (_tx[1][max(c_)] / _tx[0] - 1) * 100 if c_ else None
         if sd < 0:   # 2026-12-31 16:37 B3 緩漲盤 空單 寬度假跌破保利
+            A6 = IMP_BAO_A6 if "A6" in kinds else None
+            if A6:   # 2026-12-31 20:16 A6 大漲盤回檔到平盤附近(支撐)+ 寬度仍高 → 空單保利
+                ix_e = ixn(t)
+                if ix_e is not None and ix_e >= A6[0]:
+                    for i in idx:
+                        u, c = R[i][0], R[i][4]; ixu = ixn(u); b0 = bnow(u)
+                        if ixu is None or b0 is None: continue
+                        if ixu <= A6[1] and (1 - c / e) * 100 >= A6[2]:
+                            if b0 * 100 >= A6[3]: return (u, c, "保利 大漲盤回檔到平盤")
+                            break
             B3 = getattr(_SS, "VIRT_BAO_B3", None) if "B3" in kinds else None
             if not B3: return ex
             pk = 0
@@ -2301,6 +2311,9 @@ IMP_BAO_A3 = None   # 2026-12-31 19:13 使用者「改」關掉:收盤完整資�
 # 2026-12-31 15:08 使用者「改好的先上 虛擬ABC」(保利 究極檢討:立端 / 合勤控 / 凌群 12/31 先賺 +1% 後輸;只虛擬A / 回測,實盤出場不動):
 #   多單 加權 < 0(還在平盤下)且 寬度比 30 分前升 ≥ [1] 點(反彈盤)且 寬度近 5 分 ≤ [2](寬度停漲)且 收盤浮盈 ≥ [0]% → 那根收盤出(保利)。
 #   A 24 天 +11,700(救 合勤控 +4,800、立端 +5,000、凌群 +3,400、零壹 +1,500;砍 12/09 定穎 −3,000);BR 15~30 都正。None = 關
+IMP_BAO_A6 = (0.8, 0.6, 1.0, 60)   # 2026-12-31 20:16 使用者「改」保利(只虛擬A 空單;究極檢討 國巨 / 旺宏 12/10 新空 先賺後吐,B5 鏡像):
+#   進場時加權 ≥ [0]%(大漲盤回檔空)、之後加權回落到 ≤ [1]%(平盤附近 = 支撐)且 浮盈 ≥ [2]% 時,寬度 ≥ [3]%(多數股票沒跟跌)→ 收盤出;寬度不夠 → 這筆不再看。
+#   A 24 天 7 筆 +8,050(全 12/10:國巨 +4,000、聯電 +1,600、旺宏 +1,400、力特 +1,050、富喬 +1,000;誤砍 華邦電 −1,000),門檻 0.5~1.5 / 0.4~0.6 / 50~80 都正;單日樣本。B 同條件負 → 只 A。None = 關
 IMP_BAO_A4 = (2.0, 2.0, 0.0, 0.3)   # 2026-12-31 16:55 使用者「改」保利(只虛擬A 速多;究極檢討 定穎投控 3715 12/17 速多 曾 +3.57% → +0.6%):
 #   速多 大漲盤(加權 10 分內最高 ≥ [0]%)、浮盈曾 ≥ [1]%、個股比族群15 ≤ [2](不再比族群強)、加權從 10 分內高點回落 ≥ [3] → 收盤出。A 24 天 +5,000(只定穎)、0 誤砍。None = 關
 IMP_NL_VSPIKE = 10.0   # 2026-12-30 03:30 (使用者 02:07 交代合邏輯沒問題直接改;究極檢討 12/17 緯創 3231 新多 10:55 −319,對 58 筆新多贏單):
@@ -3219,6 +3232,7 @@ def _imp_pick(day, cand, TB, names):
             r_ = _imp_exit(day, TB, x)
             if r_ and IMP_BT_TS_S and x["sd"] < 0: r_ = _imp_ts(TB.get(x["code"]) or [], x["t"], x["e"], r_)
             if (IMP_BAO_A3 or IMP_BAO_A4) and x["sd"] > 0: r_ = imp_bao(day, TB, x["code"], 1, x["t"], x["e"], r_, ("A3",) + (("A4",) if x.get("fast") else ()))   # 2026-12-31 保利(只虛擬 / 回測);A4 只速多
+            if IMP_BAO_A6 and x["sd"] < 0: r_ = imp_bao(day, TB, x["code"], -1, x["t"], x["e"], r_, ("A6",))   # 2026-12-31 20:16 保利(只虛擬 / 回測)
             sel.append(dict(x, lots=lots, ov=ov, sx=_sx, xt=r_[0] if r_ else None, xp=r_[1] if r_ else None, why=r_[2] if r_ else None))
         if IMP_BT_ZP and not close_all:   # 2026-12-28 賺平 / 浮平(同 trader.zp_check;同檔的單合併成一個部位)
             while True:

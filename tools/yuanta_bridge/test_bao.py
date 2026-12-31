@@ -26,4 +26,6 @@ assert Z.IMP_BAO_A4 == (2.0, 2.0, 0.0, 0.3)
 assert SS.VIRT_BAO_B4 == (1.0, 30, 5, 0.5, 20)
 assert SS.VIRT_BAO_B2[5] == 70 and SS.VIRT_BAO_B3[5] == 0.5
 assert SS.VIRT_BAO_B5 == (1.0, 0.0, 1.0, 45)
+assert Z.IMP_BAO_A6 == (0.8, 0.6, 1.0, 60)
+assert 'r_ = imp_bao(day, TB, x["code"], -1, x["t"], x["e"], r_, ("A6",))' in (H / "v1zk_live.py").read_text(encoding="utf-8")
 print("test_bao OK")
