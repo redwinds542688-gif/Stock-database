@@ -143,14 +143,15 @@ def _env(d, t):
     tpc = prev[-1][3]; tx = rows[k][3]
     return dict(對開盤=(i_now[-1] / op - 1) * 100, 台減加=((tx / tpc - 1) - (i_now[-1] / pc - 1)) * 100, 寬度=_BW.get(d, {}).get(t))
 def blocked(d, t, sd):
-    B1, B2 = os.environ.get("BLK1"), os.environ.get("BLK2")
+    B1, B2 = os.environ.get("BLK1", "2.1,-0.19"), os.environ.get("BLK2")   # 12/31 使用者「加上鏡像過濾」:BLK1 + 鏡像預設開(BLK1=off 關)
+    if B1 == "off": B1 = None
     if not (B1 or B2): return False
     e = _env(d, t)
     if not e: return False
     if B1:
         a, b = map(float, B1.split(","))
         if sd > 0 and e["對開盤"] >= a and e["台減加"] <= b: return True
-        if sd < 0 and int(os.environ.get("BLK1M", "0")) and e["對開盤"] <= -a and e["台減加"] >= -b: return True
+        if sd < 0 and int(os.environ.get("BLK1M", "1")) and e["對開盤"] <= -a and e["台減加"] >= -b: return True
     if B2 and e["寬度"] is not None:
         a, w = map(float, B2.split(","))
         if sd < 0 and e["對開盤"] <= -a and e["寬度"] <= w: return True
@@ -160,3 +161,25 @@ _kind1 = kind
 def kind(R, L, i, sd):
     kd = _kind1(R, L, i, sd)
     return kd if kd and not blocked(R[i][0], R[i][1], sd) else None
+
+# 2026-12-31 特例漏洞第二輪候選(研究用,預設關)
+#   BLK3=x:做多時 收盤離 kb ≥ x% → 不做(離均線太遠不追);做空鏡像(離 kb ≤ −x%)
+#   BLK4="a,b":做空時 加權對昨收 ≤ −a% 且 個股對昨收 ≥ b% → 不做(大盤弱、個股強,不空強勢股);做多鏡像(加權 ≥ a 且 個股 ≤ −b)
+def _ix_chg(d, t):
+    _env(d, t); b = _IX.get(d); days = sorted(_IX)
+    if not b or d == days[0]: return None
+    pc = _IX[days[days.index(d) - 1]][-1][3]; n = [r[3] for r in b if r[1] <= t]
+    return (n[-1] / pc - 1) * 100 if n else None
+_kind2 = kind
+def kind(R, L, i, sd):
+    kd = _kind2(R, L, i, sd)
+    if not kd: return None
+    B3, B4 = os.environ.get("BLK3"), os.environ.get("BLK4")
+    if B3 and (R[i][4] - L["kb"][i]) / L["kb"][i] * 100 * sd >= float(B3): return None
+    if B4:
+        a, b = map(float, B4.split(",")); ic = _ix_chg(R[i][0], R[i][1])
+        pr = [r for r in R[:i] if r[0] < R[i][0]]
+        if ic is not None and pr:
+            sc = (R[i][4] / pr[-1][4] - 1) * 100
+            if ic * sd >= a and sc * sd <= -b: return None
+    return kd
