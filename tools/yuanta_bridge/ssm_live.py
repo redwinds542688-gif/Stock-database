@@ -565,6 +565,9 @@ VIRT_NL_TXWEAK = (-0.3, -0.1)   # 2026-12-30 23:02 使用者「改」(究極檢�
 VIRT_OL_BR15 = 0.30   # 2026-12-31 11:52 使用者「改」(究極檢討 瑞祺電通 6416 原多 09:15 / 09:25 −13,856;只套虛擬B 原多):
 #   原多開新倉時 大盤寬度近 15 分上升 ≥ 此值(0~1)= 開盤急殺後全市場急拉反彈、追在尾巴 → 不做。瑞祺 +0.333、32 筆原多贏單最多 +0.227;
 #   B 24 天(含 12/31)+13,856、0 誤砍,0.25 一樣。保險(單一樣本)。None = 關
+VIRT_OL_IXLOW = (5, 0.25)   # 2026-12-31 12:26 使用者「改」(究極檢討 眾達-KY 4977 原多 12/30 09:15 / 09:17 −7,793;只套虛擬B 原多):
+#   原多開新倉時 加權近 30 分創今天新低 ≥ [0] 次 且 離今天低點 ≤ [1](% 點)= 大盤一直破底、還在低點附近 → 不做。
+#   B 24 天 1,225,346 → 1,234,824(+9,478)、0 誤砍;放寬 4 / 0.3 會砍 11/27 環科(寬側不穩)。保險(單一樣本)。None = 關
 VIRT_S_GRBR = True   # 2026-12-30 16:20 使用者「驗證後 再改」:空單開新倉 族群全漲 + 大盤寬度各時段都轉強 → 不做,這檔今天不再開空(同改進版 IMP_S_GRBR,門檻共用)
 VIRT_S_MKTLOW = True   # 2026-12-30 09:59 使用者「改」:空單開新倉 加權在今低 + 大盤 PT 很深且回升 → 不做(同改進版 IMP_S_MKTLOW,門檻共用);B 22 天 158 筆空單沒有一筆符合
 VIRT_NL_BRUP15 = 17.5   # 2026-12-30 04:20 (使用者 02:07 交代合邏輯沒問題直接改;究極檢討 B 12/24 群創 3481 新多 09:51 −351 / 加碼 −51,對 22 筆 B 新多贏單):
@@ -662,6 +665,18 @@ def ssm_virt(day, hm, cfg=None, names=None, C=None):
                     _bk = sorted(u for u in _bz if u <= c['t'] and _bz[u] is not None)
                     _b15 = [u for u in _bk if mn(u) <= mn(c['t']) - 15]
                     if _bk and _b15 and _bz[_bk[-1]] - _bz[_b15[-1]] >= VIRT_OL_BR15: continue
+                except Exception: pass
+            if VIRT_OL_IXLOW and c['sd'] > 0 and c['typ'] == '原多':   # 2026-12-31 12:26 大盤一直破底、還在低點附近 原多不做
+                try:
+                    if _VIX["d"] != day or not _VIX["m"] or max(_VIX["m"]) < c['t']: _VIX.update(d=day, m=(Z.imp_ix(day) or ((), {}))[1])
+                    _m = _VIX["m"]; _ik = sorted(k for k in _m if "09:00" <= k <= c['t'])
+                    if len(_ik) >= 2:
+                        _lo = _m[_ik[0]]; _nl = 0
+                        for u in _ik[1:]:
+                            if _m[u] < _lo:
+                                _lo = _m[u]
+                                if mn(c['t']) - mn(u) < 30: _nl += 1
+                        if _nl >= VIRT_OL_IXLOW[0] and _m[_ik[-1]] - min(_m[u] for u in _ik) <= VIRT_OL_IXLOW[1]: continue
                 except Exception: pass
             if VIRT_OS_NARROW and c['sd'] < 0 and c['typ'] in ('原空', '新空') and _brd:   # 2026-12-30 21:17 原空、21:29 擴到新空 指數往上但寬度一直低 不做
                 try:
