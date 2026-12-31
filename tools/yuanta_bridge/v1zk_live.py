@@ -2163,6 +2163,70 @@ def imp_ol_gapreb(day, t, br, tx):
         if not tk: return False
         return br[bk[-1]] - br[b30[-1]] >= IMP_OL_GAPREB[0] and (tx[1][max(tk)] / tx[0] - 1) * 100 <= IMP_OL_GAPREB[1]
     except Exception: return False
+def imp_bao(day, TB, code, sd, t, e, ex, kinds):
+    """2026-12-31 保利(只虛擬 / 回測):在原本出場 ex=(xt, xp, why) 之前,若保利條件先成立 → 回傳新的 (xt, xp, why);kinds 內:
+       'A3' 反彈盤寬度停漲(IMP_BAO_A3);'B1' 反彈盤 GL 消退 + 量縮 → 掛前高下一檔(ssm_live.VIRT_BAO_B1);'B2' 族群散了 + 寬度退潮(VIRT_BAO_B2)。只做多單"""
+    if sd <= 0: return ex
+    try:
+        rows = list(TB.get(code) or []); pb = list(_pbar(day, code) or []); R = pb + rows; n0 = len(pb)
+        xt = ex[0] if ex else None
+        idx = [i for i in range(n0, len(R)) if R[i][0] > t and (xt is None or R[i][0] <= xt)]
+        if not idx: return ex
+        br = imp_tri_ctx(day, TB)[4] or {}; bk = sorted(u for u in br if br[u] is not None)
+        ixm = (imp_ix(day) or ((), {}))[1]
+        if not bk or not ixm: return ex
+        def bago(u, n):
+            c = [k for k in bk if _hm_m(k) <= _hm_m(u) - n]; return br[c[-1]] if c else br[bk[0]]
+        def bnow(u):
+            c = [k for k in bk if k <= u]; return br[c[-1]] if c else None
+        def ixn(u):
+            c = [k for k in ixm if k <= u]; return ixm[max(c)] if c else None
+        CL = [r[4] for r in R]
+        GL = [None] * len(R)
+        for i in range(27, len(R)):
+            ka = sum(CL[i-9:i+1]) / 10; kb = sum(CL[i-27:i+1]) / 28; GL[i] = (ka - kb) / kb * 100 if kb else None
+        try:
+            from industry_map import IND
+            g = IND.get(code)
+        except Exception: g = None
+        def grp(u):
+            if not g: return None, None
+            def c15(cd):
+                rr = [r for r in (TB.get(cd) or []) if r[0] <= u]
+                if len(rr) < 16 or not rr[-16][4]: return None
+                return (rr[-1][4] / rr[-16][4] - 1) * 100
+            me = c15(code); oth = [v for v in (c15(cd) for cd in TB if cd != code and IND.get(cd) == g) if v is not None]
+            if me is None or len(oth) < 2: return None, None
+            return sum(1 for v in oth if v > 0) / len(oth), me - sum(oth) / len(oth)
+        tk = lambda p: 0.01 if p < 10 else 0.05 if p < 50 else 0.1 if p < 100 else 0.5 if p < 500 else 1 if p < 1000 else 5
+        import ssm_live as _SS
+        B1 = getattr(_SS, "VIRT_BAO_B1", None) if "B1" in kinds else None
+        B2 = getattr(_SS, "VIRT_BAO_B2", None) if "B2" in kinds else None
+        A3 = IMP_BAO_A3 if "A3" in kinds else None
+        P = None; VP = 0; GM = None; LIM = None
+        for i in idx:
+            u, o_, h, l, c, v = R[i][0], R[i][1], R[i][2], R[i][3], R[i][4], (R[i][5] or 0)
+            if LIM is not None and h >= LIM: return (u, LIM, "保利 掛前高下一檔")
+            if P is None or h > P: P, VP = h, v
+            gl = GL[i]
+            if gl is not None: GM = gl if GM is None else max(GM, gl)
+            b0 = bnow(u); ix = ixn(u)
+            if b0 is None or ix is None: continue
+            if A3 and ix < 0 and (b0 - bago(u, 30)) * 100 >= A3[1] and (b0 - bago(u, 5)) * 100 <= A3[2] and (c / e - 1) * 100 >= A3[0]:
+                return (u, c, "保利 反彈盤寬度停漲")
+            pk = (P / e - 1) * 100
+            if B1 and LIM is None and pk >= B1[0] and ix < 0 and (b0 - bago(u, 15)) * 100 >= B1[5] and (P - h) / P * 100 <= B1[1] and v <= B1[4] * max(VP, 1):
+                K = B1[2]; gs = GL[i-K:i+1]
+                if len(gs) == K + 1 and None not in gs and all(gs[j+1] < gs[j] for j in range(K)) and gs[0] - gs[-1] >= B1[3]:
+                    gr, rel = grp(u)
+                    if rel is not None and rel <= B1[6]:
+                        LIM = P - tk(P)
+                        if h >= LIM and c < LIM: return (u, LIM, "保利 掛前高下一檔")
+            if B2 and pk >= B2[0] and gl is not None and GM is not None and (P - h) / P * 100 <= B2[1] and GM - gl >= B2[2] and (b0 - bago(u, 15)) * 100 <= B2[4]:
+                gr, rel = grp(u)
+                if gr is not None and gr <= B2[3]: return (u, c, "保利 族群散了寬度退潮")
+        return ex
+    except Exception: return ex
 def imp_nl_ixlow(day, t):
     """2026-12-30 IMP_NL_IXLOW:加權近 30 分創今低次數 ≥ a 且 台指減加權 ≤ b → True(擋);缺資料不擋"""
     if not IMP_NL_IXLOW: return False
@@ -2191,6 +2255,9 @@ IMP_S_NARROW = (0.0, 0.45)   # 2026-12-31 00:13 使用者「改」(擋啟碁後�
 IMP_OL_GAPREB = (0.40, -0.7)   # 2026-12-31 13:17 使用者「改」(究極檢討 立端 6245 / 合勤控 3704 / 凌群 2453 原多 09:26~09:29 共 −9,566;只改進版):
 #   原多(非速、非新)開新倉時 大盤寬度近 30 分上升 ≥ [0](0~1;不足 30 分用 09:00)且 台指期對昨收 ≤ [1](%)= 開盤大跌後急拉反彈、期貨還在平盤下 → 不做,這檔今天不再開原多。
 #   A 24 天 1,090,152 → 1,099,718(+9,566,只動 12/31)、0 誤砍;12/08 寬度 +34 / 台指 −0.54 贏單不受影響。保險(單一樣本)。None = 關
+IMP_BAO_A3 = (0.8, 20, 0)   # 2026-12-31 15:08 使用者「改好的先上 虛擬ABC」(保利 究極檢討:立端 / 合勤控 / 凌群 12/31 先賺 +1% 後輸;只虛擬A / 回測,實盤出場不動):
+#   多單 加權 < 0(還在平盤下)且 寬度比 30 分前升 ≥ [1] 點(反彈盤)且 寬度近 5 分 ≤ [2](寬度停漲)且 收盤浮盈 ≥ [0]% → 那根收盤出(保利)。
+#   A 24 天 +11,700(救 合勤控 +4,800、立端 +5,000、凌群 +3,400、零壹 +1,500;砍 12/09 定穎 −3,000);BR 15~30 都正。None = 關
 IMP_NL_VSPIKE = 10.0   # 2026-12-30 03:30 (使用者 02:07 交代合邏輯沒問題直接改;究極檢討 12/17 緯創 3231 新多 10:55 −319,對 58 筆新多贏單):
 #   新多開新倉(原多 / 速多 / 加碼不套)時 那根量 ≥ 前 30 根均量(含前一天 K)× 10 → 爆量單根追高,這筆不做。緯創 11.8 倍、贏單差 6.7 個四分位距;
 #   完整回測 22 天(和 IMP_NL_PTHI 一起)只動 12/17;8 / 9 / 10 / 11 倍一樣(6 倍誤砍 12/17)。None = 關
@@ -3106,6 +3173,7 @@ def _imp_pick(day, cand, TB, names):
             if IMP_BT_ZP_BLOCK and IMP_BT_ZP and x["sd"] in _zpb: continue   # 2026-12-28 浮平後同方向不進
             r_ = _imp_exit(day, TB, x)
             if r_ and IMP_BT_TS_S and x["sd"] < 0: r_ = _imp_ts(TB.get(x["code"]) or [], x["t"], x["e"], r_)
+            if IMP_BAO_A3 and x["sd"] > 0: r_ = imp_bao(day, TB, x["code"], 1, x["t"], x["e"], r_, ("A3",))   # 2026-12-31 15:08 保利(只虛擬 / 回測)
             sel.append(dict(x, lots=lots, ov=ov, sx=_sx, xt=r_[0] if r_ else None, xp=r_[1] if r_ else None, why=r_[2] if r_ else None))
         if IMP_BT_ZP and not close_all:   # 2026-12-28 賺平 / 浮平(同 trader.zp_check;同檔的單合併成一個部位)
             while True:

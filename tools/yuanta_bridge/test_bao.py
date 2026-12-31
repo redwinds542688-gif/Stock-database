@@ -1,0 +1,21 @@
+# 2026-12-31 保利(只虛擬):IMP_BAO_A3 / VIRT_BAO_B1 / VIRT_BAO_B2
+import pathlib, sys
+H = pathlib.Path(__file__).resolve().parent; sys.path.insert(0, str(H))
+import v1zk_live as Z, ssm_live as SS
+assert Z.IMP_BAO_A3 == (0.8, 20, 0)
+assert SS.VIRT_BAO_B1 == (1.0, 0.3, 8, 1.2, 0.7, 8, 0.5) and SS.VIRT_BAO_B2 == (0.8, 0.3, 0.5, 0.25, -7)
+# 反彈盤寬度停漲:加權 −0.7、寬度 30 分前 0.18 → 0.63、近 5 分 −0.014、浮盈 1% → 出
+rows = [("09:%02d" % m, 100, 100.5, 99.5, 100.0, 1000) for m in range(0, 29)] + [("09:29", 100, 100.2, 99.8, 100.0, 1000), ("09:30", 100, 100.6, 100, 100.5, 1000), ("09:31", 100.5, 101.2, 100.4, 101.0, 2000), ("09:32", 101, 101, 100, 100.2, 1000)]
+TB = {"9999": rows}
+Z._pbar = lambda d, c: []
+br = {r[0]: 0.18 for r in rows}; br.update({"09:26": 0.64, "09:29": 0.64, "09:30": 0.635, "09:31": 0.626})
+Z.imp_tri_ctx = lambda d, tb: (None, None, None, None, br)
+Z.imp_ix = lambda d: ((), {r[0]: -0.7 for r in rows})
+ex = Z.imp_bao("d", TB, "9999", 1, "09:29", 100.0, ("13:24", 99.0, "13:24"), ("A3",))
+assert ex[0] == "09:31" and ex[1] == 101.0 and "保利" in ex[2], ex
+assert Z.imp_bao("d", TB, "9999", -1, "09:29", 100.0, ("13:24", 99.0, "13:24"), ("A3",)) == ("13:24", 99.0, "13:24")   # 空單不套
+Z.imp_ix = lambda d: ((), {r[0]: 0.5 for r in rows})
+assert Z.imp_bao("d", TB, "9999", 1, "09:29", 100.0, ("13:24", 99.0, "13:24"), ("A3",))[0] == "13:24"   # 加權在平盤上 不是反彈盤 → 不保利
+src = (H / "ssm_live.py").read_text(encoding="utf-8")
+assert "ex = Z.imp_bao(day, TB, c['code'], 1, c['t'], e, ex, ('B1', 'B2'))" in src
+print("test_bao OK")
