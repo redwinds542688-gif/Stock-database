@@ -2166,7 +2166,7 @@ def imp_ol_gapreb(day, t, br, tx):
 def imp_bao(day, TB, code, sd, t, e, ex, kinds):
     """2026-12-31 保利(只虛擬 / 回測):在原本出場 ex=(xt, xp, why) 之前,若保利條件先成立 → 回傳新的 (xt, xp, why);kinds 內:
        'A3' 反彈盤寬度停漲(IMP_BAO_A3);'B1' 反彈盤 GL 消退 + 量縮 → 掛前高下一檔(ssm_live.VIRT_BAO_B1);'B2' 族群散了 + 寬度退潮(VIRT_BAO_B2);'B3' 緩漲盤 空單 寬度假跌破(VIRT_BAO_B3)。B3 只空單,其他只多單"""
-    if sd <= 0 and not ({"B3", "A6", "B6", "A8", "B8", "A9", "B9"} & set(kinds)): return ex
+    if sd <= 0 and not ({"B3", "A6", "B6", "A8", "B8", "A9", "B9", "A11", "B10"} & set(kinds)): return ex
     try:
         rows = list(TB.get(code) or []); pb = list(_pbar(day, code) or []); R = pb + rows; n0 = len(pb)
         xt = ex[0] if ex else None
@@ -2245,6 +2245,23 @@ def imp_bao(day, TB, code, sd, t, e, ex, kinds):
                 if vm <= 0 or v / vm < P7[0] or (h - c) / (h - l) < P7[1] or pk < P7[4] or gn < P7[5]: continue
                 gr, rel = grp(u)
                 if gr is not None and rel is not None and gr <= P7[2] and rel >= P7[3]: return (u, c, "保利 孤軍爆量長上影")
+            return ex
+        if {"A11", "B10"} & set(kinds):   # 2027-01-01 00:54 空單 大盤續創低 個股相對轉強:浮盈曾 ≥[2]%、加權近 30 分創新低 ≥[1] 次、比族群15 連 [4] 根 ≥[0]、當下 ≥[3]% → 保利
+            import ssm_live as _S11
+            P11 = getattr(_S11, "VIRT_BAO_B10", None) if "B10" in kinds else IMP_BAO_A11
+            if not P11 or sd >= 0: return ex
+            ik = sorted(ixm); nlt = []; lo_ = None
+            for k in ik:
+                if lo_ is None or ixm[k] < lo_: lo_ = ixm[k]; nlt.append(_hm_m(k))
+            pk = 0; RH = []
+            for i in idx:
+                u, l, c = R[i][0], R[i][3], R[i][4]
+                pk = max(pk, (1 - l / e) * 100); gn = (1 - c / e) * 100
+                if pk < P11[2]: RH = []; continue
+                gr, rel = grp(u); RH.append(rel)
+                nn = sum(1 for q in nlt if _hm_m(u) - 30 < q <= _hm_m(u))
+                hh = RH[-P11[4]:]
+                if gn >= P11[3] and nn >= P11[1] and len(hh) == P11[4] and None not in hh and min(hh) >= P11[0]: return (u, c, "保利 大盤續創低個股轉強")
             return ex
         if {"A8", "B8", "A9", "B9"} & set(kinds):   # 2026-12-31 22:17 空單 A8 / B8 下影承接(大盤平穩)、A9 / B9 跌深後族群轉強
             import ssm_live as _S8
@@ -2393,6 +2410,7 @@ IMP_BAO_A3 = None   # 2026-12-31 19:13 使用者「改」關掉:收盤完整資�
 #   A 24 天 +11,700(救 合勤控 +4,800、立端 +5,000、凌群 +3,400、零壹 +1,500;砍 12/09 定穎 −3,000);BR 15~30 都正。None = 關
 IMP_BAO_A8 = (4, 0.7, 8, 1.5, 1.0, 13, -0.45)   # 2026-12-31 22:17 使用者「先改 再找」保利(虛擬A 空單;同 ssm_live.VIRT_BAO_B8 下影承接;A 3 筆 +2,200)。None = 關
 IMP_BAO_A9 = None   # 2026-12-31 22:40 實跑誤砍先關(原 (0.4, 0.15, 5, 1.5, 0.5, -0.54, -0.14));2026-12-31 22:17 同上(虛擬A 空單;同 VIRT_BAO_B9 跌深族群轉強;A 8 筆 +4,500 救 華邦電 12/15 ×2)。None = 關
+IMP_BAO_A11 = (0.5, 15, 1.5, 1.0, 3)   # 2027-01-01 00:54 使用者「改」保利(虛擬A 空單;同 ssm_live.VIRT_BAO_B10;取代帳面類平倉的準備:12/28 中磊 / 力積電)。None = 關
 IMP_BAO_A10 = (2, 0.7, 8, 2.5, 1.0)   # 2026-12-31 23:18 使用者「改」保利(只虛擬A 新多;依進場類型找:華邦電 12/03 ×2、合勤控 12/08):
 #   新多 浮盈曾 ≥ [3]% 後 出現 量 ≥ 前 30 根均量 × [0]、上影 ≥ K 棒 [1]、創新高的 K,[2] 根內 收破它的低點 且 當下 ≥ [4]% → 收盤出。
 #   A 新多 5 筆 +8,150 0 誤砍;量 2~2.5 / 浮盈曾 2.4~3% / 上影 0.7~0.9 / 3~8 根 都 0 誤砍。None = 關
@@ -2851,6 +2869,8 @@ def imp_zp_conf(ixd, brd, t, sd_sum):
     if not ks: return True
     v = [brd[k] for k in ks]; now = brd[max(ks, key=mn)]
     return (now - min(v) if up else max(v) - now) >= th
+IMP_ZP_NOZP = False   # 測試中:True = 拿掉 賺平(浮平 要先有賺平才會啟動 → 一起拿掉)
+IMP_ZP_MIDR = None   # 測試中:浮贏回落平最賺 改看回吐比例(帳面 ≤ 帳面最高 × 這個數 才觸發);None = 舊的固定金額 IMP_ZP_MID[1]
 IMP_ZP_PKX = True   # 2026-12-31 23:57 使用者「改」:任何一檔被其他規則出場時,把它出場時的帳面從帳面最高點扣掉(回落類只看手上持倉真的回吐)。A 24 天 +11,545(12/30 +7,402、12/16 +4,392、12/01 +1,148、11/30 +849;12/03 −1,796、12/10 −450)。False = 舊算法
 IMP_ZP_MID = (15000, 12000)   # 2026-12-28 19:06 使用者「改」(「1.5萬也加一個」→ 測「只平最賺那檔」→「改」):開著部位帳面今天曾 ≥ 1.5 萬、回到 ≤ 1.2 萬 → 只平帳面最賺那一檔(一天一次、不看大盤);
 #   2026-12-28 19:39 使用者「改」:平最賺後,浮贏消退的最高點從剩下部位重算(剩下的要重新到 1 萬再回 7 千才全平),完整回測 20 天 +828,496
@@ -3148,6 +3168,14 @@ def _imp_pick(day, cand, TB, names):
     _zp = {"on": False, "pk": 0.0, "spk": 0.0, "sdone": False, "tpk": 0.0, "tdone": False}; _zpb = set(); _zrev = set(); _obrd = None   # 2026-12-28 賺平 / 浮平狀態、浮平後不進的方向
     _zg = None   # 2026-12-28 IMP_ZP_GATE 用的 (加權, 寬度)
     _pkx = set()   # 2026-12-31 IMP_ZP_PKX 已扣過帳面最高點的部位
+    def _abao(x, r_):   # 2027-01-01 個股保利(只虛擬 / 回測);一般進場與加碼後重算出場都要套
+        if (IMP_BAO_A3 or IMP_BAO_A4) and x["sd"] > 0: r_ = imp_bao(day, TB, x["code"], 1, x["t"], x["e"], r_, ("A3",) + (("A4",) if x.get("fast") else ()))   # 2026-12-31 保利(只虛擬 / 回測);A4 只速多
+        if IMP_BAO_A6 and x["sd"] < 0: r_ = imp_bao(day, TB, x["code"], -1, x["t"], x["e"], r_, ("A6",))   # 2026-12-31 20:16 保利(只虛擬 / 回測)
+        if IMP_BAO_A7 and x["sd"] > 0: r_ = imp_bao(day, TB, x["code"], 1, x["t"], x["e"], r_, ("A7",))   # 2026-12-31 21:44 孤軍爆量長上影 保利(只虛擬 / 回測)
+        if (IMP_BAO_A8 or IMP_BAO_A9) and x["sd"] < 0: r_ = imp_bao(day, TB, x["code"], -1, x["t"], x["e"], r_, tuple(k for k, v_ in (("A8", IMP_BAO_A8), ("A9", IMP_BAO_A9)) if v_))   # 2026-12-31 22:17 空單 下影承接 / 跌深族群轉強 保利
+        if IMP_BAO_A10 and x["sd"] > 0 and x.get("nw") and not x.get("fast"): r_ = imp_bao(day, TB, x["code"], 1, x["t"], x["e"], r_, ("A10",))   # 2026-12-31 23:18 新多 長上影創高被跌破 保利
+        if IMP_BAO_A11 and x["sd"] < 0: r_ = imp_bao(day, TB, x["code"], -1, x["t"], x["e"], r_, ("A11",))   # 2027-01-01 00:54 空單 大盤續創低 個股相對轉強 保利
+        return r_
     _ssa = {}
     if IMP_SSM_ADD is not None:   # 2026-12-27 13:52 使用者「改」IMP_SSM_ADD:進場後才出現的時時監控版同向訊號 → 加碼一次
         try:
@@ -3199,6 +3227,7 @@ def _imp_pick(day, cand, TB, names):
                     if IMP_FA_LOWVOL and x["sd"] < 0 and o.get("fast") and not x.get("fast") and imp_fa_lowvol(day, x["t"]): lots = 0   # 2026-12-30 02:07 量縮日速空不加一般空單
                     if (lots >= 1) if IMP_BT_AMT else (lots >= 1 and sum(q["e"] * q["lots"] * 1000 for q in op) + x["e"] * lots * 1000 <= 5e6):
                         avg = (o["e"] * o["lots"] + x["e"] * lots) / (o["lots"] + lots); r_ = _imp_exit(day, TB, dict(x, e=avg, ob=False, dly=None, norev=True, nofwk=True))   # 2026-12-27 15:31 使用者「照順序一個一個做」(隔壁實盤模擬 12/24 4540):加碼併成的不套速多轉弱(IMP_FAST_WK「加碼併成的不套」,中繼 imp_fast_wk_tick 有 not add_tag);30 天主導$ −1,198(只 12/24 4540 −301 → −900),回測和實盤一致
+                        r_ = _abao(dict(o, e=avg), r_)   # 2027-01-01 加碼後重算出場也套個股保利(12/28 中磊 09:19 加碼後保利不見)
                         o.update(added=True, xt=r_[0] if r_ else None, xp=r_[1] if r_ else None, why=r_[2] if r_ else None)
                         if IMP_FA_WK and o.get("fast") and not x.get("fast") and not x.get("nw") and x["sd"] > 0:   # 2026-12-22 08:09 使用者「改」:速多加碼原多後 連 3 根 跌破 Kb + Ka 往下 + 比加權弱 → 整筆出
                             _w = imp_add_wk_exit(day, x["code"], TB[x["code"]], x["t"], x["e"], o["xt"], 'fa')
@@ -3322,11 +3351,7 @@ def _imp_pick(day, cand, TB, names):
             if IMP_BT_ZP_BLOCK and IMP_BT_ZP and x["sd"] in _zpb: continue   # 2026-12-28 浮平後同方向不進
             r_ = _imp_exit(day, TB, x)
             if r_ and IMP_BT_TS_S and x["sd"] < 0: r_ = _imp_ts(TB.get(x["code"]) or [], x["t"], x["e"], r_)
-            if (IMP_BAO_A3 or IMP_BAO_A4) and x["sd"] > 0: r_ = imp_bao(day, TB, x["code"], 1, x["t"], x["e"], r_, ("A3",) + (("A4",) if x.get("fast") else ()))   # 2026-12-31 保利(只虛擬 / 回測);A4 只速多
-            if IMP_BAO_A6 and x["sd"] < 0: r_ = imp_bao(day, TB, x["code"], -1, x["t"], x["e"], r_, ("A6",))   # 2026-12-31 20:16 保利(只虛擬 / 回測)
-            if IMP_BAO_A7 and x["sd"] > 0: r_ = imp_bao(day, TB, x["code"], 1, x["t"], x["e"], r_, ("A7",))   # 2026-12-31 21:44 孤軍爆量長上影 保利(只虛擬 / 回測)
-            if (IMP_BAO_A8 or IMP_BAO_A9) and x["sd"] < 0: r_ = imp_bao(day, TB, x["code"], -1, x["t"], x["e"], r_, tuple(k for k, v_ in (("A8", IMP_BAO_A8), ("A9", IMP_BAO_A9)) if v_))   # 2026-12-31 22:17 空單 下影承接 / 跌深族群轉強 保利
-            if IMP_BAO_A10 and x["sd"] > 0 and x.get("nw") and not x.get("fast"): r_ = imp_bao(day, TB, x["code"], 1, x["t"], x["e"], r_, ("A10",))   # 2026-12-31 23:18 新多 長上影創高被跌破 保利
+            r_ = _abao(x, r_)
             if IMP_BAO_A6N and r_ and "大漲盤回檔到平盤" in str(r_[2]): _a6t = r_[0] if _a6t is None or r_[0] < _a6t else _a6t
             sel.append(dict(x, lots=lots, ov=ov, sx=_sx, xt=r_[0] if r_ else None, xp=r_[1] if r_ else None, why=r_[2] if r_ else None))
         if IMP_BT_ZP and not close_all:   # 2026-12-28 賺平 / 浮平(同 trader.zp_check;同檔的單合併成一個部位)
@@ -3354,11 +3379,11 @@ def _imp_pick(day, cand, TB, names):
                 else: _gt = True
                 _ck = imp_zp_conf(_zg[0], _zg[1], m, sum(L[0]["sd"] for L in grp.values())) if _zg else True   # 2026-12-28 20:35 回落類平倉先看大盤
                 _lb = imp_zp_lowb(_zg[1], m, sum(L[0]["sd"] for L in grp.values())) if _zg else False   # 2026-12-29 寬度一面倒 → 也不看個股 PT
-                if _gt and tot >= IMP_BT_ZP and u[top] > 0:
+                if not IMP_ZP_NOZP and _gt and tot >= IMP_BT_ZP and u[top] > 0:   # 2026-01-01 IMP_ZP_NOZP = True → 不做 賺平(浮平 跟著不會啟動)
                     for o in grp[top]: o.update(xt=m, xp=px(top, m), why="賺平")
                     _zp["on"] = True; _zp["pk"] = max(_zp["pk"], tot) - u[top]; _zp["spk"] = max(_zp["spk"], tot) - u[top]; _zp["tpk"] = max(_zp["tpk"], tot) - u[top]; continue
                 _zp["pk"] = max(_zp["pk"], tot); _zp["spk"] = max(_zp["spk"], tot); _zp["tpk"] = max(_zp["tpk"], tot)
-                if IMP_ZP_MID and _ck and not _zp["tdone"] and _zp["tpk"] >= IMP_ZP_MID[0] and tot <= IMP_ZP_MID[1] and u[top] > 0 and (_lb or imp_press_ok(day, top, TB, m, grp[top][0]["sd"])):   # 2026-12-28 22:19 個股 PT 轉向才平   # 2026-12-28 19:06 1.5 萬回到 1.2 萬 → 平最賺那檔
+                if IMP_ZP_MID and _ck and not _zp["tdone"] and _zp["tpk"] >= IMP_ZP_MID[0] and tot <= (_zp["tpk"] * IMP_ZP_MIDR if IMP_ZP_MIDR else IMP_ZP_MID[1]) and u[top] > 0 and (_lb or imp_press_ok(day, top, TB, m, grp[top][0]["sd"])):   # 2026-12-28 22:19 個股 PT 轉向才平   # 2026-12-28 19:06 1.5 萬回到 1.2 萬 → 平最賺那檔
                     for o in grp[top]: o.update(xt=m, xp=px(top, m), why="浮贏回落平最賺"); _zrev.add((top, -o["sd"]))
                     _zp["tdone"] = True; _zp["tpk"] = tot - u[top]; _zp["spk"] = tot - u[top]; continue   # 2026-12-28 19:39 浮贏消退的最高點從剩下部位重算
                 if IMP_ZP_SMALL and _ck and not _zp["sdone"] and _zp["spk"] >= IMP_ZP_SMALL[0] and tot <= IMP_ZP_SMALL[1]:   # 2026-12-28 浮贏消退:曾 ≥ 1 萬回到 ≤ 7 千 → 賺 2 檔以上的全平
