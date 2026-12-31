@@ -774,6 +774,13 @@
 "from_prev": true
 },
 {
+"code": "4977",
+"name": "眾達-KY",
+"market": "twse",
+"lots": 4511,
+"from_prev": true
+},
+{
 "code": "8422",
 "name": "可寧衛*",
 "market": "twse",
@@ -855,6 +862,13 @@
 "name": "鼎元",
 "market": "twse",
 "lots": 2546,
+"from_prev": true
+},
+{
+"code": "4916",
+"name": "事欣科",
+"market": "twse",
+"lots": 4809,
 "from_prev": true
 },
 {
