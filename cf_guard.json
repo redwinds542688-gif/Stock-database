@@ -1,5 +1,5 @@
 {
- "at": "2026-12-31 03:22",
+ "at": "2026-12-31 08:58",
  "month": "2026-12",
  "period": [
   "2026-12-01",
@@ -11,17 +11,17 @@
  "rule": "只記錄不動作(使用者 12/04「程式全部正常使用」;超過額度自動計費)。參考等級:推估 ≥90% 或已用 ≥60% → 1;已用 ≥85% → 2;≥97% → 3",
  "usage": {
   "worker": {
-   "used": 1339861,
+   "used": 1346138,
    "proj": 1392444,
    "quota": 10000000,
-   "used_pct": 13.4,
+   "used_pct": 13.5,
    "proj_pct": 13.9
   },
   "do": {
-   "used": 938530,
+   "used": 943002,
    "proj": 976369,
    "quota": 1000000,
-   "used_pct": 93.9,
+   "used_pct": 94.3,
    "proj_pct": 97.6
   }
  },
@@ -30,110 +30,198 @@
  "action": "",
  "top": {
   "2026-12-31": {
-   "tot": 5660,
+   "tot": 15893,
    "top": [
     [
      "do|log=get",
-     1756
+     4873
     ],
     [
      "key|log=get",
-     1666
+     4542
     ],
     [
      "key|trade=pos",
-     643
+     1751
     ],
     [
      "key|trade=fills",
-     356
+     964
     ],
     [
      "key|cap=get",
-     194
+     533
     ],
     [
      "do|engine=get",
-     181
+     462
     ],
     [
      "key|engine=get",
-     153
+     414
     ],
     [
      "do|extra=get",
-     98
+     275
     ],
     [
      "key|extra=get",
-     97
+     267
     ],
     [
      "do|cap=get",
-     57
+     190
     ],
     [
      "do|trade=pos",
-     53
+     177
     ],
     [
      "pc|gh:",
-     48
+     147
     ],
     [
      "do|yref",
-     41
-    ],
-    [
-     "key|usmkt=get",
-     39
+     112
     ],
     [
      "do|usmkt=get",
-     39
+     111
     ],
     [
      "key|yref",
-     39
-    ],
-    [
-     "key|review=get",
-     39
+     109
     ],
     [
      "do|review=get",
-     39
+     109
+    ],
+    [
+     "key|usmkt=get",
+     108
+    ],
+    [
+     "key|review=get",
+     108
     ],
     [
      "do|trade=fills",
-     23
-    ],
-    [
-     "key|log=days",
-     20
+     71
     ],
     [
      "do|log=days",
-     20
+     57
+    ],
+    [
+     "pc|log=wait",
+     57
+    ],
+    [
+     "do|log=wait",
+     57
+    ],
+    [
+     "key|log=days",
+     55
     ],
     [
      "key|keys=me",
-     14
+     39
+    ],
+    [
+     "pc|log=get",
+     26
+    ],
+    [
+     "pc|cap=get",
+     26
+    ],
+    [
+     "key|codes",
+     23
+    ],
+    [
+     "key|gh:judge.js",
+     21
+    ],
+    [
+     "do|codes",
+     17
+    ],
+    [
+     "do|elig=get",
+     15
+    ],
+    [
+     "do|gh:judge.js",
+     12
     ],
     [
      "do|gh:",
      9
     ],
     [
-     "key|gh:judge.js",
-     7
+     "pc|gh:pool.json",
+     9
     ],
     [
      "do|keys=me",
-     4
+     9
+    ],
+    [
+     "pc|engine=push",
+     9
+    ],
+    [
+     "do|engine=push",
+     9
+    ],
+    [
+     "pc|fbars=push",
+     9
+    ],
+    [
+     "do|fbars=push",
+     9
+    ],
+    [
+     "key|gh:pool.json",
+     8
+    ],
+    [
+     "key|elig=get",
+     8
     ],
     [
      "do|hol=list",
+     6
+    ],
+    [
+     "do|fbars",
+     6
+    ],
+    [
+     "pc|quota=push",
+     5
+    ],
+    [
+     "do|quota=push",
+     5
+    ],
+    [
+     "key|hol=list",
+     4
+    ],
+    [
+     "pc|gh:pool.js",
+     4
+    ],
+    [
+     "key|codes=t00",
+     4
+    ],
+    [
+     "pc|gh:kline/index.json",
      3
     ],
     [
@@ -141,60 +229,48 @@
      3
     ],
     [
-     "do|gh:judge.js",
+     "none|codes",
      3
     ],
     [
-     "pc|gh:kline/index.json",
-     2
+     "do|ws=log",
+     3
     ],
     [
-     "pc|gh:pool.js",
-     2
+     "key|quota=get",
+     3
     ],
     [
-     "pc|gh:pool.json",
-     2
+     "do|quota=get",
+     3
     ],
     [
-     "key|hol=list",
-     1
+     "key|acct=list",
+     3
     ],
     [
-     "pc|gh:app/bt_fill.json",
-     1
+     "do|acct=list",
+     3
     ],
     [
-     "pc|gh:tools/yuanta_bridge",
-     1
-    ],
-    [
-     "pc|gh:pool_full.json",
-     1
-    ],
-    [
-     "key|codes",
-     1
-    ],
-    [
-     "do|codes",
-     1
-    ],
-    [
-     "do|gh:kline/index.json",
-     1
-    ],
-    [
-     "pc|yquote=register",
-     1
-    ],
-    [
-     "do|gh:pool_full.json",
-     1
+     "key|ixbars",
+     3
     ],
     [
      "pc|gh:kline_rev/*",
-     1
+     2
+    ],
+    [
+     "pc|elig=push",
+     2
+    ],
+    [
+     "do|elig=push",
+     2
+    ],
+    [
+     "key|fbars",
+     2
     ]
    ]
   },
@@ -445,7 +521,7 @@
   }
  },
  "github": {
-  "repo_mb": 394.1,
+  "repo_mb": 394.2,
   "private": false,
   "warn": ""
  }
