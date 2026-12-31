@@ -2166,12 +2166,28 @@ def imp_ol_gapreb(day, t, br, tx):
 def imp_bao(day, TB, code, sd, t, e, ex, kinds):
     """2026-12-31 保利(只虛擬 / 回測):在原本出場 ex=(xt, xp, why) 之前,若保利條件先成立 → 回傳新的 (xt, xp, why);kinds 內:
        'A3' 反彈盤寬度停漲(IMP_BAO_A3);'B1' 反彈盤 GL 消退 + 量縮 → 掛前高下一檔(ssm_live.VIRT_BAO_B1);'B2' 族群散了 + 寬度退潮(VIRT_BAO_B2);'B3' 緩漲盤 空單 寬度假跌破(VIRT_BAO_B3)。B3 只空單,其他只多單"""
-    if sd <= 0 and "B3" not in kinds and "A6" not in kinds: return ex
+    if sd <= 0 and "B3" not in kinds and "A6" not in kinds and "B6" not in kinds: return ex
     try:
         rows = list(TB.get(code) or []); pb = list(_pbar(day, code) or []); R = pb + rows; n0 = len(pb)
         xt = ex[0] if ex else None
         idx = [i for i in range(n0, len(R)) if R[i][0] > t and (xt is None or R[i][0] <= xt)]
         if not idx: return ex
+        if "B6" in kinds:   # 2026-12-31 21:32 B6 爆量 K 被收破(多空都套):順向爆量 ≥[0] 倍 K 後 [1] 根內 沒再創新高 / 新低 且 收破那根另一端 → 保利
+            import ssm_live as _S6
+            B6 = getattr(_S6, "VIRT_BAO_B6", None)
+            if not B6: return ex
+            pk = 0; bv = None
+            for i in idx:
+                u, o_, h, l, c, v = R[i][0], R[i][1], R[i][2], R[i][3], R[i][4], (R[i][5] or 0)
+                pk = max(pk, ((h if sd > 0 else l) / e - 1) * 100 * sd); gn = (c / e - 1) * 100 * sd
+                if bv is not None:
+                    j, bh, bl = bv
+                    if i - j > B6[1] or (h > bh if sd > 0 else l < bl): bv = None
+                    elif (c < bl if sd > 0 else c > bh) and gn >= B6[3] and pk >= B6[2]: return (u, c, "保利 爆量K被收破")
+                if i >= 30:
+                    vm = sum((R[k][5] or 0) for k in range(i - 30, i)) / 30
+                    if vm > 0 and v / vm >= B6[0] and sd * (c - o_) > 0 and pk >= B6[2]: bv = (i, h, l)
+            return ex
         br = imp_tri_ctx(day, TB)[4] or {}; bk = sorted(u for u in br if br[u] is not None)
         ixm = (imp_ix(day) or ((), {}))[1]
         if not bk or not ixm: return ex
