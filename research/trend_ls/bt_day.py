@@ -20,6 +20,12 @@ def conv_set(R, L, I, sd=0):
     return {i for i in I if sh(gk,i) and sh(go,i) and any(L["oc"][j-1] is not None and sg(j) != sg(j-1) for j in range(i-4, i+1)) and slow("kb", i) and slow("ob", i)}
 cost = lambda e, x: (e + x) * 0.0007125 + x * 0.0015   # 每股成本(空:x 是買回;多:x 是賣出,稅都收賣出那邊,近似)
 T = {"A": [], "B": []}
+BAOM = float(os.environ.get("BAOM", "-99"))   # 保利盤況:大盤(加權)從進場後往有利方向走 ≥ BAOM% 才用爆量 K 被收破出場
+def _mok(d, te, t, sd):
+    if BAOM <= -99: return True
+    tl2._env(d, t); b = tl2._IX.get(d) or []
+    a = [r[3] for r in b if r[1] <= te]; c = [r[3] for r in b if r[1] <= t]
+    return bool(a and c) and (c[-1] / a[-1] - 1) * 100 * sd >= BAOM
 XMKT = int(os.environ.get("XMKT", "1"))
 day2 = sys.argv[2] if len(sys.argv) > 2 else day
 KBMIN = float(os.environ.get("BTKBMIN", "0"))   # (舊的單根門檻,現在用 tl2 的 ⑦)   # 2026-12-31 使用者「必須算出 kb 傾斜角度多少以上才做多空,太平不用做」
@@ -64,7 +70,7 @@ for d in sorted(os.listdir("kline_yuanta")):
                         G, V = map(float, os.environ["BAO"].split(",")); mfe = 0; bv = None
                         for j in range(e_i + 1, x_i + 1):
                             r = R[j]; mfe = max(mfe, ((r[2] - ep) if sd > 0 else (ep - r[3])) / ep * 100)
-                            if bv is not None and mfe >= G and ((r[4] < bv) if sd > 0 else (r[4] > bv)): x_i = j; break
+                            if bv is not None and mfe >= G and ((r[4] < bv) if sd > 0 else (r[4] > bv)) and _mok(dd, R[e_i][1], r[1], sd): x_i = j; break
                             pv = [R[q][5] for q in range(max(0, j - 30), j)]; qb = r[5] / (sum(pv) / len(pv) or 1) if pv else 0
                             if qb >= V and (r[4] - r[6]) * sd > 0: bv = r[3] if sd > 0 else r[2]
                     xp = R[x_i][4]; g = (xp - ep) * sd
