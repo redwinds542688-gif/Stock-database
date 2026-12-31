@@ -2215,6 +2215,20 @@ def imp_bao(day, TB, code, sd, t, e, ex, kinds):
             if me is None or len(oth) < 2: return None, None
             return sum(1 for v in oth if v > 0) / len(oth), me - sum(oth) / len(oth)
         tk = lambda p: 0.01 if p < 10 else 0.05 if p < 50 else 0.1 if p < 100 else 0.5 if p < 500 else 1 if p < 1000 else 5
+        if "B7" in kinds or "A7" in kinds:   # 2026-12-31 21:44 B7 / A7 孤軍爆量長上影(只多單):量 ≥[0] 倍、上影 ≥[1]、族群上漲比 ≤[2]、比族群 ≥[3]%、浮盈曾 ≥[4]%、當下 ≥[5]% → 保利
+            import ssm_live as _S7
+            P7 = getattr(_S7, "VIRT_BAO_B7", None) if "B7" in kinds else IMP_BAO_A7
+            if not P7 or sd <= 0: return ex
+            pk = 0
+            for i in idx:
+                u, o_, h, l, c, v = R[i][0], R[i][1], R[i][2], R[i][3], R[i][4], (R[i][5] or 0)
+                pk = max(pk, (h / e - 1) * 100); gn = (c / e - 1) * 100
+                if i < 30 or h <= l: continue
+                vm = sum((R[k][5] or 0) for k in range(i - 30, i)) / 30
+                if vm <= 0 or v / vm < P7[0] or (h - c) / (h - l) < P7[1] or pk < P7[4] or gn < P7[5]: continue
+                gr, rel = grp(u)
+                if gr is not None and rel is not None and gr <= P7[2] and rel >= P7[3]: return (u, c, "保利 孤軍爆量長上影")
+            return ex
         import ssm_live as _SS
         B1 = getattr(_SS, "VIRT_BAO_B1", None) if "B1" in kinds else None
         B2 = getattr(_SS, "VIRT_BAO_B2", None) if "B2" in kinds else None
@@ -2327,6 +2341,7 @@ IMP_BAO_A3 = None   # 2026-12-31 19:13 使用者「改」關掉:收盤完整資�
 # 2026-12-31 15:08 使用者「改好的先上 虛擬ABC」(保利 究極檢討:立端 / 合勤控 / 凌群 12/31 先賺 +1% 後輸;只虛擬A / 回測,實盤出場不動):
 #   多單 加權 < 0(還在平盤下)且 寬度比 30 分前升 ≥ [1] 點(反彈盤)且 寬度近 5 分 ≤ [2](寬度停漲)且 收盤浮盈 ≥ [0]% → 那根收盤出(保利)。
 #   A 24 天 +11,700(救 合勤控 +4,800、立端 +5,000、凌群 +3,400、零壹 +1,500;砍 12/09 定穎 −3,000);BR 15~30 都正。None = 關
+IMP_BAO_A7 = (2, 0.3, 0.3, 3, 1.5, 0.5)   # 2026-12-31 21:44 使用者「改」保利(虛擬A 多單;同 ssm_live.VIRT_BAO_B7 孤軍爆量長上影;A 24 天 定穎投控 12/09 +500)。None = 關
 IMP_BAO_A6 = (0.8, 0.6, 1.0, 60)   # 2026-12-31 20:16 使用者「改」保利(只虛擬A 空單;究極檢討 國巨 / 旺宏 12/10 新空 先賺後吐,B5 鏡像):
 #   進場時加權 ≥ [0]%(大漲盤回檔空)、之後加權回落到 ≤ [1]%(平盤附近 = 支撐)且 浮盈 ≥ [2]% 時,寬度 ≥ [3]%(多數股票沒跟跌)→ 收盤出;寬度不夠 → 這筆不再看。
 #   A 24 天 7 筆 +8,050(全 12/10:國巨 +4,000、聯電 +1,600、旺宏 +1,400、力特 +1,050、富喬 +1,000;誤砍 華邦電 −1,000),門檻 0.5~1.5 / 0.4~0.6 / 50~80 都正;單日樣本。B 同條件負 → 只 A。None = 關
@@ -3252,6 +3267,7 @@ def _imp_pick(day, cand, TB, names):
             if r_ and IMP_BT_TS_S and x["sd"] < 0: r_ = _imp_ts(TB.get(x["code"]) or [], x["t"], x["e"], r_)
             if (IMP_BAO_A3 or IMP_BAO_A4) and x["sd"] > 0: r_ = imp_bao(day, TB, x["code"], 1, x["t"], x["e"], r_, ("A3",) + (("A4",) if x.get("fast") else ()))   # 2026-12-31 保利(只虛擬 / 回測);A4 只速多
             if IMP_BAO_A6 and x["sd"] < 0: r_ = imp_bao(day, TB, x["code"], -1, x["t"], x["e"], r_, ("A6",))   # 2026-12-31 20:16 保利(只虛擬 / 回測)
+            if IMP_BAO_A7 and x["sd"] > 0: r_ = imp_bao(day, TB, x["code"], 1, x["t"], x["e"], r_, ("A7",))   # 2026-12-31 21:44 孤軍爆量長上影 保利(只虛擬 / 回測)
             if IMP_BAO_A6N and r_ and "大漲盤回檔到平盤" in str(r_[2]): _a6t = r_[0] if _a6t is None or r_[0] < _a6t else _a6t
             sel.append(dict(x, lots=lots, ov=ov, sx=_sx, xt=r_[0] if r_ else None, xp=r_[1] if r_ else None, why=r_[2] if r_ else None))
         if IMP_BT_ZP and not close_all:   # 2026-12-28 賺平 / 浮平(同 trader.zp_check;同檔的單合併成一個部位)
