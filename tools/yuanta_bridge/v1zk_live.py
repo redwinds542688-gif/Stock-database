@@ -2166,7 +2166,7 @@ def imp_ol_gapreb(day, t, br, tx):
 def imp_bao(day, TB, code, sd, t, e, ex, kinds):
     """2026-12-31 保利(只虛擬 / 回測):在原本出場 ex=(xt, xp, why) 之前,若保利條件先成立 → 回傳新的 (xt, xp, why);kinds 內:
        'A3' 反彈盤寬度停漲(IMP_BAO_A3);'B1' 反彈盤 GL 消退 + 量縮 → 掛前高下一檔(ssm_live.VIRT_BAO_B1);'B2' 族群散了 + 寬度退潮(VIRT_BAO_B2);'B3' 緩漲盤 空單 寬度假跌破(VIRT_BAO_B3)。B3 只空單,其他只多單"""
-    if sd <= 0 and not ({"B3", "A6", "B6", "A8", "B8", "A9", "B9", "A11", "B10", "A12", "A14", "A15", "A16", "B11"} & set(kinds)): return ex
+    if sd <= 0 and not ({"B3", "A6", "B6", "A8", "B8", "A9", "B9", "A11", "B10", "A12", "A14", "A15", "A16", "B11", "B12"} & set(kinds)): return ex
     try:
         rows = list(TB.get(code) or []); pb = list(_pbar(day, code) or []); R = pb + rows; n0 = len(pb)
         xt = ex[0] if ex else None
@@ -2303,8 +2303,9 @@ def imp_bao(day, TB, code, sd, t, e, ex, kinds):
                     return ex
                 prv = d1
             return ex
-        if "A15" in kinds:   # 2027-01-01 09:54 A15 速空 大盤反向 + 停滯:浮盈曾 ≥[2]%、加權從進場起反向漲 ≥[0]、[1] 根沒再創新低 且 當下 ≥[3]% → 收盤出
-            P15 = IMP_BAO_A15
+        if "A15" in kinds or "B12" in kinds:   # 2027-01-01 09:54 A15 速空 大盤反向 + 停滯:浮盈曾 ≥[2]%、加權從進場起反向漲 ≥[0]、[1] 根沒再創新低 且 當下 ≥[3]% → 收盤出;12:08 B12 = 同一條給虛擬B
+            import ssm_live as _S12
+            P15 = IMP_BAO_A15 if "A15" in kinds else getattr(_S12, "VIRT_BAO_B12", None)
             if not P15 or sd >= 0: return ex
             pk = 0; ext = None; last = 0; ix0 = None
             for n_, i in enumerate(idx):
