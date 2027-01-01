@@ -588,6 +588,7 @@ VIRT_BAO_B3 = (1.0, 30, 5, 0.12, 1.0, 0.5)   # 2026-12-31 16:37 使用者「改�
 #   寬度在最近 [2] 分內跌破前 [1] 分最低、現在又回到那個最低之上 → 收盤出。B 24 天 +2,600(只 12/31 6 筆,救驊宏資)、A 不套。None = 關
 # 2026-12-31 18:50 使用者「改」:B2 加 [5] 寬度 ≥70% 才啟動(環科 11/27、群創 12/21 誤砍時 31.7 / 66.7%);B3 加 [5] 當下浮盈 ≥0.5% 才啟動(華邦電 12/08 誤砍時 0 / −0.45%)→ 0 誤砍
 VIRT_BAO_B4 = (1.0, 30, 5, 0.5, 20)
+SSM_BAO_LIVE = True   # 2027-01-01 19:28 使用者「實盤也要保利」:ssm_round 送給實盤的條件出場也套虛擬B 保利(bao_b);False = 實盤不套
 SSM_FL_WAIT = (1.3, 0.8)   # 2027-01-01 18:26 使用者「改」不用時間(虛擬B;19:04 使用者「1」實盤 ssm_round 也照拉回那根送進場;A 的加碼訊號照舊用原本):速多 訊號那根 離VWAP ≥[0]% → 一直等到拉回到 ≤[1]% 才進,沒拉回就不做。研究 B 10 筆 12.50% → 14.68%。原 17:07 版 (1.3, 0.8, 20) 最多等 20 分。None = 關
 VIRT_BAO_B12 = (0.5, 45, 1.5, 0.5)   # 2027-01-01 12:08 使用者「改」保利(只虛擬B 速空;敬鵬 11/27,同 A15 但 B 敬鵬最多只賺 1.7%):浮盈曾 ≥[2]%、加權從進場起反向漲 ≥[0]%、
 #   連 [1] 根沒再創新低、當下 ≥[3]% → 收盤出。研究 B 速空 36 筆只中敬鵬 11/27 兩筆 +2,700 0 誤砍(樣本 1 天,觀察);反向 0.3 砍零壹 12/09。None = 關
@@ -638,6 +639,27 @@ def _virt_ts(tb, t, e, r_, gk):
         if on and r[2] >= st_ and st_ < (r_[1] if str(r_[2]).startswith("停損") else 1e18): return (r[0], st_, "停損縮小")
         if r[3] <= e * (1 - g / 100): on = True
     return r_
+def bao_b(day, TB, c, e, ex):
+    """2027-01-01 19:28 虛擬B 全部保利一次套(ssm_virt 和實盤 ssm_round 共用);c = 候選(code / sd / t / typ),回 (xt, xp, why) 或原本 ex"""
+    if (VIRT_BAO_B1 or VIRT_BAO_B2 or VIRT_BAO_B4 or VIRT_BAO_B5) and c['sd'] > 0:   # 2026-12-31 15:08 保利(只虛擬B)
+        ex = Z.imp_bao(day, TB, c['code'], 1, c['t'], e, ex, ('B1', 'B2', 'B4', 'B5'))
+    if VIRT_BAO_B3 and c['sd'] < 0:   # 2026-12-31 16:37 緩漲盤 空單 寬度假跌破保利(只虛擬B)
+        ex = Z.imp_bao(day, TB, c['code'], -1, c['t'], e, ex, ('B3',))
+    if VIRT_BAO_B6:   # 2026-12-31 21:32 爆量 K 被收破 保利(只虛擬B 多空)
+        ex = Z.imp_bao(day, TB, c['code'], 1 if c['sd'] > 0 else -1, c['t'], e, ex, ('B6',))
+    if VIRT_BAO_B7 and c['sd'] > 0:   # 2026-12-31 21:44 孤軍爆量長上影 保利(只虛擬B 多單)
+        ex = Z.imp_bao(day, TB, c['code'], 1, c['t'], e, ex, ('B7',))
+    if (VIRT_BAO_B8 or VIRT_BAO_B9) and c['sd'] < 0:   # 2026-12-31 22:17 空單 下影承接 / 跌深族群轉強 保利(只虛擬B)
+        ex = Z.imp_bao(day, TB, c['code'], -1, c['t'], e, ex, tuple(k for k, v_ in (('B8', VIRT_BAO_B8), ('B9', VIRT_BAO_B9)) if v_))
+    if VIRT_BAO_B10 and c['sd'] < 0:   # 2027-01-01 00:54 空單 大盤續創低 個股相對轉強 保利(只虛擬B)
+        ex = Z.imp_bao(day, TB, c['code'], -1, c['t'], e, ex, ('B10',))
+    if VIRT_BAO_B11 and c['sd'] < 0:   # 2027-01-01 11:48 空單 大盤從低點反彈 GL 翻上 保利(只虛擬B)
+        ex = Z.imp_bao(day, TB, c['code'], -1, c['t'], e, ex, ('B11',))
+    if VIRT_BAO_B12 and c['sd'] < 0 and c['typ'] == '速空':   # 2027-01-01 12:08 速空 大盤反向停滯 保利(只虛擬B,同 A15)
+        ex = Z.imp_bao(day, TB, c['code'], -1, c['t'], e, ex, ('B12',))
+    return ex
+
+
 def ssm_virt(day, hm, cfg=None, names=None, C=None):
     cfg = cfg or {}
     if C is None: C = compute(day, hm, cfg)
@@ -827,23 +849,7 @@ def ssm_virt(day, hm, cfg=None, names=None, C=None):
             while lots > 0 and used + res_() + (e + up) * 1000 * lots > VIRT_BUD: lots -= 1
             if not lots: continue
             used += e * 1000 * lots
-            ex = c.get('exit')
-            if (VIRT_BAO_B1 or VIRT_BAO_B2 or VIRT_BAO_B4 or VIRT_BAO_B5) and c['sd'] > 0:   # 2026-12-31 15:08 保利(只虛擬B)
-                ex = Z.imp_bao(day, TB, c['code'], 1, c['t'], e, ex, ('B1', 'B2', 'B4', 'B5'))
-            if VIRT_BAO_B3 and c['sd'] < 0:   # 2026-12-31 16:37 緩漲盤 空單 寬度假跌破保利(只虛擬B)
-                ex = Z.imp_bao(day, TB, c['code'], -1, c['t'], e, ex, ('B3',))
-            if VIRT_BAO_B6:   # 2026-12-31 21:32 爆量 K 被收破 保利(只虛擬B 多空)
-                ex = Z.imp_bao(day, TB, c['code'], 1 if c['sd'] > 0 else -1, c['t'], e, ex, ('B6',))
-            if VIRT_BAO_B7 and c['sd'] > 0:   # 2026-12-31 21:44 孤軍爆量長上影 保利(只虛擬B 多單)
-                ex = Z.imp_bao(day, TB, c['code'], 1, c['t'], e, ex, ('B7',))
-            if (VIRT_BAO_B8 or VIRT_BAO_B9) and c['sd'] < 0:   # 2026-12-31 22:17 空單 下影承接 / 跌深族群轉強 保利(只虛擬B)
-                ex = Z.imp_bao(day, TB, c['code'], -1, c['t'], e, ex, tuple(k for k, v_ in (('B8', VIRT_BAO_B8), ('B9', VIRT_BAO_B9)) if v_))
-            if VIRT_BAO_B10 and c['sd'] < 0:   # 2027-01-01 00:54 空單 大盤續創低 個股相對轉強 保利(只虛擬B)
-                ex = Z.imp_bao(day, TB, c['code'], -1, c['t'], e, ex, ('B10',))
-            if VIRT_BAO_B11 and c['sd'] < 0:   # 2027-01-01 11:48 空單 大盤從低點反彈 GL 翻上 保利(只虛擬B)
-                ex = Z.imp_bao(day, TB, c['code'], -1, c['t'], e, ex, ('B11',))
-            if VIRT_BAO_B12 and c['sd'] < 0 and c['typ'] == '速空':   # 2027-01-01 12:08 速空 大盤反向停滯 保利(只虛擬B,同 A15)
-                ex = Z.imp_bao(day, TB, c['code'], -1, c['t'], e, ex, ('B12',))
+            ex = bao_b(day, TB, c, e, c.get('exit'))   # 2027-01-01 保利(虛擬B;19:28 起實盤 ssm_round 也用)
             xt, xp, why = (ex[0], ex[1], ex[2]) if ex else (None, None, None)
             if xt and xt > end: xt = xp = why = None
             if not xt and hm > '13:24': xt, xp, why = '13:24', px(c['code'], '13:24') or e, '13:24'
@@ -898,13 +904,19 @@ def ssm_round(day, hm, cfg=None, log=print, names=None):
     """引擎每分鐘呼叫:新進場 → <日>_notes.jsonl;出場 / 加碼 → <日>_acts.jsonl(每筆只寫一次)"""
     if not ON or not ("09:01" <= hm <= "13:25"): return None
     t0 = time.time(); d = Z.HERE / 'engine_data' / 'ssm_log'; fn = d / f'{day}_notes.jsonl'; fa = d / f'{day}_acts.jsonl'
-    C = compute(day, hm, cfg)
+    C = compute(day, hm, cfg); _TBL = [None]
     done_n = {(n['code'], n['sd'], n['t'], n['typ']) for n in _jl(fn)}; done_a = {(a['kind'], a['code'], a['sd'], a['t0']) for a in _jl(fa)}
     names = names or {}; new = 0
     last = hm_(mn(hm) - 1); lo = hm_(mn(hm) - 3)   # 剛收完那根;上一輪若沒跑到(出錯 / 太慢)最多補前 2 根(中繼另外擋送出超過 2 分鐘的)
     for c0 in C:
         if SSM_FL_WAIT and c0.get('alt') == 'wait': continue   # 2027-01-01 19:04 使用者「1」:實盤也照 速多 等拉回再進(還沒拉回就先不送)
         c = c0['alt'] if SSM_FL_WAIT and isinstance(c0.get('alt'), dict) else c0   # 拉回那根的進場 / 出場 / 加碼(和虛擬B、虛擬C 一致,mix_gate 才對得上)
+        if SSM_BAO_LIVE:   # 2027-01-01 19:28 使用者「實盤也要保利」:實盤出場也套虛擬B 的保利(比原本條件出場早就用保利那根)
+            try:
+                if _TBL[0] is None: _TBL[0] = Z.read_bars(day, cfg or {}, upto=hm)
+                _xb = bao_b(day, _TBL[0], c, c['e'], c['exit'])
+                if _xb and _xb != c['exit']: c = dict(c, exit=_xb)
+            except Exception: pass
         k = (c['code'], c['sd'], c['t'], c['typ'])
         if k not in done_n and lo < c['t'] <= last:
             _ap(fn, dict(t=c['t'], sent=hm, code=c['code'], name=names.get(c['code'], ''), sd=c['sd'], e=c['e'], typ=c['typ'], y=c['y'])); new += 1; done_n.add(k)

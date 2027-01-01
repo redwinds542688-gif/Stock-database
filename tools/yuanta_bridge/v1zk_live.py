@@ -2163,6 +2163,26 @@ def imp_ol_gapreb(day, t, br, tx):
         if not tk: return False
         return br[bk[-1]] - br[b30[-1]] >= IMP_OL_GAPREB[0] and (tx[1][max(tk)] / tx[0] - 1) * 100 <= IMP_OL_GAPREB[1]
     except Exception: return False
+def imp_bao_a(day, TB, code, sd, t, e, fast=False, nw=False, r_=None):
+    """2027-01-01 19:28 虛擬A 全部保利一次套(回測 _abao 和實盤 中繼 imp_bao_tick 共用);回 (xt, xp, why) 或原本 r_"""
+    x = dict(code=code, sd=sd, t=t, e=e, fast=fast, nw=nw)
+    if (IMP_BAO_A3 or IMP_BAO_A4) and x["sd"] > 0: r_ = imp_bao(day, TB, x["code"], 1, x["t"], x["e"], r_, ("A3",) + (("A4",) if x.get("fast") else ()))   # 2026-12-31 保利(只虛擬 / 回測);A4 只速多
+    if IMP_BAO_A6 and x["sd"] < 0: r_ = imp_bao(day, TB, x["code"], -1, x["t"], x["e"], r_, ("A6",))   # 2026-12-31 20:16 保利(只虛擬 / 回測)
+    if IMP_BAO_A7 and x["sd"] > 0: r_ = imp_bao(day, TB, x["code"], 1, x["t"], x["e"], r_, ("A7",))   # 2026-12-31 21:44 孤軍爆量長上影 保利(只虛擬 / 回測)
+    if (IMP_BAO_A8 or IMP_BAO_A9) and x["sd"] < 0: r_ = imp_bao(day, TB, x["code"], -1, x["t"], x["e"], r_, tuple(k for k, v_ in (("A8", IMP_BAO_A8), ("A9", IMP_BAO_A9)) if v_))   # 2026-12-31 22:17 空單 下影承接 / 跌深族群轉強 保利
+    if IMP_BAO_A10 and x["sd"] > 0 and x.get("nw") and not x.get("fast"): r_ = imp_bao(day, TB, x["code"], 1, x["t"], x["e"], r_, ("A10",))   # 2026-12-31 23:18 新多 長上影創高被跌破 保利
+    if IMP_BAO_A11 and x["sd"] < 0: r_ = imp_bao(day, TB, x["code"], -1, x["t"], x["e"], r_, ("A11",))   # 2027-01-01 00:54 空單 大盤續創低 個股相對轉強 保利
+    if IMP_BAO_A12: r_ = imp_bao(day, TB, x["code"], 1 if x["sd"] > 0 else -1, x["t"], x["e"], r_, ("A12",))   # 2027-01-01 01:30 爆量 K 被收破 保利(同 B6)
+    if IMP_BAO_A13 and x["sd"] > 0: r_ = imp_bao(day, TB, x["code"], 1, x["t"], x["e"], r_, ("A13",))   # 2027-01-01 08:21 大跌盤寬度假突破 保利(同 B4)
+    if IMP_BAO_A14 and x["sd"] < 0: r_ = imp_bao(day, TB, x["code"], -1, x["t"], x["e"], r_, ("A14",))   # 2027-01-01 09:10 大跌日 GL 回升 空單保利
+    if IMP_BAO_A15 and x["sd"] < 0 and x.get("fast"): r_ = imp_bao(day, TB, x["code"], -1, x["t"], x["e"], r_, ("A15",))   # 2027-01-01 09:54 速空 大盤反向停滯 保利
+    if IMP_BAO_A16 and x["sd"] < 0: r_ = imp_bao(day, TB, x["code"], -1, x["t"], x["e"], r_, ("A16",))   # 2027-01-01 10:32 大跌盤 跌深離均價 GL 翻上 空單保利
+    if IMP_BAO_A17 and x["sd"] > 0: r_ = imp_bao(day, TB, x["code"], 1, x["t"], x["e"], r_, ("A17",))   # 2027-01-01 10:59 大盤急拉 個股不跟 多單保利
+    if IMP_BAO_A19 and x["sd"] > 0: r_ = imp_bao(day, TB, x["code"], 1, x["t"], x["e"], r_, ("A19",))   # 2027-01-01 13:35 大盤開口擴大 個股 OBV 轉弱 多單保利
+    if IMP_BAO_A20 and x["sd"] < 0: r_ = imp_bao(day, TB, x["code"], -1, x["t"], x["e"], r_, ("A20",))   # 2027-01-01 13:35 大盤回高 個股已反彈 空單保利
+    return r_
+
+
 def imp_bao(day, TB, code, sd, t, e, ex, kinds):
     """2026-12-31 保利(只虛擬 / 回測):在原本出場 ex=(xt, xp, why) 之前,若保利條件先成立 → 回傳新的 (xt, xp, why);kinds 內:
        'A3' 反彈盤寬度停漲(IMP_BAO_A3);'B1' 反彈盤 GL 消退 + 量縮 → 掛前高下一檔(ssm_live.VIRT_BAO_B1);'B2' 族群散了 + 寬度退潮(VIRT_BAO_B2);'B3' 緩漲盤 空單 寬度假跌破(VIRT_BAO_B3)。B3 只空單,其他只多單"""
@@ -2519,6 +2539,7 @@ IMP_S_NARROW = (0.0, 0.45)   # 2026-12-31 00:13 使用者「改」(擋啟碁後�
 IMP_OL_GAPREB = (0.40, -0.7)   # 2026-12-31 13:17 使用者「改」(究極檢討 立端 6245 / 合勤控 3704 / 凌群 2453 原多 09:26~09:29 共 −9,566;只改進版):
 #   原多(非速、非新)開新倉時 大盤寬度近 30 分上升 ≥ [0](0~1;不足 30 分用 09:00)且 台指期對昨收 ≤ [1](%)= 開盤大跌後急拉反彈、期貨還在平盤下 → 不做,這檔今天不再開原多。
 #   A 24 天 1,090,152 → 1,099,718(+9,566,只動 12/31)、0 誤砍;12/08 寬度 +34 / 台指 −0.54 贏單不受影響。保險(單一樣本)。None = 關
+IMP_BAO_LIVE = True   # 2027-01-01 19:28 使用者「實盤也要保利」:中繼 imp_bao_tick 對改進版實盤部位套虛擬A 全部保利(imp_bao_a);False = 實盤不套
 IMP_BAO_A3 = None   # 2026-12-31 19:13 使用者「改」關掉:收盤完整資料 24 天全跑只觸發 2 次 合計 −3,501(定穎投控 12/09 誤砍;零壹 12/31 +1,497 但空出名額進 瑞祺電通 空 −1,995)。原值 (0.8, 20, 0)。
 # 2026-12-31 15:08 使用者「改好的先上 虛擬ABC」(保利 究極檢討:立端 / 合勤控 / 凌群 12/31 先賺 +1% 後輸;只虛擬A / 回測,實盤出場不動):
 #   多單 加權 < 0(還在平盤下)且 寬度比 30 分前升 ≥ [1] 點(反彈盤)且 寬度近 5 分 ≤ [2](寬度停漲)且 收盤浮盈 ≥ [0]% → 那根收盤出(保利)。
@@ -3308,22 +3329,8 @@ def _imp_pick(day, cand, TB, names):
     _zg = None   # 2026-12-28 IMP_ZP_GATE 用的 (加權, 寬度)
     _pkx = set()   # 2026-12-31 IMP_ZP_PKX 已扣過帳面最高點的部位
     _brev = {}   # 2027-01-01 IMP_BAO_NOREV (股票, 方向) → 最早可封鎖時間
-    def _abao(x, r_):   # 2027-01-01 個股保利(只虛擬 / 回測);一般進場與加碼後重算出場都要套
-        if (IMP_BAO_A3 or IMP_BAO_A4) and x["sd"] > 0: r_ = imp_bao(day, TB, x["code"], 1, x["t"], x["e"], r_, ("A3",) + (("A4",) if x.get("fast") else ()))   # 2026-12-31 保利(只虛擬 / 回測);A4 只速多
-        if IMP_BAO_A6 and x["sd"] < 0: r_ = imp_bao(day, TB, x["code"], -1, x["t"], x["e"], r_, ("A6",))   # 2026-12-31 20:16 保利(只虛擬 / 回測)
-        if IMP_BAO_A7 and x["sd"] > 0: r_ = imp_bao(day, TB, x["code"], 1, x["t"], x["e"], r_, ("A7",))   # 2026-12-31 21:44 孤軍爆量長上影 保利(只虛擬 / 回測)
-        if (IMP_BAO_A8 or IMP_BAO_A9) and x["sd"] < 0: r_ = imp_bao(day, TB, x["code"], -1, x["t"], x["e"], r_, tuple(k for k, v_ in (("A8", IMP_BAO_A8), ("A9", IMP_BAO_A9)) if v_))   # 2026-12-31 22:17 空單 下影承接 / 跌深族群轉強 保利
-        if IMP_BAO_A10 and x["sd"] > 0 and x.get("nw") and not x.get("fast"): r_ = imp_bao(day, TB, x["code"], 1, x["t"], x["e"], r_, ("A10",))   # 2026-12-31 23:18 新多 長上影創高被跌破 保利
-        if IMP_BAO_A11 and x["sd"] < 0: r_ = imp_bao(day, TB, x["code"], -1, x["t"], x["e"], r_, ("A11",))   # 2027-01-01 00:54 空單 大盤續創低 個股相對轉強 保利
-        if IMP_BAO_A12: r_ = imp_bao(day, TB, x["code"], 1 if x["sd"] > 0 else -1, x["t"], x["e"], r_, ("A12",))   # 2027-01-01 01:30 爆量 K 被收破 保利(同 B6)
-        if IMP_BAO_A13 and x["sd"] > 0: r_ = imp_bao(day, TB, x["code"], 1, x["t"], x["e"], r_, ("A13",))   # 2027-01-01 08:21 大跌盤寬度假突破 保利(同 B4)
-        if IMP_BAO_A14 and x["sd"] < 0: r_ = imp_bao(day, TB, x["code"], -1, x["t"], x["e"], r_, ("A14",))   # 2027-01-01 09:10 大跌日 GL 回升 空單保利
-        if IMP_BAO_A15 and x["sd"] < 0 and x.get("fast"): r_ = imp_bao(day, TB, x["code"], -1, x["t"], x["e"], r_, ("A15",))   # 2027-01-01 09:54 速空 大盤反向停滯 保利
-        if IMP_BAO_A16 and x["sd"] < 0: r_ = imp_bao(day, TB, x["code"], -1, x["t"], x["e"], r_, ("A16",))   # 2027-01-01 10:32 大跌盤 跌深離均價 GL 翻上 空單保利
-        if IMP_BAO_A17 and x["sd"] > 0: r_ = imp_bao(day, TB, x["code"], 1, x["t"], x["e"], r_, ("A17",))   # 2027-01-01 10:59 大盤急拉 個股不跟 多單保利
-        if IMP_BAO_A19 and x["sd"] > 0: r_ = imp_bao(day, TB, x["code"], 1, x["t"], x["e"], r_, ("A19",))   # 2027-01-01 13:35 大盤開口擴大 個股 OBV 轉弱 多單保利
-        if IMP_BAO_A20 and x["sd"] < 0: r_ = imp_bao(day, TB, x["code"], -1, x["t"], x["e"], r_, ("A20",))   # 2027-01-01 13:35 大盤回高 個股已反彈 空單保利
-        return r_
+    def _abao(x, r_):   # 2027-01-01 個股保利(虛擬 / 回測 / 19:28 起實盤也用 imp_bao_a);一般進場與加碼後重算出場都要套
+        return imp_bao_a(day, TB, x["code"], x["sd"], x["t"], x["e"], x.get("fast"), x.get("nw"), r_)
     _ssa = {}
     if IMP_SSM_ADD is not None:   # 2026-12-27 13:52 使用者「改」IMP_SSM_ADD:進場後才出現的時時監控版同向訊號 → 加碼一次
         try:

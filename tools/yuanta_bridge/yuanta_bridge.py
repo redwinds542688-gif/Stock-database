@@ -2998,6 +2998,8 @@ class Bridge:
         except Exception as ex: log(f"[改進版自動] 等破低新空 8 分判斷出錯 {ex!r}"[:160])
         try: self.imp_ns_drs_tick(day, t, hm)   # 2026-12-20 17:58 使用者「改」:等破低新空 第 4 根比大盤強 → 回本就出
         except Exception as ex: log(f"[改進版自動] 等破低新空 比大盤強判斷出錯 {ex!r}"[:160])
+        try: self.imp_bao_tick(day, t, hm)   # 2027-01-01 19:28 使用者「實盤也要保利」:改進版部位套虛擬A 全部保利(v1zk_live.imp_bao_a)
+        except Exception as ex: log(f"[改進版自動] 保利判斷出錯 {ex!r}"[:160])
         try: self.imp_fast_wk_tick(day, t, hm)   # 2026-12-21 20:22 使用者「改」:速多 反彈失敗 + 台指轉弱 連 3 根 → 回本就出
         except Exception as ex: log(f"[改進版自動] 速多轉弱判斷出錯 {ex!r}"[:160])
         try:   # 2026-12-28 18:16 使用者「改」:賺平 / 浮平的大盤極端條件(加權離今高 / 今低、寬度)每分鐘給 trader
@@ -3688,6 +3690,30 @@ class Bridge:
                     n = n + 1 if r else 0; p["tri_n"] = n; p["tri_q"] = q
                     if n >= int(W[2]):
                         p["tri_x"] = True; log(f"[改進版自動] {c} {'做多' if d > 0 else '做空'} {t0}:大盤 / 台指期 / 寬度 + 族群 + 個股比族群 都轉不利、大盤放量 連 {int(W[2])} 根({T[q]})→ 整筆出場"); break
+            try: t.save_state()
+            except Exception: pass
+
+    def imp_bao_tick(self, day, t, hm):
+        """2027-01-01 19:28 使用者「實盤也要保利」:改進版部位(p.imp_t0,不含時時監控版)每分鐘 → v1zk_live.imp_bao_a(虛擬A 全部保利,進場價 = 實際成交均價、時間 = imp_t0)
+           保利那根已收完 → p.bao_x = 原因,trader.on_tick 下一筆成交價出場"""
+        import v1zk_live as Z
+        if not getattr(Z, "IMP_BAO_LIVE", False) or getattr(self, "_bao_hm", None) == hm: return
+        self._bao_hm = hm; todo = []
+        with t.lock:
+            for c, p in list(t.positions.items()):
+                t0 = str(p.get("imp_t0") or "")[:5]
+                if p.get("ssm") or p.get("bao_x") or not p.get("entry") or int(p.get("qty") or 0) <= 0 or not re.match(r"^\d\d:\d\d$", t0): continue
+                d = int(p.get("dir") or 0)
+                if d: todo.append((c, d, t0, float(p["entry"]), bool(p.get("imp_fast")), bool(d > 0 and p.get("impn") and not p.get("imp_fast"))))
+        if not todo: return
+        TB = _rbc(Z, day, hm)
+        for c, d, t0, e, fast, nw in todo:
+            ex = Z.imp_bao_a(day, TB, c, d, t0, e, fast, nw, None)
+            if not ex or not str(ex[2]).startswith("保利") or str(ex[0]) >= hm: continue
+            with t.lock:
+                p = t.positions.get(c)
+                if not p or p.get("bao_x"): continue
+                p["bao_x"] = str(ex[2]); log(f"[改進版自動] {c} {'做多' if d > 0 else '做空'} {t0}:{ex[2]}({ex[0]} 收 {ex[1]})→ 下一筆成交價出場")
             try: t.save_state()
             except Exception: pass
 
