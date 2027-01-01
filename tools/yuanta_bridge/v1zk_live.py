@@ -2890,7 +2890,7 @@ def imp_svr(tb, pb, t):
 IMP_FAST_CAP = 5      # 加速單同時最多 5 檔(12/07 名額被加速塞滿,原多啟碁 +8,550 進不去)
 
 
-def imp_fast_day(day, cfg, upto="13:31", codes=None):
+def imp_fast_day(day, cfg, upto="13:31", codes=None, TB=None):
     """2026-12-18 19:57 使用者「解鎖改」:改進版「加速」進場(比原多 / 新空早,自己一組,同一檔同方向一天一次;出場後原多 / 新多 / 原空 / 新空還能再進一次)。
        加速多:前 30 名、09:15~11:17、Ka 轉上且收在 Ka 上、離今低 < 4%、對昨收 < 5%、原多大盤條件(imp_long_ok)、台指期強過加權 > IMP_FAST_TX、寬度 < IMP_FAST_LBR
        加速空:前 30 名、09:15~11:30 前、Ka 轉下且收在 Ka 下、離今高 < 5%、對昨收 > −5%、加權近 60 分跌 > 0.2% 且個股弱過加權 ≥ 1%、
@@ -2899,7 +2899,7 @@ def imp_fast_day(day, cfg, upto="13:31", codes=None):
        回傳 [{code, sd, t, e, fast: True, nw: False, sig}](只用 < upto 的 K)"""
     pday = prev_day(day, cfg)
     if not pday: return []
-    tb_all = read_bars(day, cfg, upto)
+    tb_all = TB if TB is not None else read_bars(day, cfg, upto)   # 2027-01-01 20:51 加速:時時監控版已讀好的 K 直接給,不重讀
     if codes is None:
         try: codes = json.load(open(HERE / "engine_data" / f"codes_{day}.json", encoding="utf-8"))["codes"]
         except Exception: codes = sorted(tb_all)

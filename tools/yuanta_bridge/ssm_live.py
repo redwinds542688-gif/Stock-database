@@ -431,7 +431,7 @@ def raw_sigs(day, hm, cfg, TB, PB, codes):
     sv = (Z.IMP_FAST_BR15, Z.IMP_FAST_SKS, Z.IMP_FAST_SVR)
     try:
         Z.IMP_FAST_BR15 = None; Z.IMP_FAST_SKS = False; Z.IMP_FAST_SVR = None
-        try: _fs = Z.imp_fast_day(day, cfg, upto=hm, codes=codes)
+        try: _fs = Z.imp_fast_day(day, cfg, upto=hm, codes=codes, TB=TB)   # 2027-01-01 20:51 加速:K 不重讀
         except Exception: _fs = []   # 速單算不出來不擋原 / 新
         for f in _fs:
             sigs.append(dict(code=f['code'], sd=f['sd'], t=f['t'], e=f['e'], typ='速' + ('多' if f['sd'] > 0 else '空')))
@@ -497,17 +497,23 @@ def _one(s, S, M, U, TB, PB, day):
         if s['typ'] in RANGE and F0['對昨收'] is not None and F0['對昨收'] * sd > RANGE[s['typ']] and not range_ok_x(s['typ'], F0): return None
         r = dict(P=F0, R={**pre_feats(S, M, s['code'], s['t'], sd), **rel_feats(S, U, s['code'], s['t'], sd)})
         if any(f(r) for f in FILT[s['typ']]): return None
+        _lastbar = tb[-1][0] if tb else ''
         def _mk(t_, e):
-            path = []; rr = []
+            _pk = (day, s['code'], s['typ'], sd, t_, e); _pc = _PATHC.get(_pk) if SSM_PATH_CACHE else None   # 2027-01-01 20:51 加速:盤中每分鐘重算,已經算過的 K 直接沿用
+            path = list(_pc[0]) if _pc else []; rr = list(_pc[1]) if _pc else []; _done = path[-1]['t'] if path else ''
             for b in tb:
                 t = b[0]
-                if t <= t_ or t > '13:24': continue
+                if t <= t_ or t > '13:24' or t <= _done: continue
                 xb = S.get((s['code'], t))
                 if not xb: continue
                 hi = (xb['h'] / e - 1) * 100 if sd > 0 else (1 - xb['l'] / e) * 100; lo = (xb['l'] / e - 1) * 100 if sd > 0 else -(xb['h'] / e - 1) * 100
                 path.append(dict(t=t, c=xb['c'], 帳面=round((xb['c'] / e - 1) * 100 * sd, 3), 最有利=round(hi, 3), 最不利=round(lo, 3),
                                  F={k: (round(v, 4) if isinstance(v, float) else v) for k, v in feat(xb, M.get(t) or {}, sd).items()}))
                 rr.append(bar_rank(U, s['code'], t, sd))
+            if SSM_PATH_CACHE:
+                if _PATHC.get('_d') != day: _PATHC.clear(); _PATHC['_d'] = day
+                _keep = [i for i, q in enumerate(path) if q['t'] < _lastbar]   # 最後一根(可能還沒收完)不存
+                _PATHC[_pk] = (path[:len(_keep)], rr[:len(_keep)])
             c = dict(day=day, typ=s['typ'], code=s['code'], sd=sd, t=t_, e=e, P=F0, R=r['R'], path=path, rr=rr, y=pb[-1][4])
             c['exit'], c['add'] = walk(c)
             return c
@@ -588,6 +594,8 @@ VIRT_BAO_B3 = (1.0, 30, 5, 0.12, 1.0, 0.5)   # 2026-12-31 16:37 使用者「改�
 #   寬度在最近 [2] 分內跌破前 [1] 分最低、現在又回到那個最低之上 → 收盤出。B 24 天 +2,600(只 12/31 6 筆,救驊宏資)、A 不套。None = 關
 # 2026-12-31 18:50 使用者「改」:B2 加 [5] 寬度 ≥70% 才啟動(環科 11/27、群創 12/21 誤砍時 31.7 / 66.7%);B3 加 [5] 當下浮盈 ≥0.5% 才啟動(華邦電 12/08 誤砍時 0 / −0.45%)→ 0 誤砍
 VIRT_BAO_B4 = (1.0, 30, 5, 0.5, 20)
+SSM_PATH_CACHE = True   # 2027-01-01 20:51 使用者「做」(加速):候選進場後每根 K 的 path / 排名,已經算過的(最後一根除外)下一分鐘直接沿用;False = 每次全重算
+_PATHC = {}
 SSM_BAO_LIVE = True   # 2027-01-01 19:28 使用者「實盤也要保利」:ssm_round 送給實盤的條件出場也套虛擬B 保利(bao_b);False = 實盤不套
 SSM_FL_WAIT = (1.3, 0.8)   # 2027-01-01 18:26 使用者「改」不用時間(虛擬B;19:04 使用者「1」實盤 ssm_round 也照拉回那根送進場;A 的加碼訊號照舊用原本):速多 訊號那根 離VWAP ≥[0]% → 一直等到拉回到 ≤[1]% 才進,沒拉回就不做。研究 B 10 筆 12.50% → 14.68%。原 17:07 版 (1.3, 0.8, 20) 最多等 20 分。None = 關
 VIRT_BAO_B12 = (0.5, 45, 1.5, 0.5)   # 2027-01-01 12:08 使用者「改」保利(只虛擬B 速空;敬鵬 11/27,同 A15 但 B 敬鵬最多只賺 1.7%):浮盈曾 ≥[2]%、加權從進場起反向漲 ≥[0]%、
