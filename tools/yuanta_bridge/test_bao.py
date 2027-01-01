@@ -39,7 +39,7 @@ assert Z.IMP_BAO_A12 == (15, 3, 1.5, 0.5)
 assert Z.IMP_NS_CRASHREB == (10, -2.0)
 assert Z.IMP_BAO_A13 == (1.0, 30, 5, 0.5, 20)
 assert Z.IMP_BAO_NOREV is True
-assert Z.IMP_BAO_A14 is None
+assert Z.IMP_BAO_A14 == (0.3, 2.2, -0.07, 1.5, 1.0)
 assert Z.IMP_BAO_A15 == (0.3, 45, 2.5, 0.5)
 assert Z.IMP_BAO_A16 == (1.5, 2.8, 1.5, 1.0)
 assert Z.IMP_BAO_A17 == (3.5, 1.5, 1.0)
