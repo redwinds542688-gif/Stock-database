@@ -2246,6 +2246,24 @@ def imp_bao(day, TB, code, sd, t, e, ex, kinds):
                 gr, rel = grp(u)
                 if gr is not None and rel is not None and gr <= P7[2] and rel >= P7[3]: return (u, c, "保利 孤軍爆量長上影")
             return ex
+        if "A17" in kinds:   # 2027-01-01 10:59 A17 大盤急拉 個股不跟 多單 GL 翻下穿 GT:浮盈曾 ≥[1]%、當下 ≥[2]% 時第一次 GL 由上往下穿 GT,那根 寬度比 5 分前 ≥ +[0] 個百分點 才出(不符 → 這筆不再看)
+            P17 = IMP_BAO_A17
+            if not P17 or sd <= 0: return ex
+            GT = [None] * len(R)
+            for i in range(len(R)):
+                w = GL[max(0, i - 9):i + 1]
+                if GL[i] is not None and len(w) == 10 and None not in w: GT[i] = sum(w) / 10
+            pk = 0; prv = None
+            for i in idx:
+                u, h, c = R[i][0], R[i][2], R[i][4]
+                pk = max(pk, (h / e - 1) * 100); gn = (c / e - 1) * 100
+                d1 = None if GL[i] is None or GT[i] is None else GL[i] - GT[i]
+                if pk >= P17[1] and gn >= P17[2] and d1 is not None and prv is not None and d1 < 0 and prv >= 0:
+                    b0 = bnow(u)
+                    if b0 is not None and (b0 - bago(u, 5)) * 100 >= P17[0]: return (u, c, "保利 大盤急拉個股不跟")
+                    return ex
+                prv = d1
+            return ex
         if "A16" in kinds:   # 2027-01-01 10:32 A16 大跌盤 跌深離均價 空單 GL 翻上穿 GT:浮盈曾 ≥[2]%、當下 ≥[3]% 時第一次 GL 由下往上穿 GT(GT = GL 10 根均),那根 加權(對昨收)≤ −[0]% 且 收盤比今天 VWAP 低 ≥[1]% 才出(不符 → 這筆不再看)
             P16 = IMP_BAO_A16
             if not P16 or sd >= 0: return ex
@@ -2462,6 +2480,8 @@ IMP_BAO_A9 = None   # 2026-12-31 22:40 實跑誤砍先關(原 (0.4, 0.15, 5, 1.5
 IMP_NS_CRASHREB = (10, -2.0)   # 2027-01-01 03:59 使用者「改」(進場錯誤 特例漏洞究極檢討 12/28 國巨 / 華通 / 所羅門 / 楠梓電):新空 今天寬度曾 ≤ [0]%(幾乎全跌)且 進場時加權已反彈回 ≥ [1]% → 不做(只 A 新空)。
 #   無帳面平倉下 A 新空 擋 4 筆 −17,113、0 誤砍;寬度 8.5~12 / 加權 −1.4~−2.8 都一樣;12/07、12/11 寬度 1.2~1.6 但加權還在 −3.8~−5.2 不擋。只有 12/28 一天樣本。None = 關
 IMP_BAO_NOREV = True   # 2027-01-01 09:05 使用者「改」:被個股保利出場的股票 當天不開反方向新倉(同 IMP_ZP_NOREV 對帳面平倉的做法)。A 24 天 +13,986(12/10 旺宏 / 聯電 反手多不進 → 台玻 +7,977 → +15,954、11:11 再 +5,118)。False = 關
+IMP_BAO_A17 = (3.5, 1.5, 1.0)   # 2027-01-01 10:59 使用者「改」(正式程式寬度用自己的股票池,12/29 瑞祺電通 3.01 誤砍 → 門檻 3.0 → 3.5;保住的最小 4.12)保利(只虛擬A 多單;台玻 12/03、群創 / 力積電 / 友達 12/08):浮盈曾 ≥[1]%、當下 ≥[2]% 時第一次 GL 翻下穿 GT,
+#   那根 寬度比 5 分前急拉 ≥[0] 個百分點(大盤急漲個股不跟)→ 收盤出。研究 A 7 筆 +9,550 0 誤砍(只 2 天);門檻 2.7~4.1 一樣,2.6 砍定穎投控 12/17。None = 關
 IMP_BAO_A16 = (1.5, 2.8, 1.5, 1.0)   # 2027-01-01 10:32 使用者「改」保利(只虛擬A 空單;華邦電 12/15):浮盈曾 ≥[2]%、當下 ≥[3]% 時第一次 GL 翻上穿 GT,那根 加權 ≤ −[0]%(大跌盤)
 #   且 收盤比今天 VWAP 低 ≥[1]%(跌深離均價)→ 收盤出。研究 A 8 筆 +26,600 0 誤砍 5 天;加權 −1.25~−2.5 都 0 誤砍,離 VWAP 只 2.6~3.0 安全(2.5 砍南亞 12/15)。None = 關
 IMP_BAO_A15 = (0.3, 45, 2.5, 0.5)   # 2027-01-01 09:54 使用者「那就只套 速空」保利(只虛擬A 速空;敬鵬 11/27):浮盈曾 ≥[2]%、加權從進場起反向漲 ≥[0]%、連 [1] 根沒再創新低、當下 ≥[3]% → 收盤出。
@@ -3248,6 +3268,7 @@ def _imp_pick(day, cand, TB, names):
         if IMP_BAO_A14 and x["sd"] < 0: r_ = imp_bao(day, TB, x["code"], -1, x["t"], x["e"], r_, ("A14",))   # 2027-01-01 09:10 大跌日 GL 回升 空單保利
         if IMP_BAO_A15 and x["sd"] < 0 and x.get("fast"): r_ = imp_bao(day, TB, x["code"], -1, x["t"], x["e"], r_, ("A15",))   # 2027-01-01 09:54 速空 大盤反向停滯 保利
         if IMP_BAO_A16 and x["sd"] < 0: r_ = imp_bao(day, TB, x["code"], -1, x["t"], x["e"], r_, ("A16",))   # 2027-01-01 10:32 大跌盤 跌深離均價 GL 翻上 空單保利
+        if IMP_BAO_A17 and x["sd"] > 0: r_ = imp_bao(day, TB, x["code"], 1, x["t"], x["e"], r_, ("A17",))   # 2027-01-01 10:59 大盤急拉 個股不跟 多單保利
         return r_
     _ssa = {}
     if IMP_SSM_ADD is not None:   # 2026-12-27 13:52 使用者「改」IMP_SSM_ADD:進場後才出現的時時監控版同向訊號 → 加碼一次
