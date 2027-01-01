@@ -512,16 +512,13 @@ def _one(s, S, M, U, TB, PB, day):
             c['exit'], c['add'] = walk(c)
             return c
         c = _mk(s['t'], s['e'])
-        if SSM_FL_WAIT and s['typ'] == '速多' and isinstance(x.get('離VWAP'), (int, float)) and x['離VWAP'] >= SSM_FL_WAIT[0]:   # 2027-01-01 17:07 只虛擬B:速多追在均價上方太遠 → 等拉回到離VWAP ≤[1] 那根再進,最多等 [2] 分,等不到就第 [2] 分那根照進(c['alt'];實盤 / ssm_round 用原本的 c)
-            nt = None; hit = False
+        if SSM_FL_WAIT and s['typ'] == '速多' and isinstance(x.get('離VWAP'), (int, float)) and x['離VWAP'] >= SSM_FL_WAIT[0]:   # 2027-01-01 18:26 只虛擬B:速多追在均價上方太遠 → 一直等到拉回到離VWAP ≤[1] 那根才進,沒拉回就不做(不看時間;c['alt'];實盤 / ssm_round 用原本的 c)
+            nt = None
             for b in tb:
-                if b[0] <= s['t']: continue
-                if mn(b[0]) - mn(s['t']) > SSM_FL_WAIT[2]: break
+                if b[0] <= s['t'] or b[0] > '13:24': continue
                 xb = S.get((s['code'], b[0]))
-                if not xb: continue
-                nt = (b[0], xb['c'])
-                if isinstance(xb.get('離VWAP'), (int, float)) and xb['離VWAP'] <= SSM_FL_WAIT[1]: hit = True; break
-            c['alt'] = 'wait' if (nt is None or (not hit and mn(nt[0]) - mn(s['t']) < SSM_FL_WAIT[2])) else _mk(nt[0], nt[1])
+                if xb and isinstance(xb.get('離VWAP'), (int, float)) and xb['離VWAP'] <= SSM_FL_WAIT[1]: nt = (b[0], xb['c']); break
+            c['alt'] = 'wait' if nt is None else _mk(nt[0], nt[1])
         return c
 
 # ---------- 2026-12-23 18:57 使用者「改」:虛擬A = 時時監控版虛擬(20 萬分級、不下單)----------
@@ -591,7 +588,7 @@ VIRT_BAO_B3 = (1.0, 30, 5, 0.12, 1.0, 0.5)   # 2026-12-31 16:37 使用者「改�
 #   寬度在最近 [2] 分內跌破前 [1] 分最低、現在又回到那個最低之上 → 收盤出。B 24 天 +2,600(只 12/31 6 筆,救驊宏資)、A 不套。None = 關
 # 2026-12-31 18:50 使用者「改」:B2 加 [5] 寬度 ≥70% 才啟動(環科 11/27、群創 12/21 誤砍時 31.7 / 66.7%);B3 加 [5] 當下浮盈 ≥0.5% 才啟動(華邦電 12/08 誤砍時 0 / −0.45%)→ 0 誤砍
 VIRT_BAO_B4 = (1.0, 30, 5, 0.5, 20)
-SSM_FL_WAIT = (1.3, 0.8, 20)   # 2027-01-01 17:07 使用者「改」(只虛擬B;實盤 / ssm_round / A 的加碼訊號照舊用原本進場):速多 訊號那根 離VWAP ≥[0]% → 等拉回到 ≤[1]% 再進,最多等 [2] 分(等不到第 [2] 分照進)。B 24 天 1,325,229 → 1,340,990(+15,761,直接效果約 +4,300、其餘名額連鎖)。None = 關
+SSM_FL_WAIT = (1.3, 0.8)   # 2027-01-01 18:26 使用者「改」不用時間(只虛擬B;實盤 / ssm_round / A 的加碼訊號照舊):速多 訊號那根 離VWAP ≥[0]% → 一直等到拉回到 ≤[1]% 才進,沒拉回就不做。研究 B 10 筆 12.50% → 14.68%。原 17:07 版 (1.3, 0.8, 20) 最多等 20 分。None = 關
 VIRT_BAO_B12 = (0.5, 45, 1.5, 0.5)   # 2027-01-01 12:08 使用者「改」保利(只虛擬B 速空;敬鵬 11/27,同 A15 但 B 敬鵬最多只賺 1.7%):浮盈曾 ≥[2]%、加權從進場起反向漲 ≥[0]%、
 #   連 [1] 根沒再創新低、當下 ≥[3]% → 收盤出。研究 B 速空 36 筆只中敬鵬 11/27 兩筆 +2,700 0 誤砍(樣本 1 天,觀察);反向 0.3 砍零壹 12/09。None = 關
 VIRT_BAO_B11 = (1.0, 50, 1.5, 1.0)   # 2027-01-01 11:48 使用者「先改」保利(只虛擬B 空單;敬鵬 11/27、華邦電 12/08):浮盈曾 ≥[2]%、當下 ≥[3]% 時第一次 GL 翻上穿 GT,

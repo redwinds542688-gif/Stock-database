@@ -47,5 +47,5 @@ import ssm_live as _SB
 assert _SB.VIRT_BAO_B11 == (1.0, 50, 1.5, 1.0)
 assert _SB.VIRT_BAO_B12 == (0.5, 45, 1.5, 0.5)
 assert Z.IMP_BAO_A19 == (0.125, -0.87, 1.5, 1.0) and Z.IMP_BAO_A20 is None
-assert _SB.SSM_FL_WAIT == (1.3, 0.8, 20)
+assert _SB.SSM_FL_WAIT == (1.3, 0.8)
 print("test_bao OK")
