@@ -1,5 +1,5 @@
 {
- "at": "2027-01-01 06:35",
+ "at": "2027-01-01 11:42",
  "month": "2027-01",
  "period": [
   "2027-01-01",
@@ -11,17 +11,17 @@
  "rule": "只記錄不動作(使用者 12/04「程式全部正常使用」;超過額度自動計費)。參考等級:推估 ≥90% 或已用 ≥60% → 1;已用 ≥85% → 2;≥97% → 3",
  "usage": {
   "worker": {
-   "used": 653,
+   "used": 4164,
    "proj": 1320619,
    "quota": 10000000,
    "used_pct": 0.0,
    "proj_pct": 13.2
   },
   "do": {
-   "used": 113,
+   "used": 4031,
    "proj": 958311,
    "quota": 1000000,
-   "used_pct": 0.0,
+   "used_pct": 0.4,
    "proj_pct": 95.8
   }
  },
@@ -30,47 +30,239 @@
  "action": "",
  "top": {
   "2027-01-01": {
-   "tot": 530,
+   "tot": 6994,
    "top": [
     [
+     "do|log=get",
+     1286
+    ],
+    [
+     "key|log=get",
+     1049
+    ],
+    [
+     "do|cap=get",
+     588
+    ],
+    [
+     "do|engine=get",
+     474
+    ],
+    [
+     "key|cap=get",
+     365
+    ],
+    [
+     "key|engine=get",
+     347
+    ],
+    [
+     "do|extra=get",
+     269
+    ],
+    [
      "pc|gh:",
-     115
+     206
+    ],
+    [
+     "key|extra=get",
+     184
+    ],
+    [
+     "key|trade=pos",
+     179
+    ],
+    [
+     "do|review=get",
+     172
+    ],
+    [
+     "do|yref",
+     108
+    ],
+    [
+     "key|trade=fills",
+     105
+    ],
+    [
+     "do|elig=get",
+     102
+    ],
+    [
+     "do|usmkt=get",
+     100
+    ],
+    [
+     "key|usmkt=get",
+     79
+    ],
+    [
+     "key|yref",
+     78
+    ],
+    [
+     "key|review=get",
+     78
+    ],
+    [
+     "key|elig=get",
+     72
+    ],
+    [
+     "do|trade=pos",
+     64
     ],
     [
      "do|gh:",
+     63
+    ],
+    [
+     "key|codes",
+     63
+    ],
+    [
+     "do|trade=fills",
+     49
+    ],
+    [
+     "do|log=days",
+     49
+    ],
+    [
+     "do|acct=list",
+     46
+    ],
+    [
+     "key|log=days",
      38
     ],
     [
+     "key|acct=list",
+     36
+    ],
+    [
      "pc|gh:tools/yuanta_bridge",
-     11
+     29
+    ],
+    [
+     "do|ws=log",
+     28
+    ],
+    [
+     "key|gh:pool.json",
+     26
+    ],
+    [
+     "key|keys=me",
+     25
+    ],
+    [
+     "do|codes",
+     23
     ],
     [
      "pc|gh:android/app",
-     9
+     21
+    ],
+    [
+     "do|gh:app/app.html",
+     20
+    ],
+    [
+     "key|gh:app/app.html",
+     17
+    ],
+    [
+     "pc|gh:交接紀錄.md",
+     16
+    ],
+    [
+     "do|hol=list",
+     16
+    ],
+    [
+     "do|quota=get",
+     16
+    ],
+    [
+     "key|gh:judge.js",
+     15
+    ],
+    [
+     "pc|gh:判別式任務.md",
+     13
+    ],
+    [
+     "do|gh:judge.js",
+     13
+    ],
+    [
+     "key|hol=list",
+     12
+    ],
+    [
+     "key|codes=t00",
+     12
+    ],
+    [
+     "pc|gh:app/viewer.html",
+     11
+    ],
+    [
+     "key|ws=log",
+     11
+    ],
+    [
+     "key|ixbars",
+     11
+    ],
+    [
+     "pc|gh:app/app.html",
+     10
+    ],
+    [
+     "key|quota=get",
+     10
+    ],
+    [
+     "do|keys=me",
+     10
     ],
     [
      "do|yquote=register",
      9
     ],
     [
-     "pc|gh:交接紀錄.md",
+     "do|gh:pool.json",
+     8
+    ],
+    [
+     "do|ixbars",
      7
     ],
     [
-     "pc|gh:app/viewer.html",
-     5
+     "pc|gh:pool.js",
+     6
     ],
     [
-     "pc|gh:判別式任務.md",
+     "pc|gh:pool.json",
      5
-    ],
-    [
-     "pc|gh:app/app.html",
-     4
     ],
     [
      "pc|yquote=register",
      4
+    ],
+    [
+     "do|fbars",
+     4
+    ],
+    [
+     "do|codes=t00",
+     4
+    ],
+    [
+     "do|gh:tools/yuanta_bridge",
+     3
     ],
     [
      "pc|gh:kline/1303",
@@ -78,198 +270,6 @@
     ],
     [
      "pc|gh:kline/1605",
-     3
-    ],
-    [
-     "pc|gh:kline/2312",
-     3
-    ],
-    [
-     "pc|gh:kline/2453",
-     3
-    ],
-    [
-     "pc|gh:kline/2481",
-     3
-    ],
-    [
-     "pc|gh:kline/3036",
-     3
-    ],
-    [
-     "pc|gh:kline/3311",
-     3
-    ],
-    [
-     "pc|gh:kline/3379",
-     3
-    ],
-    [
-     "pc|gh:kline/5483",
-     3
-    ],
-    [
-     "pc|gh:kline/6213",
-     3
-    ],
-    [
-     "pc|gh:kline/1416",
-     3
-    ],
-    [
-     "pc|gh:kline/2049",
-     3
-    ],
-    [
-     "pc|gh:kline/2313",
-     3
-    ],
-    [
-     "pc|gh:kline/2347",
-     3
-    ],
-    [
-     "pc|gh:kline/2353",
-     3
-    ],
-    [
-     "pc|gh:kline/2359",
-     3
-    ],
-    [
-     "pc|gh:kline/2365",
-     3
-    ],
-    [
-     "pc|gh:kline/2374",
-     3
-    ],
-    [
-     "pc|gh:kline/2548",
-     3
-    ],
-    [
-     "pc|gh:kline/3189",
-     3
-    ],
-    [
-     "pc|gh:kline/3264",
-     3
-    ],
-    [
-     "pc|gh:kline/3596",
-     3
-    ],
-    [
-     "pc|gh:kline/3680",
-     3
-    ],
-    [
-     "pc|gh:kline/3691",
-     3
-    ],
-    [
-     "pc|gh:kline/3706",
-     3
-    ],
-    [
-     "pc|gh:kline/4533",
-     3
-    ],
-    [
-     "pc|gh:kline/4540",
-     3
-    ],
-    [
-     "pc|gh:kline/4576",
-     3
-    ],
-    [
-     "pc|gh:kline/4906",
-     3
-    ],
-    [
-     "pc|gh:kline/4915",
-     3
-    ],
-    [
-     "pc|gh:kline/4931",
-     3
-    ],
-    [
-     "pc|gh:kline/4958",
-     3
-    ],
-    [
-     "pc|gh:kline/4960",
-     3
-    ],
-    [
-     "pc|gh:kline/5347",
-     3
-    ],
-    [
-     "pc|gh:kline/5392",
-     3
-    ],
-    [
-     "pc|gh:kline/6148",
-     3
-    ],
-    [
-     "pc|gh:kline/6150",
-     3
-    ],
-    [
-     "pc|gh:kline/6152",
-     3
-    ],
-    [
-     "pc|gh:kline/6166",
-     3
-    ],
-    [
-     "pc|gh:kline/6456",
-     3
-    ],
-    [
-     "pc|gh:kline/6706",
-     3
-    ],
-    [
-     "pc|gh:kline/6919",
-     3
-    ],
-    [
-     "pc|gh:kline/8021",
-     3
-    ],
-    [
-     "pc|gh:kline/8358",
-     3
-    ],
-    [
-     "pc|gh:kline/index.json",
-     3
-    ],
-    [
-     "pc|gh:pool.js",
-     3
-    ],
-    [
-     "pc|gh:kline/2466",
-     3
-    ],
-    [
-     "pc|gh:kline/3163",
-     3
-    ],
-    [
-     "pc|gh:kline/3380",
-     3
-    ],
-    [
-     "pc|gh:kline/3694",
      3
     ]
    ]
@@ -521,7 +521,7 @@
   }
  },
  "github": {
-  "repo_mb": 400.3,
+  "repo_mb": 395.6,
   "private": false,
   "warn": ""
  }
