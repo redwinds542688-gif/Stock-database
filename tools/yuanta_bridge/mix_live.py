@@ -6,6 +6,7 @@
 import json, re, collections
 
 MIX_A_LBR = 0.20
+MIX_OS_LATE = 4.5e6   # 2027-01-01 19:00 使用者「改」:額度(今天已成交 + 持倉漲停預留 + 這筆 ×2.1)會超過 450 萬 的原空新單不接,剩下額度留給其他類型(原空平均報酬最低 +1.47%)。C 24 天 1,540,638 → 1,546,061(+5,423,0 天變差;300~400 萬 +8,825~9,854 但有 1~2 天變差)。會影響實盤(主導$ 只做 C 有選的)。None = 關
 PRIO = lambda sd: 'B' if sd > 0 else 'A'
 RX = re.compile(r"(\S+) (做多|做空) (\S+) 進 (\S+) → 現價 (\S+) · (\d+)張")
 RXE = re.compile(r"(\S+) 做(多|空)進場 (\S+)$")
@@ -69,6 +70,7 @@ def mix_day(A, B, br=None):
             if len(held) >= 12 - (1 if ovh else 0): continue
             if ov and (ovh or len(held) >= 4): continue
         amt = l['e'] * l['lots'] * 1000
+        if i == 0 and MIX_OS_LATE and l.get('typ') == '原空' and used + sum(q[3] for q in open_) + amt * 2.1 > MIX_OS_LATE: continue   # 2027-01-01 19:00 額度快滿不接原空
         if used + sum(q[3] for q in open_) + amt * 2.1 > 5e6: continue
         if i == 0: p['ok'] = True; held[p['code']] = p
         used += amt; open_.append((max(l['xt'], t), l['xp'] * l['lots'] * 1000, p, l['e'] * 1.1 * l['lots'] * 1000)); take.append(l)

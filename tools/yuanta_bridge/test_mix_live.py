@@ -6,9 +6,12 @@ import mix_live as ML, mix_c as MC
 A, B = MC.SRC['A'], MC.SRC['B']
 days = [d for d in sorted(set(A[0]) & set(B[0])) if d >= '2026-11-27']
 assert days, '沒有 A/B 共同天數'
+assert ML.MIX_OS_LATE == 4.5e6   # 2027-01-01 19:00 額度快滿不接原空;下面和研究版 mix_c 比對時先關掉
+_os = ML.MIX_OS_LATE; ML.MIX_OS_LATE = None
 for d in days:
     f = R / 'tools' / 'research' / 'mix' / 'brd' / f'{d}.json'; br = json.loads(f.read_text()) if f.exists() else {}
     assert ML.mix_day({'log': A[1].get(d, []), 'bt': A[0].get(d, [])}, {'log': B[1].get(d, []), 'bt': B[0].get(d, [])}, br) == MC.day(d), d
+ML.MIX_OS_LATE = _os
 # 盤中:一筆還沒出場的空單(只有進場卡)
 ent = {'t': '09:20', 'title': '測試 9999 做空進場 50', 'body': '09:20 空 · 2張 · 新空 · 改進版', 'kind': 'short', 'bt': 1}
 lg, bt = ML.mix_day({'log': [ent], 'bt': []}, {'log': [], 'bt': []}, {})
