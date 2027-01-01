@@ -497,18 +497,31 @@ def _one(s, S, M, U, TB, PB, day):
         if s['typ'] in RANGE and F0['對昨收'] is not None and F0['對昨收'] * sd > RANGE[s['typ']] and not range_ok_x(s['typ'], F0): return None
         r = dict(P=F0, R={**pre_feats(S, M, s['code'], s['t'], sd), **rel_feats(S, U, s['code'], s['t'], sd)})
         if any(f(r) for f in FILT[s['typ']]): return None
-        e = s['e']; path = []; rr = []
-        for b in tb:
-            t = b[0]
-            if t <= s['t'] or t > '13:24': continue
-            xb = S.get((s['code'], t))
-            if not xb: continue
-            hi = (xb['h'] / e - 1) * 100 if sd > 0 else (1 - xb['l'] / e) * 100; lo = (xb['l'] / e - 1) * 100 if sd > 0 else -(xb['h'] / e - 1) * 100
-            path.append(dict(t=t, c=xb['c'], 帳面=round((xb['c'] / e - 1) * 100 * sd, 3), 最有利=round(hi, 3), 最不利=round(lo, 3),
-                             F={k: (round(v, 4) if isinstance(v, float) else v) for k, v in feat(xb, M.get(t) or {}, sd).items()}))
-            rr.append(bar_rank(U, s['code'], t, sd))
-        c = dict(day=day, typ=s['typ'], code=s['code'], sd=sd, t=s['t'], e=e, P=F0, R=r['R'], path=path, rr=rr, y=pb[-1][4])
-        c['exit'], c['add'] = walk(c)
+        def _mk(t_, e):
+            path = []; rr = []
+            for b in tb:
+                t = b[0]
+                if t <= t_ or t > '13:24': continue
+                xb = S.get((s['code'], t))
+                if not xb: continue
+                hi = (xb['h'] / e - 1) * 100 if sd > 0 else (1 - xb['l'] / e) * 100; lo = (xb['l'] / e - 1) * 100 if sd > 0 else -(xb['h'] / e - 1) * 100
+                path.append(dict(t=t, c=xb['c'], 帳面=round((xb['c'] / e - 1) * 100 * sd, 3), 最有利=round(hi, 3), 最不利=round(lo, 3),
+                                 F={k: (round(v, 4) if isinstance(v, float) else v) for k, v in feat(xb, M.get(t) or {}, sd).items()}))
+                rr.append(bar_rank(U, s['code'], t, sd))
+            c = dict(day=day, typ=s['typ'], code=s['code'], sd=sd, t=t_, e=e, P=F0, R=r['R'], path=path, rr=rr, y=pb[-1][4])
+            c['exit'], c['add'] = walk(c)
+            return c
+        c = _mk(s['t'], s['e'])
+        if SSM_FL_WAIT and s['typ'] == '速多' and isinstance(x.get('離VWAP'), (int, float)) and x['離VWAP'] >= SSM_FL_WAIT[0]:   # 2027-01-01 17:07 只虛擬B:速多追在均價上方太遠 → 等拉回到離VWAP ≤[1] 那根再進,最多等 [2] 分,等不到就第 [2] 分那根照進(c['alt'];實盤 / ssm_round 用原本的 c)
+            nt = None; hit = False
+            for b in tb:
+                if b[0] <= s['t']: continue
+                if mn(b[0]) - mn(s['t']) > SSM_FL_WAIT[2]: break
+                xb = S.get((s['code'], b[0]))
+                if not xb: continue
+                nt = (b[0], xb['c'])
+                if isinstance(xb.get('離VWAP'), (int, float)) and xb['離VWAP'] <= SSM_FL_WAIT[1]: hit = True; break
+            c['alt'] = 'wait' if (nt is None or (not hit and mn(nt[0]) - mn(s['t']) < SSM_FL_WAIT[2])) else _mk(nt[0], nt[1])
         return c
 
 # ---------- 2026-12-23 18:57 使用者「改」:虛擬A = 時時監控版虛擬(20 萬分級、不下單)----------
@@ -578,6 +591,7 @@ VIRT_BAO_B3 = (1.0, 30, 5, 0.12, 1.0, 0.5)   # 2026-12-31 16:37 使用者「改�
 #   寬度在最近 [2] 分內跌破前 [1] 分最低、現在又回到那個最低之上 → 收盤出。B 24 天 +2,600(只 12/31 6 筆,救驊宏資)、A 不套。None = 關
 # 2026-12-31 18:50 使用者「改」:B2 加 [5] 寬度 ≥70% 才啟動(環科 11/27、群創 12/21 誤砍時 31.7 / 66.7%);B3 加 [5] 當下浮盈 ≥0.5% 才啟動(華邦電 12/08 誤砍時 0 / −0.45%)→ 0 誤砍
 VIRT_BAO_B4 = (1.0, 30, 5, 0.5, 20)
+SSM_FL_WAIT = (1.3, 0.8, 20)   # 2027-01-01 17:07 使用者「改」(只虛擬B;實盤 / ssm_round / A 的加碼訊號照舊用原本進場):速多 訊號那根 離VWAP ≥[0]% → 等拉回到 ≤[1]% 再進,最多等 [2] 分(等不到第 [2] 分照進)。B 24 天 1,325,229 → 1,340,990(+15,761,直接效果約 +4,300、其餘名額連鎖)。None = 關
 VIRT_BAO_B12 = (0.5, 45, 1.5, 0.5)   # 2027-01-01 12:08 使用者「改」保利(只虛擬B 速空;敬鵬 11/27,同 A15 但 B 敬鵬最多只賺 1.7%):浮盈曾 ≥[2]%、加權從進場起反向漲 ≥[0]%、
 #   連 [1] 根沒再創新低、當下 ≥[3]% → 收盤出。研究 B 速空 36 筆只中敬鵬 11/27 兩筆 +2,700 0 誤砍(樣本 1 天,觀察);反向 0.3 砍零壹 12/09。None = 關
 VIRT_BAO_B11 = (1.0, 50, 1.5, 1.0)   # 2027-01-01 11:48 使用者「先改」保利(只虛擬B 空單;敬鵬 11/27、華邦電 12/08):浮盈曾 ≥[2]%、當下 ≥[3]% 時第一次 GL 翻上穿 GT,
@@ -630,6 +644,7 @@ def _virt_ts(tb, t, e, r_, gk):
 def ssm_virt(day, hm, cfg=None, names=None, C=None):
     cfg = cfg or {}
     if C is None: C = compute(day, hm, cfg)
+    if SSM_FL_WAIT: C = [c['alt'] if isinstance(c.get('alt'), dict) else c for c in C if c.get('alt') != 'wait']   # 2027-01-01 17:07 速多 等拉回再進(只虛擬B)
     TB = Z.read_bars(day, cfg, upto=hm) if C else {}
     names = names if names is not None else (Z._names(day) if hasattr(Z, '_names') else {})
     end = min(hm_(mn(hm) - 1), '13:24') if hm <= '13:25' else '13:24'
