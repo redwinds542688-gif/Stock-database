@@ -2412,6 +2412,7 @@ IMP_BAO_A8 = (4, 0.7, 8, 1.5, 1.0, 13, -0.45)   # 2026-12-31 22:17 使用者「�
 IMP_BAO_A9 = None   # 2026-12-31 22:40 實跑誤砍先關(原 (0.4, 0.15, 5, 1.5, 0.5, -0.54, -0.14));2026-12-31 22:17 同上(虛擬A 空單;同 VIRT_BAO_B9 跌深族群轉強;A 8 筆 +4,500 救 華邦電 12/15 ×2)。None = 關
 IMP_NS_CRASHREB = (10, -2.0)   # 2027-01-01 03:59 使用者「改」(進場錯誤 特例漏洞究極檢討 12/28 國巨 / 華通 / 所羅門 / 楠梓電):新空 今天寬度曾 ≤ [0]%(幾乎全跌)且 進場時加權已反彈回 ≥ [1]% → 不做(只 A 新空)。
 #   無帳面平倉下 A 新空 擋 4 筆 −17,113、0 誤砍;寬度 8.5~12 / 加權 −1.4~−2.8 都一樣;12/07、12/11 寬度 1.2~1.6 但加權還在 −3.8~−5.2 不擋。只有 12/28 一天樣本。None = 關
+IMP_BAO_NOREV = True   # 2027-01-01 09:05 使用者「改」:被個股保利出場的股票 當天不開反方向新倉(同 IMP_ZP_NOREV 對帳面平倉的做法)。A 24 天 +13,986(12/10 旺宏 / 聯電 反手多不進 → 台玻 +7,977 → +15,954、11:11 再 +5,118)。False = 關
 IMP_BAO_A13 = (1.0, 30, 5, 0.5, 20)   # 2027-01-01 08:21 使用者「改」保利(虛擬A 多單;同 ssm_live.VIRT_BAO_B4 大跌盤期貨領先 寬度假突破;無帳面平倉下 A 6 筆 +9,550 全 12/07,0 誤砍)。None = 關
 IMP_BAO_A12 = (15, 3, 1.5, 0.5)   # 2027-01-01 01:30 使用者「改」保利(虛擬A 多空;同 ssm_live.VIRT_BAO_B6 爆量 K 被收破;無帳面平倉下 A 只有 定穎投控 12/24 +6,000,0 誤砍)。None = 關
 IMP_BAO_A11 = (0.5, 15, 1.5, 1.0, 3)   # 2027-01-01 00:54 使用者「改」保利(虛擬A 空單;同 ssm_live.VIRT_BAO_B10;取代帳面類平倉的準備:12/28 中磊 / 力積電)。None = 關
@@ -3179,6 +3180,7 @@ def _imp_pick(day, cand, TB, names):
     _zp = {"on": False, "pk": 0.0, "spk": 0.0, "sdone": False, "tpk": 0.0, "tdone": False}; _zpb = set(); _zrev = set(); _obrd = None   # 2026-12-28 賺平 / 浮平狀態、浮平後不進的方向
     _zg = None   # 2026-12-28 IMP_ZP_GATE 用的 (加權, 寬度)
     _pkx = set()   # 2026-12-31 IMP_ZP_PKX 已扣過帳面最高點的部位
+    _brev = {}   # 2027-01-01 IMP_BAO_NOREV (股票, 方向) → 最早可封鎖時間
     def _abao(x, r_):   # 2027-01-01 個股保利(只虛擬 / 回測);一般進場與加碼後重算出場都要套
         if (IMP_BAO_A3 or IMP_BAO_A4) and x["sd"] > 0: r_ = imp_bao(day, TB, x["code"], 1, x["t"], x["e"], r_, ("A3",) + (("A4",) if x.get("fast") else ()))   # 2026-12-31 保利(只虛擬 / 回測);A4 只速多
         if IMP_BAO_A6 and x["sd"] < 0: r_ = imp_bao(day, TB, x["code"], -1, x["t"], x["e"], r_, ("A6",))   # 2026-12-31 20:16 保利(只虛擬 / 回測)
@@ -3241,6 +3243,7 @@ def _imp_pick(day, cand, TB, names):
                     if (lots >= 1) if IMP_BT_AMT else (lots >= 1 and sum(q["e"] * q["lots"] * 1000 for q in op) + x["e"] * lots * 1000 <= 5e6):
                         avg = (o["e"] * o["lots"] + x["e"] * lots) / (o["lots"] + lots); r_ = _imp_exit(day, TB, dict(x, e=avg, ob=False, dly=None, norev=True, nofwk=True))   # 2026-12-27 15:31 使用者「照順序一個一個做」(隔壁實盤模擬 12/24 4540):加碼併成的不套速多轉弱(IMP_FAST_WK「加碼併成的不套」,中繼 imp_fast_wk_tick 有 not add_tag);30 天主導$ −1,198(只 12/24 4540 −301 → −900),回測和實盤一致
                         r_ = _abao(dict(o, e=avg), r_)   # 2027-01-01 加碼後重算出場也套個股保利(12/28 中磊 09:19 加碼後保利不見)
+                        if IMP_BAO_NOREV and r_ and "保利" in str(r_[2]): _brev[(o["code"], -o["sd"])] = min(_brev.get((o["code"], -o["sd"]), "99"), r_[0])
                         o.update(added=True, xt=r_[0] if r_ else None, xp=r_[1] if r_ else None, why=r_[2] if r_ else None)
                         if IMP_FA_WK and o.get("fast") and not x.get("fast") and not x.get("nw") and x["sd"] > 0:   # 2026-12-22 08:09 使用者「改」:速多加碼原多後 連 3 根 跌破 Kb + Ka 往下 + 比加權弱 → 整筆出
                             _w = imp_add_wk_exit(day, x["code"], TB[x["code"]], x["t"], x["e"], o["xt"], 'fa')
@@ -3266,6 +3269,7 @@ def _imp_pick(day, cand, TB, names):
             if IMP_L_IXREB is not None and x["sd"] > 0:   # 2026-12-28 23:21 使用者「改」IMP_L_IXREB:急拉反彈還沒過今高不追多
                 if _dix is None: _dix = imp_ix(day) or ()
                 if _dix and imp_l_ixreb(_dix[1] if isinstance(_dix, (tuple, list)) and len(_dix) > 1 else {}, x["t"]): continue
+            if IMP_BAO_NOREV and (x["code"], x["sd"]) in _brev and x["t"] >= _brev[(x["code"], x["sd"])]: continue   # 2027-01-01 保利出場的股票 當天不開反方向新倉
             if IMP_ZP_NOREV and (x["code"], x["sd"]) in _zrev: continue   # 2026-12-29 01:37 回落類平倉收掉的股票,當天不開反方向新倉
             if IMP_L_IXHI is not None and x["sd"] > 0 and not x.get("fast"):   # 2026-12-29 00:18 使用者「改」IMP_L_IXHI:重挫日不開原多 / 新多
                 if _dix is None: _dix = imp_ix(day) or ()
@@ -3365,6 +3369,7 @@ def _imp_pick(day, cand, TB, names):
             r_ = _imp_exit(day, TB, x)
             if r_ and IMP_BT_TS_S and x["sd"] < 0: r_ = _imp_ts(TB.get(x["code"]) or [], x["t"], x["e"], r_)
             r_ = _abao(x, r_)
+            if IMP_BAO_NOREV and r_ and "保利" in str(r_[2]): _brev[(x["code"], -x["sd"])] = min(_brev.get((x["code"], -x["sd"]), "99"), r_[0])   # 2027-01-01 保利出場後 當天不開反方向
             if IMP_BAO_A6N and r_ and "大漲盤回檔到平盤" in str(r_[2]): _a6t = r_[0] if _a6t is None or r_[0] < _a6t else _a6t
             sel.append(dict(x, lots=lots, ov=ov, sx=_sx, xt=r_[0] if r_ else None, xp=r_[1] if r_ else None, why=r_[2] if r_ else None))
         if IMP_BT_ZP and not close_all:   # 2026-12-28 賺平 / 浮平(同 trader.zp_check;同檔的單合併成一個部位)

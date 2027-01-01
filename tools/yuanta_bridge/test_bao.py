@@ -38,4 +38,5 @@ assert SS.VIRT_BAO_B10 == Z.IMP_BAO_A11 == (0.5, 15, 1.5, 1.0, 3)
 assert Z.IMP_BAO_A12 == (15, 3, 1.5, 0.5)
 assert Z.IMP_NS_CRASHREB == (10, -2.0)
 assert Z.IMP_BAO_A13 == (1.0, 30, 5, 0.5, 20)
+assert Z.IMP_BAO_NOREV is True
 print("test_bao OK")
