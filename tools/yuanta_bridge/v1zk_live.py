@@ -2166,7 +2166,7 @@ def imp_ol_gapreb(day, t, br, tx):
 def imp_bao(day, TB, code, sd, t, e, ex, kinds):
     """2026-12-31 保利(只虛擬 / 回測):在原本出場 ex=(xt, xp, why) 之前,若保利條件先成立 → 回傳新的 (xt, xp, why);kinds 內:
        'A3' 反彈盤寬度停漲(IMP_BAO_A3);'B1' 反彈盤 GL 消退 + 量縮 → 掛前高下一檔(ssm_live.VIRT_BAO_B1);'B2' 族群散了 + 寬度退潮(VIRT_BAO_B2);'B3' 緩漲盤 空單 寬度假跌破(VIRT_BAO_B3)。B3 只空單,其他只多單"""
-    if sd <= 0 and not ({"B3", "A6", "B6", "A8", "B8", "A9", "B9", "A11", "B10", "A12"} & set(kinds)): return ex
+    if sd <= 0 and not ({"B3", "A6", "B6", "A8", "B8", "A9", "B9", "A11", "B10", "A12", "A14"} & set(kinds)): return ex
     try:
         rows = list(TB.get(code) or []); pb = list(_pbar(day, code) or []); R = pb + rows; n0 = len(pb)
         xt = ex[0] if ex else None
@@ -2245,6 +2245,23 @@ def imp_bao(day, TB, code, sd, t, e, ex, kinds):
                 if vm <= 0 or v / vm < P7[0] or (h - c) / (h - l) < P7[1] or pk < P7[4] or gn < P7[5]: continue
                 gr, rel = grp(u)
                 if gr is not None and rel is not None and gr <= P7[2] and rel >= P7[3]: return (u, c, "保利 孤軍爆量長上影")
+            return ex
+        if "A14" in kinds:   # 2027-01-01 09:10 A14 大跌日 空單 GL 從低點回升:浮盈曾 ≥[3]%、GL 比最低回升 ≥[0] 且 當下 ≥[4]% 的第一根,那時 加權離今高 ≥[1]% 且 寬度方向性 ≥[2] 才出(不符 → 這筆不再看)
+            P14 = IMP_BAO_A14
+            if not P14 or sd >= 0: return ex
+            pk = 0; gmin = None
+            for i in idx:
+                u, l, c = R[i][0], R[i][3], R[i][4]
+                pk = max(pk, (1 - l / e) * 100); gn = (1 - c / e) * 100
+                if GL[i] is None: continue
+                gmin = GL[i] if gmin is None else min(gmin, GL[i])
+                if pk >= P14[3] and gn >= P14[4] and GL[i] - gmin >= P14[0]:
+                    ks = [k for k in ixm if k <= u]; hi = max(ixm[k] for k in ks) if ks else None; ixu = ixn(u)
+                    bs = [k for k in bk if k <= u]; dr = None
+                    if len(bs) >= 2:
+                        path = sum(abs(br[bs[j]] - br[bs[j-1]]) for j in range(1, len(bs))); dr = (br[bs[-1]] - br[bs[0]]) / path if path else 0
+                    if hi is not None and ixu is not None and dr is not None and hi - ixu >= P14[1] and dr >= P14[2]: return (u, c, "保利 大跌日GL回升")
+                    return ex
             return ex
         if {"A11", "B10"} & set(kinds):   # 2027-01-01 00:54 空單 大盤續創低 個股相對轉強:浮盈曾 ≥[2]%、加權近 30 分創新低 ≥[1] 次、比族群15 連 [4] 根 ≥[0]、當下 ≥[3]% → 保利
             import ssm_live as _S11
@@ -2413,6 +2430,8 @@ IMP_BAO_A9 = None   # 2026-12-31 22:40 實跑誤砍先關(原 (0.4, 0.15, 5, 1.5
 IMP_NS_CRASHREB = (10, -2.0)   # 2027-01-01 03:59 使用者「改」(進場錯誤 特例漏洞究極檢討 12/28 國巨 / 華通 / 所羅門 / 楠梓電):新空 今天寬度曾 ≤ [0]%(幾乎全跌)且 進場時加權已反彈回 ≥ [1]% → 不做(只 A 新空)。
 #   無帳面平倉下 A 新空 擋 4 筆 −17,113、0 誤砍;寬度 8.5~12 / 加權 −1.4~−2.8 都一樣;12/07、12/11 寬度 1.2~1.6 但加權還在 −3.8~−5.2 不擋。只有 12/28 一天樣本。None = 關
 IMP_BAO_NOREV = True   # 2027-01-01 09:05 使用者「改」:被個股保利出場的股票 當天不開反方向新倉(同 IMP_ZP_NOREV 對帳面平倉的做法)。A 24 天 +13,986(12/10 旺宏 / 聯電 反手多不進 → 台玻 +7,977 → +15,954、11:11 再 +5,118)。False = 關
+IMP_BAO_A14 = (0.3, 2.2, -0.07, 1.5, 1.0)   # 2027-01-01 09:10 使用者「改」保利(只虛擬A 空單;南亞科 12/28):浮盈曾 ≥[3]%、GL 比最低回升 ≥[0] 且 當下 ≥[4]% 第一次出現時,
+#   加權離今高 ≥[1]%(大跌日)且 寬度方向性 ≥[2](寬度不再單邊下殺)→ 收盤出。無帳面平倉下 A 8 筆 +19,400 0 誤砍 3 天。None = 關
 IMP_BAO_A13 = (1.0, 30, 5, 0.5, 20)   # 2027-01-01 08:21 使用者「改」保利(虛擬A 多單;同 ssm_live.VIRT_BAO_B4 大跌盤期貨領先 寬度假突破;無帳面平倉下 A 6 筆 +9,550 全 12/07,0 誤砍)。None = 關
 IMP_BAO_A12 = (15, 3, 1.5, 0.5)   # 2027-01-01 01:30 使用者「改」保利(虛擬A 多空;同 ssm_live.VIRT_BAO_B6 爆量 K 被收破;無帳面平倉下 A 只有 定穎投控 12/24 +6,000,0 誤砍)。None = 關
 IMP_BAO_A11 = (0.5, 15, 1.5, 1.0, 3)   # 2027-01-01 00:54 使用者「改」保利(虛擬A 空單;同 ssm_live.VIRT_BAO_B10;取代帳面類平倉的準備:12/28 中磊 / 力積電)。None = 關
@@ -3190,6 +3209,7 @@ def _imp_pick(day, cand, TB, names):
         if IMP_BAO_A11 and x["sd"] < 0: r_ = imp_bao(day, TB, x["code"], -1, x["t"], x["e"], r_, ("A11",))   # 2027-01-01 00:54 空單 大盤續創低 個股相對轉強 保利
         if IMP_BAO_A12: r_ = imp_bao(day, TB, x["code"], 1 if x["sd"] > 0 else -1, x["t"], x["e"], r_, ("A12",))   # 2027-01-01 01:30 爆量 K 被收破 保利(同 B6)
         if IMP_BAO_A13 and x["sd"] > 0: r_ = imp_bao(day, TB, x["code"], 1, x["t"], x["e"], r_, ("A13",))   # 2027-01-01 08:21 大跌盤寬度假突破 保利(同 B4)
+        if IMP_BAO_A14 and x["sd"] < 0: r_ = imp_bao(day, TB, x["code"], -1, x["t"], x["e"], r_, ("A14",))   # 2027-01-01 09:10 大跌日 GL 回升 空單保利
         return r_
     _ssa = {}
     if IMP_SSM_ADD is not None:   # 2026-12-27 13:52 使用者「改」IMP_SSM_ADD:進場後才出現的時時監控版同向訊號 → 加碼一次
