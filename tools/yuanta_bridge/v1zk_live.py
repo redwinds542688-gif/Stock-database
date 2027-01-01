@@ -244,13 +244,21 @@ IMP_SKA = 1.7        # 2026-12-13 19:15 同上:做空收盤要在 Ka 下方(> 0)
 IMP_IXSTALE = 3      # 2026-12-13 18:48 使用者「改」(找漏洞 2):加權最後一筆離訊號超過 3 分鐘 = 加權斷,不做多
 
 
+_IXC = {}
 def imp_ix(day):
-    """做多大盤條件用的加權:中繼 ix_poll 寫的 engine_data/ix_live/<日期>.json → (排序後時間, {HH:MM: 對昨收%});沒有回 None"""
+    """做多大盤條件用的加權:中繼 ix_poll 寫的 engine_data/ix_live/<日期>.json → (排序後時間, {HH:MM: 對昨收%});沒有回 None
+       2027-01-01 20:24 使用者「加強速度」:檔案沒變(修改時間 + 大小一樣)就用上次讀的(保利每分鐘要叫幾十次)"""
+    f = HERE / "engine_data" / "ix_live" / f"{day}.json"
+    try: st = f.stat(); key = (day, st.st_mtime_ns, st.st_size)
+    except Exception: key = None
+    if key and _IXC.get(day, (None,))[0] == key: return _IXC[day][1]
     try:
-        j = json.loads((HERE / "engine_data" / "ix_live" / f"{day}.json").read_text(encoding="utf-8")); y = float(j.get("y") or 0); m = j.get("m") or {}
-        if not (y and m): return None
-        ts = sorted(m); return ts, {t: (float(m[t]) / y - 1) * 100 for t in ts}
-    except Exception: return None
+        j = json.loads(f.read_text(encoding="utf-8")); y = float(j.get("y") or 0); m = j.get("m") or {}
+        if not (y and m): r = None
+        else: ts = sorted(m); r = (ts, {t: (float(m[t]) / y - 1) * 100 for t in ts})
+    except Exception: r = None
+    if key: _IXC[day] = (key, r)
+    return r
 
 
 def imp_long_ok(ix, pb, t, e, tb=None):
@@ -396,8 +404,17 @@ def txf_settle(prev_rows):
     x = r[-1]
     try: return float(round((float(x["open"]) + float(x["high"]) + float(x["low"]) + float(x["close"])) / 4))
     except Exception: return float(x["close"])
+_TXC = {}
 def imp_txf(day):
-    """台指期:(前一天日盤收, {HH:MM: 收});讀不到 → None(每次重讀,盤中檔案會長)"""
+    """台指期:(前一天日盤收, {HH:MM: 收});讀不到 → None(盤中檔案會長:2027-01-01 20:24 當天檔修改時間 + 大小沒變就用上次的)"""
+    try:
+        _f = HERE / "kline_futures" / "TXF" / f"{day}.csv"; _st = _f.stat(); _k = (day, _st.st_mtime_ns, _st.st_size)
+        if _TXC.get(day, (None,))[0] == _k: return _TXC[day][1]
+    except Exception: _k = None
+    r = _imp_txf0(day)
+    if _k: _TXC[day] = (_k, r)
+    return r
+def _imp_txf0(day):
     try:
         D = HERE / "kline_futures" / "TXF"; fs = sorted(f.stem for f in D.glob("20??-??-??.csv") if f.stem < day)
         if not fs: return None
