@@ -2166,7 +2166,7 @@ def imp_ol_gapreb(day, t, br, tx):
 def imp_bao(day, TB, code, sd, t, e, ex, kinds):
     """2026-12-31 保利(只虛擬 / 回測):在原本出場 ex=(xt, xp, why) 之前,若保利條件先成立 → 回傳新的 (xt, xp, why);kinds 內:
        'A3' 反彈盤寬度停漲(IMP_BAO_A3);'B1' 反彈盤 GL 消退 + 量縮 → 掛前高下一檔(ssm_live.VIRT_BAO_B1);'B2' 族群散了 + 寬度退潮(VIRT_BAO_B2);'B3' 緩漲盤 空單 寬度假跌破(VIRT_BAO_B3)。B3 只空單,其他只多單"""
-    if sd <= 0 and not ({"B3", "A6", "B6", "A8", "B8", "A9", "B9", "A11", "B10", "A12", "A14", "A15", "A16"} & set(kinds)): return ex
+    if sd <= 0 and not ({"B3", "A6", "B6", "A8", "B8", "A9", "B9", "A11", "B10", "A12", "A14", "A15", "A16", "B11"} & set(kinds)): return ex
     try:
         rows = list(TB.get(code) or []); pb = list(_pbar(day, code) or []); R = pb + rows; n0 = len(pb)
         xt = ex[0] if ex else None
@@ -2245,6 +2245,25 @@ def imp_bao(day, TB, code, sd, t, e, ex, kinds):
                 if vm <= 0 or v / vm < P7[0] or (h - c) / (h - l) < P7[1] or pk < P7[4] or gn < P7[5]: continue
                 gr, rel = grp(u)
                 if gr is not None and rel is not None and gr <= P7[2] and rel >= P7[3]: return (u, c, "保利 孤軍爆量長上影")
+            return ex
+        if "B11" in kinds:   # 2027-01-01 11:48 B11 大盤從低點反彈 空單 GL 翻上穿 GT:浮盈曾 ≥[2]%、當下 ≥[3]% 時第一次 GL 由下往上穿 GT,那根 加權離今低 ≥[0] 個百分點 且 寬度今天最低 ≤[1]% 才出(不符 → 這筆不再看)
+            import ssm_live as _S11b
+            P = getattr(_S11b, "VIRT_BAO_B11", None)
+            if not P or sd >= 0: return ex
+            GT = [None] * len(R)
+            for i in range(len(R)):
+                w = GL[max(0, i - 9):i + 1]
+                if GL[i] is not None and len(w) == 10 and None not in w: GT[i] = sum(w) / 10
+            pk = 0; prv = None
+            for i in idx:
+                u, l, c = R[i][0], R[i][3], R[i][4]
+                pk = max(pk, (1 - l / e) * 100); gn = (1 - c / e) * 100
+                d1 = None if GL[i] is None or GT[i] is None else GT[i] - GL[i]
+                if pk >= P[2] and gn >= P[3] and d1 is not None and prv is not None and d1 < 0 and prv >= 0:
+                    ks = [k for k in ixm if k <= u]; ixu = ixn(u); bs = [br[k] for k in bk if k <= u]
+                    if ks and ixu is not None and bs and ixu - min(ixm[k] for k in ks) >= P[0] and min(bs) * 100 <= P[1]: return (u, c, "保利 大盤反彈GL翻上")
+                    return ex
+                prv = d1
             return ex
         if "A17" in kinds:   # 2027-01-01 10:59 A17 大盤急拉 個股不跟 多單 GL 翻下穿 GT:浮盈曾 ≥[1]%、當下 ≥[2]% 時第一次 GL 由上往下穿 GT,那根 寬度比 5 分前 ≥ +[0] 個百分點 才出(不符 → 這筆不再看)
             P17 = IMP_BAO_A17

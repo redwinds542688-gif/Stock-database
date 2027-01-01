@@ -43,4 +43,6 @@ assert Z.IMP_BAO_A14 == (0.3, 2.2, -0.07, 1.5, 1.0)
 assert Z.IMP_BAO_A15 == (0.3, 45, 2.5, 0.5)
 assert Z.IMP_BAO_A16 == (1.5, 2.8, 1.5, 1.0)
 assert Z.IMP_BAO_A17 == (3.5, 1.5, 1.0)
+import ssm_live as _SB
+assert _SB.VIRT_BAO_B11 == (1.0, 50, 1.5, 1.0)
 print("test_bao OK")
