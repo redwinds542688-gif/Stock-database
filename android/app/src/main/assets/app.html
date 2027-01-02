@@ -968,7 +968,7 @@ try{ if (localStorage.getItem('mysh.rw') !== '20261130v'){ ['mysh.backfill', 'my
   }catch(_){}
 }catch(e){} })();
 </script>
-  <meta name="app-build" content="202701012110">   <!-- 網頁版本戳(年月日時分);App 用它判斷下載的網頁是不是比內建的舊 -->
+  <meta name="app-build" content="202701021118">   <!-- 網頁版本戳(年月日時分);App 用它判斷下載的網頁是不是比內建的舊 -->
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="theme-color" content="#12151C">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -1741,6 +1741,7 @@ html body, html body *{font-weight:300!important;font-synthesis:none}   /* 2026-
 body{font-family:var(--sans)}
 button,input,select,textarea{font-family:inherit}   /* 2026-11-27 按鈕預設不繼承字型(用系統 Arial / 一般粗細中文)→ 跟著變細 */
 .row .rank:has(> svg.pdial){position:relative} .row .rank svg.pdial{position:absolute;left:3px;top:50%;transform:translateY(-50%);height:min(calc(var(--uf) * 3.4), calc(100% - 4px));width:auto;aspect-ratio:30 / 48;margin:0;overflow:visible;border:0;padding:0;background:none}   /* 2026-11-29 20:43 使用者「查一下 所有顯示 都是自動適應…」:平板橫放 / 筆電 / 桌機上錶面把左欄撐到 140px 高,整列內容被擠到列外看不見 → 錶面改浮在左欄裡、不撐高度,高度最多到列高 */   /* 2026-11-27 10:10 使用者「監控區 切到 電腦版」:電腦版列比較矮 → 錶面高度跟著列高縮,不超出上下、左邊留一點不被框切 */   /* 2026-11-27 半邊錶面輸贏指針 */
+#notifLog .lvf{display:flex;flex-wrap:wrap;justify-content:center;gap:2px 14px;padding:6px 8px;font-size:15px;line-height:1.35;color:#AEB7C9;background:rgba(255,255,255,.05);border-bottom:1px solid rgba(255,255,255,.28)} #notifLog .lvf > span{white-space:nowrap} #notifLog .lvf b{font-weight:800;font-variant-numeric:tabular-nums} #notifLog .lvf b.up{color:#FF4D5E} #notifLog .lvf b.dn{color:#2EE59D}   /* 2027-01-02 即時成績 */
 #notifLog .tb.done > .r:not(.h), #notifLog .tb.done > .dsep{content-visibility:auto}   /* 2026-11-28「讓顯示加快」:明細捲出畫面外的列不排版、不畫(列高固定,捲動位置不變) */
 #chart .yh-lbl, #chart .yh-lbl *{font-family:var(--sans)!important}   /* 2026-11-29「測試 所有顯示是否正常」:K 圖上方 指標一 / Ka / Kb / Ap / 日期 / K線圖鈕 這列改細等寬字後在 360 寬手機超出右邊 14px(K線圖鈕被切)→ 這列改用比例字(數字照樣等寬對齊) */
 @media (max-width:340px){ .yh-px{font-size:26px} .yh-chg{min-width:0;font-size:14px} .yh-nav{padding:6px 2px} #chart .yh-lbl{gap:3px!important;letter-spacing:-0.5px!important} #rfDate{width:auto!important;margin-right:3px!important} }   /* 2026-11-29 320 寬小手機:K 圖標題列(◀ 名稱 價格 漲跌 ▶)和指標列超出右邊 → 縮一點 */
@@ -3304,7 +3305,7 @@ window.__ls = window.__ls || {t: 0, on: 0};
 function dwSet(box, day){ try{ const w = box.querySelector('.hd .dwh'); if (!w || Date.now() - (box.__dwT || 0) < 900) return; const it = [...w.children], i = Math.max(0, it.findIndex(x => x.dataset.day === day)); const y = i * (it[0] ? it[0].offsetHeight : 0); if (Math.abs(w.scrollTop - y) > 1){ w.__set = Date.now(); w.scrollTop = y; } }catch(e){} }
 function mwSet(box, day, force){ try{ const w = box.querySelector('.hd .mwh'); if (!w || (!force && Date.now() - (box.__mwT || 0) < 900)) return;   /* 2026-12-05 03:05 force:標題列剛重畫(新滾輪停在第一格 = 最新那天)→ 一定要轉回選的那天,不然看起來「直接跳了12/04」 */ const it = [...w.children], i = Math.max(0, it.findIndex(x => x.dataset.day === day)); const y = i * (it[0] ? it[0].offsetHeight : 0); if (Math.abs(w.scrollTop - y) > 1){ w.__set = Date.now(); w.scrollTop = y; } }catch(e){} }   // 2026-11-03 17:20 進場頁日期滾輪
 function dwGo(box, day){ try{ box.__dwDay = day; if (day === window.__doneToday){ box.scrollTop = 0; return; }
-  const el = box.querySelector(`.tb.done > .r[data-day="${day}"]:not(.h)`) || box.querySelector(`.tb.done > .dsep[data-day="${day}"]`); if (!el) return; const h = box.querySelector('.tb.done > .r.h');
+  const el = box.querySelector(`.tb.done > .lvf[data-day="${day}"]`) || box.querySelector(`.tb.done > .r[data-day="${day}"]:not(.h)`) || box.querySelector(`.tb.done > .dsep[data-day="${day}"]`); if (!el) return; const h = box.querySelector('.tb.done > .r.h');
   const hd = box.querySelector('.hd'), hb = (hd ? hd.getBoundingClientRect().bottom : 0) + (h ? h.getBoundingClientRect().height : 0); box.scrollTop += el.getBoundingClientRect().top - hb; }catch(e){} }   // 2026-11-03 15:38 使用者「滾輪捲動 台玻應該要再上去一點」:那天第一筆貼齊欄名列下面(日期分隔列和那天的欄名列捲到上面去)
 function dwWire(box){ const w = box.querySelector('.hd .dwh'); if (!w) return; dwSet(box, box.__dwDay || window.__doneToday);
   const touch = () => { box.__dwT = Date.now(); }; w.addEventListener('touchstart', touch, {passive: true}); w.addEventListener('touchmove', touch, {passive: true}); w.addEventListener('wheel', touch, {passive: true});
@@ -9838,6 +9839,21 @@ window.bgTick = bgTick; window.BG = BG;
   const histDLoad = async fresh => { try{ const r = await fetch(`${REPO_RAW}/app/log_backfill_d.json?v=${fresh ? Date.now() : Math.floor(Date.now() / 300000)}`, fresh ? {cache: 'no-store'} : undefined); if (r.ok){ const j = await r.json(); if (JSON.stringify(j) === JSON.stringify(HIST_D)) return; HIST_D = j; try{ localStorage.setItem('mysh.backfill_d', JSON.stringify(j)); }catch(e){} if (vModeD()) render(true); } }catch(e){} };
   histDLoad(); window.histDLoad = histDLoad;
   const HA_ = () => vModeD() ? HIST_D : vModeC() ? HIST_C : HIST_A;
+  /* 2027-01-02 11:20 使用者「改」(即時成績):虛擬 A / B / C 的歷史每次改規則會整段重寫(回測),當天盤中真的跑出來的成績另外存在 app/live_final.json(收盤存一次就不再改);
+     明細每天最上面一行「即時 … 回測 …」,每日輸贏也列即時和累計。bad = 那天資料有缺口,不算進累計 */
+  let LVF = {}; try{ LVF = JSON.parse(localStorage.getItem('mysh.livefin') || '{}'); }catch(e){}
+  const lvfLoad = async () => { try{ const r = await fetch(`${REPO_RAW}/app/live_final.json?v=${Math.floor(Date.now() / 300000)}`); if (!r.ok) return; const j = await r.json(), o = {};
+    for (const k of ['A', 'B', 'C']){ o[k] = {}; for (const [d, x] of Object.entries((j || {})[k] || {})) o[k][d] = {net: +x.net || 0, n: +x.n || 0, w: +x.w || 0, gp: +x.gp || 0, gl: +x.gl || 0, bad: x.bad || ''}; }
+    if (JSON.stringify(o) === JSON.stringify(LVF)) return; LVF = o; try{ localStorage.setItem('mysh.livefin', JSON.stringify(o)); }catch(e){} if (window.DONE_VIRT) render(true); }catch(e){} };
+  lvfLoad(); setInterval(() => { if (document.visibilityState !== 'hidden') lvfLoad(); }, 30 * 60000);
+  const lvfMap = () => (!window.DONE_VIRT || vwOnly() || vModeD()) ? null : (LVF[vModeC() ? 'C' : vModeA() ? 'B' : 'A'] || {});
+  const lvfN = v => `<b class="${v > 0 ? 'up' : v < 0 ? 'dn' : ''}">${v > 0 ? '+' : v < 0 ? '−' : ''}${Math.abs(Math.round(v)).toLocaleString()}</b>`;
+  const lvfR = (gp, gl) => gp + gl > 0 ? Math.round(gp / (gp + gl) * 100) + '%' : '—';
+  const lvfRow = (dd, bt) => { const M = lvfMap(); if (!M || dd === todayStr() && !M[dd]) return ''; const x = M[dd]; if (!x) return '';
+    return `<div class="lvf" data-day="${dd}">${x.bad ? `<span>即時 ${esc(x.bad)},不算</span>` : `<span>即時 ${lvfN(x.net)}</span>`}<span>回測 ${lvfN(bt)}</span>${x.bad ? '' : `<span>即時金錢勝率 ${lvfR(x.gp, x.gl)}</span>`}</div>`; };
+  const lvfSum = tot => { const M = lvfMap(); if (!M) return ''; const K = Object.keys(M).filter(d => !M[d].bad); if (!K.length) return '<div class="lvf">即時成績還沒有紀錄</div>';
+    const a = K.reduce((r, d) => { const x = M[d]; r.v += x.net; r.p += x.gp; r.l += x.gl; if (tot[d] != null) r.b += tot[d]; return r; }, {v: 0, p: 0, l: 0, b: 0});
+    return `<div class="lvf"><span>即時累計 ${K.length} 天 ${lvfN(a.v)}</span><span>同幾天回測 ${lvfN(a.b)}</span><span>即時金錢勝率 ${lvfR(a.p, a.l)}</span></div>`; };
   const HIST_ = () => vModeA() ? HA_() : (!vSelNow() && HIST_R && Object.keys(HIST_R).length) ? HIST_R : HIST_V;
   function days(){
     let ds = [todayStr()];
@@ -10606,6 +10622,7 @@ window.bgTick = bgTick; window.BG = BG;
         let empty0 = d0 === today ? '今天還沒有平倉的股票' : '這天沒有平倉的股票';
         void TPe;   // 2026-10-30 12:20 原本「自動交易開著但讀不到元大 → 不列模擬的」改成連不上就列程式的模擬交易(使用者「當無法連上主機 明細就顯示程式做的股票明細」)
         body = (c0 ? h0 : `<div class="empty" data-day="${d0}">${empty0}</div>`);   // 2026-10-27 11:45 使用者:「今日總輸贏不用顯示在這個最下面 上面已經有顯示了」:今天那段的「今日 N 筆 總輸贏」拿掉(標題列右邊已有);前幾天的每日合計照留
+        if (c0) body = lvfRow(d0, t0) + body;   /* 2027-01-02 即時成績 */
         const dayTot = {[d0]: t0}, dayCnt = {[d0]: c0};   // 2026-10-27 14:15 每天的總輸贏(捲到哪天,標題列右邊就顯示哪天的)
         let sessD = false;   // 2026-10-28 12:10 使用者「開盤中 明細無法滑動看昨天嗎」:開盤中也接前幾天,往上滑就看得到(原 10-27 11:40 開盤中只列今天)
         // 2026-11-02 23:27 使用者「我要的是你說重新這二份資料」:前幾天的虛擬交易改用現行判別式重算的(app/bt_fill.json,10/06 起 17 天元大 K 重跑),沒有重算的日子才用當天的雲端通知;最多往前 40 天
@@ -10614,7 +10631,7 @@ window.bgTick = bgTick; window.BG = BG;
           /* 2026-11-09 22:05 前幾天也用 doneSrc(和燈號同一份) */
           const pp = doneSrc(dd);
           const [h, t, c, cm] = dayRows(dd, pp); if (!c) continue;
-          body += `<div class="dsep" data-day="${dd}">${dd.slice(5).replace('-', '/')}</div>` + h; dayTot[dd] = t; dayCnt[dd] = c;   /* 2026-11-06 05:40 使用者「怎麼還有這14筆總輸贏 這個不用 上面已經有顯示了」:前幾天的「N 筆 總輸贏」列也拿掉(標題列右邊跟著捲到的那天顯示) */
+          body += `<div class="dsep" data-day="${dd}">${dd.slice(5).replace('-', '/')}</div>` + lvfRow(dd, t) + h; dayTot[dd] = t; dayCnt[dd] = c;   /* 2026-11-06 05:40 使用者「怎麼還有這14筆總輸贏 這個不用 上面已經有顯示了」:前幾天的「N 筆 總輸贏」列也拿掉(標題列右邊跟著捲到的那天顯示) */
         }
         // 2026-10-27 11:20 使用者:「最上面只顯示 明細 今日的總輸贏(靠右顯示)」:標題列左邊「明細」、最右邊今天已平倉的總輸贏(和當沖的合計同一個位置 .cash)
         const hdDone = hd.replace(/<\/span><span>\d+ 則<\/span>/, `</span><span class="cash">${money(Math.round(t0))}</span>`).replace('<span>明細</span>', `<span class="dlb ghost" aria-hidden="true">明細</span><span class="dwh">${Object.keys(dayTot).sort().reverse().map(x => `<span class="dwi" data-day="${x}">${x.slice(5).replace('-', '/')}</span>`).join('')}</span><span class="dsrc">${virtOk || ySrc[d0] ? '' : (window.VIEWER ? '' : ' 系統')}</span>${doneVirt && !vdoneHas(d0) && !vModeA() ? '<span class="dsrc">暫算</span>' : ''}${virtOk ? `<button class="vbtn on fixw${doneVirt ? ' virt' : dAcct ? ' pt' : ''}" type="button"><span class="fit">${doneVirt ? vModeLbl() : dAcct ? esc(dAcct) : '主導$'}</span></button>` : window.VIEWER ? '<span class="vbtn on virt vtag">虛擬</span>' : `<span class="vbtn on vtag ytag"${ySrc[d0] ? '' : ' style="display:none"'}>主導$</span>`}`);   /* 2026-11-04 使用者「要 改」:開盤中明細的「元大」也是有框的黃色鍵(和當沖一樣;開盤中不能切換) */   /* 2026-11-04 使用者「好」(看盤版明細也加紫色「虛擬」,和當沖一樣) */   // 2026-10-29 12:25(實際時間)元大真實成交的日子標題寫「明細 元大」
@@ -10630,11 +10647,11 @@ window.bgTick = bgTick; window.BG = BG;
           const rows = !ks.length ? `<div class="empty">${DM[mi]}沒有平倉的股票</div>` : [...ks].reverse().map(k => { const v = Math.round(dayTot[k] || 0), wk = WK[new Date(k + 'T12:00:00+08:00').getUTCDay()];
             return `<div class="r p2 dsum" data-day="${k}" data-code="sum${k}"><span class="nm2"><b>${k.slice(5).replace('-', '/')}</b><span class="cd"><i>星期${wk}</i></span></span>`
               + (() => { const w = __WL[k] || {w: '', l: '', n: dayCnt[k] || 0}; return `<span class="num n up">${w.w}</span><span class="num n dn">${w.l}</span><span class="num n">${w.n}</span>`; })() + `<span class="num pl ${cl(v)}">${sg(v)}</span>`
-              + `<span class="lb">贏筆</span><span class="lb">輸筆</span><span class="lb">總筆</span><span class="lb tg">當天輸贏</span></div>`; }).join('');   /* 2026-11-19 05:03 使用者「贏筆數 輸筆數 總筆數 分開」 */   /* 2026-11-19 05:00 使用者「累計 不需要」 */
+              + `<span class="lb">贏筆</span><span class="lb">輸筆</span><span class="lb">總筆</span><span class="lb tg">${(() => { const x = (lvfMap() || {})[k]; return !x ? '當天輸贏' : x.bad ? '即時不算' : `即時 ${sg(x.net)}`; })()}</span></div>`; }).join('');   /* 2026-11-19 05:03 使用者「贏筆數 輸筆數 總筆數 分開」 */   /* 2026-11-19 05:00 使用者「累計 不需要」 */
           const dwh0 = `<span class="dwh">${Object.keys(dayTot).sort().reverse().map(x => `<span class="dwi" data-day="${x}">${x.slice(5).replace('-', '/')}</span>`).join('')}</span>`;
           const hd2 = hdDone.replace(`<span class="cash">${money(Math.round(t0))}</span>`, `<span class="cash">${money(all)}</span>`).replace(dwh0, `<span class="dwh dsumd"><span class="dwi">${DM[mi]}</span></span>`);
           return {h: hd2, body: rows, all, n: ks.length}; })();
-        { const __H = __dS ? __dS.h + `<div class="tb done dsumv">` + __dS.body + `</div>` : hdDone + `<div class="tb done">` + body + `</div>`; if (nlSame(__H)){ if (__snapPrev[0]) box.classList.add('snapdt'); box.style.scrollPaddingTop = __snapPrev[1]; return; }
+        { const __H = __dS ? __dS.h + lvfSum(dayTot) + `<div class="tb done dsumv">` + __dS.body + `</div>` : hdDone + `<div class="tb done">` + body + `</div>`; if (nlSame(__H)){ if (__snapPrev[0]) box.classList.add('snapdt'); box.style.scrollPaddingTop = __snapPrev[1]; return; }
           if (Date.now() - (box.__dwT || 0) < 900){ clearTimeout(box.__dwLater); box.__dwLater = setTimeout(() => render(true), 500); return; }   /* 2026-11-03 15:25 滾輪轉動中先不重畫,停下來再補 */
           nlPut(__H); dwWire(box); }
         /* 2026-11-06 12:06 使用者「沒法切換」:盤中明細一直在更新,手指按下到放開之間標題列被重畫 → 按鍵換成新的,click 不會觸發。
