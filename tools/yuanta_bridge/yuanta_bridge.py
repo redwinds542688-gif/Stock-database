@@ -628,7 +628,7 @@ class Bridge:
                             cn = str(r.CompanyNo).strip()   # 推手機在另一條執行緒做(不能卡住元大的事件)
                             se = str(getattr(r, "StkErrorNo", "") or "").strip()
                             if se == "21352" and str(r.BS).strip() == "S":   # 2026-11-06 使用者「應該是無券可藉來空 … 我手動操作元大也是一樣無法做空」:做空被 21352 擋 → 這檔今天不再送空單
-                                if self.trader: self.trader.no_short(cn, "元大 21352(無券可空)")
+                                if self.trader and not self.trader.ns_reject(cn, _bn(r.BasketNo)): self.trader.no_short(cn, "元大 21352(無券可空)")   # 2027-01-02 程式的空單 → trader 30 秒內再送,還沒有才記
                             else:
                                 # 2026-11-17 15:20 使用者「1 要通知 通知說明原因」(華邦電 12:02 手動放空被退,原本只寫 X999):標題寫股票 / 買賣 / 張數 / 價格,內容寫原因
                                 #   原因:已知錯誤碼對照 → 開盤前複檢(處置 / 注意 / 不可當沖 / 不可先賣)→ 元大給的文字 / 錯誤碼
@@ -3114,6 +3114,7 @@ class Bridge:
                 elif not code or sd not in (1, -1) or e <= 0: why = "通知內容不完整"
                 elif t.killed: why = "今天已全部平倉過(全平線)"
                 elif t.max_loss > 0 and (t.pnl + t.unreal_pnl()) <= -t.max_loss: why = f"已虧到停進線 {t.max_loss:,.0f}"   # 2026-12-17 漏洞:max_loss 0 = 不限,原寫法會一律擋
+                elif sd < 0 and code in (getattr(t, "noshort", None) or {}): why = "這檔今天無券可空"   # 2027-01-02 19:53 使用者「再沒有 就不再做」:改進版也要看(原本只有時時監控版看)
                 elif code in t.positions and t.positions[code].get("dir") == sd and hasattr(t, "imp_add") and (
                         (not fast and (t.positions[code] or {}).get("imp_fast")) or
                         (IMP_GEN_FAST_ADD and fast and t.positions[code].get("imp") and not t.positions[code].get("imp_fast") and not t.positions[code].get("impx")) or _gg):

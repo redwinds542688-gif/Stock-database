@@ -36,6 +36,7 @@ IMP_NEW_LONG_HIGH = 7.0   # 2026-12-19 09:28 新多上限 +7%(回測 v1zk_live �
 IMP_SHORT_LOW, IMP_SHORT_HIGH = -7.0, 6.5   # 2026-12-19 09:28 做空 −7%~+6.5%(同 v1zk_live.IMP_SHORT_MAX)
 # 2026-12-13 15:27 改進版做多最低到昨收 −9.5%(同 v1zk_live.IMP_LLOW;±7% 外只認爆量紅 K,由通知端判)
 IMP_LOT_CAP = 200000   # 2026-12-22 21:37 使用者「先改20萬分級」:回 20 萬分級(≤ 66.6 元 3 張、≤ 100 元 2 張、≤ 200 元 1 張、> 200 元超額 1 張)(19:31 曾改 25 萬能買幾張)
+NS_RETRY_S, NS_RETRY_GAP = 30, 5   # 2027-01-02 19:53 使用者「要再發送 以30秒為限 再沒有 就不再做」:做空(新進場 / 加碼)被元大 21352(無券)退 → 每 5 秒再送一次,第一次送出後 30 秒還是沒券 → 這檔今天不再做空
 IMP_FILL_WAIT = 60   # 2026-12-17 14:13 使用者「好 就60秒」「改」:改進版進場單(自動 / 拖曳)送出 60 秒還沒成交完 → 取消剩下的(已成交的照常接手);逐筆模擬 11/27~12/16 全部 347 筆 60 秒內成交,擋「掛著很久才突然成交」
 SSM_RUSH_PCT = 1.5   # 2026-12-23 15:42 使用者「我覺得急殺 改1.5%比較穩」「比較可能可以做到」(全新 重掛 301.0 → 299.5,19 天逐筆模擬一樣只全新 1 筆、每張 +30,849、誤判 0);原 14:56 使用者「急殺 1%」:時時監控版進場遇急殺 / 急拉,重掛在訊號價 ±1%(中繼 ssm_rush_tick 判定;19 天逐筆模擬 251 筆只全新 1 筆用到,誤判 0)
 IMP_CHASE = 0.5   # 2026-12-13 18:48 使用者「改」(找漏洞 1):改進版拖曳下單現價比訊號價不利超過 0.5% 就不追
@@ -1890,6 +1891,11 @@ class Trader:
                 elif rpt_type == 50 and code and (self.positions.get(str(code).strip()) or {}).get("add_tag") == str(basket or "").strip() and str(basket or "").strip():
                     p_ = self.positions[str(code).strip()]
                     if order_no and not p_.get("add_no"): p_["add_no"] = str(order_no).strip()
+                    if status == 1 and p_.pop("_ans_rej", None) and not p_.get("add_done") and not p_.get("add_got"):   # 2027-01-02 加碼空單無券:30 秒內再送
+                        now_ = time.time(); t0_ = p_.setdefault("_ans0", float(p_.get("add_at") or now_))
+                        if now_ - t0_ < NS_RETRY_S - 0.5 and p_.get("state") == HOLDING:
+                            p_["_ans_next"] = min(now_ + NS_RETRY_GAP, t0_ + NS_RETRY_S); self.log(f"[交易] {p_['code']} 加碼無券可空(第 {p_.get('_ans_n', 0) + 1} 次)→ {max(0.0, p_['_ans_next'] - now_):.0f} 秒後再送"); return
+                        self.no_short(p_["code"], f"元大 21352(無券可空,加碼 {NS_RETRY_S} 秒內都沒有)")
                     if status in (1, 2, 24, 25) and not p_.get("add_done"):
                         p_["add_done"] = True; self.log(f"[交易] {code} 速單加碼委託結束 狀態 {status}(已成交 {p_.get('add_got', 0) // 1000} 張)")
                     return
@@ -1918,6 +1924,71 @@ class Trader:
                 o["dead"] = True; o["end_status"] = status
                 self.log(f"[交易] {p['code']} 委託結束 狀態 {status}({ {1: '委託失敗', 2: '取消成功', 24: '委託失效', 25: '價穩失效'}[status] })")
             self.after_report(p)
+
+    def ns_reject(self, code, tag):
+        """2027-01-02 19:53 使用者「要再發送 以30秒為限 再沒有 就不再做」:元大 21352 退單(中繼在 on_report 之前叫)。
+           是程式自己的空單(進場 / 加碼)→ 記在那張單上,on_report 收到失敗時決定等下一次再送還是放棄,回 True;不是程式的單(手動)→ 回 False,中繼照舊記今天無券"""
+        code, tag = str(code or "").strip(), str(tag or "").strip()
+        with self.lock:
+            p = self.positions.get(code)
+            if not p or p.get("dir") != -1: return False
+            o = p.get("order") or {}
+            if tag and tag == o.get("tag") and o.get("purpose") == "進場": o["ns"] = True; return True
+            if tag and tag == p.get("add_tag") and not p.get("add_done"): p["_ans_rej"] = True; return True
+            return bool(p.get("_ns_next") or p.get("_ans_next"))   # 正在等券重送:同一張單重複的回報 / 手動單被退,不提早放棄
+
+    def ns_wait(self, p, o):
+        """進場空單無券被退:30 秒內 → 部位留著(占名額 / 額度),回 True;到 30 秒 → 記今天無券,回 False(照沒成交放棄)"""
+        now = time.time(); t0 = p.setdefault("_ns0", float(o.get("at") or now))
+        if (now - t0 >= NS_RETRY_S - 0.5 or p.get("close_after_entry") or p.get("exit_pending") or p.get("ssm_x") or p.get("man_lots")):
+            p.pop("_ns_next", None); self.no_short(p["code"], f"元大 21352(無券可空,{NS_RETRY_S} 秒內送 {p.get('_ns_n', 0) + 1} 次都沒有)"); return False
+        p["order"] = o; p["_ns_next"] = min(now + NS_RETRY_GAP, t0 + NS_RETRY_S)
+        self.log(f"[交易] {p['code']} 無券可空(第 {p.get('_ns_n', 0) + 1} 次)→ {max(0.0, p['_ns_next'] - now):.0f} 秒後再送,到 {NS_RETRY_S} 秒還沒有就不做")
+        return True
+
+    def ns_stop(self, p, why):
+        """等券重送中碰到不能再送的情形(追價 / 全平 / 太晚 …)→ 放棄這筆"""
+        p.pop("_ns_next", None); c = p["code"]; self.log(f"[交易] {c} 無券重送停止:{why}")
+        if self.man_only(p, "進場單無券"): return
+        p["order"] = None; self.positions.pop(c, None); self.mark_skip(p); self.no_short(c, f"元大 21352(無券可空),{why}")
+
+    def ns_px(self, p, sig):
+        """重送價:自動進場照現價讓價檔數(和第一次一樣),追價超過 / 沒有新的即時價 → 不送。回 (價, 不送的原因)"""
+        c = p["code"]
+        if self.killed: return 0, "今天已全部平倉過"
+        if self.hm() >= self.last_entry: return 0, f"已過最後進場時間 {self.last_entry}"
+        if not self.last_px.get(c) or (self.px_age(c) or 0) > self.tick_stale: return 0, "缺資料:即時價"
+        why = self.imp_chase(c, -1, sig) or self.force_block(c, -1, p.get("ref"), None, "imp")
+        return (0, why) if why else (shift(self.last_px[c], -self.slip), "")
+
+    def ns_tick(self, p):
+        """step 每秒叫:時間到了把無券被退的空單再送一次(進場 / 加碼)。回 True = 這檔這輪處理完了"""
+        now = time.time(); c = p["code"]
+        if p.get("_ns_next"):
+            if p["state"] != ENTERING: p.pop("_ns_next", None); return False
+            o = p.get("order") or {}
+            if p.get("close_after_entry") or p.get("exit_pending") or p.get("ssm_x"): self.ns_stop(p, "已收到平倉"); return True
+            if p.get("man_lots"): self.ns_stop(p, "手動已經成交"); return True
+            if now < p["_ns_next"]: return True
+            px, why = (o.get("price"), "") if not p.get("imp_auto") else self.ns_px(p, p.get("imp_e0"))
+            if not why and (self.killed or self.hm() >= self.last_entry): why = "今天已全部平倉過 / 已過最後進場時間"
+            if why: self.ns_stop(p, why); return True
+            p.pop("_ns_next", None); p["_ns_n"] = p.get("_ns_n", 0) + 1
+            try: self.send(p, "進場", "S", o["want"] // 1000, px, o["typ"], o.get("flag", " "), o.get("tif", "0"))
+            except Exception as e: self.ns_stop(p, f"送單出錯 {e!r}"[:80])
+            return True
+        if p.get("_ans_next"):
+            if p.get("add_done") or p["state"] != HOLDING: p.pop("_ans_next", None); return False
+            if now < p["_ans_next"]: return False
+            px, why = self.ns_px(p, p.get("_ans_sig")); p.pop("_ans_next", None)
+            if why: p["add_done"] = True; self.log(f"[交易] {c} 加碼無券重送停止:{why}"); self.no_short(c, f"元大 21352(無券可空),{why}"); return False
+            p["_ans_n"] = p.get("_ans_n", 0) + 1; self.seq = getattr(self, "seq", 0) + 1; tag = f"F{self.now().strftime('%H%M%S')}{self.seq:03d}"
+            p["add_tag"], p["add_no"], p["add_at"] = tag, None, now; lots = p["add_want"] // 1000
+            self.log(f"[交易] {c} 加碼 {lots} 張 無券重送 限價 {px:.2f}")
+            try: no = self.gw.send(c, p["mkt"], "S", lots, px, p["typ"], "0", tag, " ")
+            except Exception as e: p["add_done"] = True; self.log(f"[交易] {c} 加碼重送出錯 {e!r}"); return False
+            if no: p["add_no"] = str(no).strip()
+        return False
 
     def no_short(self, code, why):
         """2026-11-06 做空被元大 21352 擋(程式或手動):這檔今天不再送空單,手機提醒一次"""
@@ -2571,6 +2642,7 @@ class Trader:
                     self.exit_pos(q_, "手機平倉通知:" + L_["title"], x_)
             for p in list(self.positions.values()):
               try:   # 2026-11-12 00:24 使用者「還有什麼漏洞」:一筆部位出錯不能讓其他部位(和 13:20 平倉)整個停掉
+                  if (p.get("_ns_next") or p.get("_ans_next")) and self.ns_tick(p): continue   # 2027-01-02 無券可空 → 30 秒內再送
                   ip = p.get("_iron_pending")   # 2026-11-11 22:20 使用者「手動依舊受程式管束」:手動單併入 / 接回後檢查鐵律(違反 → 整個部位平掉)
                   if ip and p["state"] == HOLDING:
                       p.pop("_iron_pending", None)
@@ -3050,6 +3122,7 @@ class Trader:
                 (not pb and not gg and not sxa and not fast and p.get("imp_fast")) or (not pb and not gg and fast and p.get("imp") and not p.get("imp_fast") and not p.get("impx")))
             if not ok_p: return False, "沒有可以加碼的部位"
             if p.get("add_tag"): return False, "這筆已經加碼過"
+            if d < 0 and self.noshort.get(code): return False, "這檔今天無券可空"   # 2027-01-02
             if self.prehang.get(code) or any(str(m.get("code")) == code and not m.get("end") for m in (getattr(self, "man_cards", None) or {}).values()):
                 return False, "這檔有手動預掛 / 委託還沒結束"   # 2026-12-19 02:16 使用者「改」(隔壁找漏洞 1)
             if p.get("order") and not p["order"].get("dead"): return False, "這檔有委託在處理"
@@ -3063,6 +3136,7 @@ class Trader:
             if why: return False, why
             lots = self.force_lots(code, d, lots, px, 2)
             self.seq = getattr(self, "seq", 0) + 1; tag = f"F{self.now().strftime('%H%M%S')}{self.seq:03d}"
+            p["_ans_sig"] = sig   # 2027-01-02 無券重送算追價用
             p.update(add_tag=tag, add_want=lots * 1000, add_got=0, add_sigs=[], add_at=time.time(), add_nl=bool(nl and d > 0 and not ssm), add_ns=bool(nl and d < 0 and not fast and not pb and not gg and not ssm), add_fast=bool(fast) and not ssm, add_pb=bool(pb), add_gg=bool(gg), add_ssm=bool(ssm), add_sxa=bool(sxa), gg_e0=p.get("entry") if (gg or sxa) else None, add_card=card, add_done=False, add_sig_t=str(sig_t)[:5] if sig_t and re.match(r"^\d\d:\d\d", str(sig_t)) else None, add_sig=float(sig) if sig else None, pb_e0=p.get("entry") if pb else None)   # 2026-12-22 15:33 add_sig / pb_e0 給 加碼後轉弱出(IMP_FA_WK / IMP_PBA_WK)用
             self.log(f"[交易] {'時時監控版後到加碼' if sxa else '新多回本加碼' if pb else '原空加碼新空' if gg else '一般單加碼(速單訊號)' if fast else '速單加碼'} {code} {'做多' if d > 0 else '做空'} {lots} 張 限價 {px:.2f}(現有 {p['qty']} 張 均價 {p['entry']:.2f})")
             no = self.gw.send(code, p["mkt"], "B" if d > 0 else "S", lots, px, p["typ"], "0", tag, " ")
@@ -4357,7 +4431,7 @@ class Trader:
             lu = self.lu_of(c, self.last_px.get(c) or p.get("px_sig") or 0); o = p.get("order") or {}
             f = (o.get("filled") or 0) + (p.get("pre_filled") or 0); cost = (o.get("cost") or 0.0) + (p.get("pre_cost") or 0.0)
             s += cost + f * lu
-            if o and not o.get("dead") and o.get("purpose") == "進場":
+            if o and (not o.get("dead") or p.get("_ns_next")) and o.get("purpose") == "進場":   # 2027-01-02 等券重送中額度先留著
                 left = max(0, (o.get("want") or 0) - (o.get("filled") or 0))
                 px = o.get("price") or (lu if o.get("side") == "B" else (self.last_px.get(c) or p.get("px_sig") or lu))
                 s += left * (px + lu)
@@ -4656,9 +4730,10 @@ class Trader:
                         self.log(f"[交易] {p['code']} 急殺 / 急拉 → 原單取消,重掛 {rp['lots']} 張 @ {rp['px']:.2f}(訊號價 ±{SSM_RUSH_PCT:g}%,只重掛一次)")
                         return
                     except Exception as e: self.log(f"[交易] {p['code']} 急殺重掛失敗 {e!r}")
+                if o.get("ns") and self.ns_wait(p, o): return   # 2027-01-02 無券:30 秒內再送
                 if self.man_only(p, "進場單沒成交"): return
                 self.log(f"[交易] {p['code']} 進場沒成交,放棄"); self.positions.pop(p["code"], None); self.mark_skip(p)
-                if p.get("forced"): self.alert(f"⚠ 強制進場 {p['code']} 沒有成交", "元大回報委託結束、沒有成交")
+                if p.get("forced") and not o.get("ns"): self.alert(f"⚠ 強制進場 {p['code']} 沒有成交", "元大回報委託結束、沒有成交")
                 return
             if p.pop("wait_confirm", None):
                 self.log(f"[交易] {p['code']} 等確認中收到晚到的進場成交 {lots} 張 @ {avg:.2f} → 轉持倉")
