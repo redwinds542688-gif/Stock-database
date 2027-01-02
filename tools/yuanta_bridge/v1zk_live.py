@@ -3655,18 +3655,18 @@ def imp_virt(day, now_hm, cfg, upto=None):
     return _imp_pick(day, cand, read_bars(day, cfg, upto), _names(day))
 
 
-def imp_bt_day(day, cfg=None):
+def imp_bt_day(day, cfg=None, upto="13:31"):
     """2026-12-18 收盤後回測(每日 13:47 寫虛擬用):改進版訊號(imp_day)+ 加速(imp_fast_day),當下成交量前 30 名,用 _imp_pick 選"""
     cfg = cfg or {}
     try: codes = json.load(open(HERE / "engine_data" / f"codes_{day}.json", encoding="utf-8"))["codes"]
     except Exception: return None
-    TB = read_bars(day, cfg); CV = {}
+    TB = read_bars(day, cfg, upto); CV = {}   # 2027-01-02 upto:虛擬F 盤中算到現在(預設 13:31 = 照舊)
     for cd in codes:
         s_ = 0.0
         for r in TB.get(cd) or []: s_ += r[5]; CV[(cd, r[0])] = s_
     rk = lambda c, t: 0 if CV.get((c, t)) is None else 1 + sum(1 for c2 in codes if c2 != c and CV.get((c2, t), 0) > CV[(c, t)])
-    cand = [dict(code=x["code"], sd=x["sd"], t=x["t"], e=x["e"], nw=bool(x.get("nw")), **({"ob": True} if x.get("ob") else {}), **({"dly": x["dly"]} if x.get("dly") else {}), **({"ggx": True} if x.get("ggx") else {}), **({"brup": True} if x.get("brup") else {})) for x in imp_day(day, cfg) if 1 <= rk(x["code"], x["t"]) <= 30]
-    if str(cfg.get("ENGINE_IMP_FAST", "1")) == "1": cand += imp_fast_day(day, cfg, codes=codes)
+    cand = [dict(code=x["code"], sd=x["sd"], t=x["t"], e=x["e"], nw=bool(x.get("nw")), **({"ob": True} if x.get("ob") else {}), **({"dly": x["dly"]} if x.get("dly") else {}), **({"ggx": True} if x.get("ggx") else {}), **({"brup": True} if x.get("brup") else {})) for x in imp_day(day, cfg, upto=upto) if 1 <= rk(x["code"], x["t"]) <= 30]
+    if str(cfg.get("ENGINE_IMP_FAST", "1")) == "1": cand += imp_fast_day(day, cfg, upto=upto, codes=codes)
     return _imp_pick(day, cand, TB, _names(day))
 
 
@@ -3717,6 +3717,42 @@ def bars_ready(day, cfg, hm):
     except Exception: return False
 
 
+VF_LIVE = True   # 2027-01-02 13:49 使用者「好 改」:虛擬F(virt_f.py)盤中。None / False 或 bridge.env ENGINE_VF=0 = 關
+VF_FROM = "13:26"   # 2027-01-02 13:52 使用者「除了主導$ 其他虛擬盡量不要影響電腦」:盤中完全不算,13:24 全部出場之後才算一次(收工前推雲端 + 鎖住)
+_VF = {"p": None, "t0": 0.0, "hm": None, "sec": 0.0, "sig": ""}
+
+
+def vf_tick(day, hm, cfg, log, final=False, popen=None, push=None, now=None):
+    """虛擬F:13:26 以後另開一個最低優先權的行程算一次(盤中不算、不和實盤共用設定),算完寫 mix_log/<日>_virt_f.json,這裡只負責開行程和推雲端(?vmxf=push)。任何錯誤都不影響引擎"""
+    try:
+        if not VF_LIVE or str(cfg.get("ENGINE_VF", "1")) != "1": return None
+        import subprocess, sys
+        now = now or time.time; fn = HERE / "engine_data" / "mix_log" / f"{day}_virt_f.json"; p = _VF["p"]
+        if final and p is not None and p.poll() is None:
+            try: p.wait(timeout=40)
+            except Exception: pass
+        if p is not None and p.poll() is not None:
+            _VF["sec"] = now() - _VF["t0"]; _VF["p"] = None
+            if p.returncode: log("[虛擬F] 這次沒算成(結束碼", p.returncode, ")")
+        elif p is not None and now() - _VF["t0"] > 600: p.kill(); _VF["p"] = None; log("[虛擬F] 算超過 10 分鐘 → 關掉這次")
+        if fn.exists():
+            sig = fn.read_text(encoding="utf-8"); v = json.loads(sig); key = json.dumps([v.get("log"), v.get("bt")], ensure_ascii=False)
+            v, lk = live_lock(day, "F", v)
+            pu = push or PUSH
+            if not lk and key != _VF["sig"] and v.get("d") == day and pu:
+                r = pu("vmxf=push", v)
+                if (r or {}).get("ok"): _VF["sig"] = key
+                else: log("[虛擬F] 推雲端被拒", r)
+        if final or _VF["p"] is not None or hm < VF_FROM or _VF["hm"] == day: return _VF
+        kw = {"cwd": str(HERE), "stdout": subprocess.DEVNULL, "stderr": subprocess.DEVNULL}
+        if os.name == "nt": kw["creationflags"] = 0x00000040 | 0x08000000   # IDLE_PRIORITY_CLASS | CREATE_NO_WINDOW
+        _VF["p"] = (popen or subprocess.Popen)([sys.executable, "-W", "ignore", str(Path(__file__).resolve().parent / "virt_f.py"), day, hm], **kw); _VF["t0"] = now(); _VF["hm"] = day
+    except Exception as e:
+        try: log("[虛擬F] 出錯(不影響其他)", repr(e)[:200])
+        except Exception: pass
+    return _VF
+
+
 def timing_note(day, rec):
     """2026-12-17 ① 每輪第幾秒開算、算幾秒 → engine_data/imp_log/<日>_timing.jsonl(看加速效果)"""
     try:
@@ -3745,6 +3781,7 @@ def run(eng, cfg, log, now_fn=None):
                     try:
                         import mix_live; mix_live.mix_virt_push(day, "13:31", _vA, _vB, log)
                     except Exception as e: log("[虛擬C] 收工那份出錯", repr(e)[:200])
+                vf_tick(day, "13:31", cfg, log, final=True)   # 2027-01-02 虛擬F 收工(推 13:26 那份 + 鎖住)
                 log("[扎空] 收工"); return
             if "09:01" <= hm and hm != done and n.second >= st_sec and (n.second >= mx_sec or bars_ready(day, cfg, hm)):   # 2026-12-17 ① K 到齊就開算(最晚照舊第 8 秒)
                 done = hm; t0 = time.time(); s0 = n.second + n.microsecond / 1e6
@@ -3766,6 +3803,7 @@ def run(eng, cfg, log, now_fn=None):
                     try:
                         import mix_live; mix_live.mix_virt_push(day, hm, _vA, _vB, log)
                     except Exception as e: log("[虛擬C] 這輪出錯", repr(e)[:200])
+                vf_tick(day, hm, cfg, log)   # 2027-01-02 虛擬F(另開最低優先權行程,全部算完才輪到它)
         except Exception as e:
             log("[扎空] 這輪出錯(下一分鐘再試)", repr(e))
         time.sleep(0.2)   # 2026-12-17 ① 1 → 0.2 秒(K 一到齊就能開算)

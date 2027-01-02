@@ -8,7 +8,7 @@ import datetime, json, os, sys, urllib.request
 ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..")
 OUT = os.path.join(ROOT, "app", "live_final.json")
 URL = "https://twse-proxy.redwinds542688.workers.dev/"
-SRC = {"A": "vimp", "B": "vssm", "C": "vmix"}
+SRC = {"A": "vimp", "B": "vssm", "C": "vmix", "F": "vmxf"}   # F = 2027-01-02 虛擬F(13:26 算一次)
 CUT = "13:46"
 KEEP = ("t", "title", "body", "kind", "vnet", "why", "typ")
 
@@ -35,12 +35,22 @@ def add(db, k, d, bt, at):
 
 def load():
     try: return json.load(open(OUT, encoding="utf-8"))
-    except FileNotFoundError: return {"A": {}, "B": {}, "C": {}}
+    except FileNotFoundError: return {k: {} for k in SRC}
 
 
 def save(db):
     for k in db: db[k] = {d: db[k][d] for d in sorted(db[k])}
     tmp = OUT + ".tmp"; json.dump(db, open(tmp, "w", encoding="utf-8"), ensure_ascii=False, separators=(",", ":")); os.replace(tmp, OUT)
+
+
+def hist_f(d, log, bt):
+    """虛擬F 沒有收盤排程 → 收盤那份直接當紀錄寫進 app/log_backfill_f.json / bt_fill_f.json(已經有的日子不動)"""
+    for fn, rows in (("log_backfill_f", log), ("bt_fill_f", bt)):
+        p = os.path.join(os.path.dirname(OUT), fn + ".json")
+        try: j = json.load(open(p, encoding="utf-8"))
+        except FileNotFoundError: j = {}
+        if d in j: continue
+        j[d] = rows; json.dump({k: j[k] for k in sorted(j)}, open(p, "w", encoding="utf-8"), ensure_ascii=False, separators=(",", ":"))
 
 
 def main(args):
@@ -60,6 +70,7 @@ def main(args):
             if not j.get("has"): print(d, k, "雲端沒有"); continue
             at = (datetime.datetime.utcfromtimestamp((j.get("at") or 0) / 1000) + datetime.timedelta(hours=8)).strftime("%Y-%m-%d %H:%M")
             r = add(db, k, d, j.get("bt"), at); ch |= r
+            if r and k == "F": hist_f(d, j.get("log") or [], j.get("bt") or [])
             print(d, k, "存好" if r else f"不收(最後更新 {at})", db[k].get(d, {}).get("net"))
     if ch: save(db)
     return err

@@ -1987,8 +1987,9 @@ const HANDLER = {
     //   POST ?vimp=push {d, log, bt, stop_new, close_all}(中繼金鑰)/ GET ?vimp=日期(有鑰匙就給)→ App 虛擬模式今天讀這份(卡片格式同 app/log_backfill.json / bt_fill.json)
     // 2026-12-23 18:57 使用者「改」:虛擬A(時時監控版虛擬)?vssm= 和 ?vimp= 同一套,存 vssm:<日>
     // 2026-12-30 14:54 使用者「改」:虛擬C(A/B 互補版)盤中即時 ?vmix= 同一套,存 vmix:<日>(引擎 mix_live.py 每分鐘合成)
-    const vsK = url.searchParams.get("vssm") ? "vssm" : url.searchParams.get("vmix") ? "vmix" : "vimp";
-    const vmq = url.searchParams.get("vimp") || url.searchParams.get("vssm") || url.searchParams.get("vmix");
+    // 2027-01-02 13:49 使用者「好 改」:虛擬F(原本進場 + 保利 + 停損一檔後不追同方向)?vmxf= 同一套,存 vmxf:<日>(收盤 13:26 算一次)
+    const vsK = url.searchParams.get("vssm") ? "vssm" : url.searchParams.get("vmix") ? "vmix" : url.searchParams.get("vmxf") ? "vmxf" : "vimp";
+    const vmq = url.searchParams.get("vimp") || url.searchParams.get("vssm") || url.searchParams.get("vmix") || url.searchParams.get("vmxf");
     if (vmq) {
       if (!env || !env.HUB) return J({ error: "Worker 還沒綁定 Durable Object(HUB)" }, 503);
       if (vmq === "push") {

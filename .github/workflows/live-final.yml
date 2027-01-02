@@ -1,6 +1,6 @@
 name: 即時成績存檔
 
-# 2027-01-02 11:20 使用者「改」:收盤後把當天盤中即時跑出來的虛擬 A / B / C 存進 app/live_final.json,存好就不再改
+# 2027-01-02 11:20 使用者「改」:收盤後把當天盤中即時跑出來的虛擬 A / B / C / F 存進 app/live_final.json,存好就不再改
 #   (app/log_backfill*.json 每次改規則會重寫,看不出規則上線後真正的成績)。金鑰只從 GitHub Secrets 帶,不印出來
 on:
   schedule:
@@ -31,7 +31,7 @@ jobs:
       - name: Commit 回 repo
         run: |
           git config user.name "github-actions[bot]"; git config user.email "github-actions[bot]@users.noreply.github.com"
-          git add app/live_final.json
+          git add app/live_final.json app/log_backfill_f.json app/bt_fill_f.json
           git diff --cached --quiet && { echo "沒有變動"; exit 0; }
           git commit -q -m "即時成績存檔 $(TZ=Asia/Taipei date '+%Y-%m-%d %H:%M')"
           for i in 1 2 3 4 5; do
