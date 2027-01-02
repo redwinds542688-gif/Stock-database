@@ -126,11 +126,11 @@ def setup(Z, S, M):
     return n
 
 
-def ro_guard(out):
+def ro_guard(out, tag="_virt_f"):
     """保險:這個行程只准寫 out 那個資料夾裡的 *_virt_f*,其他檔一律不准寫(避免換過設定的程式動到引擎的紀錄)"""
     real = builtins.open; rio = pathlib.io.open if hasattr(pathlib, "io") else None
     def op(file, mode="r", *a, **k):
-        if any(c in str(mode) for c in "wax+") and not isinstance(file, int) and "_virt_f" not in str(file) and os.devnull not in str(file) and "nul" != str(file).lower():
+        if any(c in str(mode) for c in "wax+") and not isinstance(file, int) and tag not in str(file) and os.devnull not in str(file) and "nul" != str(file).lower():
             raise PermissionError(f"虛擬F 不准寫 {file}")
         return real(file, mode, *a, **k)
     builtins.open = op

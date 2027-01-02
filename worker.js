@@ -1988,8 +1988,8 @@ const HANDLER = {
     // 2026-12-23 18:57 使用者「改」:虛擬A(時時監控版虛擬)?vssm= 和 ?vimp= 同一套,存 vssm:<日>
     // 2026-12-30 14:54 使用者「改」:虛擬C(A/B 互補版)盤中即時 ?vmix= 同一套,存 vmix:<日>(引擎 mix_live.py 每分鐘合成)
     // 2027-01-02 13:49 使用者「好 改」:虛擬F(原本進場 + 保利 + 停損一檔後不追同方向)?vmxf= 同一套,存 vmxf:<日>(收盤 13:26 算一次)
-    const vsK = url.searchParams.get("vssm") ? "vssm" : url.searchParams.get("vmix") ? "vmix" : url.searchParams.get("vmxf") ? "vmxf" : "vimp";
-    const vmq = url.searchParams.get("vimp") || url.searchParams.get("vssm") || url.searchParams.get("vmix") || url.searchParams.get("vmxf");
+    const vsK = url.searchParams.get("vssm") ? "vssm" : url.searchParams.get("vmix") ? "vmix" : url.searchParams.get("vmxf") ? "vmxf" : url.searchParams.get("vmxg") ? "vmxg" : "vimp";   // 2027-01-02 16:07 虛擬G ?vmxg=
+    const vmq = url.searchParams.get("vimp") || url.searchParams.get("vssm") || url.searchParams.get("vmix") || url.searchParams.get("vmxf") || url.searchParams.get("vmxg");
     if (vmq) {
       if (!env || !env.HUB) return J({ error: "Worker 還沒綁定 Durable Object(HUB)" }, 503);
       if (vmq === "push") {

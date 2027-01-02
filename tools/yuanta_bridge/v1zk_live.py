@@ -3719,36 +3719,52 @@ def bars_ready(day, cfg, hm):
 
 VF_LIVE = True   # 2027-01-02 13:49 使用者「好 改」:虛擬F(virt_f.py)盤中。None / False 或 bridge.env ENGINE_VF=0 = 關
 VF_FROM = "13:26"   # 2027-01-02 13:52 使用者「除了主導$ 其他虛擬盡量不要影響電腦」:盤中完全不算,13:24 全部出場之後才算一次(收工前推雲端 + 鎖住)
-_VF = {"p": None, "t0": 0.0, "hm": None, "sec": 0.0, "sig": ""}
+VF_KINDS = (("F", "virt_f.py", "_virt_f", "vmxf"), ("G", "virt_g.py", "_virt_g", "vmxg"))   # 2027-01-02 16:07 加虛擬G;一個算完才開下一個
+_VF = {"p": None, "t0": 0.0, "k": None, "done": {}, "sec": {}, "sig": {}}
 
 
 def vf_tick(day, hm, cfg, log, final=False, popen=None, push=None, now=None):
-    """虛擬F:13:26 以後另開一個最低優先權的行程算一次(盤中不算、不和實盤共用設定),算完寫 mix_log/<日>_virt_f.json,這裡只負責開行程和推雲端(?vmxf=push)。任何錯誤都不影響引擎"""
+    """虛擬F / 虛擬G:13:26 以後另開最低優先權的行程各算一次(盤中不算、不和實盤共用設定),算完寫 mix_log/<日>_virt_f|g.json,這裡只負責開行程和推雲端(?vmxf / ?vmxg)。任何錯誤都不影響引擎"""
     try:
         if not VF_LIVE or str(cfg.get("ENGINE_VF", "1")) != "1": return None
         import subprocess, sys
-        now = now or time.time; fn = HERE / "engine_data" / "mix_log" / f"{day}_virt_f.json"; p = _VF["p"]
-        if final and p is not None and p.poll() is None:
-            try: p.wait(timeout=40)
-            except Exception: pass
-        if p is not None and p.poll() is not None:
-            _VF["sec"] = now() - _VF["t0"]; _VF["p"] = None
-            if p.returncode: log("[虛擬F] 這次沒算成(結束碼", p.returncode, ")")
-        elif p is not None and now() - _VF["t0"] > 600: p.kill(); _VF["p"] = None; log("[虛擬F] 算超過 10 分鐘 → 關掉這次")
-        if fn.exists():
-            sig = fn.read_text(encoding="utf-8"); v = json.loads(sig); key = json.dumps([v.get("log"), v.get("bt")], ensure_ascii=False)
-            v, lk = live_lock(day, "F", v)
-            pu = push or PUSH
-            if not lk and key != _VF["sig"] and v.get("d") == day and pu:
-                r = pu("vmxf=push", v)
-                if (r or {}).get("ok"): _VF["sig"] = key
-                else: log("[虛擬F] 推雲端被拒", r)
-        if final or _VF["p"] is not None or hm < VF_FROM or _VF["hm"] == day: return _VF
-        kw = {"cwd": str(HERE), "stdout": subprocess.DEVNULL, "stderr": subprocess.DEVNULL}
-        if os.name == "nt": kw["creationflags"] = 0x00000040 | 0x08000000   # IDLE_PRIORITY_CLASS | CREATE_NO_WINDOW
-        _VF["p"] = (popen or subprocess.Popen)([sys.executable, "-W", "ignore", str(Path(__file__).resolve().parent / "virt_f.py"), day, hm], **kw); _VF["t0"] = now(); _VF["hm"] = day
+        now = now or time.time; V = _VF
+        def start():
+            """下一個今天還沒算的"""
+            for k, py, _, _ in VF_KINDS:
+                if V["done"].get(k) == day: continue
+                kw = {"cwd": str(HERE), "stdout": subprocess.DEVNULL, "stderr": subprocess.DEVNULL}
+                if os.name == "nt": kw["creationflags"] = 0x00000040 | 0x08000000   # IDLE_PRIORITY_CLASS | CREATE_NO_WINDOW
+                V["done"][k] = day; V["k"] = k; V["t0"] = now()
+                V["p"] = (popen or subprocess.Popen)([sys.executable, "-W", "ignore", str(Path(__file__).resolve().parent / py), day, hm], **kw); return True
+            return False
+        def reap():
+            p = V["p"]
+            if p is None: return
+            if p.poll() is not None:
+                V["sec"][V["k"]] = round(now() - V["t0"], 1); V["p"] = None
+                log(f"[虛擬{V['k']}] " + (f"這次沒算成(結束碼 {p.returncode})" if p.returncode else f"算完 {V['sec'][V['k']]} 秒"))
+            elif now() - V["t0"] > 600: p.kill(); V["p"] = None; log(f"[虛擬{V['k']}] 算超過 10 分鐘 → 關掉這次")
+        reap()
+        if hm >= VF_FROM and V["p"] is None: start()
+        if final:   # 收工:還在算的最多再等 80 秒(中繼等引擎 120 秒)
+            t_end = now() + 80
+            while V["p"] is not None and now() < t_end:
+                try: V["p"].wait(timeout=max(1, t_end - now()))
+                except Exception: pass
+                reap()
+                if V["p"] is None: start()
+        for k, _, tag, q in VF_KINDS:
+            fn = HERE / "engine_data" / "mix_log" / f"{day}{tag}.json"
+            if not fn.exists(): continue
+            v = json.loads(fn.read_text(encoding="utf-8")); key = json.dumps([v.get("log"), v.get("bt")], ensure_ascii=False)
+            v, lk = live_lock(day, k, v); pu = push or PUSH
+            if not lk and key != V["sig"].get(k) and v.get("d") == day and pu:
+                r = pu(q + "=push", v)
+                if (r or {}).get("ok"): V["sig"][k] = key
+                else: log(f"[虛擬{k}] 推雲端被拒", r)
     except Exception as e:
-        try: log("[虛擬F] 出錯(不影響其他)", repr(e)[:200])
+        try: log("[虛擬F/G] 出錯(不影響其他)", repr(e)[:200])
         except Exception: pass
     return _VF
 

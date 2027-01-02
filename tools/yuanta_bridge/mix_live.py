@@ -8,6 +8,8 @@ import json, re, collections
 MIX_A_LBR = 0.20
 MIX_OS_LATE = 4.5e6   # 2027-01-01 19:00 使用者「改」:額度(今天已成交 + 持倉漲停預留 + 這筆 ×2.1)會超過 450 萬 的原空新單不接,剩下額度留給其他類型(原空平均報酬最低 +1.47%)。C 24 天 1,540,638 → 1,546,061(+5,423,0 天變差;300~400 萬 +8,825~9,854 但有 1~2 天變差)。會影響實盤(主導$ 只做 C 有選的)。None = 關
 MIX_STOP_DIR = False   # 2027-01-02 虛擬F 專用(virt_f.py 獨立行程才設 True):當天某方向已有一檔停損 → 同方向不再開新單 / 加碼。虛擬C / 實盤 = False,不動
+MIX_PASS = None   # 2027-01-02 虛擬G 專用(virt_g.py 獨立行程才設):{(來源, 代碼, 方向, 進場分鐘)} = 進場過濾放行的單;不在裡面的照樣佔額度 / 檔數,但不算成績(空位不補人)。None = 不套(虛擬C / F / 實盤)
+_ghost = lambda l: MIX_PASS is not None and (l['eng'], l['code'], l['sd'], l['t']) not in MIX_PASS
 PRIO = lambda sd: 'B' if sd > 0 else 'A'
 RX = re.compile(r"(\S+) (做多|做空) (\S+) 進 (\S+) → 現價 (\S+) · (\d+)張")
 RXE = re.compile(r"(\S+) 做(多|空)進場 (\S+)$")
@@ -70,7 +72,7 @@ def mix_day(A, B, br=None):
             ov = l['e'] * 1000 > 200000; ovh = any(q[2]['legs'][0]['e'] * 1000 > 200000 for q in open_)
             if len(held) >= 12 - (1 if ovh else 0): continue
             if ov and (ovh or len(held) >= 4): continue
-        if MIX_STOP_DIR and any(q['sd'] == l['sd'] and q['xt'] <= t and '停損' in str((q.get('row') or {}).get('why')) for q in take): continue   # 2027-01-02 虛擬F
+        if MIX_STOP_DIR and any(not _ghost(q) and q['sd'] == l['sd'] and q['xt'] <= t and '停損' in str((q.get('row') or {}).get('why')) for q in take): continue   # 2027-01-02 虛擬F
         amt = l['e'] * l['lots'] * 1000
         if i == 0 and MIX_OS_LATE and l.get('typ') == '原空' and used + sum(q[3] for q in open_) + amt * 2.1 > MIX_OS_LATE: continue   # 2027-01-01 19:00 額度快滿不接原空
         if used + sum(q[3] for q in open_) + amt * 2.1 > 5e6: continue
@@ -84,6 +86,7 @@ def mix_day(A, B, br=None):
                 if m: ent_pool[(eng, m.group(1), r['t'], float(m.group(3)))].append(r)
     log, bt = [], []
     for l in take:
+        if _ghost(l): continue   # 2027-01-02 虛擬G 影子單
         k = (l['eng'], l['code'], l['t'], l['e'])
         if ent_pool[k]: log.append(ent_pool[k].pop(0))
         if l['row'] is not None: log.append(l['row']); bt.append(l['row'])
