@@ -2,7 +2,7 @@
 import sys, os, types
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import trader as TR
-assert TR.Trader.ZP_WIN == 0.0 and TR.Trader.ZP_MID is None and TR.Trader.ZP_SMALL is None   # 2027-01-01 13:02 實盤帳面平倉已拿掉(下面照舊測機制)
+assert TR.Trader.ZP_WIN == 20000.0 and TR.Trader.ZP_MID == (15000, 12000) and TR.Trader.ZP_SMALL == (10000, 7000)   # 2027-01-02 22:03 實盤帳面平倉恢復
 TR.Trader.ZP_WIN = 20000.0
 t0_ = None
 TR.Trader.ZP_FADE_BLK2 = False; TR.Trader.ZP_MID = None; TR.Trader.ZP_SMALL = None; TR.Trader.ZP_GATE = None   # 舊測試:一直開;大盤極端條件在最後測
