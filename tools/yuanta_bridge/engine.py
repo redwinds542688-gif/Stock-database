@@ -99,7 +99,7 @@ def load_env():
             line = line.strip()
             if line and not line.startswith("#") and "=" in line:
                 k, v = line.split("=", 1); cfg[k.strip()] = re.split(r"\s+#", v, 1)[0].strip()
-    for k in ("ENGINE_PRE", "ENGINE_PRE_SEC", "ENGINE_PRE_MAXSEC", "ENGINE_START_SEC", "DRAG_ON", "DRAG_MIN", "DRAG_MFE", "DRAG_MKT", "QUOTE_PORT", "WORKER_URL", "PUSH_KEY", "ENGINE_WORKERS", "ENGINE_CAP", "LOG_DIR", "ENGINE_SIM_SRC", "ENGINE_MAX_CODES", "ENGINE_LO", "ENGINE_HI", "ENGINE_AMP",
+    for k in ("ENGINE_JUDGE", "ENGINE_PRE", "ENGINE_PRE_SEC", "ENGINE_PRE_MAXSEC", "ENGINE_START_SEC", "DRAG_ON", "DRAG_MIN", "DRAG_MFE", "DRAG_MKT", "QUOTE_PORT", "WORKER_URL", "PUSH_KEY", "ENGINE_WORKERS", "ENGINE_CAP", "LOG_DIR", "ENGINE_SIM_SRC", "ENGINE_MAX_CODES", "ENGINE_LO", "ENGINE_HI", "ENGINE_AMP",
               "ENGINE_ERR_MAX", "ENGINE_RULES_MIN", "ENGINE_BAR_WAIT"):
         if os.environ.get(k): cfg[k] = os.environ[k]
     return cfg
@@ -1346,6 +1346,12 @@ def load_pool(day, fresh=True):
     return j
 
 
+def judge_off(dry=False):
+    """2027-01-02 14:13 使用者「這部分關掉」:判一~判十盤中不算(每分鐘省 9~25 秒、少開 12 個工作行程,電腦讓給主導$ 和虛擬ABC)。
+       只有判別式模擬不跑;監控名單、昨收、寬度、加權檔、台指期、雲端對帳、心跳(亮著 → 手機不接手算)都照舊。回放(dry)不受影響。bridge.env ENGINE_JUDGE=1 可再打開"""
+    return not dry and CFG.get("ENGINE_JUDGE", "0") != "1"
+
+
 class Engine:
     def __init__(self, day, uni, dry=False, state=True):
         self.day, self.dry = day, dry
@@ -1398,7 +1404,8 @@ class Engine:
         self.set_universe(uni)
         self.upto_hm = ""   # 2026-11-06 這輪算到幾點(compute 用來判斷判別式是不是已過進場時段)
         self.reload_envs()
-        self.pool = Pool(int(CFG.get("ENGINE_WORKERS", "12")))   # 2026-11-07 20:02 使用者「改」:8 → 12(記憶體 15.9 GB、平常用 7.9 GB;前 10 個吃實體核心,後 2 個用超執行緒)   # 2026-11-06 3 → 8(電腦 Xeon E5-2680 v2 10 核 20 緒;一輪 ~55 秒 → 目標 ~20 秒)
+        self.judge_off = judge_off(dry)
+        self.pool = Pool(1 if self.judge_off else int(CFG.get("ENGINE_WORKERS", "12")))   # 2026-11-07 20:02 使用者「改」:8 → 12(記憶體 15.9 GB、平常用 7.9 GB;前 10 個吃實體核心,後 2 個用超執行緒)   # 2026-11-06 3 → 8(電腦 Xeon E5-2680 v2 10 核 20 緒;一輪 ~55 秒 → 目標 ~20 秒)
 
     def set_universe(self, uni):
         self.uni = uni; self.codes = uni["codes"]; self.names = uni["names"]; self.prev = uni["prev"]; self.mkts = uni["mkts"]
@@ -2051,6 +2058,7 @@ class Engine:
 
     def compute(self, only=None, stream=False):
         """only = {(判別式, 代碼)}:只算這些(2026-10-30 預判收盤確認用)"""
+        if self.__dict__.get("judge_off"): return (iter(()), 0) if stream else ([], 0.0, 0)   # 2027-01-02 判一~判十關掉
         jobs = []
         hm_now = self.upto_hm or ""
         # 2026-11-07 19:52 使用者「加速 程式運行跟進場訊息」:不可能再發進場、也沒持倉的不算 —— 強平過的股票;判四 / 判五今天檔數已滿、又不是已進過的股票
@@ -2938,6 +2946,7 @@ def live():
         v1zk_live.PUSH = lambda q, data: http(worker_url(q), data, key=True)   # 2026-12-18 改進版虛擬推雲端(?vimp)
         threading.Thread(target=v1zk_live.run, args=(eng, CFG, log, now_tw), daemon=True, name="zk").start()
     except Exception as e: log("[扎空] 背景執行緒開不起來", repr(e))
+    if judge_off(): log("判一~判十盤中不算(2027-01-02 使用者關掉;ENGINE_JUDGE=1 可再開);名單 / 寬度 / 加權 / 心跳照舊")
     log(f"公式在電腦:{len(eng.codes)} 檔 × 判一二三四,每分鐘重算;名單 {uni['stamp']},篩掉 {uni['why']};規則 {RULES['ver']};心跳 ?engine")
     log(set_desc(j, cap))
     err_max = float(CFG.get("ENGINE_ERR_MAX", "0.2")); rules_every = float(CFG.get("ENGINE_RULES_MIN", "30")) * 60; bar_wait = float(CFG.get("ENGINE_BAR_WAIT", "15"))
@@ -2947,7 +2956,7 @@ def live():
     #   判斷依據還是收盤後的 K(和回測一樣);第 4 秒的整輪照舊(已推的不會重發,沒趕上的照發)。ENGINE_PRE=0 關掉
     # 2026-11-06 13:14 使用者「那把預判拿掉 浪費時間」:一輪要 ~53 秒,第 45 秒開始的預判算完已過下一分鐘第 4 秒 → 快速確認幾乎跑不到
     #   (11/02~11/06 約 960 次預判只提早推出 4 則,11/04 起 0 則),還連續搶走整輪(11/06 華經 10:22 訊號連 3 輪預判,10:26:35 才通知)→ 預設關;ENGINE_PRE=1 可再開
-    pre_on = CFG.get("ENGINE_PRE", "1") == "1"; pre_sec = int(CFG.get("ENGINE_PRE_SEC", "45")); pre_max = float(CFG.get("ENGINE_PRE_MAXSEC", "20"))   # 2026-11-21 使用者「改」:15 → 20 秒   # 2026-11-08 20:28 預設改回開(有 15 秒保險)
+    pre_on = CFG.get("ENGINE_PRE", "1") == "1" and not judge_off(); pre_sec = int(CFG.get("ENGINE_PRE_SEC", "45")); pre_max = float(CFG.get("ENGINE_PRE_MAXSEC", "20"))   # 2026-11-21 使用者「改」:15 → 20 秒   # 2026-11-08 20:28 預設改回開(有 15 秒保險)
     try: start_sec = int(CFG.get("ENGINE_START_SEC", "2"))
     except Exception: start_sec = 2
     pre = {"for": "", "cand": set(), "done": set(), "fast": set(), "ok": False, "rs_block": {}}
