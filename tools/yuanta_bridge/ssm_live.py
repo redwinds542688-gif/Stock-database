@@ -889,7 +889,9 @@ _VSSM = {"d": None, "sig": None}
 def ssm_virt_push(day, hm, cfg, log=print, C=None, push=None):
     """每分鐘算一次今天的虛擬A,內容有變才推雲端(?vssm=push);本機也存 engine_data/ssm_log/<日>_virt.json"""
     try:
-        v = ssm_virt(day, hm, cfg, C=C); sig = json.dumps(v, ensure_ascii=False, sort_keys=True)
+        v, lk = Z.live_lock(day, "B", ssm_virt(day, hm, cfg, C=C))   # 2027-01-02 即時成績鎖(收盤後第一份,之後不蓋)
+        if lk: return v
+        sig = json.dumps(v, ensure_ascii=False, sort_keys=True)
         if _VSSM["d"] == day and _VSSM["sig"] == sig: return v   # 2026-12-30 回傳 v 給虛擬C 合成(mix_live)
         try: (Z.HERE / 'engine_data' / 'ssm_log' / f'{day}_virt.json').write_text(sig, encoding='utf-8')
         except Exception: pass

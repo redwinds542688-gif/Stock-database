@@ -103,6 +103,8 @@ def mix_virt_push(day, hm, A, B, log=print, push=None):
             _VMIX["br_at"] = (day, hm)
         lg, bt = mix_day(A, B, _VMIX["br"])
         v = {"d": day, "log": lg, "bt": bt, "total": round(sum(r.get("vnet", 0) for r in bt))}
+        v, lk = Z.live_lock(day, "C", v)   # 2027-01-02 即時成績鎖(收盤後第一份,之後不蓋)
+        if lk: return v
         sig = json.dumps(v, ensure_ascii=False, sort_keys=True)
         if _VMIX["d"] == day and _VMIX["sig"] == sig: return v
         try:

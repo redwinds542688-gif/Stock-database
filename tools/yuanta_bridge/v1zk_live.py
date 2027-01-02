@@ -3670,11 +3670,30 @@ def imp_bt_day(day, cfg=None):
     return _imp_pick(day, cand, TB, _names(day))
 
 
+LIVE_LOCK = True   # 2027-01-02 11:20 使用者「改」即時成績:收盤(13:31)後第一份虛擬 A / B / C 鎖起來(engine_data/live_log/<日>_<A|B|C>.json),之後重開程式、換新規則重算都不再蓋掉、也不再推雲端。只管虛擬成績紀錄,不碰下單
+
+
+def live_lock(day, kind, v, now=None):
+    """回 (v, 已鎖過):今天 13:31 以後才動作;13:45 以前第一次 → 存檔鎖住、照常推;已經有鎖檔 → 回鎖檔內容、不用再推;太晚才第一次算(收盤時沒開機)→ 不鎖"""
+    try:
+        n = now or datetime.datetime.now(); hm = n.strftime("%H:%M")
+        if not LIVE_LOCK or v is None or n.strftime("%Y-%m-%d") != day or hm <= "13:31": return v, False
+        fn = HERE / "engine_data" / "live_log" / f"{day}_{kind}.json"
+        if fn.exists(): return json.loads(fn.read_text(encoding="utf-8")), True
+        if hm < "13:45":
+            fn.parent.mkdir(parents=True, exist_ok=True); tmp = fn.with_suffix(".tmp")
+            tmp.write_text(json.dumps(v, ensure_ascii=False, sort_keys=True), encoding="utf-8"); tmp.replace(fn)
+    except Exception: pass
+    return v, False
+
+
 def imp_virt_push(day, now_hm, cfg, log):
     """每分鐘算一次今天的改進版虛擬,內容有變才推雲端(?vimp=push);本機也存 engine_data/imp_log/<日>_virt.json"""
     if str(cfg.get("ENGINE_IMP_VIRT", "1")) != "1": return
     try:
-        v = imp_virt(day, now_hm, cfg); sig = json.dumps(v, ensure_ascii=False, sort_keys=True)
+        v, lk = live_lock(day, "A", imp_virt(day, now_hm, cfg))   # 2027-01-02 即時成績鎖
+        if lk: return v
+        sig = json.dumps(v, ensure_ascii=False, sort_keys=True)
         if _VIMP["d"] == day and _VIMP["sig"] == sig: return v   # 2026-12-30 回傳 v 給虛擬C 合成(mix_live)
         try: (HERE / "engine_data" / "imp_log" / f"{day}_virt.json").write_text(sig, encoding="utf-8")
         except Exception: pass

@@ -1,0 +1,41 @@
+name: 即時成績存檔
+
+# 2027-01-02 11:20 使用者「改」:收盤後把當天盤中即時跑出來的虛擬 A / B / C 存進 app/live_final.json,存好就不再改
+#   (app/log_backfill*.json 每次改規則會重寫,看不出規則上線後真正的成績)。金鑰只從 GitHub Secrets 帶,不印出來
+on:
+  schedule:
+    - cron: "55 5 * * 1-5"    # 台北 13:55 / 14:35 / 16:35 / 20:35(GitHub 常延遲;存過的不會再動)
+    - cron: "35 6 * * 1-5"
+    - cron: "35 8 * * 1-5"
+    - cron: "35 12 * * 1-5"
+  workflow_dispatch:
+    inputs:
+      days: { description: 日期 YYYY-MM-DD,可多天用空白隔開(不填 = 最近 10 天), required: false, default: '' }
+
+permissions:
+  contents: write
+
+concurrency: { group: live-final, cancel-in-progress: false }
+
+jobs:
+  save:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - name: 存即時成績
+        env:
+          YT_PUSH_KEY: ${{ secrets.YT_PUSH_KEY }}
+          DAYS: ${{ inputs.days }}
+        run: python3 tools/live_final.py $DAYS || echo "有幾份讀不到,下一次再補"
+      - name: Commit 回 repo
+        run: |
+          git config user.name "github-actions[bot]"; git config user.email "github-actions[bot]@users.noreply.github.com"
+          git add app/live_final.json
+          git diff --cached --quiet && { echo "沒有變動"; exit 0; }
+          git commit -q -m "即時成績存檔 $(TZ=Asia/Taipei date '+%Y-%m-%d %H:%M')"
+          for i in 1 2 3 4 5; do
+            git push -q origin HEAD:main && exit 0
+            sleep $((i * 8)); git fetch -q origin main && git rebase -q origin/main || git rebase --abort
+          done
+          echo "推送失敗"; exit 1
