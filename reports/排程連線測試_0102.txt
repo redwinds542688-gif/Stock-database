@@ -1,0 +1,44 @@
+排程連線測試 2027-01-02(週六)
+排程觸發 16:15(台北),測試 16:15:50 ~ 16:17
+trigger_id: trig_01NqdDfrrQ5zHFdMMLLaP5JP
+
+結論:排程連得到電腦(裝置 sea、桌面程式有回應),但這次執行沒有掛上任何資料夾,
+connectedFolders 是空的,所以電腦上的檔案完全不能讀、不能寫。
+排程設定文字裡寫有附上 C:\Yuanta\bridge 和 C:\Users\redwi\Desktop\unique_v1\lastfight,
+實際執行時卻沒有生效。
+
+秒數說明:電腦工具本身不回報耗時,下面是用前後時間戳估的上限。
+
+1. 電腦工具在不在:成功
+   get_device_info(用工具搜尋載入)、device_bash、device_stage_files、device_commit_files 四個都在。約 4 秒內。
+
+2. get_device_info:呼叫成功,但資料夾是空的
+   16:15:54 第一次:connectedFolders = []
+   16:16:51 第二次:connectedFolders = []
+   win32 / x64 / appVersion 20.12914.0 / deviceName sea。約 4 秒內。
+
+3. device_bash 看 mnt 與三個路徑:失敗(指令沒有執行到,三個路徑存不存在無法判斷)。約 8 秒內。
+   錯誤原文(前 500 字):見下方【錯誤A】
+   加測 device_stage_files 讀 lastfight\minute_log.py 與 bridge\VERSION:也失敗
+   錯誤原文(前 500 字):見下方【錯誤B】
+
+4. 試寫 vbx/trigtest_0102.txt 再讀回:失敗(沒有寫出檔案)。約 10 秒內。
+   錯誤原文同【錯誤A】
+
+5. 檢查 python3.12:失敗(指令沒有執行到,在不在無法判斷)。約 10 秒內。
+   錯誤原文同【錯誤A】
+   沒有連接資料夾時,device_bash 整個不能用,連不碰資料夾的指令也被擋。
+
+6. GitHub:
+   add_repo:這次執行沒有這個工具(工具搜尋找不到),略過
+   clone:不需要,/home/claude/stock-database 已經在
+   git fetch:成功,39 秒
+   commit / push:本檔出現在 GitHub main 就代表成功
+
+沒有要求新的資料夾授權,沒有改程式,沒有刪檔,沒有讀金鑰檔。
+
+【錯誤A】device_bash
+No folders are connected to this device for the current session. Call device_request_folder_access with the folder you need (the user is asked to approve), or ask the user to add one with the "Add folder" button in the Claude desktop app on this device; then retry. The device_* tools honor only this session's connected folders (get_device_info.connectedFolders); a local MCP server's own folder settings are separate — neither list grants the other. This shell is a Linux VM: only the connected folders
+
+【錯誤B】device_stage_files
+These files can't be read without a grant. If you know that the folder exists, call device_request_folder_access with the folder path (the user is asked to approve). If its name may be wrong, list its parent folder with device_list_dir first. The device_* tools honor only this session's connected folders (get_device_info.connectedFolders); a local MCP server's own folder settings are separate — neither list grants the other.
